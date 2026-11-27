@@ -112,6 +112,6 @@ Waiting for the owner. This app is a private repo, so it can't be listed in the 
 
 ✅ **Chosen 27 November 2026:** every app is built to the suite's theming rules (RT Markdown Reader's `docs/app-theming.md`): ten shared themes plus *Auto*, one token vocabulary, and the *Solid*, *Metallic* and *Glass* looks, with contrast measured in the tests. See [theming](design/theming.md).
 
-### 25. Shared theme files and following themes between apps
+### 25. One shared theme file, and themes that follow
 
-Waiting for the owner, and open for the whole suite. Either one small shared package of tokens, themes, looks and contrast tests that every app pulls in, or copies in each app. And whether changing theme in one app makes the others on the same computer follow, over App Link. Until he decides, this app copies Reader's files.
+✅ **Chosen 27 November 2026:** both. The apps share one themes file instead of keeping copies, so a theme added or uploaded once is there in every app. And when the person changes theme in one app, the others on the same computer follow, over App Link. His words: if the themes change, it should change in all of the apps. RT Markdown Reader's session settles where the shared file lives and how apps take it in, and this app builds to that. Until it exists, this app copies Reader's files. See [theming](design/theming.md).

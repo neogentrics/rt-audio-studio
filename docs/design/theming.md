@@ -30,6 +30,10 @@ This app follows the suite's rules, kept in RT Markdown Reader's `docs/app-themi
 
 Copies Reader's two: the contrast of each panel in every theme, and the contrast of real text over each look's gradients, in every theme. The waveform's colours and the meter's warning colour get the same treatment. They run on Windows, Mac and Linux in CI, and a theme, look or colour isn't finished until its numbers are in the tests.
 
-## Open
+## One shared file, and themes that follow (decision 25)
 
-Whether the files are shared as one package or copied, and whether themes follow each other across apps, are the owner's to decide (decision 25). Until then this app copies Reader's files once its 3.13.x work is merged, and says so in the notices.
+The owner chose both: the apps share one themes file, and a theme change in one app reaches the others.
+
+- **One file.** The tokens, the ten themes, the looks and the contrast tests live in one place that every app takes in, so a fix or a new theme lands everywhere at the next update. Where it lives and how an app takes it in is for RT Markdown Reader's session to settle, as the reference. This app builds to that, and until it exists copies Reader's files. A build check that this app's copy matches the shared one keeps it from drifting.
+- **Themes added or uploaded.** A theme the person makes with *Customize Theme* or loads from a file is kept once, in the shared per-user App Link folder, so every app on the computer offers it. A theme file is data only (colours and fonts, no code), checked before it's used, and one that fails contrast says so instead of being applied.
+- **Following.** Changing the theme, look or colour-safe setting in one app tells the linked apps on the same computer, and they switch with it. It's a small addition to App Link, in the same family as `status`, and it needs the protocol change the suite agrees on. Only linked apps are told, nothing about documents travels with it, and a person can turn following off in *Preferences → Appearance*.
