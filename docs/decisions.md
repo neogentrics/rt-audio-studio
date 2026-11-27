@@ -96,6 +96,10 @@ These were recommendations the plan followed. He approved the plan, and with it 
 
 ✅ **Chosen 18 November 2026:** taken on from the suite plan in RT Markdown Reader's `docs/app-suite.md`: the installed file, the apps status indicator and its panel, and updates and compatibility. They are in v1.0 and v1.7 of the [roadmap](../ROADMAP.md). Research clips from Recon Browser aren't needed here.
 
+### 23. Announcing the kinds this app handles
+
+Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so a sender knows whether a research clip or a chapter will be handled instead of sending it blind. It's an addition to protocol v1, and older apps keep working. This app would return `["chapter"]` and has nothing to build until it can send or receive at all (v1.7), so it costs nothing now. The suite's table lists this app as design only, sending and receiving nothing yet.
+
 ### 21. When this repo goes public
 
 Waiting for the owner. This app is a private repo, so it can't be listed in the suite's `versions.json` or offered as a store download. He's deciding whether each private app's repo becomes public at its first public release. The plan assumes it might, and nothing here changes the repo's visibility.

@@ -74,6 +74,10 @@ From the suite plan, 18 November 2026. Planned across the suite and not built ye
 - **Apps status.** The icon and panel in [the roadmap's v1.7](../../ROADMAP.md), with the suite's wording and one shared list of apps. It copies RT Story Tracker's.
 - **Updates.** Apps link by App Link version and accepted document kinds, never app version. A newer release is a nudge only. "Latest" comes from `recontowers.com/apps/versions.json`, which isn't live yet, and this app can't be in it while its repo is private (decision 21).
 
+## What it does over App Link today
+
+Nothing: this app is design only, and building is paused, so it sends and receives nothing yet (the suite's table, checked 27 November 2026). When it is built, it takes `markdown` and `text` and does something with the `chapter` kind. The suite's proposal that `hello` returns `kinds` is in decision 23, waiting for the owner.
+
 ## What this app will and won't do with requests
 
 As App Link requires: nothing is saved because of a request, a received document opens as an unsaved script, everything received is treated as untrusted, and links are off until the person turns them on. A request can never start or stop a recording.
