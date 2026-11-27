@@ -106,4 +106,12 @@ Waiting for the owner. This app is a private repo, so it can't be listed in the 
 
 ### 22. Look and feel
 
-✅ **Chosen 19 November 2026:** one look and feel across the suite, with RT Markdown Reader as the reference (its `docs/app-suite.md`, "Look and feel in every app"). It's in v1.0 of the [roadmap](../ROADMAP.md), so the first real release feels like the rest of the suite. Languages move into v1.0 too, because the standard asks for them. Reader's *Metallic* finish and adjustable toolbar are copied when Reader 3.13 ships them. A recording screen has no use for some of it, such as the document commands in File, and where that's so the app builds the small version and says so.
+✅ **Chosen 19 November 2026:** one look and feel across the suite, with RT Markdown Reader as the reference (its `docs/app-suite.md`, "Look and feel in every app"). It's in v1.0 of the [roadmap](../ROADMAP.md), so the first real release feels like the rest of the suite. Languages move into v1.0 too, because the standard asks for them. Themes and looks are built to the suite's theming rules (decision 24), and the adjustable toolbar is copied when Reader ships it. A recording screen has no use for some of it, such as the document commands in File, and where that's so the app builds the small version and says so.
+
+### 24. Themes and looks
+
+✅ **Chosen 27 November 2026:** every app is built to the suite's theming rules (RT Markdown Reader's `docs/app-theming.md`): ten shared themes plus *Auto*, one token vocabulary, and the *Solid*, *Metallic* and *Glass* looks, with contrast measured in the tests. See [theming](design/theming.md).
+
+### 25. Shared theme files and following themes between apps
+
+Waiting for the owner, and open for the whole suite. Either one small shared package of tokens, themes, looks and contrast tests that every app pulls in, or copies in each app. And whether changing theme in one app makes the others on the same computer follow, over App Link. Until he decides, this app copies Reader's files.

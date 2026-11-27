@@ -57,6 +57,7 @@ that's off unless you start a call.
 | [Store and podcast rules](docs/design/store-rules.md) | The published numbers, where they came from, and what's still unconfirmed |
 | [What RT Markdown Reader gives us](docs/design/reuse-from-reader.md) | Its audio code: what's reused as it is, and what has to change |
 | [Projects and recording safety](docs/design/projects-and-recording.md) | How a project is stored, and why a recording can't be lost |
+| [Themes and looks](docs/design/theming.md) | The suite's ten themes and three looks, and how this app follows them |
 | [Working with the suite](docs/design/working-with-the-suite.md) | What this app owns, and what it asks the other apps for |
 
 ## License
