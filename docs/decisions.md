@@ -115,3 +115,7 @@ Waiting for the owner. This app is a private repo, so it can't be listed in the 
 ### 25. One shared theme file, and themes that follow
 
 ✅ **Chosen 27 November 2026:** both. The apps share one themes file instead of keeping copies, so a theme added or uploaded once is there in every app. And when the person changes theme in one app, the others on the same computer follow, over App Link. His words: if the themes change, it should change in all of the apps. The owner settled where it lives: the private repo `neogentrics/recon-theme`. An app takes it in with a script that copies the files at a pinned tag and writes a `theme.lock`, a hash of the copied files. The app commits both, so building never needs access to that repo, and a test fails if the copy differs from the lock. The files move in after Reader's 3.13.x look update merges, and until then this app copies Reader's files. The App Link addition for following is still open. See [theming](design/theming.md).
+
+### 26. Writing patterns in scripts
+
+✅ **Added 27 November 2026, from the suite plan:** a local, no-AI check for repeated words and phrases, stock phrases and the person's own banned phrases, with an optional AI pass, applies to every app that edits text. Here it is a row in v1.7 for scripts. **Not scheduled:** the owner says no session starts on it until he says go, and it follows RT Markdown Reader's v3.15. Whether one shared engine is taken in like the shared themes file isn't decided. See [the roadmap](../ROADMAP.md).

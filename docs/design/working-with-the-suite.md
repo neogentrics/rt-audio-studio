@@ -78,6 +78,10 @@ From the suite plan, 18 November 2026. Planned across the suite and not built ye
 
 Nothing: this app is design only, and building is paused, so it sends and receives nothing yet (the suite's table, checked 27 November 2026). When it is built, it takes `markdown` and `text` and does something with the `chapter` kind. The suite's proposal that `hello` returns `kinds` is in decision 23, waiting for the owner.
 
+## Writing patterns
+
+The suite's check for repeated words, stock phrases and the person's own banned phrases (suite plan, 27 November 2026). This app is on its list, for scripts, in v1.7. The banned-phrase list is kept once for all apps in the shared per-user App Link folder, so it isn't this app's to own, and nothing is built. The suite's table says whether a shared engine will be taken in; that isn't decided.
+
 ## What this app will and won't do with requests
 
 As App Link requires: nothing is saved because of a request, a received document opens as an unsaved script, everything received is treated as untrusted, and links are off until the person turns them on. A request can never start or stop a recording.
