@@ -1,25 +1,25 @@
 {
   "now": {
-    "title": "Step zero is partly done, and paused",
-    "note": "The groundwork is built and tested on Windows, Mac and Linux. The ten-hour recording test and the real-LAME comparison wait for the dev machine, which this computer can't reach right now.",
+    "title": "Step zero is being built",
+    "note": "The owner has said start. A build session on the dev machine is running the ten-hour recording test, comparing the real LAME MP3 encoder with the one Reader ships, and timing local transcripts. Nothing is finished or pushed yet, and the groundwork already built still passes on Windows, Mac and Linux.",
     "items": [
       {
-        "title": "Done and tested",
+        "title": "Running now",
+        "text": "The ten-hour long-file test has been running since this afternoon; the MP3 encoder comparison runs after it so the two don't disturb each other, and Whisper model licences are being read for the transcript test."
+      },
+      {
+        "title": "Done earlier",
         "text": "Crash-safe takes, the disk layer, meters that match a second tool, and waveform summaries. Results are in docs/step-zero-results.md."
       },
       {
         "title": "Needs your gear",
         "text": "Two hours of recording on your own microphone on each system, and the microphone on a Mac."
-      },
-      {
-        "title": "Added since",
-        "text": "Google Play Books, a rights check, a voice of your own, and one look and feel for the suite: menus, Help, About, themes with Glass and Colour-safe, and Reader's Metallic finish once it ships."
       }
     ]
   },
   "waiting": {
-    "title": "Say when to start building",
-    "text": "Nothing is being built. One question is open: whether this app's repo goes public at its first release."
+    "title": "Waiting on you: your gear, and one question",
+    "text": "The recording test and the Mac microphone test need your own microphone. And one question is open: this repo is now public, so does it stay public? Nothing has been released."
   },
   "questions": [
     {

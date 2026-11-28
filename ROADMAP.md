@@ -28,7 +28,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 | Release | Theme | Status |
 |---|---|---|
-| [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Partly done, paused until the owner says start |
+| [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Building: the checks that need no microphone are running on the dev machine |
 | [v1.0](#v10--record) | Record | Planned |
 | [v1.1](#v11--edit) | Edit | Planned |
 | [v1.2](#v12--clean-up) | Clean up | Planned |
