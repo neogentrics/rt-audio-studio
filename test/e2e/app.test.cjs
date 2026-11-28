@@ -43,7 +43,7 @@ async function launch(dialogs, profile, mic) {
     '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${mic}`, '--use-fake-ui-for-media-stream', '--disable-audio-output', '--autoplay-policy=no-user-gesture-required',
     // The audio process has to read that file, which its sandbox forbids. Only the tests run without it.
     '--no-sandbox',
-  ], { env: { ...process.env, RTAS_TEST_DIALOGS: dialogs }, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+  ], { env: { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath }, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   const port = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`The app didn't start:\n${log}`)), 60000);
@@ -96,7 +96,8 @@ async function launch(dialogs, profile, mic) {
       await wait(50);
     }
     const seen = await evaluate(`['notice','advice','recordWarning','exportResult','position'].map((i) => i + ': ' + document.getElementById(i).textContent).join('\\n')`);
-    throw new Error(`Waited for ${what}.\n${seen}\n${problems.join('\n')}`);
+    const dialogs = await evaluate(`[...document.querySelectorAll('dialog[open]')].map((d) => d.id + ' [' + d.innerText.slice(0, 200) + '] input=' + (d.querySelector('input')?.value ?? '')).join('; ')`);
+    throw new Error(`Waited for ${what}.\n${seen}\nopen: ${dialogs}\n${problems.join('\n')}`);
   };
 
   await until("document.documentElement.dataset.ready === 'true'", 'the page to load');
@@ -182,6 +183,14 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`window.__seconds >= ${seconds}`, `${seconds} s recorded`, seconds + 30);
   };
   const position = () => app.evaluate(`Math.floor(Number(document.getElementById('position').dataset.at) * 10) / 10`);
+
+  await t.test('the installed file is written, and App Link is off', () => {
+    const link = path.join(dialogs, 'app-link');
+    const info = JSON.parse(fs.readFileSync(path.join(link, 'installed', 'rt-audio-studio.json'), 'utf8'));
+    assert.deepStrictEqual(info, { id: 'rt-audio-studio', name: 'RT Audio Studio', version: require('../../package.json').version, launch: process.execPath, protocol: 1 });
+    // No endpoint file and no socket: there's nothing for another app to connect to.
+    assert.deepStrictEqual(fs.readdirSync(link), ['installed']);
+  });
 
   await t.test('a new project, from the keyboard', async () => {
     await app.namesAll('at the start');
@@ -324,6 +333,66 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('Escape');
     // The native menu is made from the same list, and each of its commands reaches the window.
     await app.until(`!document.getElementById('prefs').open`, 'Preferences to close');
+  });
+
+  await t.test('Help Center, About and updates, from the keyboard', async () => {
+    await app.press('F1');
+    await app.until(`document.getElementById('help').open && document.activeElement.id === 'helpSearch'`, 'the Help Center');
+    await app.namesAll('the Help Center');
+    await app.type('flac');
+    await app.until(`/Finished files/.test(document.getElementById('helpPage').textContent)`, 'the search');
+    await app.press('Escape');
+    await app.press('Escape');
+    await app.until(`!document.getElementById('help').open`, 'the Help Center to close');
+    const byName = async (name) => {
+      await app.press('k', { ctrl: true });
+      await app.until(`document.getElementById('palette').open`, 'the palette');
+      await app.type(name);
+      await app.press('Enter');
+    };
+    await byName('about');
+    await app.until(`document.getElementById('about').open && /Electron [0-9]+/.test(document.getElementById('aboutDetails').textContent)`, 'About');
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#aboutLinks button')].map((b) => b.textContent)`), ['Website', 'What’s new in this version', 'Report a problem or suggest a feature', 'Source code']);
+    await app.tabTo('notices');
+    await app.press('Enter');
+    await app.until(`/LAME/.test(document.getElementById('aboutText').textContent)`, 'the notices');
+    await app.namesAll('About');
+    await app.press('Escape');
+    await app.until(`!document.getElementById('about').open`, 'About to close');
+    await byName('updates');
+    await app.until(`document.getElementById('update').open && /no release/.test(document.getElementById('updateText').textContent)`, 'the update answer');
+    await app.press('Escape');
+    await app.until(`!document.getElementById('update').open`, 'it to close');
+  });
+
+  await t.test('the tutorial, on its practice take, from the keyboard', async () => {
+    // Offered the first time the app opened.
+    await app.until(`!document.getElementById('tutorial').hidden && !!document.getElementById('tutorial-start')`, 'the offer');
+    await app.tabTo('tutorial-start');
+    await app.press('Enter');
+    const at = (n) => app.until(`/Step ${n} of 5/.test(document.getElementById('tutorialTitle').textContent)`, `step ${n}`);
+    await at(1);
+    await app.namesAll('the tutorial');
+    await app.tabTo('play');
+    await app.press('Enter');
+    await at(2);
+    await app.press('End');
+    await at(3);
+    await app.press('+');
+    await at(4);
+    await app.tabTo('tutorial-next');
+    await app.press('Enter');
+    await at(5);
+    await app.tabTo('tutorial-finish');
+    await app.press('Enter');
+    await app.until(`document.getElementById('tutorial').hidden`, 'the end');
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'))).tutorial.done, true);
+    // Back to the test's own project.
+    await app.tabTo('openProject');
+    await app.press('Enter');
+    await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
+    await app.evaluate(`document.querySelector('#takes button').click(); true`);
+    await app.until(`!document.getElementById('listen').hidden`, 'a take');
   });
 
   await t.test('real text over every look in every theme meets WCAG AA', async () => {

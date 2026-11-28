@@ -12,6 +12,8 @@ const words = require('../src/core/words');
 const { clean, Settings, THEMES } = require('../src/core/settings');
 const { COMMANDS, CHOICES, menuTemplate } = require('../src/core/commands');
 const installed = require('../src/core/installed');
+const { parse, readGuides } = require('../src/core/guides');
+const { checkForUpdate } = require('../src/core/update');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -147,4 +149,23 @@ test('the installed file: the suite’s format, written again only when somethin
   assert.strictEqual(installed.writeInstalled(new Disk(), shared, { version: '1', launch: 'relative' }), false);
   assert.strictEqual(installed.sharedFolder({ platform: 'linux', env: {}, home: '/home/a' }), path.join('/home/a', '.config', 'Recon Towers', 'app-link'));
   assert.strictEqual(installed.launchPathFor({ execPath: '/Applications/A.app/Contents/MacOS/A', platform: 'darwin' }), '/Applications/A.app');
+});
+
+test('the guides are numbered, readable as data, and their buttons lead to real settings', () => {
+  const guides = readGuides(new Disk(), path.join(ROOT, 'help'));
+  assert.ok(guides.length >= 6 && guides[0].id === '00-questions');
+  const html = read('src/renderer/index.html');
+  for (const b of guides.flatMap((g) => g.blocks).filter((b) => b.type === 'setting')) {
+    assert.ok(html.includes(b.target.startsWith('#') ? `id="${b.target.slice(1)}"` : `data-setting="${b.target}"`), b.target);
+  }
+  assert.deepStrictEqual(parse('<img src=x>')[0].parts, [['text', '<img src=x>']]);
+});
+
+test('check for updates: no release, up to date, newer, and no answer', async () => {
+  const answer = (status, tag) => async () => ({ status, ok: status === 200, json: async () => ({ tag_name: tag }) });
+  assert.strictEqual((await checkForUpdate('1.0.0', answer(404))).state, 'none');
+  assert.strictEqual((await checkForUpdate('1.0.0', answer(200, 'v1.0.0'))).state, 'current');
+  assert.deepStrictEqual(await checkForUpdate('1.0.0', answer(200, 'v1.2.0')), { state: 'found', version: '1.2.0' });
+  assert.strictEqual((await checkForUpdate('1.0.0', answer(500))).state, 'failed');
+  assert.strictEqual((await checkForUpdate('1.0.0', async () => { throw new Error('offline'); })).state, 'failed');
 });

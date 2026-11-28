@@ -74,6 +74,8 @@ Checked 28 November 2026. The app's only runtime dependencies are the three belo
 - **`libsamplerate` isn't used.** Changing the sample rate is about 100 lines of our own (`src/core/resample.js`), tested on tones up to 18 kHz and on a tone that must be removed. libsamplerate moves to the reserve.
 - M4A is decoded by Electron's own decoder.
 
+**v1.0 slice 2 added no third-party package.** The themes are Recon Towers' own, from `recon-theme`; the toolbar icons and the app icon are drawn here; Markdown guides and PNG reading in the tests are our own few lines; and the fonts are the ones already on the computer.
+
 ## Whisper models
 
 Checked 27 November 2026 on Hugging Face, from each page's licence field and model card, and OpenAI's own `LICENSE` file. The files downloaded for the speed test matched the SHA-256 hashes Hugging Face publishes.

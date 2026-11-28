@@ -269,6 +269,7 @@
     const len = Math.round(Math.max(Math.min(take.frames, take.sampleRate), Math.min(take.frames, length)));
     const from = Math.round(Math.max(0, Math.min(take.frames - len, start)));
     view = { start: from, end: from + len };
+    $('wave').dataset.span = String(len / take.sampleRate);
     columns = await rt.takeView(view.start, view.end, $('wave').width);
     showPosition(true);
   }

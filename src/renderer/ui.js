@@ -158,6 +158,7 @@ const own = {
 };
 
 export function run(id) {
+  if (id === 'tutorial' && document.querySelector('dialog[open]')) return;
   const choice = /^(theme|surface|font):(.+)$/.exec(id);
   if (choice) change({ [choice[1]]: choice[2] });
   else if (own[id]) own[id]();

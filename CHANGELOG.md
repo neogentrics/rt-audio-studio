@@ -15,6 +15,10 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
   bit rate MP3, where an MP3 is decoded, measured and its level matched to the take when there's room; and bringing in
   WAV, FLAC, MP3 and M4A. An end-to-end test drives the app by keyboard with a pretend microphone. Real microphones
   haven't been tested.
+- **v1.0, second slice** (not released): the suite's look, with the shared themes, three looks, Colour-safe and Customize
+  Theme; File, Edit, View, Take and Help menus and a command palette; Preferences with an adjustable toolbar; a Help
+  Center, a tutorial with a practice take, About and Check for Updates; Spanish, French and German; and the suite's
+  installed file. App Link is off. Self-update and removing the installed file wait for installers.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.
 - **Crash-safe takes**: a take writer that flushes about once a second, splits long takes into parts, never overwrites a take

@@ -8,7 +8,9 @@ tags: [plan, design]
 
 # Themes and looks
 
-This app follows the suite's rules, kept in RT Markdown Reader's `docs/app-theming.md`. Reader is the reference. This page says only what applies here. Planned, not built.
+This app follows the suite's rules, kept in RT Markdown Reader's `docs/app-theming.md`. Reader is the reference. This page says only what applies here. **Built in v1.0:** the files are copied from `recon-theme` v0.1.0 into
+`src/renderer/shared/theme` by `scripts/theme-sync.mjs`, with `theme.lock`. A theme loaded from a file, keeping themes in the App Link folder
+and following other apps aren't built.
 
 ## What's copied
 

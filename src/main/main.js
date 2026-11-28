@@ -2,7 +2,11 @@
 // RT Audio Studio, v1.0 slice 1: projects, recording, listening back, finished files and bringing audio in.
 // This process owns the disk and the numbers. The window owns the microphone, the speakers and the two encoders.
 const path = require('node:path');
-const { app, BrowserWindow, ipcMain, dialog, Menu, powerSaveBlocker, protocol, session, systemPreferences } = require('electron');
+const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, session, shell, systemPreferences } = require('electron');
+const os = require('node:os');
+const { readGuides } = require('../core/guides');
+const installed = require('../core/installed');
+const { checkForUpdate, RELEASES_PAGE, REPOSITORY } = require('../core/update');
 const api = require('./api');
 const words = require('../core/words');
 const { Settings } = require('../core/settings');
@@ -23,16 +27,18 @@ const FILES = new Map([
   ['/mic-worklet.js', path.join(RENDERER, 'mic-worklet.js')],
   ['/words.js', path.join(RENDERER, 'words.js')],
   ['/ui.js', path.join(RENDERER, 'ui.js')],
+  ['/help.js', path.join(RENDERER, 'help.js')],
+  ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
   // The shared theme, as copied from recon-theme at a tag (theme.lock).
   ...['theme.css', 'glass.css', 'metallic.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
   ['/vendor/mediabunny.js', module_('mediabunny', 'dist', 'bundles', 'mediabunny.min.cjs')],
   ['/vendor/mp3-encoder.js', module_('@mediabunny', 'mp3-encoder', 'dist', 'bundles', 'mediabunny-mp3-encoder.min.js')],
   ['/vendor/flac-encoder.js', module_('@mediabunny', 'flac-encoder', 'dist', 'bundles', 'mediabunny-flac-encoder.min.js')],
 ]);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
 // 'wasm-unsafe-eval' lets the encoders' WebAssembly run, and they make their workers from blob: addresses.
 // Nothing can be fetched from anywhere but the app itself.
-const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; connect-src 'self' data:; base-uri 'none'; form-action 'none'";
+const CSP = "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; connect-src 'self' data:; base-uri 'none'; form-action 'none'";
 const ORIGIN = 'app://rtas';
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -67,7 +73,20 @@ function chooser() {
   };
 }
 
+/**
+ * Tell the suite's other apps where this one is. Only an installed copy does: running from the source isn't installed.
+ * App Link itself is off: nothing here listens, and no endpoint is published.
+ */
+function sayInstalled() {
+  const underTest = !app.isPackaged && process.env.RTAS_INSTALLED_LAUNCH;
+  if (!app.isPackaged && !underTest) return;
+  const shared = (!app.isPackaged && process.env.RTAS_LINK_DIR) || installed.sharedFolder();
+  const launch = underTest || installed.launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE });
+  try { installed.writeInstalled(api.disk, shared, { version: app.getVersion(), launch }); } catch (err) { console.error(err.message); }
+}
+
 function open() {
+  sayInstalled();
   protocol.handle('app', (request) => {
     const url = new URL(request.url);
     const file = url.host === 'rtas' && FILES.get(url.pathname);
@@ -85,6 +104,7 @@ function open() {
   const service = api.create({
     choose: chooser(),
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
+    practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
     keepAwake: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); },
   });
   for (const [name, handler] of Object.entries(service.calls)) {
@@ -120,6 +140,24 @@ function open() {
     return handler(...args);
   };
   ipcMain.handle('rt:ui', trusted(ui));
+
+  const LINKS = {
+    website: 'https://recontowers.com/projects/rt-audio-studio/',
+    whatsNew: `https://github.com/${REPOSITORY}/blob/main/CHANGELOG.md`,
+    report: `https://github.com/${REPOSITORY}/issues`,
+    source: `https://github.com/${REPOSITORY}`,
+    download: RELEASES_PAGE,
+  };
+  const DOCUMENTS = { license: 'LICENSE', notices: 'THIRD_PARTY_NOTICES.md' };
+  const details = () => `RT Audio Studio ${app.getVersion()}. Electron ${process.versions.electron}, Chromium ${process.versions.chrome}, Node ${process.versions.node}. ${os.type()} ${os.release()} ${process.arch}`;
+  ipcMain.handle('rt:guides', trusted(() => readGuides(api.disk, path.join(ROOT, 'help'))));
+  ipcMain.handle('rt:aboutInfo', trusted(() => ({ name: 'RT Audio Studio', version: app.getVersion(), details: details(), year: new Date().getFullYear() })));
+  ipcMain.handle('rt:copyDetails', trusted(() => clipboard.writeText(details())));
+  // The window names a link, never an address.
+  ipcMain.handle('rt:openLink', trusted((which) => { if (Object.hasOwn(LINKS, which)) return shell.openExternal(LINKS[which]); return null; }));
+  ipcMain.handle('rt:document', trusted((which) => (Object.hasOwn(DOCUMENTS, which) ? api.disk.readFile(path.join(ROOT, DOCUMENTS[which])).toString('utf8') : '')));
+  // Under test, GitHub isn't asked: the answer is the one for an app with no release.
+  ipcMain.handle('rt:checkUpdates', trusted(() => checkForUpdate(app.getVersion(), testDir ? async () => ({ status: 404 }) : fetch)));
   ipcMain.handle('rt:setSettings', trusted((changes) => { settings.set(changes); return ui(); }));
 
   win = new BrowserWindow({

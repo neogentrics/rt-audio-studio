@@ -1,0 +1,180 @@
+// The Help Center, the tutorial, the About window and Check for Updates.
+import { run, addCommands, change, settings } from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+const rt = window.rt;
+const t = window.t;
+
+function el(tag, text, props = {}) {
+  const out = Object.assign(document.createElement(tag), props);
+  if (text !== undefined) out.textContent = text;
+  return out;
+}
+const button = (text, onClick, props) => { const b = el('button', text, props); b.type = 'button'; b.addEventListener('click', onClick); return b; };
+
+// ---- The Help Center ----
+
+let guides = [];
+let open = null;                    // the guide on show, or null for the home page
+
+function render(blocks) {
+  const parts = (list) => list.map(([type, text]) => (type === 'text' ? document.createTextNode(text) : el(type, text)));
+  return blocks.map((b) => {
+    if (b.type === 'setting') {
+      return button(b.label, () => {
+        $('help').close();
+        run('preferences');
+        $('prefs').querySelector(b.target.startsWith('#') ? b.target : `[data-setting="${b.target}"]`)?.focus();
+      });
+    }
+    const out = el(b.type);
+    if (b.items) out.append(...b.items.map((item) => { const li = el('li'); li.append(...parts(item)); return li; }));
+    else out.append(...parts(b.parts));
+    return out;
+  });
+}
+
+function showGuides() {
+  const search = $('helpSearch').value.trim().toLowerCase();
+  const [questions, ...numbered] = guides;
+  const found = numbered.filter((g) => g.text.toLowerCase().includes(search));
+  $('helpList').replaceChildren(
+    button(t('help.home'), () => { open = null; showGuides(); }, { className: 'tab' }),
+    ...found.map((g, i) => button(`${numbered.indexOf(g) + 1}. ${g.title}`, () => { open = g.id; showGuides(); }, { className: 'tab', lang: 'en' })),
+  );
+  for (const b of $('helpList').children) b.setAttribute('aria-current', String(b === $('helpList').children[found.findIndex((g) => g.id === open) + 1]));
+  $('helpNone').hidden = !search || found.length > 0;
+  const page = $('helpPage');
+  const guide = found.find((g) => g.id === open);
+  if (guide) {
+    const body = el('div', undefined, { lang: 'en' });
+    body.append(...render(guide.blocks));
+    page.replaceChildren(body);
+    return;
+  }
+  const quick = el('div', undefined, { className: 'row' });
+  quick.append(...['newProject', 'palette', 'preferences'].map((id) => button($('help').dataset[id], () => { $('help').close(); run(id); })));
+  const common = el('div', undefined, { lang: 'en' });
+  common.append(...render(questions.blocks));
+  page.replaceChildren(
+    button(t('help.startTutorial'), () => { $('help').close(); startTutorial(); }, { className: 'big-btn' }),
+    el('h3', t('help.quick')), quick, common, el('p', t('help.english'), { className: 'small' }),
+  );
+}
+
+async function helpCenter() {
+  if (!guides.length) guides = await rt.guides();
+  Object.assign($('help').dataset, { newProject: t('menu.newProject'), palette: t('menu.palette'), preferences: t('menu.preferences') });
+  open = null;
+  $('helpSearch').value = '';
+  showGuides();
+  if (!$('help').open) $('help').showModal();
+  $('helpSearch').focus();
+}
+$('helpSearch').addEventListener('input', () => {
+  const found = guides.slice(1).filter((g) => g.text.toLowerCase().includes($('helpSearch').value.trim().toLowerCase()));
+  open = $('helpSearch').value.trim() ? found[0]?.id ?? null : null;
+  showGuides();
+});
+
+// ---- The tutorial ----
+
+// Each step moves on when what it asks for has been done. Next moves on all the same.
+const STEPS = [
+  { key: 'tutorial.play', done: () => $('play').dataset.playing === 'true' },
+  { key: 'tutorial.skipStep', done: () => Number($('position').dataset.at) >= 5 },
+  { key: 'tutorial.zoom', done: () => Number($('wave').dataset.span) < Number($('position').dataset.total) - 0.5 },
+  { key: 'tutorial.export', done: () => ['working', 'done'].includes($('exportResult').dataset.state) },
+  { key: 'tutorial.record', done: () => false },
+];
+let step = null;                    // the step on show, or null
+let watching = null;
+
+const save = (tutorial) => change({ tutorial: { ...settings().tutorial, ...tutorial } });
+
+function panel(text, buttons, title) {
+  $('tutorialTitle').textContent = title;
+  $('tutorialText').textContent = text;
+  $('tutorialButtons').replaceChildren(...buttons.map(([key, onClick, main]) => button(t(key), onClick, { id: `tutorial-${key.split('.')[1]}`, className: main ? 'big-btn' : '' })));
+  $('tutorial').hidden = false;
+}
+
+function endTutorial() {
+  clearInterval(watching);
+  step = null;
+  $('tutorial').hidden = true;
+}
+
+function showStep(n) {
+  step = n;
+  const last = n === STEPS.length - 1;
+  panel(t(STEPS[n].key), last
+    ? [['tutorial.finish', async () => { endTutorial(); await save({ done: true, step: 0 }); }, true]]
+    : [['tutorial.next', () => go(n + 1), true], ['tutorial.later', endTutorial]],
+  `${t('tutorial.title')}: ${t('tutorial.step', { n: n + 1, total: STEPS.length })}`);
+}
+async function go(n) { showStep(n); await save({ step: n }); }
+
+async function startTutorial() {
+  const from = settings().tutorial.done ? 0 : settings().tutorial.step;
+  try {
+    await window.studio.show(await rt.practice());
+  } catch (err) {
+    $('notice').textContent = t.message(String(err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
+    return;
+  }
+  clearInterval(watching);
+  await save({ offered: true });
+  await go(from);
+  watching = setInterval(() => { if (step !== null && step < STEPS.length - 1 && STEPS[step].done()) go(step + 1); }, 250);
+}
+
+/** Offered the first time, and again until it's finished or skipped, including after an update. */
+function offerTutorial() {
+  const s = settings().tutorial;
+  if (s.done || (s.offered && !s.step)) return;
+  panel(t('tutorial.offer'), [
+    [s.step ? 'tutorial.resume' : 'tutorial.start', () => startTutorial(), true],
+    ['tutorial.skip', async () => { endTutorial(); await save({ offered: true, step: 0 }); }],
+  ], t('tutorial.title'));
+}
+
+// ---- About, and updates ----
+
+async function about() {
+  const info = await rt.aboutInfo();
+  $('aboutTitle').textContent = `${info.name} ${info.version}`;
+  $('aboutLinks').replaceChildren(...['website', 'whatsNew', 'report', 'source'].map((which) => {
+    const li = el('li');
+    li.append(button(t(`about.${which}`), () => rt.openLink(which), { id: `about-${which}` }), el('span', ` ${t(`about.${which}Text`)}`));
+    return li;
+  }));
+  $('aboutDetails').textContent = info.details;
+  $('aboutDetails').translate = false;
+  $('aboutRights').textContent = t('about.rights', { year: info.year });
+  $('aboutCopied').textContent = '';
+  $('aboutText').hidden = true;
+  if (!$('about').open) $('about').showModal();
+  $('copyDetails').focus();
+}
+$('copyDetails').addEventListener('click', async () => { await rt.copyDetails(); $('aboutCopied').textContent = t('about.copied'); });
+for (const which of ['license', 'notices']) {
+  $(which).addEventListener('click', async () => {
+    $('aboutText').textContent = await rt.document(which);
+    $('aboutText').hidden = false;
+    $('aboutText').focus();
+  });
+}
+
+async function checkUpdates() {
+  const r = await rt.checkUpdates();
+  const key = { none: 'about.updateNone', current: 'about.updateCurrent', found: 'about.updateFound', failed: 'about.updateFailed' }[r.state];
+  $('updateText').textContent = t(key, { version: r.version });
+  $('download').hidden = r.state !== 'found';
+  if (!$('update').open) $('update').showModal();
+}
+$('download').addEventListener('click', () => rt.openLink('download'));
+
+addCommands({ helpCenter, tutorial: startTutorial, about, checkUpdates });
+offerTutorial();
+document.documentElement.dataset.help = 'ready';

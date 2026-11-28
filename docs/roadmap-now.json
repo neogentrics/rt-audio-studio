@@ -1,15 +1,15 @@
 {
   "now": {
-    "title": "v1.0: the first slice is built",
-    "note": "Projects and takes, recording, listening back, WAV, FLAC and MP3 export, and bringing audio in. It's tested with a pretend microphone, not a real one, and nothing is released. The second slice, the suite look and access, waits for a go.",
+    "title": "v1.0: both slices are built",
+    "note": "Recording, listening back, finished files, and now the suite's look, menus, help and four languages. It's tested with a pretend microphone, not a real one. Nothing is released, and there are no installers yet.",
     "items": [
       {
         "title": "Done and tested",
-        "text": "Projects and takes, finished files with a true constant bit rate MP3, and bringing in WAV, FLAC, MP3 and M4A. A force-closed recording and a full disk lose nothing already written, apart from at most the last second after a force-close."
+        "text": "Projects and takes, WAV, FLAC and constant bit rate MP3, bringing audio in, and the suite's look with menus, a command palette, Help Center, tutorial and themes."
       },
       {
-        "title": "Built, not fully tested",
-        "text": "Choosing a real microphone or speakers, unplugging one, keeping the computer awake, and hours of recording in the window."
+        "title": "Still open",
+        "text": "Installers, self-update and removing the installed file with them. Real microphones and speakers, hours of recording, a real Windows high-contrast theme, and a native speaker's look at the translations."
       },
       {
         "title": "Your gear, when it suits",

@@ -25,7 +25,28 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake }) {
+/** The tutorial's practice project: one take of made-up tones, kept in the app's own folder. */
+function practiceProject(dir) {
+  if (disk.exists(path.join(dir, 'project.json'))) {
+    const found = Project.open(disk, dir);
+    if (found.data.takes.length) return found;
+  }
+  const project = disk.exists(dir) && disk.list(dir).length ? Project.open(disk, dir) : Project.create(disk, dir, { name: 'Practice' });
+  const rate = 48000;
+  const take = project.addTake({ sampleRate: rate, channels: 1, source: 'recorded' });
+  const writer = new TakeWriter({ disk, dir: project.takesDir, name: take.base, sampleRate: rate, channels: 1 });
+  // Twenty seconds: a new note every two, each fading in and out.
+  const sound = Float32Array.from({ length: rate * 20 }, (_, i) => {
+    const t = i / rate;
+    const hz = 220 * 2 ** ([0, 4, 7, 12, 7][Math.floor(t / 2) % 5] / 12);
+    return 0.3 * Math.sin(2 * Math.PI * hz * t) * Math.sin((Math.PI * (t % 2)) / 2) ** 0.5;
+  });
+  writer.write(sound);
+  project.finishTake(take, writer.close());
+  return project;
+}
+
+function create({ choose, send, keepAwake, practiceDir }) {
   let project = null;
   let recording = null;          // { session, release, chunks }
   let check = null;              // { key, input }
@@ -116,6 +137,13 @@ function create({ choose, send, keepAwake }) {
   const calls = {
     state,
     newProject: () => switchProject('new'),
+    practice() {
+      idle();
+      const next = practiceProject(practiceDir);
+      closeProject();
+      project = next;
+      return state();
+    },
     openProject: () => switchProject('open'),
 
     /** A piece of sound heard while not recording: for the meter and the check before a take. */
