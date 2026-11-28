@@ -78,14 +78,14 @@ class Project {
   /**
    * List a take that's about to be recorded or imported. Its name is free: no file in takes/ starts with it.
    */
-  addTake({ sampleRate, channels, source = 'recorded', device = null, original = null, now = new Date() }) {
+  addTake({ sampleRate, channels, source = 'recorded', device = null, original = null, parent = null, now = new Date() }) {
     const used = new Set([...this.filesByBase().keys(), ...this.data.takes.map((t) => t.base)]);
     let number = this.data.nextTake;
     let base = `${stamp(now)}_Take-${number}`;
     while (used.has(base)) base = `${stamp(now)}_Take-${++number}`;
     const take = {
       id: base, base, name: `Take ${number}`, created: now.toISOString(), source, device, original,
-      sampleRate, channels, frames: 0, parts: [], state: 'recording',
+      sampleRate, channels, frames: 0, parts: [], state: 'recording', ...(parent ? { parent } : {}),
     };
     this.data.nextTake = number + 1;
     this.data.takes.push(take);

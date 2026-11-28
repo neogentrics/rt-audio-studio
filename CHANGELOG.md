@@ -22,6 +22,9 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
 - **v1.1, edits** (not released): delete, cut, paste (to move) and trim as a list of edits that never touches the
   recording, with undo that lasts as long as the project; a short, adjustable fade at every cut; and playback, the
   waveform and finished files all following the edits.
+- **v1.1, retakes and pauses** (not released): a key that marks a mistake while you record, with a to-do list
+  afterwards; going back a sentence and carrying on; retakes that drop in with the old version one press away; room
+  tone for gaps, covered noises and cuts; and finding long pauses to set them to a chosen length.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.
 - **Crash-safe takes**: a take writer that flushes about once a second, splits long takes into parts, never overwrites a take

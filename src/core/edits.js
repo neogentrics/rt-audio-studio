@@ -7,6 +7,10 @@
 //
 // Wherever two segments don't carry straight on from each other there's a cut, and the sound fades out before it and in
 // after it, over a few milliseconds, so it can't click. A segment's `fade` is its own length for the cut before it.
+//
+// With room tone chosen, a fade goes to the sound of the room instead of to nothing, and a gap is a segment with the
+// source 'room', filled from the room tone's take, looped with its ends blended. A retake is a stretch put in place of
+// another. The one it replaced is kept beside it, and either can be put back.
 const path = require('node:path');
 
 const FORMAT = 1;
@@ -15,7 +19,10 @@ const MAX_FADE_MS = 500;
 
 const initial = (source, frames) => ({ segments: [{ src: source, from: 0, to: frames }], fadeMs: DEFAULT_FADE_MS });
 const total = (segments) => segments.reduce((n, s) => n + s.to - s.from, 0);
-const carriesOn = (a, b) => a.src === b.src && a.to === b.from;
+const ROOM = 'room';
+// Two pieces of room tone are one stretch of room: there's nothing to fade between them.
+const carriesOn = (a, b) => a.src === b.src && (a.src === ROOM || a.to === b.from);
+const tags = (s) => (s.r ?? []).join('|');
 
 /** The segments between two places on the timeline. A segment's own fade goes with its start. */
 function slice(segments, a, b) {
@@ -40,7 +47,7 @@ function join(segments) {
   const out = [];
   for (const s of segments) {
     const last = out[out.length - 1];
-    if (last && carriesOn(last, s) && last.r === s.r) last.to = s.to;
+    if (last && last.src === s.src && last.to === s.from && tags(last) === tags(s)) last.to = s.to;
     else out.push({ ...s });
   }
   return out;
@@ -68,10 +75,11 @@ function fadeLength(ms) {
   if (!Number.isFinite(ms) || ms < 1 || ms > MAX_FADE_MS) throw new Error('A fade is from 1 to 500 milliseconds');
   return ms;
 }
-function pieces(list, frames) {
+function pieces(list, frames, room) {
   if (!Array.isArray(list) || !list.length) throw bad();
   for (const s of list) {
-    if (!Number.isInteger(s.from) || !Number.isInteger(s.to) || s.from < 0 || s.to <= s.from || s.to > (frames.get(s.src) ?? -1)) throw bad();
+    const end = s.src === ROOM ? (room ? Number.MAX_SAFE_INTEGER : -1) : frames.get(s.src) ?? -1;
+    if (!Number.isInteger(s.from) || !Number.isInteger(s.to) || s.from < 0 || s.to <= s.from || s.to > end) throw bad();
   }
   return list.map((s) => ({ ...s }));
 }
@@ -88,7 +96,51 @@ const OPERATIONS = {
   },
   insert(state, { at, segments }, frames) {
     if (!Number.isInteger(at) || at < 0 || at > total(state.segments)) throw bad();
-    return { ...state, segments: splice(state.segments, at, 0, pieces(segments, frames)) };
+    return { ...state, segments: splice(state.segments, at, 0, pieces(segments, frames, state.room)) };
+  },
+  /** Choose the take whose sound is the empty room. */
+  room(state, { src }, frames) {
+    if (!(frames.get(src) > 0)) throw bad();
+    return { ...state, room: src };
+  },
+  /** Put room tone in. */
+  gap(state, { at, length }) {
+    if (!state.room) throw new Error('Record room tone first');
+    if (!Number.isInteger(at) || at < 0 || at > total(state.segments) || !Number.isInteger(length) || length < 1) throw bad();
+    return { ...state, segments: splice(state.segments, at, 0, [{ src: ROOM, from: 0, to: length }]) };
+  },
+  /** A retake takes the place of a stretch, which may be empty at the very end. What it replaces is kept. */
+  replace(state, { at, length, segments, retake }, frames) {
+    const all = total(state.segments);
+    if (!Number.isInteger(at) || !Number.isInteger(length) || at < 0 || length < 0 || at + length > all || typeof retake !== 'string') throw bad();
+    const old = slice(state.segments, at, at + length);
+    // A retake made wholly inside an earlier one is part of it, so putting the earlier one's old version back takes it too.
+    const outer = old.length ? (old[0].r ?? []).filter((x) => old.every((s) => s.r?.includes(x))) : [];
+    const fresh = pieces(segments, frames, state.room).map((s) => ({ ...s, r: [...new Set([...outer, ...(s.r ?? []), retake])] }));
+    const retakes = old.length ? { ...state.retakes, [retake]: { other: old, using: 'new' } } : state.retakes;
+    return { ...state, retakes, segments: splice(state.segments, at, length, fresh) };
+  },
+  /** Put the other version of a retake in its place. */
+  swap(state, { retake }) {
+    const entry = state.retakes?.[retake];
+    const run = retakeRun(state.segments, retake);
+    if (!entry || !run) throw new Error('That retake is no longer in the take');
+    const out = slice(state.segments, run.at, run.at + run.length).map((s) => {
+      const r = (s.r ?? []).filter((x) => x !== retake);
+      const { r: gone, ...rest } = s;
+      return r.length ? { ...rest, r } : rest;
+    });
+    const back = entry.other.map((s) => ({ ...s, r: [...(s.r ?? []), retake] }));
+    return {
+      ...state,
+      retakes: { ...state.retakes, [retake]: { other: out, using: entry.using === 'new' ? 'old' : 'new' } },
+      segments: splice(state.segments, run.at, run.length, back),
+    };
+  },
+  /** Several changes that are undone together. */
+  batch(state, { ops }, frames) {
+    if (!Array.isArray(ops) || !ops.length || ops.some((o) => o?.type === 'batch')) throw bad();
+    return ops.reduce((s, op) => apply(s, op, frames), state);
   },
   fade(state, { ms }) {
     return { ...state, fadeMs: fadeLength(ms), segments: state.segments.map(({ fade, ...s }) => s) };
@@ -100,6 +152,39 @@ const OPERATIONS = {
     return { ...state, segments: state.segments.map((s, i) => (i === cut.index ? { ...s, fade: ms } : s)) };
   },
 };
+
+/** Where a retake's pieces are now, from the first to the last, or null once they've all been cut. */
+function retakeRun(segments, retake) {
+  let at = 0;
+  let from = null;
+  let to = null;
+  for (const s of segments) {
+    if (s.r?.includes(retake)) { from ??= at; to = at + s.to - s.from; }
+    at += s.to - s.from;
+  }
+  return from === null ? null : { at: from, length: to - from };
+}
+
+/** The place on the timeline of a place in a source, or null if it has been cut. */
+function toTimeline(segments, src, frame) {
+  let at = 0;
+  for (const s of segments) {
+    if (s.src === src && frame >= s.from && frame < s.to) return at + frame - s.from;
+    at += s.to - s.from;
+  }
+  return null;
+}
+
+/** The source and place in it under a place on the timeline. */
+function toSource(segments, position) {
+  let at = 0;
+  for (const s of segments) {
+    if (position < at + s.to - s.from) return { src: s.src, frame: s.from + position - at };
+    at += s.to - s.from;
+  }
+  const last = segments[segments.length - 1];
+  return { src: last.src, frame: last.to };
+}
 
 /** One operation on a state. The state given isn't changed. `frames` maps each source to its length. */
 function apply(state, op, frames) {
@@ -136,7 +221,7 @@ class EditList {
       else if (value && typeof value === 'object') { if (typeof value.src === 'string') out.add(value.src); Object.values(value).forEach(look); }
     };
     look(this.history);
-    out.delete('room');
+    out.delete(ROOM);
     return [...out];
   }
 
@@ -200,17 +285,27 @@ class EditedReader {
     const { segments } = state;
     const frames = (ms, length) => Math.min(Math.round((ms * this.sampleRate) / 1000), Math.floor(length / 2));
     const isCut = (i) => {
-      if (i === 0) return segments[0].from > 0;
-      if (i === segments.length) { const last = segments[i - 1]; return last.to < this.sources.get(last.src).frames; }
+      if (i === 0) return segments[0].src !== ROOM && segments[0].from > 0;
+      if (i === segments.length) { const last = segments[i - 1]; return last.src !== ROOM && last.to < this.sources.get(last.src).frames; }
       return !carriesOn(segments[i - 1], segments[i]);
     };
+    this.roomSound = null;
+    if (state.room) {
+      const room = this.sources.get(state.room);
+      // A minute of room is plenty to loop.
+      this.roomSound = room.read(0, Math.min(room.frames, this.sampleRate * 60));
+      const n = this.roomSound.length / this.channels;
+      this.blend = Math.min(Math.round(this.sampleRate * 0.05), Math.floor(n / 4));
+      this.loop = n - this.blend;
+    }
     let at = 0;
     this.map = segments.map((s, i) => {
       const length = s.to - s.from;
       const entry = {
         ...s, at, length,
-        fadeIn: isCut(i) ? frames(s.fade ?? state.fadeMs, length) : 0,
-        fadeOut: isCut(i + 1) ? frames(segments[i + 1]?.fade ?? state.fadeMs, length) : 0,
+        // Room tone doesn't fade itself: what's next to it fades into it.
+        fadeIn: s.src !== ROOM && isCut(i) ? frames(s.fade ?? state.fadeMs, length) : 0,
+        fadeOut: s.src !== ROOM && isCut(i + 1) ? frames(segments[i + 1]?.fade ?? state.fadeMs, length) : 0,
       };
       at += length;
       return entry;
@@ -230,6 +325,15 @@ class EditedReader {
     return lo;
   }
 
+  /** The room's sound at a place on the timeline: the room tone, round and round, its end blended into its start. */
+  roomAt(position, channel) {
+    const q = position % this.loop;
+    const ch = this.channels;
+    if (q >= this.blend || position < this.loop) return this.roomSound[q * ch + channel];
+    const x = ((q + 0.5) / this.blend) * (Math.PI / 2);
+    return this.roomSound[q * ch + channel] * Math.sin(x) + this.roomSound[(this.loop + q) * ch + channel] * Math.cos(x);
+  }
+
   read(start, count) {
     const from = Math.max(0, Math.min(start, this.frames));
     const to = Math.max(from, Math.min(from + count, this.frames));
@@ -240,13 +344,19 @@ class EditedReader {
       const a = Math.max(from, s.at);
       const b = Math.min(to, s.at + s.length);
       if (b <= a) continue;
+      if (s.src === ROOM) {
+        for (let p = a; p < b; p++) for (let c = 0; c < ch; c++) out[(p - from) * ch + c] = this.roomAt(p, c);
+        continue;
+      }
       const piece = this.sources.get(s.src).read(s.from + a - s.at, b - a);
       for (let k = a - s.at, n = 0; k < b - s.at; k++, n++) {
         let gain = 1;
         if (k < s.fadeIn) gain = curve(k / s.fadeIn);
         const left = s.length - 1 - k;
         if (left < s.fadeOut) gain *= curve(left / s.fadeOut);
-        if (gain !== 1) for (let c = 0; c < ch; c++) piece[n * ch + c] *= gain;
+        if (gain !== 1) {
+          for (let c = 0; c < ch; c++) piece[n * ch + c] = piece[n * ch + c] * gain + (this.roomSound ? this.roomAt(s.at + k, c) * (1 - gain) : 0);
+        }
       }
       out.set(piece, (a - from) * ch);
     }
@@ -276,6 +386,12 @@ class EditedPeaks {
       const a = Math.max(start, s.at);
       const b = Math.min(end, s.at + s.length);
       if (b <= a) continue;
+      if (s.src === ROOM) {
+        const room = this.reader.state.room;
+        const v = this.peaks.get(room).view(0, this.reader.sources.get(room).frames, 1);
+        for (let c = Math.floor((a - start) / per); c < Math.min(columns, Math.ceil((b - start) / per)); c++) merge(c, v[0], v[1]);
+        continue;
+      }
       const source = (t) => Math.round(s.from + t - s.at);
       // Whole columns go in one request, and the part-columns at each end by themselves.
       const first = Math.ceil((a - start) / per);
@@ -302,4 +418,4 @@ class EditedPeaks {
   }
 }
 
-module.exports = { EditList, EditedReader, EditedPeaks, apply, initial, slice, splice, cuts, total, DEFAULT_FADE_MS, MAX_FADE_MS, FORMAT };
+module.exports = { EditList, EditedReader, EditedPeaks, apply, initial, slice, splice, cuts, total, retakeRun, toTimeline, toSource, DEFAULT_FADE_MS, MAX_FADE_MS, FORMAT };

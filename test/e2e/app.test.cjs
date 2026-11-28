@@ -24,10 +24,13 @@ const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'audio');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** What the pretend microphone plays, over and over: two tones at a chosen peak, as a 16-bit WAV. */
-function micSound(file, peakDb) {
+/**
+ * What the pretend microphone plays, over and over: two tones at a chosen peak, as a 16-bit WAV. With `pauses`, it's
+ * 2.5 seconds of that and then 1.5 of near silence, like sentences.
+ */
+function micSound(file, peakDb, { pauses = false } = {}) {
   const amp = 10 ** (peakDb / 20);
-  const sound = Float32Array.from({ length: 48000 * 4 }, (_, i) => amp * (0.7 * Math.sin((2 * Math.PI * 220 * i) / 48000) + 0.3 * Math.sin((2 * Math.PI * 1750 * i) / 48000)));
+  const sound = Float32Array.from({ length: 48000 * 4 }, (_, i) => (pauses && i >= 48000 * 2.5 ? 0.002 : 1) * amp * (0.7 * Math.sin((2 * Math.PI * 220 * i) / 48000) + 0.3 * Math.sin((2 * Math.PI * 1750 * i) / 48000)));
   const data = toBytes(sound, 16);
   const head = Buffer.alloc(44);
   head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16);
@@ -380,6 +383,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await at(3);
     await app.press('+');
     await at(4);
+    // It waits for an export of this take, whatever was exported earlier.
+    await wait(800);
+    await at(4);
     await app.tabTo('tutorial-next');
     await app.press('Enter');
     await at(5);
@@ -467,7 +473,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const before = files();
     const rate = take().sampleRate;
     const frames = () => app.evaluate(`Number(document.getElementById('editCount').dataset.frames)`);
-    const edits = (n) => app.until(`document.getElementById('editCount').dataset.edits === '${n}'`, `${n} edits in force`);
+    // Until the change has been drawn too: another edit asked for before then is ignored.
+    const edits = (n) => app.until(`document.getElementById('editCount').dataset.edits === '${n}' && !document.body.dataset.editing`, `${n} edits in force`);
     const openFirst = async () => {
       await app.evaluate(`document.querySelector('#takes button').focus(); true`);
       await app.press('Enter');
@@ -536,6 +543,104 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.strictEqual(await frames(), recorded);
     const after = files();
     assert.ok(after.length === before.length && after.every((b, i) => b.equals(before[i])), 'the take’s files never changed');
+  });
+
+  await t.test('marks, going back a sentence, retakes, room tone and pauses, from the keyboard', async () => {
+    await app.kill();
+    app = await launch(dialogs, profile, micSound(path.join(dialogs, 'sentences.wav'), -9, { pauses: true }));
+    await app.tabTo('openProject');
+    await app.press('Enter');
+    await app.until(`document.getElementById('projectName').textContent === 'Test'`, 'the project');
+    const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'project.json')));
+    const listed = () => app.evaluate(`document.querySelectorAll('#takes button').length`);
+    const frames = () => app.evaluate(`Number(document.getElementById('editCount').dataset.frames)`);
+    const takesBefore = await listed();
+
+    await record(5);
+    await app.namesAll('recording, with the mark and go-back buttons');
+    await app.press('m');
+    await app.until(`document.getElementById('notice').dataset.marks === '1'`, 'the mark');
+    await app.evaluate('window.__seconds = 6');
+    await app.until('window.__seconds >= 7', 'more sound');
+    // One key: stop, go back a sentence, and carry on recording over it.
+    await app.press('b');
+    await app.until(`window.__seconds < 3 && document.body.classList.contains('recording') && !document.getElementById('whileRecording').hidden`, 'the retake to be recording');
+    const first = data().takes.filter((one) => one.source === 'recorded').at(-1);
+    await app.until('window.__seconds >= 4', 'the sentence read again');
+    await app.press('r');
+    await app.until(`document.querySelectorAll('#retakes button').length === 1 && !document.body.classList.contains('recording')`, 'the retake in place');
+    const retake = data().takes.at(-1);
+    assert.deepStrictEqual([retake.source, retake.parent], ['retake', first.id]);
+    assert.strictEqual(await listed(), takesBefore + 1, 'the retake belongs to its take');
+    const withNew = await frames();
+    assert.ok(Math.abs(withNew - (first.frames)) < 6 * first.sampleRate, 'it replaced the end');
+    await app.namesAll('a take with a retake and a mark');
+    // The old one is one press away, and back again.
+    await app.evaluate(`document.querySelector('#retakes button').focus(); true`);
+    await app.press('Enter');
+    await app.until(`document.querySelector('#retakes button')?.dataset.using === 'old'`, 'the old one');
+    assert.strictEqual(await frames(), first.frames);
+    await app.evaluate(`document.querySelector('#retakes button').focus(); true`);
+    await app.press('Enter');
+    await app.until(`document.querySelector('#retakes button')?.dataset.using === 'new'`, 'the new one');
+    assert.strictEqual(await frames(), withNew);
+    // The mark is on the to-do list, and ticking it is kept.
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#todo li').length`), 1);
+    await app.evaluate(`document.querySelector('#todo input').focus(); true`);
+    await app.press(' ');
+    await app.until(`document.querySelector('#todo li').classList.contains('done')`, 'done');
+    assert.strictEqual(data().takes.find((one) => one.id === first.id).marks[0].done, true);
+
+    // The empty room needs its own sound: the app again, hearing only a very quiet one.
+    const reopen = async (sound) => {
+      assert.deepStrictEqual(app.problems, []);
+      await app.kill();
+      app = await launch(dialogs, profile, sound);
+      await app.tabTo('openProject');
+      await app.press('Enter');
+      await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('roomRecord').disabled`, 'the project');
+    };
+    await reopen(micSound(path.join(dialogs, 'room.wav'), -55));
+
+    // Room tone stops by itself after ten seconds. It isn't speech, so there's no warning that it's quiet.
+    await app.tabTo('roomRecord');
+    await app.press('Enter');
+    await app.until(`document.body.classList.contains('recording')`, 'room tone recording');
+    await app.until(`!document.body.classList.contains('recording') && /Room tone saved/.test(document.getElementById('notice').textContent)`, 'room tone saved', 30);
+    const room = data().takes.find((one) => one.id === data().roomTone);
+    assert.ok(room.source === 'roomtone' && Math.abs(room.frames / room.sampleRate - 10) < 0.5);
+    assert.strictEqual(await listed(), takesBefore + 1);
+    await app.evaluate(`[...document.querySelectorAll('#takes button')].find((b) => b.dataset.id === '${first.id}').focus(); true`);
+    await app.press('Enter');
+    await app.until(`!document.getElementById('reviewPanel').hidden && document.querySelectorAll('#retakes button').length === 1`, 'the take, with its retake, after a restart');
+
+    const find = async (longer) => {
+      await app.evaluate(`document.getElementById('pauseCount').dataset.n = ''; document.getElementById('pauseLonger').value = '${longer}'; true`);
+      await app.tabTo('findPauses');
+      await app.press('Enter');
+      await app.until(`document.getElementById('pauseCount').dataset.n !== ''`, 'the search');
+      return Number(await app.evaluate(`document.getElementById('pauseCount').dataset.n`));
+    };
+    const long = await find(1);
+    assert.ok(long >= 1, 'the pauses between sentences');
+    await app.namesAll('pauses found');
+    const was = await frames();
+    await app.evaluate(`document.getElementById('pauseTo').value = '0.5'; true`);
+    await app.tabTo('setAllPauses');
+    await app.press('Enter');
+    await app.until(`Number(document.getElementById('editCount').dataset.frames) < ${was} && document.getElementById('pauseCount').dataset.n === '0'`, 'every long pause set');
+    // Longer again, one of them, filled with room tone.
+    assert.ok(await find(0.4) >= 1);
+    await app.evaluate(`document.getElementById('pauseTo').value = '2'; true`);
+    const short = await frames();
+    await app.evaluate(`document.querySelectorAll('#pauseList li button')[1].focus(); true`);
+    await app.press('Enter');
+    await app.until(`Number(document.getElementById('editCount').dataset.frames) > ${short}`, 'one pause lengthened');
+    assert.deepStrictEqual(app.problems, []);
+    const { bytes } = await exportAs('wav');
+    assert.strictEqual(bytes.readUInt32LE(40), (await frames()) * 3);
+    // The pretend microphone goes back to its usual sound for what follows.
+    await reopen(micSound(path.join(dialogs, 'normal.wav'), -9));
   });
 
   await t.test('force-closed while recording, it reopens with everything but the last second', async () => {

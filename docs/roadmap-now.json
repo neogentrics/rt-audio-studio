@@ -1,19 +1,19 @@
 {
   "now": {
-    "title": "v1.1, editing, is being built",
-    "note": "v1.0 is built, not released. The first half of v1.1 is done: edits that never change the recording. Retakes, marks, room tone and pauses come next.",
+    "title": "v1.1, editing, is built",
+    "note": "Both halves are built and tested with made-up sound and a pretend microphone. Nothing is released: v1.0 and v1.1 are built, not released, and there are no installers.",
     "items": [
       {
-        "title": "v1.1, done and tested",
-        "text": "Delete, cut, paste to move and trim, with undo that lasts after closing the project, and a short fade at every cut. 200 edits on a long take undo back to the recording bit for bit."
+        "title": "Edits",
+        "text": "Delete, cut, paste to move and trim, with undo that lasts after closing the project, and a short fade at every cut."
       },
       {
-        "title": "v1.0: built, not released",
-        "text": "There are no installers. Real microphones and speakers, hours of recording, a real Windows high-contrast theme and a native speaker's look at the translations are still open."
+        "title": "While and after reading",
+        "text": "Mark a mistake with one key, go back a sentence and carry on, switch between a retake and the old version, fill with room tone and even out long pauses. Not yet tried on real reading or a real room."
       },
       {
         "title": "Your gear, when it suits",
-        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). The Mac microphone test comes with a 1.0 build, when your friend can try it."
+        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). Real speakers, installers and a native speaker's look at the translations are open too."
       }
     ]
   },

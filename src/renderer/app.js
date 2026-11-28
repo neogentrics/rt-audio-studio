@@ -19,6 +19,8 @@
   let busy = false;              // exporting or bringing in
   let mark = { in: null, out: null };   // the two ends of the selection, as places on the timeline
   let editing = false;           // a change to the take is on its way
+  let job = null;                // what's being recorded when it isn't a new take: { retake: { parent, at, length } } or { room: true }
+  let pauses = [];               // the long pauses last found
 
   const say = (text) => { $('notice').textContent = text; };
   const reason = (err) => t.message(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
@@ -53,6 +55,7 @@
       return li;
     }));
     $('noTakes').hidden = project.takes.length > 0;
+    $('roomState').textContent = t(project.roomTone ? 'retake.roomHave' : 'retake.roomNone');
   }
 
   async function switchProject(make) {
@@ -115,6 +118,7 @@
     if (recording || changing) return;
     const run = ++micRun;
     $('record').disabled = true;
+    $('roomRecord').disabled = true;
     verdict = 'unchecked';
     hideAnyway();
     const old = mic;
@@ -133,6 +137,7 @@
       mic = next;
       await listDevices();
       $('record').disabled = busy;
+      $('roomRecord').disabled = busy;
       advise('unchecked');
     } catch (err) {
       if (run === micRun) $('advice').textContent = t('record.micFailed', { why: err.message });
@@ -158,15 +163,18 @@
     startRecording().catch(fail);
   }
 
-  async function startRecording() {
+  async function startRecording(what = null) {
     if (!mic || recording || changing) return;
     changing = true;
     hideAnyway();
     try {
       player?.pause();
-      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: $('mic').selectedOptions[0]?.text });
+      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room });
+      job = what;
       recording = true;
-      say(t('record.recording', { name: r.name }));
+      say(job?.room ? t('retake.roomQuiet') : t('record.recording', { name: r.name }));
+      $('whileRecording').hidden = !!job?.room;
+      $('roomRecord').disabled = true;
       document.body.classList.add('recording');
       $('record').textContent = t('record.stop');
       $('liveWave').hidden = false;
@@ -178,9 +186,12 @@
     }
   }
 
-  async function stopRecording(why = null) {
+  /** Stop. With `goBack`, carry straight on: back to the start of the last sentence, and record it again. */
+  async function stopRecording(why = null, { goBack = false } = {}) {
     if (!recording || changing) return;
     changing = true;
+    const done = job;
+    let carryOn = null;
     try {
       if (!why || why.reason !== 'mic-gone') await mic?.flush();
       recording = false;
@@ -191,18 +202,39 @@
       $('recordTime').textContent = '';
       $('recordWarning').textContent = '';
       for (const id of ['mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = false;
+      $('whileRecording').hidden = true;
+      $('roomRecord').disabled = !mic;
+      job = null;
       if (!r) return;
       showProject(r);
       const early = r.stopped ? t('record.stoppedEarly', { why: t.message(r.stopped.message) }) : '';
       say(r.takeId ? `${t('record.saved', { length: clock(r.seconds, true) })}${early}${r.saved ? '' : t('record.notListed')}` : `${t('record.nothing')}${early}`);
-      if (r.takeId) {
+      if (done?.room) {
+        say(`${t(r.seconds >= 1 ? 'retake.roomSaved' : 'retake.roomShort')}${early}`);
+        if (take) showEdits();
+        $('roomRecord').focus();
+      } else if (done?.retake && r.takeId) {
+        const { parent, at, length } = done.retake;
+        await selectTake(parent);
+        const applied = await rt.takeRetake(parent, r.takeId, at, length);
+        showProject(applied);
+        await refresh(applied, applied.end);
+        say(`${t('retake.applied')}${early}`);
+        $('play').focus();
+        if (goBack && !r.stopped) carryOn = { parent, end: applied.end };
+      } else if (r.takeId) {
         await selectTake(r.takeId);
         $('play').focus();
+        if (goBack && !r.stopped) carryOn = { parent: r.takeId, end: take.frames };
       }
     } finally {
       recording = false;
       changing = false;
       verdict = 'unchecked';
+    }
+    if (carryOn) {
+      const from = await rt.takeSentence(carryOn.parent, carryOn.end);
+      await startRecording({ retake: { parent: carryOn.parent, at: from, length: carryOn.end - from } });
     }
     if (why?.reason === 'mic-gone') await openMicrophone();
   }
@@ -216,6 +248,7 @@
     if ($('recordWarning').textContent !== warning) $('recordWarning').textContent = warning;
     if (s.columns) draw($('liveWave'), s.columns);
     if (s.stopped) stopRecording(s.stopped).catch(fail);
+    else if (job?.room && s.seconds >= 10) stopRecording().catch(fail);
   });
 
   // ---- Waveforms ----
@@ -313,7 +346,9 @@
     mark = { in: null, out: null };
     $('listen').hidden = true;
     $('editPanel').hidden = true;
+    $('reviewPanel').hidden = true;
     $('exportPanel').hidden = true;
+    pauses = [];
     await old?.close();
   }
 
@@ -332,8 +367,10 @@
     $('wave').setAttribute('aria-valuemax', String(Math.floor(take.frames / take.sampleRate)));
     $('listen').hidden = false;
     $('editPanel').hidden = false;
+    $('reviewPanel').hidden = false;
     $('exportPanel').hidden = false;
     $('exportResult').textContent = '';
+    delete $('exportResult').dataset.state;     // an earlier take's export says nothing about this one
     showEdits();
     for (const b of $('takes').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.id === id));
     exportChoices();
@@ -405,7 +442,103 @@
     $('fadeOne').disabled = !take.cuts.length;
     $('editCount').textContent = t('edit.count', { n: take.undo, cuts: take.cuts.length });
     Object.assign($('editCount').dataset, { edits: String(take.undo), frames: String(take.frames), recorded: String(take.recordedFrames) });
+    showReview();
   }
+
+  // ---- Retakes, marks, room tone and pauses ----
+
+  const item = (...children) => { const li = document.createElement('li'); li.append(...children); return li; };
+  const press2 = (text, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', onClick); return b; };
+  const where = (frame) => clock(frame / take.sampleRate, true);
+
+  function showReview() {
+    $('fillRoom').disabled = !selection() || !(project?.roomTone || take.room);
+    $('useRoom').disabled = take.room || !project?.roomTone;
+    $('retakesTitle').hidden = !take.retakes.length;
+    $('retakes').replaceChildren(...take.retakes.map((r) => {
+      const b = press2(t(r.using === 'new' ? 'retake.useOld' : 'retake.useNew', { at: where(r.at) }), () => change(() => rt.takeEdit(take.id, { type: 'swap', retake: r.id }), () => r.at));
+      b.dataset.using = r.using;
+      return item(b);
+    }));
+    $('todoTitle').hidden = !take.marks.length;
+    $('todo').replaceChildren(...take.marks.map((m, i) => {
+      const go = press2(m.at === null ? t('retake.markCut') : t('retake.markAt', { at: where(m.at) }), () => seek(m.at));
+      go.disabled = m.at === null;
+      const label = document.createElement('label');
+      const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: m.done });
+      box.setAttribute('aria-label', t('retake.doneLabel', { n: i + 1 }));
+      box.addEventListener('change', async () => {
+        try {
+          Object.assign(take, await rt.takeMark(take.id, { src: m.src, index: m.index, done: box.checked }));
+          showReview();
+          $('todo').querySelectorAll('input')[i]?.focus();
+        } catch (err) { fail(err); }
+      });
+      label.append(box, ` ${t('retake.done')}`);
+      const li = item(go, label);
+      li.classList.toggle('done', m.done);
+      return li;
+    }));
+    showPauses();
+  }
+
+  function showPauses() {
+    $('setAllPauses').disabled = !pauses.length;
+    if (!pauses.length) $('pauseCount').textContent = '';
+    $('pauseList').hidden = !pauses.length;
+    $('pauseList').replaceChildren(...pauses.map((p) => item(
+      press2(t('retake.pauseAt', { at: where(p.at), length: (p.length / take.sampleRate).toFixed(1) }), () => seek(p.at)),
+      press2(t('retake.setOne', { at: where(p.at) }), () => setPauses([p])),
+    )));
+  }
+
+  async function findPauses() {
+    if (!take || recording) return;
+    try {
+      pauses = await rt.takePauses(take.id, { seconds: Number($('pauseLonger').value), belowDb: Number($('pauseBelow').value) });
+      showPauses();
+      $('pauseCount').textContent = t('retake.found', { n: pauses.length });
+      $('pauseCount').dataset.n = String(pauses.length);
+    } catch (err) { fail(err); }
+  }
+
+  /** Set some of the pauses found to the chosen length, as one change, and look again. */
+  async function setPauses(chosen) {
+    if (!chosen.length) return;
+    const at = chosen[0].at;
+    await change(() => rt.takeEdit(take.id, { type: 'pauses', pauses: chosen, seconds: Number($('pauseTo').value) }), () => at);
+    await findPauses();
+    $('findPauses').focus();
+  }
+
+  async function backSentence() {
+    if (!take || recording) return;
+    player.pause();
+    await seek(await rt.takeSentence(take.id, player.position()));
+  }
+
+  async function startRetake() {
+    if (!take || recording || changing || busy || !mic) return;
+    const picked = selection();
+    const at = picked ? picked.at : player.position();
+    await startRecording({ retake: { parent: take.id, at, length: picked ? picked.length : take.frames - at } });
+  }
+
+  async function markNow() {
+    if (recording) {
+      if (job?.room) return;
+      const n = await rt.recMark();
+      say(t('retake.marked', { n }));
+      $('notice').dataset.marks = String(n);
+    } else if (take) {
+      Object.assign(take, await rt.takeMark(take.id, { position: player.position() }));
+      showReview();
+    }
+  }
+  const goBackNow = () => { if (recording && !job?.room) stopRecording(null, { goBack: true }).catch(fail); };
+  const recordRoom = () => { if (project && !recording && !busy && !$('roomRecord').disabled) startRecording({ room: true }).catch(fail); };
+  const fillRoom = () => (selection() ? editSelection('fill') : say(t('edit.selectFirst')));
+  const useRoom = () => { if (take) change(() => rt.takeEdit(take.id, { type: 'useRoom' })); };
 
   function select(end, frame) {
     if (!take) return;
@@ -419,30 +552,38 @@
     showPosition(true);
   }
 
+  /** Show the take as it now is, with the playhead at `at`. */
+  async function refresh(info, at) {
+    const whole = view.end - view.start >= take.frames;
+    const length = view.end - view.start;
+    Object.assign(take, info);
+    mark = { in: null, out: null };
+    pauses = [];
+    player.at = Math.max(0, Math.min(take.frames, at ?? player.at));
+    $('wave').setAttribute('aria-valuemax', String(Math.floor(take.frames / take.sampleRate)));
+    $('fadeMs').value = String(take.fadeMs);
+    showEdits();
+    showFacts();
+    await setView(whole ? 0 : view.start, whole ? take.frames : length);
+  }
+
   /** Make a change, then show the take as it now is, with the playhead at `after`. */
   async function change(make, after) {
     if (!take || editing || busy || recording) return;
     editing = true;
+    document.body.dataset.editing = 'true';
     const focused = document.activeElement;
     try {
       player.pause();
       const info = await make();
-      const whole = view.end - view.start >= take.frames;
-      const length = view.end - view.start;
-      Object.assign(take, info);
-      mark = { in: null, out: null };
-      player.at = Math.max(0, Math.min(take.frames, after === undefined ? player.at : after(info)));
-      $('wave').setAttribute('aria-valuemax', String(Math.floor(take.frames / take.sampleRate)));
-      $('fadeMs').value = String(take.fadeMs);
-      showEdits();
-      showFacts();
-      await setView(whole ? 0 : view.start, whole ? take.frames : length);
+      await refresh(info, after?.(info));
       // A button that has just been used up hands the keyboard on.
       if (focused?.disabled) $('play').focus();
     } catch (err) {
       fail(err);
     } finally {
       editing = false;
+      delete document.body.dataset.editing;
     }
   }
 
@@ -584,6 +725,16 @@
   $('redoEdit').addEventListener('click', () => history(1));
   $('fadeAll').addEventListener('click', () => fade('fade'));
   $('fadeOne').addEventListener('click', () => fade('joinFade'));
+  $('markMistake').addEventListener('click', () => markNow().catch(fail));
+  $('markHere').addEventListener('click', () => markNow().catch(fail));
+  $('goBack').addEventListener('click', goBackNow);
+  $('roomRecord').addEventListener('click', recordRoom);
+  $('backSentence').addEventListener('click', () => backSentence().catch(fail));
+  $('retake').addEventListener('click', () => startRetake().catch(fail));
+  $('fillRoom').addEventListener('click', fillRoom);
+  $('useRoom').addEventListener('click', useRoom);
+  $('findPauses').addEventListener('click', findPauses);
+  $('setAllPauses').addEventListener('click', () => setPauses(pauses));
   navigator.mediaDevices.addEventListener('devicechange', () => { if (project) listDevices().catch(fail); });
 
   document.addEventListener('keydown', (e) => {
@@ -591,7 +742,16 @@
     const tag = e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT') return;     // these use the keys themselves
     const key = e.key.toLowerCase();
-    if (key === 'r') { if (!e.repeat) toggleRecord(); e.preventDefault(); return; }
+    if (key === 'r') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (e.shiftKey && !recording) startRetake().catch(fail);
+      else toggleRecord();
+      return;
+    }
+    // One key marks a mistake while you read, and one goes back a sentence.
+    if (key === 'm' && (recording || take)) { e.preventDefault(); if (!e.repeat) markNow().catch(fail); return; }
+    if (key === 'b' && recording) { e.preventDefault(); if (!e.repeat) goBackNow(); return; }
     if (!take || recording) return;
     if (key === ' ' && tag === 'BUTTON') return;          // Space presses the button that has focus
     const actions = {
@@ -613,6 +773,7 @@
       delete: () => editSelection('delete'),
       backspace: () => editSelection('delete'),
       escape: clearSelection,
+      b: () => backSentence().catch(fail),
     };
     if (actions[key]) { e.preventDefault(); actions[key](); }
   });
@@ -647,6 +808,15 @@
     trimSel: () => { if (take) editSelection('trim'); },
     fadeAll: () => fade('fade'),
     fadeOne: () => fade('joinFade'),
+    mark: () => markNow().catch(fail),
+    backSentence: () => backSentence().catch(fail),
+    retake: () => startRetake().catch(fail),
+    goBack: goBackNow,
+    roomRecord: recordRoom,
+    fillRoom: () => { if (take) fillRoom(); },
+    useRoom,
+    findPauses,
+    setAllPauses: () => setPauses(pauses),
   };
 
   window.studio = {

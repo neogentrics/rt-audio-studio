@@ -7,7 +7,8 @@ const { Project, syncedFolder } = require('../core/project');
 const { RecordSession } = require('../core/record-session');
 const { TakeWriter } = require('../core/take-writer');
 const { TakeReader, buildPeaks } = require('../core/take-reader');
-const { EditList, EditedReader, EditedPeaks, slice, cuts } = require('../core/edits');
+const { EditList, EditedReader, EditedPeaks, slice, cuts, retakeRun, toTimeline, toSource } = require('../core/edits');
+const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pauses');
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 
@@ -65,12 +66,24 @@ function create({ choose, send, keepAwake, practiceDir }) {
 
   function state() {
     if (!project) return { project: null };
+    const used = new Map();       // a take → the sources its edits can still reach
+    const reachable = (retake) => {
+      if (!used.has(retake.parent)) {
+        let sources = [];
+        try { sources = EditList.load(disk, project, project.take(retake.parent)).sources(); } catch { /* then its retakes are listed */ }
+        used.set(retake.parent, new Set(sources));
+      }
+      return used.get(retake.parent).has(retake.id);
+    };
     return {
       project: {
         name: project.data.name,
         dir: project.dir,
         synced: syncedFolder(project.dir),
-        takes: project.data.takes.filter((t) => t.state === 'done').map((t) => ({
+        roomTone: !!project.data.roomTone,
+        // Room tone, and a retake its take can still reach (in place, or by undo and redo), aren't listed by themselves.
+        // A retake that nothing can reach any more is listed again, so no recording is ever out of sight.
+        takes: project.data.takes.filter((t) => t.state === 'done' && t.source !== 'roomtone' && !(t.source === 'retake' && reachable(t))).map((t) => ({
           id: t.id, name: t.name, created: t.created, source: t.source, sampleRate: t.sampleRate, channels: t.channels,
           seconds: t.frames / t.sampleRate, interrupted: !!t.interrupted, stopped: t.stopped?.message ?? null, late: t.late || 0,
         })),
@@ -110,7 +123,12 @@ function create({ choose, send, keepAwake, practiceDir }) {
     try {
       const done = session.finish(why);
       if (done.peaks) finishedPeaks.set(done.take.id, { peaks: done.peaks, cache: done.cache });
-      return { takeId: done.frames ? done.take.id : null, seconds: done.frames / done.take.sampleRate, stopped: done.stopped, saved: done.saved, ...state() };
+      const seconds = done.frames / done.take.sampleRate;
+      if (done.take.source === 'roomtone' && seconds >= 1) {
+        project.data.roomTone = done.take.id;
+        try { project.save(); } catch { /* chosen until the project is closed */ }
+      }
+      return { takeId: done.frames ? done.take.id : null, frames: done.frames, seconds, stopped: done.stopped, saved: done.saved, ...state() };
     } finally {
       release();
     }
@@ -140,13 +158,48 @@ function create({ choose, send, keepAwake, practiceDir }) {
     return built.peaks;
   }
 
+  /** Bring another take in as a source of the open one's edits: a retake, or the room tone. */
+  async function addSource(source, mismatch) {
+    if (playing.sources.has(source)) return;
+    const take = project.take(source);
+    if (take.sampleRate !== playing.reader.sampleRate || take.channels !== playing.reader.channels) throw new Error(mismatch);
+    const reader = new TakeReader(disk, project.partPaths(take));
+    try {
+      playing.peaks.set(source, await peaksFor(source, reader));
+    } catch (err) {
+      reader.close();
+      throw err;
+    }
+    playing.sources.set(source, reader);
+    playing.frames.set(source, reader.frames);
+  }
+
+  /** The step that makes the take use the project's room tone, if there is some and it isn't already. */
+  async function roomOps() {
+    const room = project.data.roomTone;
+    if (!room || playing.reader.state.room === room) return [];
+    await addSource(room, 'The room tone was recorded with a different sample rate or channels from this take');
+    return [{ type: 'room', src: room }];
+  }
+
+  /** The mistakes marked in any recording the take uses, at their places in the take as it now stands. */
+  function marksNow() {
+    const out = [];
+    for (const source of playing.sources.keys()) {
+      (project.take(source).marks ?? []).forEach((m, index) => out.push({ src: source, index, done: !!m.done, at: toTimeline(playing.reader.state.segments, source, m.frame) }));
+    }
+    return out.sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
+  }
+
   /** What the window needs to know about the open take as it now stands. */
   function takeInfo() {
     const { id, reader, list, frames } = playing;
     return {
       id, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels, recordedFrames: frames.get(id),
       undo: list.applied, redo: list.history.length - list.applied, fadeMs: reader.state.fadeMs,
-      cuts: cuts(reader.state.segments).map((c) => c.at), held: held?.take === id,
+      cuts: cuts(reader.state.segments).map((c) => c.at), held: held?.take === id, marks: marksNow(), room: !!reader.state.room,
+      retakes: Object.entries(reader.state.retakes ?? {}).map(([retake, r]) => ({ id: retake, using: r.using, at: retakeRun(reader.state.segments, retake)?.at }))
+        .filter((r) => r.at !== undefined).sort((a, b) => a.at - b.at),
     };
   }
 
@@ -197,13 +250,20 @@ function create({ choose, send, keepAwake, practiceDir }) {
       return { ...piece, verdict: check.input.add(piece) };
     },
 
-    recStart({ sampleRate, channels, device }) {
+    recStart({ sampleRate, channels, device, retakeOf = null, room = false }) {
       idle();
       checkSound({ sampleRate, channels });
-      const s = new RecordSession({ project: needProject(), sampleRate, channels, device: String(device || '').slice(0, 200) });
+      const p = needProject();
+      if (retakeOf) {
+        const parent = p.take(retakeOf);
+        if (parent.sampleRate !== sampleRate || parent.channels !== channels) throw new Error('Record a retake with the same sample rate and channels as the take');
+      }
+      const source = room ? 'roomtone' : retakeOf ? 'retake' : 'recorded';
+      const s = new RecordSession({ project: p, sampleRate, channels, device: String(device || '').slice(0, 200), source, parent: retakeOf });
       recording = { session: s, release: keepAwake(), chunks: 0 };
       return { name: s.take.name };
     },
+    recMark: () => (recording ? recording.session.mark() : 0),
     recStop: (why) => finishRecording(why ? { reason: String(why.reason), message: String(why.message) } : null),
 
     async takeOpen(id) {
@@ -218,11 +278,26 @@ function create({ choose, send, keepAwake, practiceDir }) {
     },
 
     /** One change to the open take. Cut keeps what it takes out, and paste puts it back somewhere else. */
-    takeEdit(id, request) {
+    async takeEdit(id, request) {
       idle();
       const p = current(id);
-      const { type, at, length, ms } = request;
+      const { type, at, length, ms, retake } = request;
       const add = (op) => { p.list.add(op, p.frames); return changed(); };
+      const batch = (ops) => (ops.length ? add({ type: 'batch', ops }) : takeInfo());
+      if (type === 'swap') return add({ type, retake });
+      if (type === 'useRoom') {
+        if (!project.data.roomTone) throw new Error('Record room tone first');
+        return batch(await roomOps());
+      }
+      if (type === 'fill') {
+        if (!project.data.roomTone && !p.reader.state.room) throw new Error('Record room tone first');
+        return batch([...(await roomOps()), { type: 'delete', at, length }, { type: 'gap', at, length }]);
+      }
+      if (type === 'pauses') {
+        const changes = pauseOps(request.pauses, Math.max(1, Math.round((request.seconds * p.reader.sampleRate))));
+        if (!(request.seconds >= 0.05 && request.seconds <= 60)) throw new Error('That edit doesn’t fit this take');
+        return batch(changes.length ? [...(await roomOps()), ...changes] : []);
+      }
       if (type === 'delete' || type === 'trim') return add({ type, at, length });
       if (type === 'cut') {
         const segments = slice(p.reader.state.segments, at, at + length);
@@ -242,6 +317,34 @@ function create({ choose, send, keepAwake, practiceDir }) {
         return add({ type: 'joinFade', at: near.at, ms });
       }
       throw new Error('That edit doesn’t fit this take');
+    },
+    /** Put a recorded retake in place of a stretch of the open take. */
+    async takeRetake(id, retake, at, length) {
+      idle();
+      const p = current(id);
+      const take = project.take(retake);
+      if (take.parent !== id) throw new Error('That edit doesn’t fit this take');
+      await addSource(retake, 'Record a retake with the same sample rate and channels as the take');
+      p.list.add({ type: 'replace', at, length, segments: [{ src: retake, from: 0, to: p.frames.get(retake) }], retake }, p.frames);
+      return { ...changed(), end: at + p.frames.get(retake), ...state() };
+    },
+    takeSentence: (id, position) => sentenceStart(current(id).reader, position),
+    takePauses(id, { seconds, belowDb = QUIET_DB }) {
+      if (!(seconds >= 0.1 && seconds <= 60 && belowDb >= -90 && belowDb <= -10)) throw new Error('That edit doesn’t fit this take');
+      return findPauses(current(id).reader, { minSeconds: seconds, belowDb });
+    },
+    /** Mark a mistake at a place in the open take, or say whether one is done. Marks belong to the recording. */
+    takeMark(id, { position, src, index, done }) {
+      const p = current(id);
+      if (position !== undefined) {
+        const at = toSource(p.reader.state.segments, position);
+        if (at.src !== 'room') (project.take(at.src).marks ??= []).push({ frame: at.frame, done: false });
+      } else {
+        const found = project.take(src).marks?.[index];
+        if (found) found.done = !!done;
+      }
+      project.save();
+      return takeInfo();
     },
     takeStep(id, by) {
       idle();
