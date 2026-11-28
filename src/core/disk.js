@@ -31,6 +31,21 @@ class Disk {
     return this.fs.statSync(file).size;
   }
 
+  rename(from, to) {
+    this.fs.renameSync(from, to);
+    this.syncDir(path.dirname(to));
+  }
+
+  /** Remove one file. Never used on a take. */
+  remove(file) {
+    this.fs.rmSync(file, { force: true });
+  }
+
+  /** Copy a file to a new place, refusing to replace one. */
+  async copyNew(from, to) {
+    await this.fs.promises.copyFile(from, to, nodeFs.constants.COPYFILE_EXCL);
+  }
+
   /** Bytes free where `dir` is, or null when the system can't say. */
   freeBytes(dir) {
     try {
