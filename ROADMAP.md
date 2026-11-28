@@ -29,7 +29,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
-| [v1.0](#v10--record) | Record | Planned |
+| [v1.0](#v10--record) | Record | 🚧 Building: slice one is under way on the dev machine (recording, takes, listening back, export); the suite look and menus come second |
 | [v1.1](#v11--edit) | Edit | Planned |
 | [v1.2](#v12--clean-up) | Clean up | Planned |
 | [v1.3](#v13--a-book-in-chapters) | A book in chapters | Planned |

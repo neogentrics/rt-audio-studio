@@ -1,10 +1,10 @@
 {
   "now": {
-    "title": "Step zero is waiting for your recording test",
-    "note": "The checks that need no microphone are finished. v1.0 isn't started.",
+    "title": "v1.0 is being built, in slices",
+    "note": "The owner has said start v1.0. The build session is on the first slice: projects and takes, choosing a microphone, recording with live meters and a waveform, listening back, exporting WAV, FLAC and MP3, and bringing in audio. The suite look, menus, Help Center and themes are the second slice, which waits for a go. The step-zero checks that need no microphone are finished.",
     "items": [
       {
-        "title": "Just finished",
+        "title": "Step zero, finished",
         "text": "A ten-hour file, the MP3 encoder (real LAME is the choice) and transcript speed (the native engine is faster). The speed test ran on the busy dev machine, not a laptop. Numbers are in docs/step-zero-results.md."
       },
       {
