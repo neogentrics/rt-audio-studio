@@ -7,6 +7,7 @@ const { Project, syncedFolder } = require('../core/project');
 const { RecordSession } = require('../core/record-session');
 const { TakeWriter } = require('../core/take-writer');
 const { TakeReader, buildPeaks } = require('../core/take-reader');
+const { EditList, EditedReader, EditedPeaks, slice, cuts } = require('../core/edits');
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 
@@ -50,7 +51,8 @@ function create({ choose, send, keepAwake, practiceDir }) {
   let project = null;
   let recording = null;          // { session, release, chunks }
   let check = null;              // { key, input }
-  let playing = null;            // the take open for listening: { id, reader, peaks, cache }
+  let playing = null;            // the take open for listening and editing: { id, list, frames, sources, peaks, reader, view }
+  let held = null;               // audio cut and not yet pasted: { take, segments }
   let exporting = null;
   let importing = null;
   const finishedPeaks = new Map();
@@ -79,12 +81,12 @@ function create({ choose, send, keepAwake, practiceDir }) {
   function closePlaying() {
     if (!playing) return;
     playing.reader.close();
-    playing.cache?.close();
     playing = null;
   }
 
   function closeProject() {
     closePlaying();
+    held = null;
     for (const done of finishedPeaks.values()) done.cache.close();
     finishedPeaks.clear();
     project = null;
@@ -114,9 +116,49 @@ function create({ choose, send, keepAwake, practiceDir }) {
     }
   }
 
-  function readerFor(id) {
+  /** A take with its edits, ready to read. The take's own files are only ever read. */
+  function editedFor(id) {
     const p = needProject();
-    return new TakeReader(disk, p.partPaths(p.take(id)));
+    const list = EditList.load(disk, p, p.take(id));
+    const sources = new Map();
+    try {
+      for (const source of list.sources()) sources.set(source, new TakeReader(disk, p.partPaths(p.take(source))));
+      const frames = new Map([...sources].map(([source, r]) => [source, r.frames]));
+      return { list, sources, frames, reader: new EditedReader({ state: list.state(frames), source: id, sources }) };
+    } catch (err) {
+      for (const r of sources.values()) r.close();
+      throw err;
+    }
+  }
+
+  async function peaksFor(source, reader) {
+    let built = finishedPeaks.get(source);
+    if (!built) {
+      built = await buildPeaks(disk, reader, path.join(project.dir, 'cache', `${project.take(source).base}.peaks`));
+      finishedPeaks.set(source, built);
+    }
+    return built.peaks;
+  }
+
+  /** What the window needs to know about the open take as it now stands. */
+  function takeInfo() {
+    const { id, reader, list, frames } = playing;
+    return {
+      id, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels, recordedFrames: frames.get(id),
+      undo: list.applied, redo: list.history.length - list.applied, fadeMs: reader.state.fadeMs,
+      cuts: cuts(reader.state.segments).map((c) => c.at), held: held?.take === id,
+    };
+  }
+
+  const current = (id) => {
+    if (playing?.id !== id) throw new Error('No such take');
+    return playing;
+  };
+
+  /** Read the new state of the edit list, after a change to it. */
+  function changed() {
+    playing.reader.use(playing.list.state(playing.frames));
+    return takeInfo();
   }
 
   function newExport() {
@@ -166,19 +208,51 @@ function create({ choose, send, keepAwake, practiceDir }) {
 
     async takeOpen(id) {
       closePlaying();
-      const reader = readerFor(id);
-      let built = finishedPeaks.get(id);
-      if (!built) {
-        built = await buildPeaks(disk, reader, path.join(project.dir, 'cache', `${project.take(id).base}.peaks`));
-        finishedPeaks.set(id, built);
-      }
+      const opened = editedFor(id);
+      const peaks = new Map();
+      for (const [source, reader] of opened.sources) peaks.set(source, await peaksFor(source, reader));
       closePlaying();
-      playing = { id, reader, peaks: built.peaks };
-      return { id, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels };
+      playing = { id, ...opened, peaks };
+      playing.view = new EditedPeaks(playing.reader, peaks);
+      return takeInfo();
+    },
+
+    /** One change to the open take. Cut keeps what it takes out, and paste puts it back somewhere else. */
+    takeEdit(id, request) {
+      idle();
+      const p = current(id);
+      const { type, at, length, ms } = request;
+      const add = (op) => { p.list.add(op, p.frames); return changed(); };
+      if (type === 'delete' || type === 'trim') return add({ type, at, length });
+      if (type === 'cut') {
+        const segments = slice(p.reader.state.segments, at, at + length);
+        add({ type: 'delete', at, length });
+        held = { take: id, segments };
+        return takeInfo();
+      }
+      if (type === 'paste') {
+        if (held?.take !== id) throw new Error('Cut some audio first');
+        const info = add({ type: 'insert', at, segments: held.segments });
+        return { ...info, pasted: held.segments.reduce((n, s) => n + s.to - s.from, 0) };
+      }
+      if (type === 'fade') return add({ type: 'fade', ms });
+      if (type === 'joinFade') {
+        const near = cuts(p.reader.state.segments).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
+        if (!near) throw new Error('That edit doesn’t fit this take');
+        return add({ type: 'joinFade', at: near.at, ms });
+      }
+      throw new Error('That edit doesn’t fit this take');
+    },
+    takeStep(id, by) {
+      idle();
+      const p = current(id);
+      if (by < 0) p.list.undo();
+      else p.list.redo();
+      return changed();
     },
     takeView(start, end, columns) {
       if (!playing) return null;
-      return playing.peaks.view(Math.max(0, start), Math.min(playing.reader.frames, end), Math.max(1, Math.min(4000, columns | 0)));
+      return playing.view.view(Math.max(0, start), Math.min(playing.reader.frames, end), Math.max(1, Math.min(4000, columns | 0)));
     },
     takeRead(id, start, count) {
       if (playing?.id !== id) return null;
@@ -197,7 +271,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
       if (!file) return null;
       idle();
       checkDestination(p, file);
-      const reader = readerFor(id);
+      const { reader } = editedFor(id);
       if (format === 'wav') {
         exporting = { reader };
         try {

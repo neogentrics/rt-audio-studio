@@ -51,7 +51,7 @@ test('every word the window and menus ask for exists', () => {
   for (const m of html.matchAll(/data-t(?:-label|-title)?="([\w.]+)"/g)) asked.add(m[1]);
   for (const file of ['app.js', 'ui.js', 'help.js']) {
     if (!fs.existsSync(path.join(ROOT, 'src', 'renderer', file))) continue;
-    for (const m of read(`src/renderer/${file}`).matchAll(/'((?:app|menu|project|record|listen|export|prefs|help|tutorial|about)\.[a-zA-Z]\w*)'/g)) asked.add(m[1]);
+    for (const m of read(`src/renderer/${file}`).matchAll(/'((?:app|menu|project|record|listen|edit|export|prefs|help|tutorial|about)\.[a-zA-Z]\w*)'/g)) asked.add(m[1]);
   }
   for (const c of [...COMMANDS.filter(Boolean).map((c) => c[2]), ...CHOICES.map((c) => c.key)]) asked.add(c);
   for (const state of ['unchecked', 'quiet', 'clipping', 'ok']) asked.add(`record.${state}`);

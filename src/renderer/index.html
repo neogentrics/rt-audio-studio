@@ -90,6 +90,30 @@
       </div>
     </section>
 
+    <section id="editPanel" aria-labelledby="editTitle" hidden>
+      <h2 id="editTitle" data-t="edit.title"></h2>
+      <p id="selection" aria-live="polite"></p>
+      <div class="row">
+        <button id="setIn" aria-keyshortcuts="I" data-t="edit.setIn"></button>
+        <button id="setOut" aria-keyshortcuts="O" data-t="edit.setOut"></button>
+        <button id="clearSel" aria-keyshortcuts="Escape" data-t="edit.clearSel"></button>
+      </div>
+      <div class="row">
+        <button id="cutAudio" aria-keyshortcuts="X" data-t="edit.cut"></button>
+        <button id="pasteAudio" aria-keyshortcuts="V" data-t="edit.paste"></button>
+        <button id="deleteSel" aria-keyshortcuts="Delete" data-t="edit.delete"></button>
+        <button id="trimSel" aria-keyshortcuts="T" data-t="edit.trim"></button>
+        <button id="undoEdit" aria-keyshortcuts="Control+Z" data-t="edit.undo"></button>
+        <button id="redoEdit" aria-keyshortcuts="Control+Shift+Z" data-t="edit.redo"></button>
+      </div>
+      <div class="row">
+        <label><span data-t="edit.fadeLength"></span> <input id="fadeMs" type="number" min="1" max="500" step="1" value="10"></label>
+        <button id="fadeAll" data-t="edit.fadeAll"></button>
+        <button id="fadeOne" data-t="edit.fadeOne"></button>
+      </div>
+      <p id="editCount" class="small"></p>
+    </section>
+
     <section id="exportPanel" aria-labelledby="exportTitle" hidden>
       <h2 id="exportTitle" data-t="export.title"></h2>
       <div class="row">

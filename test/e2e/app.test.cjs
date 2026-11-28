@@ -461,6 +461,83 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.send('Emulation.clearDeviceMetricsOverride');
   });
 
+  await t.test('editing from the keyboard: cut, delete, move, trim and fades, undone after a restart', async () => {
+    const take = () => JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes[0];
+    const files = () => take().parts.map((n) => fs.readFileSync(path.join(dir, 'takes', n)));
+    const before = files();
+    const rate = take().sampleRate;
+    const frames = () => app.evaluate(`Number(document.getElementById('editCount').dataset.frames)`);
+    const edits = (n) => app.until(`document.getElementById('editCount').dataset.edits === '${n}'`, `${n} edits in force`);
+    const openFirst = async () => {
+      await app.evaluate(`document.querySelector('#takes button').focus(); true`);
+      await app.press('Enter');
+      await app.until(`!document.getElementById('editPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
+      await app.evaluate(`document.getElementById('play').focus(); true`);
+    };
+    const goto = async (seconds) => {
+      await app.press('j');
+      await app.evaluate(`document.getElementById('jump').value = ''; true`);
+      await app.type(String(seconds));
+      await app.press('Enter');
+      await app.until(`Math.abs(Number(document.getElementById('position').dataset.at) - ${seconds}) < 0.001`, `the playhead at ${seconds}`);
+      await app.evaluate(`document.getElementById('play').focus(); true`);
+    };
+    const pick = async (from, to) => {
+      await goto(from);
+      await app.press('i');
+      await goto(to);
+      await app.press('o');
+      await app.until(`document.getElementById('selection').dataset.length === '${(to - from) * rate}'`, 'the selection');
+    };
+    await openFirst();
+    const recorded = await frames();
+
+    await pick(1, 2);
+    await app.press('Delete');
+    await edits(1);
+    assert.strictEqual(await frames(), recorded - rate);
+    await pick(2, 3);
+    await app.press('x');
+    await edits(2);
+    await goto(0);
+    await app.press('v');
+    await edits(3);
+    assert.strictEqual(await frames(), recorded - rate, 'moved, so the same length');
+    await app.evaluate(`document.getElementById('fadeMs').value = '25'; true`);
+    await app.tabTo('fadeAll');
+    await app.press('Enter');
+    await edits(4);
+    await pick(0, 4);
+    await app.press('t');
+    await edits(5);
+    assert.strictEqual(await frames(), 4 * rate);
+    await app.press('z', { ctrl: true });
+    await edits(4);
+    assert.strictEqual(await frames(), recorded - rate);
+    await app.tabTo('redoEdit');
+    await app.press('Enter');
+    await edits(5);
+    await app.namesAll('editing');
+    const { bytes } = await exportAs('wav');
+    assert.strictEqual(bytes.readUInt32LE(40), 4 * rate * 3, 'the finished file follows the edits');
+    assert.deepStrictEqual(app.problems, []);
+
+    await app.kill();
+    app = await launch(dialogs, profile, micSound(path.join(dialogs, 'normal.wav'), -9));
+    await app.tabTo('openProject');
+    await app.press('Enter');
+    await app.until(`document.getElementById('projectName').textContent === 'Test'`, 'the project');
+    await openFirst();
+    await edits(5);
+    for (let left = 4; left >= 0; left--) {
+      await app.press('z', { ctrl: true });
+      await edits(left);
+    }
+    assert.strictEqual(await frames(), recorded);
+    const after = files();
+    assert.ok(after.length === before.length && after.every((b, i) => b.equals(before[i])), 'the take’s files never changed');
+  });
+
   await t.test('force-closed while recording, it reopens with everything but the last second', async () => {
     assert.deepStrictEqual(app.problems, [], 'no errors in the window, and nothing blocked by its security policy');
     await record(12);

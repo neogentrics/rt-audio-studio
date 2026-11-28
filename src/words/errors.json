@@ -27,5 +27,10 @@
  "chooseAudio": ["Choose a WAV, FLAC, MP3 or M4A file","Elige un archivo WAV, FLAC, MP3 o M4A","Choisissez un fichier WAV, FLAC, MP3 ou M4A","Wähle eine WAV-, FLAC-, MP3- oder M4A-Datei"],
  "noSoundInFile": ["There’s no sound in that file","Ese archivo no tiene sonido","Ce fichier ne contient pas de son","Die Datei enthält keinen Ton"],
  "cantDecode": ["This computer can’t decode that file’s sound","Este equipo no puede descodificar el sonido de ese archivo","Cet ordinateur ne peut pas décoder le son de ce fichier","Dieser Computer kann den Ton der Datei nicht dekodieren"],
- "formatChanged": ["The sound changes its format part-way through","El sonido cambia de formato a mitad del archivo","Le format du son change en cours de route","Das Tonformat ändert sich mitten in der Datei"]
+ "formatChanged": ["The sound changes its format part-way through","El sonido cambia de formato a mitad del archivo","Le format du son change en cours de route","Das Tonformat ändert sich mitten in der Datei"],
+ "badEdit": ["That edit doesn’t fit this take","Esa edición no encaja en esta toma","Cette modification ne convient pas à cette prise","Diese Bearbeitung passt nicht zu dieser Aufnahme"],
+ "wholeTake": ["An edit can’t remove the whole take","Una edición no puede eliminar toda la toma","Une modification ne peut pas supprimer toute la prise","Eine Bearbeitung kann nicht die ganze Aufnahme entfernen"],
+ "fadeRange": ["A fade is from 1 to 500 milliseconds","Un fundido dura de 1 a 500 milisegundos","Un fondu dure de 1 à 500 millisecondes","Eine Blende dauert 1 bis 500 Millisekunden"],
+ "badList": ["This take’s edit list can’t be read. The recording itself is untouched.","No se puede leer la lista de ediciones de esta toma. La grabación está intacta.","La liste des modifications de cette prise est illisible. L’enregistrement est intact.","Die Bearbeitungsliste dieser Aufnahme ist nicht lesbar. Die Aufnahme selbst ist unverändert."],
+ "nothingHeld": ["Cut some audio first","Corta antes un fragmento","Coupez d’abord un passage","Schneide zuerst etwas aus"]
 }

@@ -51,6 +51,10 @@ An edit is a line in a list: use this piece of this take, here, with these effec
 app loses nothing and undo survives closing it. A finished file is made only on export, and can be made again at any time from
 the same list. That's what "takes, never overwrites" means in practice.
 
+**As built in v1.1:** each take's list is `edits/<take>.json`: a format number, every operation in order, and how many
+are in force. Undo lowers that number. What's heard is a list of stretches of the recording, worked out from the
+operations. A list that can't be read is left as it is, and the app says so.
+
 Effects run in a fixed order, so the same project always gives the same file. Tests hold the app to this.
 
 ## The one disk layer

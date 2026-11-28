@@ -157,10 +157,14 @@ const own = {
   colorSafe: () => change({ colorSafe: !ui.settings.colorSafe }),
 };
 
+const TEXT_BOX = 'input:not([type=checkbox]):not([type=color]), textarea';
+
 export function run(id) {
   if (id === 'tutorial' && document.querySelector('dialog[open]')) return;
   const choice = /^(theme|surface|font):(.+)$/.exec(id);
-  if (choice) change({ [choice[1]]: choice[2] });
+  // In a text box, undo and redo are for what's typed. (A Mac's menu sends them here.)
+  if ((id === 'undoEdit' || id === 'redoEdit') && document.activeElement?.matches(TEXT_BOX)) document.execCommand(id === 'undoEdit' ? 'undo' : 'redo');
+  else if (choice) change({ [choice[1]]: choice[2] });
   else if (own[id]) own[id]();
   else if (!document.querySelector('dialog[open]')) window.studio.commands[id]?.();
 }
@@ -170,7 +174,12 @@ export const addCommands = (more) => Object.assign(own, more);
 const SHORTCUTS = { n: 'newProject', o: 'openProject', i: 'import', e: 'export', ',': 'preferences', k: 'palette' };
 
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && SHORTCUTS[e.key.toLowerCase()]) {
+  const key = e.key.toLowerCase();
+  const inText = e.target.matches(TEXT_BOX);
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y') && !inText) {
+    e.preventDefault();
+    run(key === 'y' || e.shiftKey ? 'redoEdit' : 'undoEdit');
+  } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && SHORTCUTS[e.key.toLowerCase()]) {
     e.preventDefault();
     run(SHORTCUTS[e.key.toLowerCase()]);
   } else if (e.key === 'F1') {

@@ -17,6 +17,8 @@
   let columns = null;
   let selectRun = 0;
   let busy = false;              // exporting or bringing in
+  let mark = { in: null, out: null };   // the two ends of the selection, as places on the timeline
+  let editing = false;           // a change to the take is on its way
 
   const say = (text) => { $('notice').textContent = text; };
   const reason = (err) => t.message(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
@@ -219,7 +221,7 @@
   // ---- Waveforms ----
 
   /** Draw low and high pairs across a canvas, and a line at `mark` (0 to 1). */
-  function draw(canvas, pairs, mark = null) {
+  function draw(canvas, pairs, mark = null, { selected = null, cuts = [] } = {}) {
     const g = canvas.getContext('2d');
     const { width, height } = canvas;
     g.clearRect(0, 0, width, height);
@@ -236,6 +238,25 @@
       const top = ((1 - Math.min(1, pairs[i * 2 + 1])) * height) / 2;
       const bottom = ((1 - Math.max(-1, pairs[i * 2])) * height) / 2;
       g.fillRect((i * width) / n, top, Math.max(1, width / n), Math.max(1, bottom - top));
+    }
+    if (selected) {
+      // The selection is shaded, with a solid line at each end.
+      const [a, b] = selected.map((v) => Math.max(0, Math.min(1, v)) * width);
+      g.fillStyle = style.caretColor;
+      g.globalAlpha = 0.22;
+      g.fillRect(a, 0, Math.max(1, b - a), height);
+      g.globalAlpha = 1;
+      g.fillRect(a, 0, 2, height);
+      g.fillRect(Math.max(0, b - 2), 0, 2, height);
+    }
+    // A cut is a small triangle along the bottom.
+    g.fillStyle = style.caretColor;
+    for (const x of cuts.filter((v) => v >= 0 && v <= 1)) {
+      g.beginPath();
+      g.moveTo(x * width - 5, height);
+      g.lineTo(x * width + 5, height);
+      g.lineTo(x * width, height - 8);
+      g.fill();
     }
     if (mark !== null && mark >= 0 && mark <= 1) {
       g.fillStyle = style.caretColor;
@@ -257,10 +278,12 @@
     $('play').dataset.playing = String(player.playing);
     $('wave').setAttribute('aria-valuenow', String(Math.floor(seconds)));
     $('wave').setAttribute('aria-valuetext', text);
-    const key = `${at}/${view.start}/${view.end}`;
+    const key = `${at}/${view.start}/${view.end}/${mark.in}/${mark.out}`;
     if (columns && (force || key !== shown)) {
       shown = key;
-      draw($('wave'), columns, (at - view.start) / (view.end - view.start));
+      const across = (frame) => (frame - view.start) / (view.end - view.start);
+      const picked = selection();
+      draw($('wave'), columns, across(at), { selected: picked && [across(picked.at), across(picked.at + picked.length)], cuts: take.cuts.map(across) });
     }
   }
 
@@ -287,7 +310,9 @@
     player = null;
     take = null;
     columns = null;
+    mark = { in: null, out: null };
     $('listen').hidden = true;
+    $('editPanel').hidden = true;
     $('exportPanel').hidden = true;
     await old?.close();
   }
@@ -306,8 +331,10 @@
     showFacts();
     $('wave').setAttribute('aria-valuemax', String(Math.floor(take.frames / take.sampleRate)));
     $('listen').hidden = false;
+    $('editPanel').hidden = false;
     $('exportPanel').hidden = false;
     $('exportResult').textContent = '';
+    showEdits();
     for (const b of $('takes').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.id === id));
     exportChoices();
     await setView(0, take.frames);
@@ -353,6 +380,89 @@
     if (player.playing && at >= view.end && view.end < take.frames) setView(at, len).catch(fail);
     else showPosition();
   }, 100);
+
+  // ---- Edits ----
+
+  /** The selected stretch, or null. */
+  function selection() {
+    if (!take || mark.in === null || mark.out === null) return null;
+    const at = Math.min(mark.in, mark.out);
+    const end = Math.min(take.frames, Math.max(mark.in, mark.out));
+    return end > at ? { at, length: end - at } : null;
+  }
+
+  function showEdits() {
+    if (!take) return;
+    const picked = selection();
+    const seconds = (frame) => clock(frame / take.sampleRate, true);
+    $('selection').textContent = picked ? t('edit.selection', { from: seconds(picked.at), to: seconds(picked.at + picked.length) }) : t('edit.noSelection');
+    $('selection').dataset.length = String(picked?.length ?? 0);
+    for (const id of ['cutAudio', 'deleteSel', 'trimSel', 'clearSel']) $(id).disabled = !picked;
+    $('pasteAudio').disabled = !take.held;
+    $('undoEdit').disabled = !take.undo;
+    $('redoEdit').disabled = !take.redo;
+    $('fadeAll').disabled = false;
+    $('fadeOne').disabled = !take.cuts.length;
+    $('editCount').textContent = t('edit.count', { n: take.undo, cuts: take.cuts.length });
+    Object.assign($('editCount').dataset, { edits: String(take.undo), frames: String(take.frames), recorded: String(take.recordedFrames) });
+  }
+
+  function select(end, frame) {
+    if (!take) return;
+    mark[end] = Math.round(frame);
+    showEdits();
+    showPosition(true);
+  }
+  function clearSelection() {
+    mark = { in: null, out: null };
+    showEdits();
+    showPosition(true);
+  }
+
+  /** Make a change, then show the take as it now is, with the playhead at `after`. */
+  async function change(make, after) {
+    if (!take || editing || busy || recording) return;
+    editing = true;
+    const focused = document.activeElement;
+    try {
+      player.pause();
+      const info = await make();
+      const whole = view.end - view.start >= take.frames;
+      const length = view.end - view.start;
+      Object.assign(take, info);
+      mark = { in: null, out: null };
+      player.at = Math.max(0, Math.min(take.frames, after === undefined ? player.at : after(info)));
+      $('wave').setAttribute('aria-valuemax', String(Math.floor(take.frames / take.sampleRate)));
+      $('fadeMs').value = String(take.fadeMs);
+      showEdits();
+      showFacts();
+      await setView(whole ? 0 : view.start, whole ? take.frames : length);
+      // A button that has just been used up hands the keyboard on.
+      if (focused?.disabled) $('play').focus();
+    } catch (err) {
+      fail(err);
+    } finally {
+      editing = false;
+    }
+  }
+
+  function editSelection(type) {
+    const picked = selection();
+    if (!picked) { say(t('edit.selectFirst')); return; }
+    change(() => rt.takeEdit(take.id, { type, ...picked }), () => (type === 'trim' ? 0 : picked.at));
+  }
+  const paste = () => {
+    if (!take?.held) return;
+    const at = player.position();
+    change(() => rt.takeEdit(take.id, { type: 'paste', at }), () => at);
+  };
+  const history = (by) => { if (take && (by < 0 ? take.undo : take.redo)) change(() => rt.takeStep(take.id, by)); };
+  const fade = (type) => {
+    if (!take) return;
+    if (type === 'joinFade' && !take.cuts.length) { say(t('edit.noCut')); return; }
+    const at = player.position();
+    change(() => rt.takeEdit(take.id, { type, at, ms: Number($('fadeMs').value) }));
+  };
 
   // ---- Finished files, and bringing audio in ----
 
@@ -450,10 +560,30 @@
     if (seconds === null) say(t('listen.badTime'));
     else if (take) seek(seconds * take.sampleRate);
   });
-  $('wave').addEventListener('click', (e) => {
+  // A click moves the playhead, and a drag selects.
+  let drag = null;
+  const frameAt = (e) => {
     const box = $('wave').getBoundingClientRect();
-    seek(view.start + ((e.clientX - box.left) / box.width) * (view.end - view.start));
+    return view.start + Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * (view.end - view.start);
+  };
+  $('wave').addEventListener('pointerdown', (e) => { drag = { x: e.clientX, from: frameAt(e) }; $('wave').setPointerCapture(e.pointerId); });
+  $('wave').addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    if (Math.abs(e.clientX - drag.x) < 4) seek(drag.from);
+    else { mark = { in: Math.round(drag.from), out: Math.round(frameAt(e)) }; showEdits(); showPosition(true); }
+    drag = null;
   });
+  $('setIn').addEventListener('click', () => select('in', player.position()));
+  $('setOut').addEventListener('click', () => select('out', player.position()));
+  $('clearSel').addEventListener('click', () => { clearSelection(); $('setIn').focus(); });
+  $('cutAudio').addEventListener('click', () => editSelection('cut'));
+  $('deleteSel').addEventListener('click', () => editSelection('delete'));
+  $('trimSel').addEventListener('click', () => editSelection('trim'));
+  $('pasteAudio').addEventListener('click', paste);
+  $('undoEdit').addEventListener('click', () => history(-1));
+  $('redoEdit').addEventListener('click', () => history(1));
+  $('fadeAll').addEventListener('click', () => fade('fade'));
+  $('fadeOne').addEventListener('click', () => fade('joinFade'));
   navigator.mediaDevices.addEventListener('devicechange', () => { if (project) listDevices().catch(fail); });
 
   document.addEventListener('keydown', (e) => {
@@ -475,6 +605,14 @@
       '=': () => zoom(0.5),
       '-': () => zoom(2),
       0: () => setView(0, take.frames),
+      i: () => select('in', player.position()),
+      o: () => select('out', player.position()),
+      x: () => editSelection('cut'),
+      v: paste,
+      t: () => editSelection('trim'),
+      delete: () => editSelection('delete'),
+      backspace: () => editSelection('delete'),
+      escape: clearSelection,
     };
     if (actions[key]) { e.preventDefault(); actions[key](); }
   });
@@ -498,6 +636,17 @@
     zoomIn: () => { if (take) zoom(0.5); },
     zoomOut: () => { if (take) zoom(2); },
     zoomAll: () => { if (take) setView(0, take.frames); },
+    undoEdit: () => history(-1),
+    redoEdit: () => history(1),
+    setIn: () => { if (take) select('in', player.position()); },
+    setOut: () => { if (take) select('out', player.position()); },
+    clearSel: () => { if (take) clearSelection(); },
+    cutAudio: () => { if (take) editSelection('cut'); },
+    pasteAudio: paste,
+    deleteSel: () => { if (take) editSelection('delete'); },
+    trimSel: () => { if (take) editSelection('trim'); },
+    fadeAll: () => fade('fade'),
+    fadeOne: () => fade('joinFade'),
   };
 
   window.studio = {
@@ -509,7 +658,7 @@
       if (!recording) $('record').textContent = t('record.record');
       if (mic && !recording) advise(verdict);
       if (project) listDevices().catch(fail);
-      if (take) { showFacts(); exportChoices(); showPosition(true); }
+      if (take) { showFacts(); showEdits(); exportChoices(); showPosition(true); }
     },
     /** Open another project, as the tutorial does for its practice one. */
     show: async (state) => { await switchProject(async () => state); if (state.project.takes[0]) await selectTake(state.project.takes[0].id); },

@@ -1,15 +1,15 @@
 {
   "now": {
-    "title": "v1.0: both slices are built",
-    "note": "Recording, listening back, finished files, and now the suite's look, menus, help and four languages. It's tested with a pretend microphone, not a real one. Nothing is released, and there are no installers yet.",
+    "title": "v1.1, editing, is being built",
+    "note": "v1.0 is built, not released. The first half of v1.1 is done: edits that never change the recording. Retakes, marks, room tone and pauses come next.",
     "items": [
       {
-        "title": "Done and tested",
-        "text": "Projects and takes, WAV, FLAC and constant bit rate MP3, bringing audio in, and the suite's look with menus, a command palette, Help Center, tutorial and themes."
+        "title": "v1.1, done and tested",
+        "text": "Delete, cut, paste to move and trim, with undo that lasts after closing the project, and a short fade at every cut. 200 edits on a long take undo back to the recording bit for bit."
       },
       {
-        "title": "Still open",
-        "text": "Installers, self-update and removing the installed file with them. Real microphones and speakers, hours of recording, a real Windows high-contrast theme, and a native speaker's look at the translations."
+        "title": "v1.0: built, not released",
+        "text": "There are no installers. Real microphones and speakers, hours of recording, a real Windows high-contrast theme and a native speaker's look at the translations are still open."
       },
       {
         "title": "Your gear, when it suits",

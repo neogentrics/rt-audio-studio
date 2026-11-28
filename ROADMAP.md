@@ -30,7 +30,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
 | [v1.0](#v10--record) | Record | 🚧 Both slices built, not released |
-| [v1.1](#v11--edit) | Edit | Planned |
+| [v1.1](#v11--edit) | Edit | 🚧 Being built |
 | [v1.2](#v12--clean-up) | Clean up | Planned |
 | [v1.3](#v13--a-book-in-chapters) | A book in chapters | Planned |
 | [v1.4](#v14--a-show-in-episodes) | A show in episodes | Planned |
@@ -94,10 +94,10 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Cuts that change nothing | L | Cut, delete, move and trim as a list of edits on top of the recording. Undo goes back as far as the project does, even after closing it. |
+| ✅ 🙋 Cuts that change nothing | L | Cut, delete, move and trim as a list of edits on top of the recording. Undo goes back as far as the project does, even after closing it. **Done** and tested. The list is plain JSON in the project's `edits` folder. Cut then paste moves audio. |
 | Retakes | M | Stop at a mistake, go back a sentence, and carry on. The new take drops in, and the old one stays one click away. |
 | Mark as you go | S | One key marks a mistake while you're recording, so you don't stop reading. The marks become a to-do list afterwards. |
-| Fades and joins | S | Every cut gets a tiny fade so it can't click, and you can change it. |
+| ✅ Fades and joins | S | Every cut gets a tiny fade so it can't click, and you can change it. **Done** and tested: 10 ms to start with, from 1 to 500 ms, for every cut or one of them. |
 | Room tone | M | Record the sound of your empty room once, and use it to fill any gap, so silence never drops to nothing. |
 | Pauses | S | Find long pauses and set them to a length you choose, one at a time or all together. |
 

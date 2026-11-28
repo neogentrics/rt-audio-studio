@@ -1,0 +1,20 @@
+{
+ "title": ["Edit","Editar","Montage","Schnitt"],
+ "setIn": ["Selection starts here","La selección empieza aquí","Début de la sélection ici","Auswahl beginnt hier"],
+ "setOut": ["Selection ends here","La selección termina aquí","Fin de la sélection ici","Auswahl endet hier"],
+ "clearSel": ["Clear the selection","Quitar la selección","Effacer la sélection","Auswahl aufheben"],
+ "delete": ["Delete the selection","Eliminar la selección","Supprimer la sélection","Auswahl löschen"],
+ "cut": ["Cut audio","Cortar audio","Couper l’audio","Audio ausschneiden"],
+ "paste": ["Paste audio here","Pegar audio aquí","Coller l’audio ici","Audio hier einfügen"],
+ "trim": ["Keep only the selection","Conservar solo la selección","Ne garder que la sélection","Nur die Auswahl behalten"],
+ "undo": ["Undo","Deshacer","Annuler","Rückgängig"],
+ "redo": ["Redo","Rehacer","Rétablir","Wiederholen"],
+ "fadeLength": ["Fade, in milliseconds","Fundido, en milisegundos","Fondu, en millisecondes","Blende in Millisekunden"],
+ "fadeAll": ["Use this fade for every cut","Usar este fundido en todos los cortes","Appliquer ce fondu à toutes les coupes","Diese Blende für alle Schnitte"],
+ "fadeOne": ["Use this fade for the nearest cut","Usar este fundido en el corte más cercano","Appliquer ce fondu à la coupe la plus proche","Diese Blende für den nächsten Schnitt"],
+ "noSelection": ["No selection.","Sin selección.","Aucune sélection.","Keine Auswahl."],
+ "selection": ["Selected {from} to {to}.","Seleccionado de {from} a {to}.","Sélection de {from} à {to}.","Ausgewählt von {from} bis {to}."],
+ "count": ["Edits in force: {n}. Cuts: {cuts}. The recording itself is never changed.","Ediciones aplicadas: {n}. Cortes: {cuts}. La grabación no se modifica nunca.","Modifications appliquées : {n}. Coupes : {cuts}. L’enregistrement n’est jamais modifié.","Aktive Bearbeitungen: {n}. Schnitte: {cuts}. Die Aufnahme selbst wird nie verändert."],
+ "selectFirst": ["Select some sound first.","Selecciona antes un fragmento.","Sélectionnez d’abord un passage.","Wähle zuerst einen Abschnitt aus."],
+ "noCut": ["There’s no cut in this take yet.","Esta toma todavía no tiene cortes.","Cette prise n’a pas encore de coupe.","Diese Aufnahme hat noch keinen Schnitt."]
+}
