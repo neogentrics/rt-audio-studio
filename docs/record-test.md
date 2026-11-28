@@ -17,7 +17,7 @@ This isn't the app. It's a small window that records through the same take write
 - The microphone or interface you really record with.
 - About 3 GB free per hour for a stereo take at 48 kHz (a mono take is half that). The recording is deleted afterwards unless you tick *Keep the recording*.
 - The computer plugged in, and allowed to stay awake. The test asks the system not to sleep, but a laptop on battery may still do it.
-- Node 22 or later, and Git, already installed. The repo is private, so you need to be signed in to GitHub.
+- Node 22 or later, and Git, already installed. The repo is public, so you don't need to sign in to GitHub to clone it.
 
 ## Steps
 

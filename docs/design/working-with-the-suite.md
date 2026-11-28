@@ -72,7 +72,7 @@ From the suite plan, 18 November 2026. Planned across the suite and not built ye
 
 - **Installed file.** `installed/rt-audio-studio.json` in the App Link folder, written on first run and after each update, removed on uninstall. An app counts as installed only if its launch path still exists.
 - **Apps status.** The icon and panel in [the roadmap's v1.7](../../ROADMAP.md), with the suite's wording and one shared list of apps. It copies RT Story Tracker's.
-- **Updates.** Apps link by App Link version and accepted document kinds, never app version. A newer release is a nudge only. "Latest" comes from `recontowers.com/apps/versions.json`, which isn't live yet, and this app can't be in it while its repo is private (decision 21).
+- **Updates.** Apps link by App Link version and accepted document kinds, never app version. A newer release is a nudge only. "Latest" comes from `recontowers.com/apps/versions.json`, which isn't live yet, and this app can be in it once there is a release (the repo is public, decision 21).
 
 ## What it does over App Link today
 

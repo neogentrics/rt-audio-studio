@@ -74,9 +74,9 @@ These were recommendations the plan followed. He approved the plan, and with it 
 
 ✅ **Chosen 17 November 2026:** Each rule sits in a table you can see, with where it came from and when it was checked, as RT Author Desk does for royalty rates. The app never says a store will accept a book.
 
-### 16. Free, proprietary and private for now
+### 16. Free and proprietary
 
-✅ **Chosen 17 November 2026:** Same terms as the other apps: free to use, under the proprietary licence. The repo is private while it's a plan, as you asked, so the Bench page has no repo link until it goes public.
+✅ **Chosen 17 November 2026:** Same terms as the other apps: free to use, under the proprietary licence. The repo was private while it was a plan, and the owner has since decided it stays public (decision 21).
 
 ## Added after the plan
 
@@ -100,9 +100,9 @@ These were recommendations the plan followed. He approved the plan, and with it 
 
 Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so a sender knows whether a research clip or a chapter will be handled instead of sending it blind. It's an addition to protocol v1, and older apps keep working. This app would return `["chapter"]` and has nothing to build until it can send or receive at all (v1.7), so it costs nothing now. The suite's table lists this app as design only, sending and receiving nothing yet.
 
-### 21. When this repo goes public
+### 21. This repo is public
 
-Waiting for the owner. This app is a private repo, so it can't be listed in the suite's `versions.json` or offered as a store download. He's deciding whether each private app's repo becomes public at its first public release. The plan assumes it might, and nothing here changes the repo's visibility.
+✅ **Chosen 27 November 2026:** the repo stays public. The owner said so when asked. It can be listed in the suite's `versions.json` and offered as a store download once there is a release, the Bench page links to it, and its docs are written knowing anyone can read them. The source is public and contributions are by invitation only (CONTRIBUTING.md).
 
 ### 22. Look and feel
 

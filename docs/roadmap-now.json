@@ -12,14 +12,14 @@
         "text": "Crash-safe takes, the disk layer, meters that match a second tool, and waveform summaries. Results are in docs/step-zero-results.md."
       },
       {
-        "title": "Needs your gear",
-        "text": "Two hours of recording on your own microphone on each system, and the microphone on a Mac."
+        "title": "Your gear, when it suits",
+        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). The Mac microphone test moves to v1.0, when your friend can try a real build."
       }
     ]
   },
   "waiting": {
-    "title": "Waiting on you: your gear, and one question",
-    "text": "The recording test and the Mac microphone test need your own microphone. And one question is open: this repo is now public, so does it stay public? Nothing has been released."
+    "title": "Nothing needed from you right now",
+    "text": "The repo stays public (decided). The Mac microphone test waits for a 1.0 build and your friend's Mac, and you'll be reminded then. The two-hour recording test on your own gear can be done whenever it suits."
   },
   "questions": [
     {
