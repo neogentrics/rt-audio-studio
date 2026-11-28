@@ -1,0 +1,38 @@
+name: Bug report
+description: Recording, editing, a check or the app shows something wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please don't attach unreleased audio, an unpublished manuscript, accounts or logins. Describe what you did, or use a short test recording.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect to happen, and what happened instead? Screenshots help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps that cause it
+      description: What you clicked or entered, in order.
+  - type: input
+    id: setup
+    attributes:
+      label: Microphone or interface
+      description: Only if it is about recording or levels.
+      placeholder: "USB microphone, 48 kHz, mono"
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: The version in Help, About, or in the name of the file you installed.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows 11, Windows 10, macOS, Linux]
+    validations:
+      required: true

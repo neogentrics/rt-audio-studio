@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to RT Audio Studio are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+Step zero: proving the hard parts before anything is built on them. Nothing has been released.
+
+### Added
+- **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
+  their licences, store rules, projects and recording safety, themes, and working with the other apps.
+- **Crash-safe takes**: a take writer that flushes about once a second, splits long takes into parts, never overwrites a take
+  and repairs a take after a crash.
+- **Meters**: peak, RMS, noise floor, loudness and true peak, checked against FFmpeg and published test cases.
+- **Waveform summaries** for very long recordings.
+- **A recording test** to run on your own microphone, with a report that says whether any sound was dropped.
+- **Tests and CI** on Windows, Mac and Linux.
