@@ -28,7 +28,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 | Release | Theme | Status |
 |---|---|---|
-| [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Building: the checks that need no microphone are running on the dev machine |
+| [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
 | [v1.0](#v10--record) | Record | Planned |
 | [v1.1](#v11--edit) | Edit | Planned |
 | [v1.2](#v12--clean-up) | Clean up | Planned |
@@ -60,9 +60,9 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | ✅ Project setup | M | The app in this repo, with tests, CI on all three systems and a clean README, built the way RT Story Tracker is. **Done:** an empty app that starts, 18 tests, and CI that passes on all three systems. |
 | Recording test | L | Two hours of recording on Windows, Mac and Linux with the owner's own gear, with every system effect off, counting every sample. It settles whether Electron's own audio is enough or a native part is needed, and how many inputs it can see at once. |
 | Microphone on an unsigned Mac app | S | Releases aren't signed on Mac yet. Prove that macOS still lets the app use the microphone after installing from the DMG. **Moved to the first usable build (v1.0):** the owner's friend has a Mac and will test it then, and the owner is reminded when that build exists. |
-| Very long files | M | Scroll and zoom a ten-hour recording smoothly, with memory use that stays flat. **Half done:** the waveform summary works and drawing takes under 2 ms at any zoom. A fifteen-minute run used 128 MB at most, and the ten-hour run was cut short by a restart of the dev machine. |
-| Transcript speed | M | Time one hour of speech with Reader's WebAssembly engine against the native engine, at three model sizes, on a normal laptop. It settles what v1.8 uses. |
-| MP3 encoder | S | Compare the real LAME 3.100 as WebAssembly with Reader's `lamejs`, at a true 192 kbps constant bit rate and 44.1 kHz. Check the result with a separate tool. **Half done:** `lamejs` makes a true constant 192 and 256 kbps at 44.1 kHz with no decode errors. LAME as WebAssembly is still to compare. |
+| ✅ Very long files | M | Scroll and zoom a ten-hour recording smoothly, with memory use that stays flat. **Done:** a ten-hour take kept every frame, peak memory was 202 MB, and working out any view took under 2 ms. Memory isn't perfectly flat: it was 133 MB at fifteen minutes. Scrolling on screen is still to be seen, because there's no waveform window until v1.0. [Numbers](docs/step-zero-results.md#very-long-files). |
+| ✅ Transcript speed | M | Time one hour of speech with Reader's WebAssembly engine against the native engine, at three model sizes, on a normal laptop. It settles what v1.8 uses. **Done on the dev machine, a busy virtual machine and not a laptop:** native was 1.5 to 2.4 times as fast. An hour took 8 minutes on `base`, 21 on `small` and 45 on `large-v3-turbo`, so v1.8 should use the native engine. [Numbers](docs/step-zero-results.md#transcript-speed). |
+| ✅ MP3 encoder | S | Compare the real LAME 3.100 as WebAssembly with Reader's `lamejs`, at a true 192 kbps constant bit rate and 44.1 kHz. Check the result with a separate tool. **Done:** both make a true constant rate with no decode errors, checked by `ffprobe` and FFmpeg. LAME was 3 to 4 times as fast, so it's the choice. Both lower the level by 0.265 dB at 192 kbps. It still has to be run inside Electron's window. [Numbers](docs/step-zero-results.md#mp3-encoder). |
 | ✅ Meters | S | Our RMS, peak, noise floor and loudness readings, tested against published test files and a second tool, so the numbers can be trusted before anything depends on them. **Done:** loudness within 0.03 LU of FFmpeg, peak and RMS exact, true peak within 0.07 dB and never low. The noise floor has no published standard, so the first real ACX submission checks it. |
 | ✅ One way to reach the disk | S | Every read and write goes through one layer from the first line, so the project lock in v1.14 isn't a rewrite. **Done:** takes are written through it, never over an existing file, and the tests make the disk fail on purpose. |
 

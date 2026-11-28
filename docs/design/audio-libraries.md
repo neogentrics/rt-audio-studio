@@ -21,7 +21,7 @@ be replaced, listed in the notices, and never bundled into the app's code. GPL a
 |---|---|---|
 | Electron | MIT (Chromium is BSD-style, and its FFmpeg is LGPL, as in our other apps) | The app |
 | ONNX Runtime (`onnxruntime-web`, `onnxruntime-node`) | MIT | Running transcript, voice and noise models |
-| Whisper model | MIT at OpenAI. The ONNX copy Reader uses is marked Apache-2.0 | Transcripts. Downloaded, not bundled |
+| Whisper models | Depends on the copy: see [the table below](#whisper-models) | Transcripts. Downloaded, not bundled |
 | Mediabunny | MPL-2.0 | Reading imported audio without loading it all. MPL covers its own files only, and we don't change them |
 | `@mediabunny/flac-encoder` | MPL-2.0, with libFLAC under Xiph's BSD-style licence | FLAC export. GitHub's page for FLAC shows a document licence, which is wrong for the library. Only libFLAC is used, not the GPL command-line tools |
 | `music-metadata` | MIT | Reading tags from imported files |
@@ -32,8 +32,8 @@ be replaced, listed in the notices, and never bundled into the app's code. GPL a
 
 | Part | Licence | For | Note |
 |---|---|---|---|
-| LAME 3.100, through `@mediabunny/mp3-encoder` | MPL-2.0 wrapper, **LGPL** encoder | MP3 export | Its README says so. The WebAssembly sits in one bundle, which must stay a file of its own, kept out of the app's bundle and left unpacked, as Reader does with `lame.min.js`. LAME asks for a credit and a link |
-| `lamejs` | LGPL-3.0 | Fallback | What Reader uses now. Step zero decides between the two |
+| LAME 3.100, through `@mediabunny/mp3-encoder` | MPL-2.0 wrapper, **LGPL** v2 or later encoder | MP3 export. **Step zero's choice** | Its README says so. The WebAssembly sits in one bundle, which must stay a file of its own, kept out of the app's bundle and left unpacked, as Reader does with `lame.min.js`. LAME asks for a credit and a link |
+| `lamejs` | LGPL-3.0 | Fallback only | What Reader uses now. Also passed step zero, but encoded 3 to 4 times slower ([results](../step-zero-results.md#mp3-encoder)) |
 
 ## Optional downloads and add-ons
 
@@ -43,6 +43,36 @@ be replaced, listed in the notices, and never bundled into the app's code. GPL a
 | DeepFilterNet | MIT or Apache-2.0 | Smart noise removal | First choice. Check the weights' licence again before pinning a version |
 | RNNoise | BSD-3-Clause | Smart noise removal, smaller and quicker | Works at 48 kHz only. WebAssembly builds: `@shiguredo/rnnoise-wasm` (Apache-2.0), `@sapphi-red/web-noise-suppressor` (MIT) |
 | Silero VAD | MIT | Finding speech in long files, for transcripts | `@ricky0123/vad-web` (ISC) is a ready wrapper |
+
+## Checked in step zero
+
+Checked 27 November 2026, by installing each one and reading the licence of everything it brought with it. The two MP3 packages and `lamejs` are development dependencies in this repo, for the checks. ONNX Runtime was installed outside the repo for the speed test, so it isn't a dependency yet. Nothing found is GPL or AGPL.
+
+| Package and version | Licence | What it brought, and what was inside |
+|---|---|---|
+| `@mediabunny/mp3-encoder` 1.66.5 | MPL-2.0, holding LAME 3.100 under LGPL v2 or later | One bundle with the wrapper, the Emscripten glue code and the WebAssembly. It ships LAME's licence files and the bridge's C source, and its README gives the build commands, the Emscripten version (4.0.21) and the hash of the unchanged LAME source, so the encoder can be rebuilt and swapped |
+| `mediabunny` 1.66.5 | MPL-2.0 | Two type-only packages, both MIT: `@types/dom-webcodecs`, `@types/dom-mediacapture-transform` |
+| `lamejs` 1.2.1 | LGPL-3.0 | `use-strict` (ISC) |
+| `onnxruntime-web` 1.31.1 | MIT | With `onnxruntime-node`, 34 packages in all: MIT, BSD-3-Clause, Apache-2.0, ISC, and one *MIT or CC0-1.0*. No LGPL |
+| `onnxruntime-node` 1.31.1 | MIT | One native library for each system. Installed with `ONNXRUNTIME_NODE_INSTALL=skip`, so no graphics card libraries were downloaded: check what those hold before ever using them. It takes 294 MB installed, all systems together |
+
+Neither ONNX Runtime package includes a licence file, so the app's notices have to carry the MIT text.
+
+**Not used:** `@huggingface/transformers` (Apache-2.0) is the usual way to run Whisper in JavaScript, but it depends on `sharp`, whose packages bring in libvips under **LGPL-3.0-or-later**. The app has no need for it: transcripts call ONNX Runtime directly, as Reader does.
+
+## Whisper models
+
+Checked 27 November 2026 on Hugging Face, from each page's licence field and model card, and OpenAI's own `LICENSE` file. The files downloaded for the speed test matched the SHA-256 hashes Hugging Face publishes.
+
+| Model | OpenAI's code and weights (GitHub) | OpenAI's Hugging Face page | The ONNX copy at `onnx-community` | Revision tested |
+|---|---|---|---|---|
+| `whisper-base` | MIT | Apache-2.0 | Apache-2.0 | `27a07b4b52b3` (Reader's) |
+| `whisper-small` | MIT | Apache-2.0 | **No licence stated** | `36050c46d777` |
+| `whisper-large-v3-turbo` | MIT | MIT | **No licence stated** | `360ebcde2559` |
+
+The two copies with no licence stated name the OpenAI model they were converted from, and OpenAI's licences allow copying and changing. A missing label is still a gap. **Before v1.8 offers either one as a download**, get the publisher to state it, or convert the files ourselves from OpenAI's. They were only downloaded to the dev machine for the test, and none of them is in this repo.
+
+The test speech was LibriSpeech `test-clean` (CC BY 4.0, openslr.org/12), also kept out of the repo.
 
 ## A voice of your own (v1.17)
 

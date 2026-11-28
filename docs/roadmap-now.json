@@ -1,15 +1,15 @@
 {
   "now": {
-    "title": "Step zero is being built",
-    "note": "The owner has said start. A build session on the dev machine is running the ten-hour recording test, comparing the real LAME MP3 encoder with the one Reader ships, and timing local transcripts. Nothing is finished or pushed yet, and the groundwork already built still passes on Windows, Mac and Linux.",
+    "title": "Step zero is waiting for your recording test",
+    "note": "The checks that need no microphone are finished. v1.0 isn't started.",
     "items": [
       {
-        "title": "Running now",
-        "text": "The ten-hour long-file test has been running since this afternoon; the MP3 encoder comparison runs after it so the two don't disturb each other, and Whisper model licences are being read for the transcript test."
+        "title": "Just finished",
+        "text": "A ten-hour file, the MP3 encoder (real LAME is the choice) and transcript speed (the native engine is faster). The speed test ran on the busy dev machine, not a laptop. Numbers are in docs/step-zero-results.md."
       },
       {
         "title": "Done earlier",
-        "text": "Crash-safe takes, the disk layer, meters that match a second tool, and waveform summaries. Results are in docs/step-zero-results.md."
+        "text": "Crash-safe takes, the disk layer, meters that match a second tool, and waveform summaries."
       },
       {
         "title": "Your gear, when it suits",
@@ -18,8 +18,8 @@
     ]
   },
   "waiting": {
-    "title": "Nothing needed from you right now",
-    "text": "The repo stays public (decided). The Mac microphone test waits for a 1.0 build and your friend's Mac, and you'll be reminded then. The two-hour recording test on your own gear can be done whenever it suits."
+    "title": "The recording test, whenever it suits",
+    "text": "Two hours on your own microphone, on each system. The repo stays public (decided). The Mac microphone test waits for a 1.0 build and your friend's Mac, and you'll be reminded then."
   },
   "questions": [
     {

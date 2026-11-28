@@ -17,7 +17,9 @@
     "roadmap": "node scripts/make-roadmap-page.cjs"
   },
   "devDependencies": {
+    "@mediabunny/mp3-encoder": "1.66.5",
     "electron": "^45.2.2",
-    "lamejs": "^1.2.1"
+    "lamejs": "^1.2.1",
+    "mediabunny": "1.66.5"
   }
 }

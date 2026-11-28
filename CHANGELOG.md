@@ -14,6 +14,8 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
 - **Crash-safe takes**: a take writer that flushes about once a second, splits long takes into parts, never overwrites a take
   and repairs a take after a crash.
 - **Meters**: peak, RMS, noise floor, loudness and true peak, checked against FFmpeg and published test cases.
-- **Waveform summaries** for very long recordings.
+- **Waveform summaries** for very long recordings, run on a ten-hour take.
+- **Step zero checks** for the MP3 encoder (LAME 3.100 as WebAssembly is the choice) and for transcript speed (ONNX
+  Runtime's native engine against WebAssembly).
 - **A recording test** to run on your own microphone, with a report that says whether any sound was dropped.
 - **Tests and CI** on Windows, Mac and Linux.
