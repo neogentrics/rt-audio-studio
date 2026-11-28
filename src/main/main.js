@@ -4,6 +4,9 @@
 const path = require('node:path');
 const { app, BrowserWindow, ipcMain, dialog, Menu, powerSaveBlocker, protocol, session, systemPreferences } = require('electron');
 const api = require('./api');
+const words = require('../core/words');
+const { Settings } = require('../core/settings');
+const { COMMANDS, CHOICES, menuTemplate } = require('../core/commands');
 
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer');
@@ -18,6 +21,10 @@ const FILES = new Map([
   ['/audio.js', path.join(RENDERER, 'audio.js')],
   ['/media.js', path.join(RENDERER, 'media.js')],
   ['/mic-worklet.js', path.join(RENDERER, 'mic-worklet.js')],
+  ['/words.js', path.join(RENDERER, 'words.js')],
+  ['/ui.js', path.join(RENDERER, 'ui.js')],
+  // The shared theme, as copied from recon-theme at a tag (theme.lock).
+  ...['theme.css', 'glass.css', 'metallic.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
   ['/vendor/mediabunny.js', module_('mediabunny', 'dist', 'bundles', 'mediabunny.min.cjs')],
   ['/vendor/mp3-encoder.js', module_('@mediabunny', 'mp3-encoder', 'dist', 'bundles', 'mediabunny-mp3-encoder.min.js')],
   ['/vendor/flac-encoder.js', module_('@mediabunny', 'flac-encoder', 'dist', 'bundles', 'mediabunny-flac-encoder.min.js')],
@@ -89,8 +96,31 @@ function open() {
   ipcMain.on('rt:recChunk', (event, samples) => { if (event.senderFrame?.url.startsWith(`${ORIGIN}/`)) service.recChunk(samples); });
   ipcMain.handle('rt:micAccess', () => (process.platform === 'darwin' && !fakeAudio() ? systemPreferences.askForMediaAccess('microphone') : true));
 
-  // The suite's menus come with slice 2. On a Mac, the system's own app, edit and window menus are kept.
-  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
+  const settings = new Settings(api.disk, path.join(app.getPath('userData'), 'settings.json'));
+  const tables = words.load(api.disk);
+  const english = words.flatten(tables, 'en');
+  const run = (id) => { if (win && !win.isDestroyed()) win.webContents.send('rt:command', id); };
+  /** Everything the window needs to draw itself in the person's language, and the menu bar to match. */
+  const ui = () => {
+    const value = settings.value;
+    const lang = words.pickLanguage(value.language, app.getLocale());
+    const flat = words.flatten(tables, lang);
+    const t = (key, values = {}) => (flat[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
+    const version = app.getVersion();
+    Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ t, run, settings: value, version, mac: process.platform === 'darwin' })));
+    const commands = [
+      ...COMMANDS.filter(Boolean).map(([id, menu, key, keys]) => ({ id, label: t(key, { version }), group: t(`menu.${menu}`), keys: keys?.replace('CmdOrCtrl', process.platform === 'darwin' ? '⌘' : 'Ctrl') ?? '' })),
+      ...CHOICES.map((c) => ({ id: c.id, label: t(c.key), group: t(`menu.${c.group}`), keys: '' })),
+      { id: 'colorSafe', label: t('menu.colorSafe'), group: t('menu.view'), keys: '' },
+    ];
+    return { settings: value, version, commands, languages: words.LANGUAGES, pack: { lang, dir: words.direction(lang), words: flat, english } };
+  };
+  const trusted = (handler) => (event, ...args) => {
+    if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed');
+    return handler(...args);
+  };
+  ipcMain.handle('rt:ui', trusted(ui));
+  ipcMain.handle('rt:setSettings', trusted((changes) => { settings.set(changes); return ui(); }));
 
   win = new BrowserWindow({
     width: 1100,

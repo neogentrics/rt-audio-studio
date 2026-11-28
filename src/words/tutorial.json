@@ -1,0 +1,16 @@
+{
+ "title": ["Tutorial","Tutorial","Tutoriel","Tutorial"],
+ "offer": ["Would you like a short tour? It uses a practice take, and nothing of yours is touched.","¿Quieres un recorrido breve? Usa una toma de práctica y no toca nada tuyo.","Voulez-vous une courte visite ? Elle utilise une prise d’essai et ne touche à rien de ce qui vous appartient.","Möchtest du eine kurze Tour? Sie benutzt eine Übungsaufnahme und rührt nichts von dir an."],
+ "start": ["Start","Empezar","Commencer","Starten"],
+ "resume": ["Resume","Continuar","Reprendre","Fortsetzen"],
+ "skip": ["Skip","Omitir","Passer","Überspringen"],
+ "next": ["Next","Siguiente","Suivant","Weiter"],
+ "later": ["Stop for now","Parar por ahora","Arrêter pour l’instant","Vorerst beenden"],
+ "finish": ["Finish","Terminar","Terminer","Fertig"],
+ "step": ["Step {n} of {total}","Paso {n} de {total}","Étape {n} sur {total}","Schritt {n} von {total}"],
+ "play": ["This is a practice project with one take of made-up tones. Press Space, or choose Play, to listen.","Este es un proyecto de práctica con una toma de tonos generados. Pulsa Espacio o elige Reproducir para escuchar.","Voici un projet d’essai avec une prise de sons générés. Appuyez sur Espace ou choisissez Lire pour écouter.","Dies ist ein Übungsprojekt mit einer Aufnahme aus erzeugten Tönen. Drücke die Leertaste oder wähle Abspielen."],
+ "skipStep": ["Press the Right arrow to skip 5 seconds ahead.","Pulsa la flecha derecha para avanzar 5 segundos.","Appuyez sur la flèche droite pour avancer de 5 secondes.","Drücke die rechte Pfeiltaste, um 5 Sekunden vorzuspringen."],
+ "zoom": ["Press + to zoom in on the waveform. 0 shows the whole take again.","Pulsa + para ampliar la forma de onda. 0 vuelve a mostrar toda la toma.","Appuyez sur + pour zoomer sur la forme d’onde. 0 réaffiche toute la prise.","Drücke +, um die Wellenform zu vergrößern. 0 zeigt wieder die ganze Aufnahme."],
+ "export": ["Under Finished file, choose a format and select Export. You can cancel the file dialog.","En Archivo final, elige un formato y selecciona Exportar. Puedes cancelar el diálogo de archivo.","Dans Fichier final, choisissez un format puis Exporter. Vous pouvez annuler la boîte de dialogue.","Wähle unter „Fertige Datei“ ein Format und dann Exportieren. Du kannst den Dateidialog abbrechen."],
+ "record": ["To record your own take, open or make a project, choose your microphone, watch the level, and press R. You’re ready.","Para grabar tu propia toma, abre o crea un proyecto, elige el micrófono, vigila el nivel y pulsa R. Ya está.","Pour enregistrer votre propre prise, ouvrez ou créez un projet, choisissez le microphone, surveillez le niveau et appuyez sur R. Vous êtes prêt.","Für eine eigene Aufnahme öffne oder erstelle ein Projekt, wähle das Mikrofon, achte auf den Pegel und drücke R. Los geht’s."]
+}

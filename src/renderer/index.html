@@ -1,91 +1,146 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light" data-tone="light" data-surface="solid" data-colors="normal">
 <head>
 <meta charset="utf-8">
 <title>RT Audio Studio</title>
+<link rel="stylesheet" href="shared/theme/theme.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shared/theme/glass.css">
+<link rel="stylesheet" href="shared/theme/metallic.css">
 </head>
 <body>
-<header>
-  <h1>RT Audio Studio</h1>
-  <p id="projectName">No project open</p>
-  <button id="newProject">New project</button>
-  <button id="openProject">Open project</button>
+<header class="toolbar">
+  <div id="tools" role="toolbar" data-t-label="app.toolbar">
+    <button class="tb-btn" data-tool="newProject" data-t-label="menu.newProject" data-t-title="menu.newProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span data-t="menu.newProject"></span></button>
+    <button class="tb-btn" data-tool="openProject" data-t-label="menu.openProject" data-t-title="menu.openProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg><span data-t="menu.openProject"></span></button>
+    <button class="tb-btn" data-tool="import" data-t-label="menu.import" data-t-title="menu.import"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4M4 17v4h16v-4"/></svg><span data-t="menu.import"></span></button>
+    <button class="tb-btn" data-tool="record" data-t-label="menu.record" data-t-title="menu.record"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg><span data-t="menu.record"></span></button>
+    <button class="tb-btn" data-tool="play" data-t-label="menu.play" data-t-title="menu.play"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></svg><span data-t="menu.play"></span></button>
+    <button class="tb-btn" data-tool="export" data-t-label="menu.export" data-t-title="menu.export"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M4 17v4h16v-4"/></svg><span data-t="menu.export"></span></button>
+    <button class="tb-btn" data-tool="helpCenter" data-t-label="menu.helpCenter" data-t-title="menu.helpCenter"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.700M12 17v.5"/></svg><span data-t="menu.helpCenter"></span></button>
+  </div>
+  <h1 translate="no">RT Audio Studio</h1>
+  <p id="projectName"></p>
+  <button id="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
 </header>
+<div id="themePop" class="popover" role="dialog" data-t-label="prefs.themeButton" hidden>
+  <h2 data-t="menu.theme"></h2><div class="seg" data-choice="theme"></div>
+  <h2 data-t="menu.look"></h2><div class="seg" data-choice="surface"></div>
+  <h2 data-t="menu.typeface"></h2><div class="seg" data-choice="font"></div>
+  <button id="customize" data-t="prefs.customize"></button>
+</div>
+<div class="row actions">
+  <button id="newProject" data-t="menu.newProject"></button>
+  <button id="openProject" data-t="menu.openProject"></button>
+</div>
 <p id="notice" role="status" aria-live="polite"></p>
 
 <main id="workspace" hidden>
-  <nav aria-labelledby="takesTitle">
-    <h2 id="takesTitle">Takes</h2>
+  <nav class="sidebar" aria-labelledby="takesTitle">
+    <h2 id="takesTitle" data-t="project.takes"></h2>
     <ul id="takes"></ul>
-    <p id="noTakes">No takes yet.</p>
-    <button id="importAudio">Bring in audio</button>
+    <p id="noTakes" data-t="project.noTakes"></p>
+    <button id="importAudio" data-t="menu.import"></button>
   </nav>
 
   <div class="panels">
     <section aria-labelledby="recordTitle">
-      <h2 id="recordTitle">Record</h2>
+      <h2 id="recordTitle" data-t="record.title"></h2>
       <div class="row">
-        <label>Microphone <select id="mic"></select></label>
-        <label>Channels <select id="channels"><option value="1">Mono</option><option value="2">Stereo</option></select></label>
+        <label><span data-t="record.microphone"></span> <select id="mic"></select></label>
+        <label><span data-t="record.channels"></span> <select id="channels"><option value="1" data-t="record.mono"></option><option value="2" data-t="record.stereo"></option></select></label>
       </div>
       <div class="row">
-        <meter id="meter" min="-60" max="0" low="-30" high="-3" optimum="-12" value="-60" aria-label="Input level, highest peak in decibels"></meter>
-        <span id="meterText">No sound yet</span>
+        <div id="meter" role="meter" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" data-t-label="record.meter"><i id="meterFill"></i></div>
+        <span id="meterText" data-t="record.noSound"></span>
       </div>
       <p id="advice" aria-live="polite"></p>
       <div class="row">
-        <button id="record" aria-keyshortcuts="R" disabled>Record</button>
-        <button id="recordAnyway" hidden>Record anyway</button>
+        <button id="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
+        <button id="recordAnyway" data-t="record.anyway" hidden></button>
         <span id="recordTime"></span>
       </div>
       <p id="recordWarning" role="alert"></p>
-      <canvas id="liveWave" width="800" height="80" role="img" aria-label="Waveform of the whole take being recorded" hidden></canvas>
+      <canvas id="liveWave" width="800" height="80" role="img" data-t-label="record.liveWave" hidden></canvas>
     </section>
 
     <section id="listen" aria-labelledby="listenTitle" hidden>
-      <h2 id="listenTitle">Take</h2>
+      <h2 id="listenTitle"></h2>
       <p id="takeFacts"></p>
-      <canvas id="wave" width="800" height="120" tabindex="0" role="slider" aria-label="Position in the take" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+      <canvas id="wave" width="800" height="120" tabindex="0" role="slider" data-t-label="listen.positionLabel" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
       <p id="position"></p>
       <div class="row">
-        <button id="play" aria-keyshortcuts="Space">Play</button>
-        <button id="toStart" aria-keyshortcuts="Home">To the start</button>
-        <button id="back" aria-keyshortcuts="ArrowLeft">Back 5 seconds</button>
-        <button id="forward" aria-keyshortcuts="ArrowRight">Forward 5 seconds</button>
-        <button id="toEnd" aria-keyshortcuts="End">To the end</button>
+        <button id="play" class="big-btn" aria-keyshortcuts="Space" data-t="listen.play"></button>
+        <button id="toStart" aria-keyshortcuts="Home" data-t="menu.toStart"></button>
+        <button id="back" aria-keyshortcuts="ArrowLeft" data-t="menu.back"></button>
+        <button id="forward" aria-keyshortcuts="ArrowRight" data-t="menu.forward"></button>
+        <button id="toEnd" aria-keyshortcuts="End" data-t="menu.toEnd"></button>
       </div>
       <div class="row">
-        <form id="jumpForm"><label>Jump to <input id="jump" size="9" placeholder="1:23" aria-keyshortcuts="J"></label> <button>Jump</button></form>
-        <button id="zoomIn" aria-keyshortcuts="+">Zoom in</button>
-        <button id="zoomOut" aria-keyshortcuts="-">Zoom out</button>
-        <button id="zoomAll" aria-keyshortcuts="0">Show the whole take</button>
-        <label>Play through <select id="output"></select></label>
+        <form id="jumpForm"><label><span data-t="listen.jumpLabel"></span> <input id="jump" size="9" placeholder="1:23" aria-keyshortcuts="J"></label> <button data-t="listen.jump"></button></form>
+        <button id="zoomIn" aria-keyshortcuts="+" data-t="menu.zoomIn"></button>
+        <button id="zoomOut" aria-keyshortcuts="-" data-t="menu.zoomOut"></button>
+        <button id="zoomAll" aria-keyshortcuts="0" data-t="menu.zoomAll"></button>
+        <label><span data-t="listen.playThrough"></span> <select id="output"></select></label>
       </div>
     </section>
 
     <section id="exportPanel" aria-labelledby="exportTitle" hidden>
-      <h2 id="exportTitle">Finished file</h2>
+      <h2 id="exportTitle" data-t="export.title"></h2>
       <div class="row">
-        <label>Format <select id="format"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3">MP3, constant bit rate</option></select></label>
-        <label id="kbpsLabel">Bit rate <select id="kbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
-        <label>Sample rate <select id="rate"></select></label>
-        <label id="bitsLabel">Bits <select id="bits"></select></label>
-        <button id="export">Export</button>
+        <label><span data-t="export.format"></span> <select id="format"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3" data-t="export.mp3"></option></select></label>
+        <label id="kbpsLabel"><span data-t="export.kbps"></span> <select id="kbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
+        <label><span data-t="export.rate"></span> <select id="rate"></select></label>
+        <label id="bitsLabel"><span data-t="export.bits"></span> <select id="bits"></select></label>
+        <button id="export" class="big-btn" data-t="export.export"></button>
       </div>
-      <progress id="progress" max="1" value="0" aria-label="Export progress" hidden></progress>
+      <progress id="progress" max="1" value="0" data-t-label="export.progress" hidden></progress>
       <p id="exportResult" aria-live="polite"></p>
-      <p class="small">MP3 is made with LAME (lame.sourceforge.io), under the LGPL.</p>
+      <p class="small" data-t="export.credit"></p>
     </section>
-    <p class="small">Keys: R records and stops. Space plays and pauses. Left and Right skip 5 seconds, or 30 with Shift. Home and End go to the start and end. J jumps to a time. + and − zoom, and 0 shows the whole take.</p>
+    <p class="small keys" data-t="app.keysHelp"></p>
   </div>
 </main>
+
+<dialog id="palette" class="palette" data-t-label="menu.palette">
+  <input id="paletteInput" class="side-filter" role="combobox" aria-expanded="true" aria-controls="paletteList" autocomplete="off" data-t-label="prefs.paletteHint">
+  <div id="paletteList" role="listbox" data-t-label="menu.palette"></div>
+  <p id="paletteNone" data-t="prefs.noCommand" hidden></p>
+</dialog>
+
+<dialog id="prefs" class="shortcuts" aria-labelledby="prefsTitle">
+  <h2 id="prefsTitle" data-t="prefs.title"></h2>
+  <h3 data-t="prefs.appearance"></h3>
+  <label><span data-t="menu.theme"></span> <select data-setting="theme"></select></label>
+  <label><span data-t="menu.look"></span> <select data-setting="surface"></select></label>
+  <label><span data-t="menu.typeface"></span> <select data-setting="font"></select></label>
+  <label class="check"><input type="checkbox" id="colorSafe"> <span data-t="menu.colorSafe"></span></label>
+  <h3 id="customTitle" data-t="prefs.customTitle"></h3>
+  <div class="row">
+    <label><span data-t="prefs.accent"></span> <input type="color" data-brand="accent"></label>
+    <label><span data-t="prefs.panel"></span> <input type="color" data-brand="panel"></label>
+    <label><span data-t="prefs.background"></span> <input type="color" data-brand="background"></label>
+    <label><span data-t="prefs.bodyFont"></span> <select id="bodyFont"></select></label>
+    <button id="brandReset" data-t="prefs.reset"></button>
+  </div>
+  <h3 data-t="prefs.language"></h3>
+  <label><span data-t="prefs.language"></span> <select id="language"></select></label>
+  <h3 data-t="prefs.toolbarTitle"></h3>
+  <fieldset><legend data-t="prefs.toolbarShow"></legend><ul id="toolList"></ul></fieldset>
+  <label class="check"><input type="checkbox" id="toolNames"> <span data-t="prefs.toolNames"></span></label>
+  <label class="check"><input type="checkbox" id="toolSmall"> <span data-t="prefs.toolSmall"></span></label>
+  <h3 data-t="prefs.appLink"></h3>
+  <p id="appLinkState" data-t="prefs.appLinkOff"></p>
+  <form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form>
+</dialog>
 
 <script src="vendor/mediabunny.js"></script>
 <script src="vendor/mp3-encoder.js"></script>
 <script src="vendor/flac-encoder.js"></script>
+<script src="words.js"></script>
 <script src="media.js"></script>
 <script src="audio.js"></script>
 <script src="app.js"></script>
+<script src="ui.js" type="module"></script>
 </body>
 </html>

@@ -1,0 +1,12 @@
+{
+ "title": ["Take","Toma","Prise","Aufnahme"],
+ "facts": ["{channels}, {rate} Hz, 32-bit float","{channels}, {rate} Hz, 32 bits en coma flotante","{channels}, {rate} Hz, 32 bits flottants","{channels}, {rate} Hz, 32 Bit Gleitkomma"],
+ "positionLabel": ["Position in the take","Posición en la toma","Position dans la prise","Position in der Aufnahme"],
+ "position": ["{at} of {total}","{at} de {total}","{at} sur {total}","{at} von {total}"],
+ "play": ["Play","Reproducir","Lire","Abspielen"],
+ "pause": ["Pause","Pausa","Pause","Pause"],
+ "jumpLabel": ["Jump to","Saltar a","Aller à","Springe zu"],
+ "jump": ["Jump","Saltar","Aller","Springen"],
+ "badTime": ["Type a time as seconds, minutes:seconds or hours:minutes:seconds.","Escribe un momento en segundos, minutos:segundos u horas:minutos:segundos.","Saisissez un instant en secondes, minutes:secondes ou heures:minutes:secondes.","Gib eine Zeit als Sekunden, Minuten:Sekunden oder Stunden:Minuten:Sekunden ein."],
+ "playThrough": ["Play through","Reproducir por","Écouter sur","Wiedergabe über"]
+}

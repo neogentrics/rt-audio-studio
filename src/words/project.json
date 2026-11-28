@@ -1,0 +1,16 @@
+{
+ "takes": ["Takes","Tomas","Prises","Aufnahmen"],
+ "noTakes": ["No takes yet.","Todavía no hay tomas.","Aucune prise pour l’instant.","Noch keine Aufnahmen."],
+ "importedMark": ["brought in","importada","importée","eingelesen"],
+ "recoveredMark": ["recovered","recuperada","récupérée","wiederhergestellt"],
+ "stoppedMark": ["stopped early: {why}","detenida antes: {why}","arrêtée avant la fin : {why}","vorzeitig beendet: {why}"],
+ "lateMark": ["sound arrived late {n} times","el sonido llegó tarde {n} veces","le son est arrivé en retard {n} fois","Ton kam {n}-mal verspätet an"],
+ "takeLine": ["{name}, {date}, {length}","{name}, {date}, {length}","{name}, {date}, {length}","{name}, {date}, {length}"],
+ "broughtBack": ["Brought back after the app stopped: {list}.","Recuperado después de que la aplicación se cerrara: {list}.","Récupéré après l’arrêt de l’application : {list}.","Nach dem Abbruch der App wiederhergestellt: {list}."],
+ "synced": ["This folder looks like it’s synced by {service}. Syncing can lock files during a take, so keep a project you’re recording somewhere else.","Esta carpeta parece sincronizada por {service}. La sincronización puede bloquear archivos durante una toma, así que guarda en otro sitio el proyecto que estés grabando.","Ce dossier semble synchronisé par {service}. La synchronisation peut verrouiller des fichiers pendant une prise : gardez ailleurs un projet en cours d’enregistrement.","Dieser Ordner wird anscheinend von {service} synchronisiert. Die Synchronisierung kann während einer Aufnahme Dateien sperren. Lege ein Projekt, das du aufnimmst, woanders ab."],
+ "opening": ["Opening the take.","Abriendo la toma.","Ouverture de la prise.","Aufnahme wird geöffnet."],
+ "isOpen": ["{name} is open.","{name} está abierta.","{name} est ouverte.","{name} ist geöffnet."],
+ "bringingIn": ["Bringing in {name}.","Importando {name}.","Importation de {name}.","{name} wird eingelesen."],
+ "broughtIn": ["Brought in {name} as a new take.","{name} se importó como toma nueva.","{name} a été importé comme nouvelle prise.","{name} wurde als neue Aufnahme eingelesen."],
+ "importFailed": ["That file couldn’t be brought in. {why}","No se pudo importar el archivo. {why}","Impossible d’importer ce fichier. {why}","Diese Datei konnte nicht eingelesen werden. {why}"]
+}

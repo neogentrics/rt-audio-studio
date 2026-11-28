@@ -1,0 +1,81 @@
+'use strict';
+// Every command, once. The menus, the command palette (Ctrl+K) and the toolbar are all made from this list, so a
+// command added here can be run by name.
+const { THEMES, LOOKS, FONTS } = require('./settings');
+
+// [id, menu, words key, keys shown beside it]. null ends a group.
+const COMMANDS = [
+  ['newProject', 'file', 'menu.newProject', 'CmdOrCtrl+N'],
+  ['openProject', 'file', 'menu.openProject', 'CmdOrCtrl+O'],
+  null,
+  ['import', 'file', 'menu.import', 'CmdOrCtrl+I'],
+  ['export', 'file', 'menu.export', 'CmdOrCtrl+E'],
+  null,
+  ['preferences', 'file', 'menu.preferences', 'CmdOrCtrl+,'],
+  ['record', 'take', 'menu.record', 'R'],
+  null,
+  ['play', 'take', 'menu.play', 'Space'],
+  ['back', 'take', 'menu.back', 'Left'],
+  ['forward', 'take', 'menu.forward', 'Right'],
+  ['toStart', 'take', 'menu.toStart', 'Home'],
+  ['toEnd', 'take', 'menu.toEnd', 'End'],
+  ['jumpTo', 'take', 'menu.jumpTo', 'J'],
+  ['palette', 'view', 'menu.palette', 'CmdOrCtrl+K'],
+  null,
+  ['zoomIn', 'view', 'menu.zoomIn', '+'],
+  ['zoomOut', 'view', 'menu.zoomOut', '-'],
+  ['zoomAll', 'view', 'menu.zoomAll', '0'],
+  // The suite's order for Help.
+  ['helpCenter', 'help', 'menu.helpCenter', 'F1'],
+  ['tutorial', 'help', 'menu.tutorial'],
+  ['checkUpdates', 'help', 'menu.checkUpdates'],
+  ['about', 'help', 'menu.about'],
+];
+
+/** The settings that can also be chosen from View and by name: { id, group, words key, change }. */
+const CHOICES = [
+  ...THEMES.map((v) => ({ id: `theme:${v}`, group: 'theme', key: `prefs.${v === 'system' ? 'auto' : v}`, change: { theme: v } })),
+  ...LOOKS.map((v) => ({ id: `surface:${v}`, group: 'look', key: `prefs.${v}`, change: { surface: v } })),
+  ...FONTS.map((v) => ({ id: `font:${v}`, group: 'typeface', key: `prefs.${v}`, change: { font: v } })),
+];
+
+/**
+ * The menu bar, as a template for Electron's Menu. `t` gives the words, `run(id)` runs a command, and `mac` adds the
+ * menus a Mac expects.
+ */
+function menuTemplate({ t, run, settings, version, mac = false }) {
+  const items = (menu) => {
+    const out = [];
+    let gap = false;
+    for (const c of COMMANDS) {
+      if (!c) { gap = out.length > 0; continue; }
+      const [id, where, key, accelerator] = c;
+      if (where !== menu) continue;
+      if (gap) out.push({ type: 'separator' });
+      gap = false;
+      // The window acts on the keys itself. Here they're only shown.
+      out.push({ id, label: t(key, { version }), ...(accelerator ? { accelerator, registerAccelerator: false } : {}), click: () => run(id) });
+    }
+    return out;
+  };
+  const choices = (group) => ({
+    label: t(`menu.${group}`),
+    submenu: CHOICES.filter((c) => c.group === group).map((c) => {
+      const [name, value] = Object.entries(c.change)[0];
+      return { id: c.id, label: t(c.key), type: 'radio', checked: settings[name] === value, click: () => run(c.id) };
+    }),
+  });
+  const role = (name) => ({ role: name, label: t(`menu.${name}`) });
+  return [
+    ...(mac ? [{ role: 'appMenu' }] : []),
+    { id: 'file', label: t('menu.file'), submenu: [...items('file'), ...(mac ? [] : [{ type: 'separator' }, role('quit')])] },
+    { id: 'edit', label: t('menu.edit'), submenu: [role('undo'), role('redo'), { type: 'separator' }, role('cut'), role('copy'), role('paste'), role('selectAll')] },
+    { id: 'view', label: t('menu.view'), submenu: [...items('view'), { type: 'separator' }, choices('theme'), choices('look'), choices('typeface'),
+      { id: 'colorSafe', label: t('menu.colorSafe'), type: 'checkbox', checked: settings.colorSafe, click: () => run('colorSafe') }] },
+    { id: 'take', label: t('menu.take'), submenu: items('take') },
+    ...(mac ? [{ role: 'windowMenu' }] : []),
+    { id: 'help', label: t('menu.help'), submenu: items('help') },
+  ];
+}
+
+module.exports = { COMMANDS, CHOICES, menuTemplate };

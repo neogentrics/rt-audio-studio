@@ -1,0 +1,7 @@
+{
+ "noProject": ["No project open","Ningún proyecto abierto","Aucun projet ouvert","Kein Projekt geöffnet"],
+ "toolbar": ["Toolbar","Barra de herramientas","Barre d’outils","Symbolleiste"],
+ "listening": ["Opening the take.","Abriendo la toma.","Ouverture de la prise.","Aufnahme wird geöffnet."],
+ "silence": ["silence","silencio","silence","Stille"],
+ "keysHelp": ["Keys: R records and stops. Space plays and pauses. Left and Right skip 5 seconds, or 30 with Shift. Home and End go to the start and end. J jumps to a time. + and − zoom, and 0 shows the whole take. {palette} finds any command.","Teclas: R graba y detiene. Espacio reproduce y pausa. Izquierda y Derecha saltan 5 segundos, o 30 con Mayús. Inicio y Fin van al principio y al final. J salta a un momento. + y − amplían y reducen, y 0 muestra toda la toma. {palette} busca cualquier orden.","Touches : R lance et arrête l’enregistrement. Espace lit et met en pause. Gauche et Droite sautent de 5 secondes, ou 30 avec Maj. Origine et Fin vont au début et à la fin. J va à un instant. + et − zooment, et 0 affiche toute la prise. {palette} trouve toutes les commandes.","Tasten: R startet und stoppt die Aufnahme. Leertaste spielt ab und pausiert. Links und Rechts springen 5 Sekunden, mit Umschalt 30. Pos1 und Ende gehen zum Anfang und Ende. J springt zu einer Zeit. + und − zoomen, 0 zeigt die ganze Aufnahme. {palette} findet jeden Befehl."]
+}

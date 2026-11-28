@@ -19,8 +19,9 @@
   let busy = false;              // exporting or bringing in
 
   const say = (text) => { $('notice').textContent = text; };
-  const fail = (err) => say(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
-  const db = (v) => (v === -Infinity || v === null ? 'silence' : `${v.toFixed(1)} dB`);
+  const reason = (err) => t.message(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
+  const fail = (err) => say(reason(err));
+  const db = (v) => (v === -Infinity || v === null ? t('app.silence') : `${v.toFixed(1)} dB`);
   function clock(seconds, tenths = false) {
     const s = tenths ? Math.floor(seconds * 10) / 10 : Math.floor(seconds);
     const h = Math.floor(s / 3600);
@@ -34,15 +35,17 @@
   function showProject(state) {
     project = state.project;
     $('workspace').hidden = !project;
-    $('projectName').textContent = project ? project.name : 'No project open';
+    $('projectName').textContent = project ? project.name : t('app.noProject');
     if (!project) return;
-    $('takes').replaceChildren(...project.takes.map((t) => {
-      const marks = [t.source === 'imported' ? 'brought in' : '', t.interrupted ? 'recovered' : '', t.stopped ? `stopped early: ${t.stopped}` : '', t.late ? `sound arrived late ${t.late} times` : ''].filter(Boolean);
+    $('takes').replaceChildren(...project.takes.map((one) => {
+      const marks = [one.source === 'imported' ? t('project.importedMark') : '', one.interrupted ? t('project.recoveredMark') : '',
+        one.stopped ? t('project.stoppedMark', { why: t.message(one.stopped) }) : '', one.late ? t('project.lateMark', { n: one.late }) : ''].filter(Boolean);
       const button = document.createElement('button');
-      button.textContent = `${t.name}, ${new Date(t.created).toLocaleString()}, ${clock(t.seconds)}${marks.length ? ` (${marks.join(', ')})` : ''}`;
-      button.dataset.id = t.id;
-      button.setAttribute('aria-current', String(take?.id === t.id));
-      button.addEventListener('click', () => selectTake(t.id).catch(fail));
+      button.className = 'tab';
+      button.textContent = `${t('project.takeLine', { name: one.name, date: new Date(one.created).toLocaleString(t.lang), length: clock(one.seconds) })}${marks.length ? ` (${marks.join(', ')})` : ''}`;
+      button.dataset.id = one.id;
+      button.setAttribute('aria-current', String(take?.id === one.id));
+      button.addEventListener('click', () => selectTake(one.id).catch(fail));
       const li = document.createElement('li');
       li.append(button);
       return li;
@@ -56,24 +59,30 @@
     await closeTake();
     showProject(state);
     const notes = [];
-    if (state.recovered?.length) notes.push(`Brought back after the app stopped: ${state.recovered.map((r) => `${r.name} (${clock(r.seconds)})`).join(', ')}.`);
-    if (project.synced) notes.push(`This folder looks like it’s synced by ${project.synced}. Syncing can lock files during a take, so keep a project you’re recording somewhere else.`);
+    if (state.recovered?.length) notes.push(t('project.broughtBack', { list: state.recovered.map((r) => `${r.name} (${clock(r.seconds)})`).join(', ') }));
+    if (project.synced) notes.push(t('project.synced', { service: project.synced }));
     say(notes.join(' '));
     await openMicrophone();
   }
 
   // ---- The microphone ----
 
-  const adviceFor = {
-    unchecked: 'Listening. Say a few words as you’ll read them.',
-    quiet: 'Too quiet: nothing in the last 10 seconds reached −30 dB. Say a few words as you’ll read them. If this stays, raise the input level or move closer.',
-    clipping: 'Clipping: the sound hit full scale in the last 10 seconds. Lower the input level.',
-    ok: 'The level looks all right.',
+  const advise = (state) => {
+    const text = t(`record.${state}`);
+    $('advice').dataset.state = state;
+    if ($('advice').textContent !== text) $('advice').textContent = text;
   };
 
   function showLevel(piece) {
-    $('meter').value = Math.max(-60, Math.min(0, piece.peakDb));
-    $('meterText').textContent = `Peak ${db(piece.peakDb)}, RMS ${db(piece.rmsDb)}${piece.clipped >= 2 ? ', CLIPPING' : ''}`;
+    const peak = Math.max(-60, Math.min(0, piece.peakDb));
+    const clipped = piece.clipped >= 2;
+    $('meterFill').style.width = `${((peak + 60) / 60) * 100}%`;
+    $('meter').classList.toggle('clipped', clipped);
+    $('meter').setAttribute('aria-valuenow', peak.toFixed(0));
+    const text = t('record.level', { peak: db(piece.peakDb), rms: db(piece.rmsDb) });
+    // A clipped peak is said in words and marked with a shape, so colour isn't the only sign.
+    $('meterText').textContent = clipped ? `${text}  ${t('record.clipMark')}` : text;
+    $('meter').setAttribute('aria-valuetext', $('meterText').textContent);
   }
 
   function onPiece(samples) {
@@ -84,7 +93,7 @@
       if (recording) return;
       showLevel(r);
       verdict = r.verdict;
-      if ($('advice').textContent !== adviceFor[verdict]) $('advice').textContent = adviceFor[verdict];
+      advise(verdict);
     }).catch(fail).finally(() => { monitoring = false; });
   }
 
@@ -93,11 +102,11 @@
     const fill = (select, kind, fallback) => {
       const chosen = select.value;
       const list = all.filter((d) => d.kind === kind && d.deviceId !== 'default' && d.deviceId !== 'communications');
-      select.replaceChildren(new Option(`The system’s default`, ''), ...list.map((d, i) => new Option(d.label || `${fallback} ${i + 1}`, d.deviceId)));
+      select.replaceChildren(new Option(t('record.systemDefault'), ''), ...list.map((d, i) => new Option(d.label || `${fallback} ${i + 1}`, d.deviceId)));
       if (list.some((d) => d.deviceId === chosen)) select.value = chosen;
     };
-    fill($('mic'), 'audioinput', 'Microphone');
-    fill($('output'), 'audiooutput', 'Speakers');
+    fill($('mic'), 'audioinput', t('record.microphone'));
+    fill($('output'), 'audiooutput', t('record.speakers'));
   }
 
   async function openMicrophone() {
@@ -110,7 +119,7 @@
     mic = null;
     await old?.close();
     try {
-      if (!(await rt.micAccess())) throw new Error('The system refused the microphone. Allow it in the system’s settings.');
+      if (!(await rt.micAccess())) throw new Error(t('record.micRefused'));
       const next = await window.openMic({
         deviceId: $('mic').value, channels: Number($('channels').value), onPiece,
         onEnded: () => {
@@ -122,9 +131,9 @@
       mic = next;
       await listDevices();
       $('record').disabled = busy;
-      $('advice').textContent = adviceFor.unchecked;
+      advise('unchecked');
     } catch (err) {
-      if (run === micRun) $('advice').textContent = `The microphone couldn’t be opened: ${err.message}`;
+      if (run === micRun) $('advice').textContent = t('record.micFailed', { why: err.message });
     }
   }
 
@@ -139,7 +148,7 @@
     if (recording) { stopRecording().catch(fail); return; }
     if ($('record').disabled || changing || busy) return;
     if ((verdict === 'quiet' || verdict === 'clipping') && $('recordAnyway').hidden) {
-      $('recordWarning').textContent = `Before you record. ${adviceFor[verdict]} To record all the same, choose Record anyway or press R again.`;
+      $('recordWarning').textContent = t('record.before', { advice: t(`record.${verdict}`) });
       $('recordAnyway').hidden = false;
       $('recordAnyway').focus();
       return;
@@ -155,8 +164,9 @@
       player?.pause();
       const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: $('mic').selectedOptions[0]?.text });
       recording = true;
-      say(`Recording ${r.name}.`);
-      $('record').textContent = 'Stop recording';
+      say(t('record.recording', { name: r.name }));
+      document.body.classList.add('recording');
+      $('record').textContent = t('record.stop');
       $('liveWave').hidden = false;
       draw($('liveWave'), []);
       for (const id of ['mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = true;
@@ -173,15 +183,16 @@
       if (!why || why.reason !== 'mic-gone') await mic?.flush();
       recording = false;
       const r = await rt.recStop(why);
-      $('record').textContent = 'Record';
+      $('record').textContent = t('record.record');
+      document.body.classList.remove('recording');
       $('liveWave').hidden = true;
       $('recordTime').textContent = '';
       $('recordWarning').textContent = '';
       for (const id of ['mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = false;
       if (!r) return;
       showProject(r);
-      const reason = r.stopped ? ` The take stopped early: ${r.stopped.message}. Everything recorded up to then is kept.` : '';
-      say(r.takeId ? `Saved a take of ${clock(r.seconds, true)}.${reason}${r.saved ? '' : ' The project’s list couldn’t be saved. The sound is in the takes folder, and will be listed when the project is next opened.'}` : `Nothing was recorded.${reason}`);
+      const early = r.stopped ? t('record.stoppedEarly', { why: t.message(r.stopped.message) }) : '';
+      say(r.takeId ? `${t('record.saved', { length: clock(r.seconds, true) })}${early}${r.saved ? '' : t('record.notListed')}` : `${t('record.nothing')}${early}`);
       if (r.takeId) {
         await selectTake(r.takeId);
         $('play').focus();
@@ -197,9 +208,9 @@
   rt.onRecStatus((s) => {
     if (!recording) return;
     showLevel(s);
-    const left = s.secondsLeft === null ? '' : `, room for about ${s.secondsLeft > 36000 ? 'over 10 hours' : clock(s.secondsLeft)}`;
-    $('recordTime').textContent = `${clock(s.seconds)}${left}${s.late ? `, sound arrived late ${s.late} times` : ''}`;
-    const warning = s.spaceWarning ? 'The disk is getting full. The take will be stopped and kept before it fills.' : '';
+    const left = s.secondsLeft === null ? '' : s.secondsLeft > 36000 ? t('record.roomLong') : t('record.room', { time: clock(s.secondsLeft) });
+    $('recordTime').textContent = `● ${clock(s.seconds)}${left}${s.late ? t('record.late', { n: s.late }) : ''}`;
+    const warning = s.spaceWarning ? t('record.diskWarning') : '';
     if ($('recordWarning').textContent !== warning) $('recordWarning').textContent = warning;
     if (s.columns) draw($('liveWave'), s.columns);
     if (s.stopped) stopRecording(s.stopped).catch(fail);
@@ -212,15 +223,22 @@
     const g = canvas.getContext('2d');
     const { width, height } = canvas;
     g.clearRect(0, 0, width, height);
-    g.fillStyle = getComputedStyle(canvas).color;
+    // The colours are the theme's tokens, as the stylesheet gives them to the canvas.
+    const style = getComputedStyle(canvas);
+    const sound = style.color;
+    const warn = style.borderBottomColor;
     const n = pairs.length / 2;
     for (let i = 0; i < n; i++) {
+      const full = pairs[i * 2] <= -0.999 || pairs[i * 2 + 1] >= 0.999;
+      g.fillStyle = full ? warn : sound;
+      // Full scale is marked with a block along the top as well as by its colour.
+      if (full) g.fillRect((i * width) / n, 0, Math.max(3, width / n), 6);
       const top = ((1 - Math.min(1, pairs[i * 2 + 1])) * height) / 2;
       const bottom = ((1 - Math.max(-1, pairs[i * 2])) * height) / 2;
       g.fillRect((i * width) / n, top, Math.max(1, width / n), Math.max(1, bottom - top));
     }
     if (mark !== null && mark >= 0 && mark <= 1) {
-      g.fillStyle = 'Highlight';
+      g.fillStyle = style.caretColor;
       g.fillRect(Math.min(width - 2, mark * width), 0, 2, height);
     }
   }
@@ -231,9 +249,12 @@
     const at = player.position();
     const seconds = at / take.sampleRate;
     const total = take.frames / take.sampleRate;
-    const text = `${clock(seconds, true)} of ${clock(total, true)}`;
+    const text = t('listen.position', { at: clock(seconds, true), total: clock(total, true) });
     $('position').textContent = text;
-    $('play').textContent = player.playing ? 'Pause' : 'Play';
+    $('position').dataset.at = String(seconds);
+    $('position').dataset.total = String(total);
+    $('play').textContent = t(player.playing ? 'listen.pause' : 'listen.play');
+    $('play').dataset.playing = String(player.playing);
     $('wave').setAttribute('aria-valuenow', String(Math.floor(seconds)));
     $('wave').setAttribute('aria-valuetext', text);
     const key = `${at}/${view.start}/${view.end}`;
@@ -274,15 +295,14 @@
     if (recording) return;
     await closeTake();
     const run = selectRun;
-    say('Opening the take.');
+    say(t('project.opening'));
     const opened = await rt.takeOpen(id);
     if (run !== selectRun) return;
     take = opened;
     player = new window.Player(take, rt.takeRead);
     await player.setOutput($('output').value).catch(() => { $('output').value = ''; });
     const facts = project.takes.find((t) => t.id === id);
-    $('listenTitle').textContent = facts.name;
-    $('takeFacts').textContent = `${take.channels === 1 ? 'Mono' : 'Stereo'}, ${take.sampleRate} Hz, 32-bit float`;
+    showFacts();
     $('wave').setAttribute('aria-valuemax', String(Math.floor(take.frames / take.sampleRate)));
     $('listen').hidden = false;
     $('exportPanel').hidden = false;
@@ -290,7 +310,14 @@
     for (const b of $('takes').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.id === id));
     exportChoices();
     await setView(0, take.frames);
-    if ($('notice').textContent === 'Opening the take.') say(`${facts.name} is open.`);
+    if ($('notice').textContent === t('project.opening')) say(t('project.isOpen', { name: facts.name }));
+  }
+
+  function showFacts() {
+    const facts = project?.takes.find((one) => one.id === take?.id);
+    if (!facts) return;
+    $('listenTitle').textContent = facts.name;
+    $('takeFacts').textContent = t('listen.facts', { channels: t(take.channels === 1 ? 'record.mono' : 'record.stereo'), rate: take.sampleRate });
   }
 
   async function seek(frame) {
@@ -335,9 +362,9 @@
     const own = take?.sampleRate;
     const rates = format === 'mp3' ? [44100, 48000, 32000] : [0, 44100, 48000];
     const chosen = $('rate').value;
-    $('rate').replaceChildren(...rates.map((r) => new Option(r ? `${r} Hz` : `The take’s own, ${own} Hz`, String(r))));
+    $('rate').replaceChildren(...rates.map((r) => new Option(r ? `${r} Hz` : t('export.ownRate', { rate: own }), String(r))));
     if (rates.map(String).includes(chosen)) $('rate').value = chosen;
-    const bits = format === 'wav' ? [[24, '24'], [16, '16'], [32, '32 float']] : [[24, '24'], [16, '16']];
+    const bits = format === 'wav' ? [[24, '24'], [16, '16'], [32, t('export.floatBits')]] : [[24, '24'], [16, '16']];
     $('bits').replaceChildren(...bits.map(([v, label]) => new Option(label, String(v))));
   }
 
@@ -354,19 +381,23 @@
     $('exportResult').textContent = '';
     try {
       const options = { format: $('format').value, kbps: Number($('kbps').value), sampleRate: Number($('rate').value), bits: Number($('bits').value) };
-      const r = await window.media.exportTake(take.id, options, (stage) => { $('exportResult').textContent = `${stage}.`; });
+      $('exportResult').dataset.state = 'working';
+      const r = await window.media.exportTake(take.id, options, (stage) => { $('exportResult').textContent = t(`export.${stage}`); });
       if (!r) { $('exportResult').textContent = ''; return; }
-      let text = `Saved ${r.file}.`;
+      let text = t('export.saved', { file: r.file });
       const l = r.levels;
       if (l) {
-        text += ` Measured in the finished MP3: RMS ${db(l.rmsDb)}, peak ${db(l.peakDb)}, ${Math.abs(l.changeDb).toFixed(2)} dB ${l.changeDb < 0 ? 'below' : 'above'} the take’s level.`;
-        if (l.corrected) text += ` The first encoding came out ${Math.abs(l.firstChangeDb).toFixed(2)} dB ${l.firstChangeDb < 0 ? 'low' : 'high'}, so it was encoded again to match.`;
-        else if (Math.abs(l.changeDb) > 0.05) text += ' It wasn’t raised to match, because the take’s peaks leave no room.';
-        if (l.peakDb > 0) text += ' Its peaks go over full scale, so lower the take’s level before using it.';
+        text += t(l.changeDb < 0 ? 'export.below' : 'export.above', { rms: db(l.rmsDb), peak: db(l.peakDb), off: Math.abs(l.changeDb).toFixed(2) });
+        if (l.corrected) text += t(l.firstChangeDb < 0 ? 'export.wasLow' : 'export.wasHigh', { off: Math.abs(l.firstChangeDb).toFixed(2) });
+        else if (Math.abs(l.changeDb) > 0.05) text += t('export.noRoom');
+        if (l.peakDb > 0) text += t('export.over');
+        Object.assign($('exportResult').dataset, { off: Math.abs(l.changeDb).toFixed(3), corrected: String(!!l.corrected), first: l.firstChangeDb.toFixed(3) });
       }
       $('exportResult').textContent = text;
+      $('exportResult').dataset.state = 'done';
     } catch (err) {
-      $('exportResult').textContent = `The export didn’t finish: ${err.message}`;
+      $('exportResult').textContent = t('export.failed', { why: reason(err) });
+      $('exportResult').dataset.state = 'failed';
     } finally {
       $('progress').hidden = true;
       setBusy(false);
@@ -378,14 +409,15 @@
     if (busy || recording) return;
     setBusy(true);
     try {
-      const r = await window.media.importAudio((text) => say(`${text}.`));
+      let name = '';
+      const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); });
       if (r) {
         showProject(r);
-        say(`Brought in ${r.name} as a new take.`);
+        say(t('project.broughtIn', { name }));
         await selectTake(r.takeId);
       }
     } catch (err) {
-      fail(new Error(`That file couldn’t be brought in. ${err.message}`));
+      say(t('project.importFailed', { why: reason(err) }));
     } finally {
       setBusy(false);
     }
@@ -414,7 +446,7 @@
   $('jumpForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const seconds = parseTime($('jump').value);
-    if (seconds === null) say('Type a time as seconds, minutes:seconds or hours:minutes:seconds.');
+    if (seconds === null) say(t('listen.badTime'));
     else if (take) seek(seconds * take.sampleRate);
   });
   $('wave').addEventListener('click', (e) => {
@@ -447,5 +479,38 @@
   });
 
   rt.onProgress((fraction) => { $('progress').value = fraction; });
-  rt.state().then(showProject).catch(fail);
+
+  // What the menus, the command palette and the toolbar can ask for. Each does what its button does.
+  const press = (id) => { if (!$(id).disabled && $(id).closest('[hidden]') === null) $(id).click(); };
+  const commands = {
+    newProject: () => press('newProject'),
+    openProject: () => press('openProject'),
+    import: () => { if (project) press('importAudio'); },
+    export: () => { if (take) press('export'); },
+    record: () => { if (project) toggleRecord(); },
+    play: () => { if (take) togglePlay().catch(fail); },
+    back: () => { if (take) skip(-5); },
+    forward: () => { if (take) skip(5); },
+    toStart: () => { if (take) seek(0); },
+    toEnd: () => { if (take) seek(take.frames); },
+    jumpTo: () => { if (take) $('jump').focus(); },
+    zoomIn: () => { if (take) zoom(0.5); },
+    zoomOut: () => { if (take) zoom(2); },
+    zoomAll: () => { if (take) setView(0, take.frames); },
+  };
+
+  window.studio = {
+    commands,
+    start: () => rt.state().then(showProject).catch(fail),
+    /** Draw again after the theme or the language has changed. */
+    redraw() {
+      showProject({ project });
+      if (!recording) $('record').textContent = t('record.record');
+      if (mic && !recording) advise(verdict);
+      if (project) listDevices().catch(fail);
+      if (take) { showFacts(); exportChoices(); showPosition(true); }
+    },
+    /** Open another project, as the tutorial does for its practice one. */
+    show: async (state) => { await switchProject(async () => state); if (state.project.takes[0]) await selectTake(state.project.takes[0].id); },
+  };
 })();

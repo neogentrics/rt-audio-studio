@@ -1,0 +1,20 @@
+{
+ "website": ["Website","Sitio web","Site web","Website"],
+ "websiteText": ["The app’s page on {site}.","La página de la aplicación en {site}.","La page de l’application sur {site}.","Die Seite der App auf {site}."],
+ "whatsNew": ["What’s new in this version","Novedades de esta versión","Nouveautés de cette version","Neu in dieser Version"],
+ "whatsNewText": ["The release notes.","Las notas de la versión.","Les notes de version.","Die Versionshinweise."],
+ "report": ["Report a problem or suggest a feature","Informar de un problema o proponer una función","Signaler un problème ou proposer une fonction","Problem melden oder Funktion vorschlagen"],
+ "reportText": ["Opens the issues page on {github}.","Abre la página de incidencias en {github}.","Ouvre la page des tickets sur {github}.","Öffnet die Issues-Seite auf {github}."],
+ "source": ["Source code","Código fuente","Code source","Quellcode"],
+ "sourceText": ["The code, on {github}.","El código, en {github}.","Le code, sur {github}.","Der Code auf {github}."],
+ "copy": ["Copy details","Copiar detalles","Copier les détails","Details kopieren"],
+ "copied": ["Copied.","Copiado.","Copié.","Kopiert."],
+ "rights": ["© {year} {company}. All rights reserved.","© {year} {company}. Todos los derechos reservados.","© {year} {company}. Tous droits réservés.","© {year} {company}. Alle Rechte vorbehalten."],
+ "license": ["License","Licencia","Licence","Lizenz"],
+ "notices": ["Open-source notices","Avisos de código abierto","Mentions open source","Open-Source-Hinweise"],
+ "updateNone": ["There’s no release of {app} yet.","Todavía no hay ninguna versión publicada de {app}.","Aucune version de {app} n’a encore été publiée.","Von {app} gibt es noch keine Veröffentlichung."],
+ "updateCurrent": ["You have the latest version, {version}.","Tienes la última versión, {version}.","Vous avez la dernière version, {version}.","Du hast die neueste Version, {version}."],
+ "updateFound": ["Version {version} is available.","La versión {version} está disponible.","La version {version} est disponible.","Version {version} ist verfügbar."],
+ "updateFailed": ["Couldn’t check for updates.","No se pudo buscar actualizaciones.","Impossible de rechercher des mises à jour.","Die Suche nach Updates ist fehlgeschlagen."],
+ "download": ["Open the download page","Abrir la página de descarga","Ouvrir la page de téléchargement","Download-Seite öffnen"]
+}

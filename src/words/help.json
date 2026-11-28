@@ -1,0 +1,11 @@
+{
+ "search": ["Search the guides","Buscar en las guías","Rechercher dans les guides","Anleitungen durchsuchen"],
+ "home": ["Help home","Inicio de la ayuda","Accueil de l’aide","Hilfe-Startseite"],
+ "guides": ["Guides","Guías","Guides","Anleitungen"],
+ "quick": ["Quick links","Enlaces rápidos","Liens rapides","Schnellzugriff"],
+ "startTutorial": ["Start the tutorial","Empezar el tutorial","Lancer le tutoriel","Tutorial starten"],
+ "questions": ["Common questions","Preguntas frecuentes","Questions fréquentes","Häufige Fragen"],
+ "english": ["The guides are in English.","Las guías están en inglés.","Les guides sont en anglais.","Die Anleitungen sind auf Englisch."],
+ "none": ["No guide mentions that.","Ninguna guía lo menciona.","Aucun guide n’en parle.","Keine Anleitung erwähnt das."],
+ "showSetting": ["Show the setting","Mostrar el ajuste","Afficher le réglage","Einstellung anzeigen"]
+}

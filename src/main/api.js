@@ -163,7 +163,7 @@ function create({ choose, send, keepAwake }) {
       const take = p.take(id);
       if (!['wav', 'flac', 'mp3'].includes(format)) throw new Error('Unknown format');
       const rate = sampleRate || take.sampleRate;
-      if (format === 'mp3' && (!MP3_RATES.includes(rate) || !MP3_KBPS.includes(kbps))) throw new Error(`MP3 needs 32, 44.1 or 48 kHz. Choose one of those sample rates.`);
+      if (format === 'mp3' && (!MP3_RATES.includes(rate) || !MP3_KBPS.includes(kbps))) throw new Error('MP3 needs 32, 44.1 or 48 kHz. Choose one of those sample rates.');
       if (format === 'flac' && ![16, 24].includes(bits)) throw new Error('A FLAC file here is 16 or 24 bits');
       const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: path.join(p.dir, 'exports') });
       if (!file) return null;

@@ -1,0 +1,150 @@
+'use strict';
+// The suite's rules, as far as they can be checked without a window: the words in four languages, the menus, the
+// settings, the shared theme's copy and its contrast, and the installed file.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { Disk } = require('../src/core/disk');
+const words = require('../src/core/words');
+const { clean, Settings, THEMES } = require('../src/core/settings');
+const { COMMANDS, CHOICES, menuTemplate } = require('../src/core/commands');
+const installed = require('../src/core/installed');
+
+const ROOT = path.join(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const tables = words.load(new Disk());
+const english = words.flatten(tables, 'en');
+const holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
+
+test('every line is there in all four languages, with the same places to fill', () => {
+  for (const [feature, table] of Object.entries(tables)) {
+    for (const [key, row] of Object.entries(table)) {
+      assert.strictEqual(row.length, 4, `${feature}.${key}`);
+      for (const text of row) assert.ok(typeof text === 'string' && text.trim(), `${feature}.${key} is empty`);
+      // A product name may be written as {app} in a translation where the English message spells it out.
+      const values = (s) => holes(s.replace(/\{(\w+)\}/g, (w, n) => (words.PRODUCTS[n] ? '' : w)));
+      for (const text of row.slice(1)) assert.strictEqual(values(text), values(row[0]), `${feature}.${key}: ${text}`);
+    }
+  }
+  assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'src', 'words')).sort(), words.FEATURES.map((f) => `${f}.json`).sort());
+});
+
+test('product names are marked, so no translation can change them', () => {
+  for (const [feature, table] of Object.entries(tables)) {
+    for (const [key, row] of Object.entries(table)) {
+      // The English error lines are matched against messages in the code, which spell the name out.
+      const lines = feature === 'errors' ? row.slice(1) : row;
+      for (const text of lines) for (const name of ['RT Audio Studio', 'Recon Towers', 'App Link', 'GitHub', 'LAME']) assert.ok(!text.includes(name), `${feature}.${key} spells out ${name}`);
+    }
+  }
+  for (const lang of ['en', 'es', 'fr', 'de']) assert.ok(words.flatten(tables, lang)['menu.about'].includes('RT Audio Studio'));
+});
+
+test('every word the window and menus ask for exists', () => {
+  const asked = new Set();
+  const html = read('src/renderer/index.html');
+  for (const m of html.matchAll(/data-t(?:-label|-title)?="([\w.]+)"/g)) asked.add(m[1]);
+  for (const file of ['app.js', 'ui.js', 'help.js']) {
+    if (!fs.existsSync(path.join(ROOT, 'src', 'renderer', file))) continue;
+    for (const m of read(`src/renderer/${file}`).matchAll(/'((?:app|menu|project|record|listen|export|prefs|help|tutorial|about)\.[a-zA-Z]\w*)'/g)) asked.add(m[1]);
+  }
+  for (const c of [...COMMANDS.filter(Boolean).map((c) => c[2]), ...CHOICES.map((c) => c.key)]) asked.add(c);
+  for (const state of ['unchecked', 'quiet', 'clipping', 'ok']) asked.add(`record.${state}`);
+  for (const stage of ['encoding', 'measuring', 'again']) asked.add(`export.${stage}`);
+  assert.deepStrictEqual([...asked].filter((k) => !(k in english)), []);
+});
+
+test('every message the app itself can show has its translations', () => {
+  const internal = new Set(['Samples must be whole frames', 'This take is closed', 'A take needs a sample rate and channels', 'Sample rates must be whole numbers',
+    'A finished file was written out of order', 'Not whole frames of sound', 'Unknown format', 'That’s too large a correction to be right', 'Not allowed']);
+  const known = Object.values(tables.errors).map((row) => row[0].replace(/\{app\}/g, 'RT Audio Studio'));
+  const matches = (message) => known.some((k) => new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '.+')}$`).test(message));
+  const files = ['src/main/api.js', 'src/renderer/media.js', ...fs.readdirSync(path.join(ROOT, 'src', 'core')).map((f) => `src/core/${f}`)];
+  const missing = [];
+  for (const file of files) {
+    for (const m of read(file).matchAll(/new Error\((['`])((?:(?!\1).)*)\1\)|message: '([^']+)'/g)) {
+      const message = (m[2] ?? m[3]).replace(/\$\{[^}]+\}/g, 'x');
+      if (!internal.has(message) && !matches(message)) missing.push(`${file}: ${message}`);
+    }
+  }
+  assert.deepStrictEqual(missing, []);
+});
+
+test('menus: short, Help in the suite’s order, and every command can be run by name', () => {
+  const menu = menuTemplate({ t: (k, v = {}) => english[k].replace('{version}', v.version), run: () => {}, settings: clean({}), version: '9.9.9' });
+  assert.deepStrictEqual(menu.map((m) => m.label), ['File', 'Edit', 'View', 'Take', 'Help']);
+  const labels = (id) => menu.find((m) => m.id === id).submenu.filter((i) => i.type !== 'separator').map((i) => i.label);
+  assert.ok(labels('file').length <= 20, 'the suite’s cap on File');
+  assert.deepStrictEqual(labels('help'), ['Help Center', 'Tutorial', 'Check for Updates…', 'About RT Audio Studio 9.9.9']);
+  const inMenus = new Set(menu.flatMap((m) => m.submenu ?? []).map((i) => i.id));
+  for (const c of COMMANDS.filter(Boolean)) assert.ok(inMenus.has(c[0]), `${c[0]} is in a menu`);
+});
+
+test('settings keep only values the app knows, and survive a restart', () => {
+  const bad = clean({ theme: 'x', surface: 7, brand: { accent: 'red', bodyFont: 'A"; } body { x' }, tools: ['record', 'nope', 'record'], tutorial: { step: -1 } });
+  assert.deepStrictEqual([bad.theme, bad.surface, bad.brand, bad.tools, bad.tutorial.step], ['system', 'solid', { bodyFont: 'A  body  x' }, ['record'], 0]);
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-')), 'settings.json');
+  new Settings(new Disk(), file).set({ theme: 'forest', language: 'de' });
+  assert.deepStrictEqual([new Settings(new Disk(), file).value.theme, new Settings(new Disk(), file).value.language], ['forest', 'de']);
+  assert.strictEqual(words.pickLanguage('system', 'fr-CA'), 'fr');
+  assert.strictEqual(words.pickLanguage('system', 'ja'), 'en');
+});
+
+test('the shared theme here is the copy theme.lock describes, with all ten themes', async () => {
+  const { verify } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'theme-sync.mjs')));
+  assert.deepStrictEqual(verify(ROOT), []);
+  const css = read('src/renderer/shared/theme/theme.css');
+  for (const theme of THEMES.slice(1)) assert.ok(css.includes(`:root[data-theme="${theme}"]`), theme);
+});
+
+test('every theme: text and the waveform’s colours pass contrast on the page', () => {
+  const css = read('src/renderer/shared/theme/theme.css');
+  const block = (selector) => {
+    const out = {};
+    for (let at = css.indexOf(`${selector} {`); at >= 0; at = css.indexOf(`${selector} {`, at + 1)) {
+      for (const m of css.slice(at, css.indexOf('}', at)).matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b/g)) out[m[1]] = m[2];
+    }
+    return out;
+  };
+  const light = (hex) => {
+    const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const dark = new Set(['dark', 'forest', 'dusk', 'contrast']);
+  const failures = [];
+  for (const theme of THEMES.slice(1)) {
+    for (const safe of [false, true]) {
+      const c = { ...block(':root'), ...(dark.has(theme) ? block(':root[data-tone="dark"]') : {}), ...block(`:root[data-theme="${theme}"]`),
+        ...(safe ? block(':root[data-colors="safe"]') : {}), ...(safe && dark.has(theme) ? block(':root[data-colors="safe"][data-tone="dark"]') : {}) };
+      // Text needs 4.5 to 1. The waveform, the meter and its warning colour are shapes, which need 3 to 1.
+      for (const [token, least] of [['text', 4.5], ['text-soft', 4.5], ['muted', 4.5], ['heading', 4.5], ['accent', 3], ['del-text', 4.5]]) {
+        const r = ratio(c[token], c.page);
+        if (r < least) failures.push(`${theme}${safe ? ' colour-safe' : ''}: --${token} on --page is ${r.toFixed(2)}`);
+      }
+      const on = ratio(c['on-accent'], c.accent);
+      if (on < 4.5) failures.push(`${theme}: --on-accent on --accent is ${on.toFixed(2)}`);
+    }
+  }
+  assert.deepStrictEqual(failures, []);
+});
+
+test('the installed file: the suite’s format, written again only when something changes', () => {
+  const shared = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-link-'));
+  const launch = path.join(shared, 'RT Audio Studio.exe');
+  assert.ok(installed.writeInstalled(new Disk(), shared, { version: '1.0.0', launch }));
+  const file = path.join(shared, 'installed', 'rt-audio-studio.json');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { id: 'rt-audio-studio', name: 'RT Audio Studio', version: '1.0.0', launch, protocol: 1 });
+  const before = fs.statSync(file).ino;
+  installed.writeInstalled(new Disk(), shared, { version: '1.0.0', launch });
+  assert.strictEqual(fs.statSync(file).ino, before, 'left alone');
+  installed.writeInstalled(new Disk(), shared, { version: '1.1.0', launch });
+  assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).version, '1.1.0');
+  assert.strictEqual(installed.writeInstalled(new Disk(), shared, { version: '1', launch: 'relative' }), false);
+  assert.strictEqual(installed.sharedFolder({ platform: 'linux', env: {}, home: '/home/a' }), path.join('/home/a', '.config', 'Recon Towers', 'app-link'));
+  assert.strictEqual(installed.launchPathFor({ execPath: '/Applications/A.app/Contents/MacOS/A', platform: 'darwin' }), '/Applications/A.app');
+});

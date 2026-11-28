@@ -3,10 +3,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const calls = ['state', 'newProject', 'openProject', 'micAccess', 'monitor', 'recStart', 'recStop', 'takeOpen', 'takeView', 'takeRead',
   'exportStart', 'exportNext', 'exportWrite', 'exportSize', 'exportRead', 'exportMeasure', 'exportLevels', 'exportAgain', 'exportFinish', 'exportAbort',
-  'importPick', 'importRead', 'importBegin', 'importChunk', 'importEnd'];
+  'importPick', 'importRead', 'importBegin', 'importChunk', 'importEnd', 'ui', 'setSettings'];
 
 const rt = Object.fromEntries(calls.map((name) => [name, (...args) => ipcRenderer.invoke(`rt:${name}`, ...args)]));
 rt.recChunk = (samples) => ipcRenderer.send('rt:recChunk', samples);
 rt.onRecStatus = (cb) => ipcRenderer.on('rt:recStatus', (_e, status) => cb(status));
 rt.onProgress = (cb) => ipcRenderer.on('rt:progress', (_e, fraction) => cb(fraction));
+rt.onCommand = (cb) => ipcRenderer.on('rt:command', (_e, id) => cb(id));
 contextBridge.exposeInMainWorld('rt', rt);

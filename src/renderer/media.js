@@ -77,12 +77,12 @@
     const job = await window.rt.exportStart(id, options);
     if (!job || job.done) return job;
     try {
-      onStage('Encoding');
+      onStage('encoding');
       await encode(job, options);
       let levels = null;
       if (options.format === 'mp3') {
         const measure = async () => {
-          onStage('Measuring the finished MP3');
+          onStage('measuring');
           const size = await window.rt.exportSize();
           await decode({ size, read: (a, b) => window.rt.exportRead(a, b) }, () => {}, (piece) => window.rt.exportMeasure(piece));
           return window.rt.exportLevels();
@@ -92,7 +92,7 @@
         const gainDb = -first;
         levels.corrected = false;
         if (Math.abs(first) > MATCH_DB && levels.takePeakDb + gainDb < -0.01) {
-          onStage('Encoding again to match the take’s level');
+          onStage('again');
           await window.rt.exportAgain(gainDb);
           await encode(job, options);
           levels = { ...(await measure()), corrected: true };
@@ -110,7 +110,7 @@
   async function importAudio(onStage) {
     const picked = await window.rt.importPick();
     if (!picked) return null;
-    onStage(`Bringing in ${picked.name}`);
+    onStage(picked.name);
     try {
       await decode({ size: picked.size, read: (a, b) => window.rt.importRead(a, b) }, (f) => window.rt.importBegin(f), (piece) => window.rt.importChunk(piece));
     } catch (err) {

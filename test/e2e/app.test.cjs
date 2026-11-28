@@ -17,6 +17,8 @@ const { Project } = require('../../src/core/project');
 const { TakeReader } = require('../../src/core/take-reader');
 const { toBytes } = require('../../src/core/export');
 const meters = require('../../src/core/meters');
+const { THEMES, LOOKS } = require('../../src/core/settings');
+const { unreadable } = require('./looks.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'audio');
@@ -97,14 +99,16 @@ async function launch(dialogs, profile, mic) {
     throw new Error(`Waited for ${what}.\n${seen}\n${problems.join('\n')}`);
   };
 
-  await until("document.readyState === 'complete' && !!window.media", 'the page to load');
+  await until("document.documentElement.dataset.ready === 'true'", 'the page to load');
 
-  const KEYS = { Tab: 9, Enter: 13, ' ': 32, End: 35, Home: 36, ArrowLeft: 37, ArrowRight: 39 };
-  const press = async (key) => {
+  const KEYS = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, F1: 112, ' ': 32, End: 35, Home: 36, ArrowLeft: 37, ArrowRight: 39 };
+  const press = async (key, { ctrl = false } = {}) => {
     const text = key === 'Enter' ? '\r' : key.length === 1 ? key : undefined;
     const base = { key, code: key === ' ' ? 'Space' : key.length === 1 ? `Key${key.toUpperCase()}` : key, windowsVirtualKeyCode: KEYS[key] ?? (/^[a-z0-9]$/i.test(key) ? key.toUpperCase().charCodeAt(0) : 0) };
-    await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...base, ...(text ? { text } : {}) });
-    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+    const modifiers = ctrl ? (process.platform === 'darwin' ? 4 : 2) : 0;
+    const typed = ctrl ? undefined : text;
+    await send('Input.dispatchKeyEvent', { type: typed ? 'keyDown' : 'rawKeyDown', ...base, modifiers, ...(typed ? { text: typed } : {}) });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base, modifiers });
   };
   const type = async (text) => { for (const c of text) await press(c); };
   /** Move to a control with Tab alone. */
@@ -118,12 +122,12 @@ async function launch(dialogs, profile, mic) {
   /** Every control a screen reader meets has a name, and so has every control in the page. */
   const namesAll = async (when) => {
     const { nodes } = await send('Accessibility.getFullAXTree');
-    const roles = new Set(['button', 'comboBox', 'combobox', 'textbox', 'textField', 'slider', 'checkbox', 'meter', 'progressbar', 'progressIndicator', 'spinbutton', 'image', 'img']);
+    const roles = new Set(['button', 'comboBox', 'combobox', 'textbox', 'textField', 'slider', 'checkbox', 'meter', 'listbox', 'toolbar', 'dialog', 'progressbar', 'progressIndicator', 'spinbutton', 'image', 'img']);
     const controls = nodes.filter((n) => !n.ignored && roles.has(n.role?.value));
     assert.ok(controls.length >= 2, `${when}: controls found`);
     const unnamed = controls.filter((n) => !n.name?.value?.trim()).map((n) => n.role.value);
     assert.deepStrictEqual(unnamed, [], `${when}: controls without a name`);
-    const bare = await evaluate(`[...document.querySelectorAll('button,select,input,meter,progress,canvas,[tabindex]')]
+    const bare = await evaluate(`[...document.querySelectorAll('button,select,input,[role=meter],[role=toolbar],progress,canvas,[tabindex]')]
       .filter((e) => !(e.getAttribute('aria-label') || e.labels?.length || (e.tagName === 'BUTTON' && e.textContent.trim()))).map((e) => e.id || e.outerHTML)`);
     assert.deepStrictEqual(bare, [], `${when}: elements without a label`);
   };
@@ -132,7 +136,7 @@ async function launch(dialogs, profile, mic) {
     else { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }
   };
   const gone = new Promise((resolve) => child.once('exit', resolve));
-  return { evaluate, until, press, type, tabTo, namesAll, problems, kill: async () => { kill(); await gone; socket.close(); } };
+  return { send, evaluate, until, press, type, tabTo, namesAll, problems, kill: async () => { kill(); await gone; socket.close(); } };
 }
 
 /** Every frame of an MP3: its bit rate and sample rate, and how many bytes belong to no frame. */
@@ -165,7 +169,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   t.after(() => app.kill());
 
   const record = async (seconds, { warned = null } = {}) => {
-    await app.until(`!document.getElementById('record').disabled && !document.getElementById('advice').textContent.startsWith('Listening')`, 'the check before a take');
+    await app.until(`!document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');
     await app.press('r');
     if (warned) {
       // The app warns first, with the focus on Record anyway, and nothing is recorded until it's pressed.
@@ -177,7 +181,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`window.__seconds = 0; if (!window.__listening) { window.__listening = true; window.rt.onRecStatus((s) => { window.__seconds = s.seconds; }); }`);
     await app.until(`window.__seconds >= ${seconds}`, `${seconds} s recorded`, seconds + 30);
   };
-  const position = () => app.evaluate(`Number(document.getElementById('wave').getAttribute('aria-valuetext').split(' of ')[0].split(':').reduce((a, p) => a * 60 + Number(p), 0))`);
+  const position = () => app.evaluate(`Math.floor(Number(document.getElementById('position').dataset.at) * 10) / 10`);
 
   await t.test('a new project, from the keyboard', async () => {
     await app.namesAll('at the start');
@@ -199,13 +203,13 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   await t.test('listening back: play, skip and jump', async () => {
     await app.press(' ');
-    await app.until(`document.getElementById('play').textContent === 'Pause'`, 'playing');
+    await app.until(`document.getElementById('play').dataset.playing === 'true'`, 'playing');
     await wait(1500);
     await app.press(' ');
     const played = await position();
     assert.ok(played > 0.5 && played < 4, `played to ${played}`);
     await app.press('End');
-    await app.until(`document.getElementById('position').textContent.split(' of ')[0] === document.getElementById('position').textContent.split(' of ')[1]`, 'the end');
+    await app.until(`document.getElementById('position').dataset.at === document.getElementById('position').dataset.total`, 'the end');
     const total = await position();
     await app.press('Home');
     assert.strictEqual(await position(), 0);
@@ -233,10 +237,11 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.type(String(kbps));
       await app.until(`document.getElementById('kbps').value === '${kbps}'`, `${kbps} kbps`);
     }
-    await app.evaluate(`document.getElementById('exportResult').textContent = ''`);
+    await app.evaluate(`document.getElementById('exportResult').dataset.state = ''`);
     await app.tabTo('export');
     await app.press('Enter');
-    const text = await app.until(`(() => { const s = document.getElementById('exportResult').textContent; return /^Saved|didn’t finish/.test(s) ? s : ''; })()`, `the ${format} export`, 60);
+    await app.until(`['done', 'failed'].includes(document.getElementById('exportResult').dataset.state)`, `the ${format} export`, 60);
+    const text = await app.evaluate(`document.getElementById('exportResult').textContent`);
     assert.match(text, /^Saved/);
     return { text, bytes: fs.readFileSync(path.join(dialogs, `export.${format}`)) };
   };
@@ -294,6 +299,97 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       assert.ok(fs.readFileSync(path.join(dir, 'imported', `tone.${ext}`)).equals(fs.readFileSync(file)), 'the original is copied untouched');
     }
     await app.namesAll('after bringing audio in');
+  });
+
+  await t.test('the command palette, the theme button and Preferences, from the keyboard', async () => {
+    await app.press('k', { ctrl: true });
+    await app.until(`document.getElementById('palette').open && document.activeElement.id === 'paletteInput'`, 'the palette');
+    await app.namesAll('the palette');
+    await app.type('forest');
+    await app.press('Enter');
+    await app.until(`document.documentElement.dataset.theme === 'forest' && !document.getElementById('palette').open`, 'the theme by name');
+    await app.tabTo('themeButton');
+    await app.press('Enter');
+    await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
+    await app.namesAll('the theme pop-up');
+    await app.press('Escape');
+    await app.until(`document.getElementById('themePop').hidden && document.activeElement.id === 'themeButton'`, 'the pop-up to close');
+    await app.press(',', { ctrl: true });
+    await app.until(`document.getElementById('prefs').open`, 'Preferences');
+    await app.namesAll('Preferences');
+    // Single keys belong to the dialog while it's open: nothing starts recording behind it.
+    await app.press('r');
+    assert.strictEqual(await app.evaluate(`document.body.classList.contains('recording')`), false);
+    assert.match(await app.evaluate(`document.getElementById('appLinkState').textContent`), /App Link is off/);
+    await app.press('Escape');
+    // The native menu is made from the same list, and each of its commands reaches the window.
+    await app.until(`!document.getElementById('prefs').open`, 'Preferences to close');
+  });
+
+  await t.test('real text over every look in every theme meets WCAG AA', async () => {
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 1300, deviceScaleFactor: 1, mobile: false });
+    const set = (changes) => app.evaluate(`import('./ui.js').then((m) => m.change(${JSON.stringify(changes)})).then(() => new Promise((r) => setTimeout(r, 60))).then(() => true)`);
+    const failures = [];
+    let measured = 0;
+    const look = async (what, scope) => {
+      const r = await unreadable(app, scope);
+      measured += r.measured;
+      failures.push(...r.failed.map((f) => `${what}: ${f}`));
+    };
+    const custom = [{}, { accent: '#e8590c', panel: '#12355b', background: '#4d1518' }, { accent: '#c2255c', panel: '#e6dcc8', background: '#e1e8f1' }];
+    for (const [theme, brand] of [...THEMES.slice(1).map((name) => [name, {}]), ['light', custom[1]], ['dark', custom[2]]]) {
+      for (const surface of LOOKS) {
+        await set({ theme, surface, brand });
+        const what = `${theme} ${surface}${brand.panel ? ` custom ${brand.panel}` : ''}`;
+        await look(what, 'body');
+        await app.evaluate(`document.getElementById('themeButton').click(); true`);
+        await look(`${what}, theme pop-up`, '#themePop');
+        await app.evaluate(`document.getElementById('customize').click(); true`);
+        await look(`${what}, Preferences`, '#prefs');
+        await app.evaluate(`document.getElementById('prefs').close(); true`);
+      }
+    }
+    t.diagnostic(`measured ${measured} lines of text`);
+    // The measure has to be able to fail: a line made faint on purpose is caught.
+    await set({ theme: 'light', surface: 'metallic', brand: {} });
+    if (process.env.RTAS_SHOT) fs.writeFileSync(process.env.RTAS_SHOT, Buffer.from((await app.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+    await app.evaluate(`document.getElementById('takeFacts').style.color = '#d9d9d9'; true`);
+    assert.match((await unreadable(app, 'body')).failed.join(), /Hz/);
+    await app.evaluate(`document.getElementById('takeFacts').style.color = ''; true`);
+    assert.deepStrictEqual(failures.slice(0, 40), []);
+    assert.ok(measured > 1500);
+
+    // The looks stay flat for High Contrast and for the system's forced colours.
+    const finish = () => app.evaluate(`getComputedStyle(document.querySelector('.toolbar')).backgroundImage + getComputedStyle(document.querySelector('.big-btn')).boxShadow`);
+    await set({ theme: 'light', surface: 'solid', brand: {} });
+    const flat = await finish();
+    await set({ surface: 'metallic' });
+    assert.notStrictEqual(await finish(), flat);
+    await app.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    assert.strictEqual(await app.evaluate(`matchMedia('(forced-colors: active)').matches`), true);
+    const forced = await finish();
+    await set({ surface: 'solid' });
+    assert.strictEqual(await finish(), forced, 'no finish with forced colours');
+    await app.namesAll('forced colours');
+    await app.send('Emulation.setEmulatedMedia', { features: [] });
+  });
+
+  await t.test('in Spanish, French and German, and laid out right to left', async () => {
+    const set = (changes) => app.evaluate(`import('./ui.js').then((m) => m.change(${JSON.stringify(changes)})).then(() => true)`);
+    for (const [language, record] of [['es', 'Grabar'], ['fr', 'Enregistrer'], ['de', 'Aufnehmen']]) {
+      await set({ language });
+      await app.until(`document.documentElement.lang === '${language}' && document.getElementById('record').textContent === ${JSON.stringify(record)}`, language);
+      await app.namesAll(language);
+      assert.strictEqual(await app.evaluate(`document.querySelector('h1').textContent`), 'RT Audio Studio');
+      assert.ok(await app.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `${language}: nothing runs off the side`);
+    }
+    await set({ language: 'en' });
+    const sides = () => app.evaluate(`[document.querySelector('.sidebar').getBoundingClientRect().left < document.querySelector('.panels').getBoundingClientRect().left, document.documentElement.scrollWidth <= innerWidth]`);
+    assert.deepStrictEqual(await sides(), [true, true]);
+    await app.evaluate(`document.documentElement.dir = 'rtl'; true`);
+    assert.deepStrictEqual(await sides(), [false, true], 'mirrored, with nothing off the side');
+    await app.evaluate(`document.documentElement.dir = 'ltr'; true`);
+    await app.send('Emulation.clearDeviceMetricsOverride');
   });
 
   await t.test('force-closed while recording, it reopens with everything but the last second', async () => {
