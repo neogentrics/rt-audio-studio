@@ -25,7 +25,6 @@ be replaced, listed in the notices, and never bundled into the app's code. GPL a
 | Mediabunny | MPL-2.0 | Reading imported audio without loading it all. MPL covers its own files only, and we don't change them |
 | `@mediabunny/flac-encoder` | MPL-2.0, with libFLAC under Xiph's BSD-style licence | FLAC export. GitHub's page for FLAC shows a document licence, which is wrong for the library. Only libFLAC is used, not the GPL command-line tools |
 | `music-metadata` | MIT | Reading tags from imported files |
-| libsamplerate | BSD-2-Clause | Changing sample rate for export, such as 48 kHz to 44.1 kHz |
 | `fft.js` | MIT | Sound analysis |
 
 ## Will use, as a separate file (LGPL)
@@ -59,6 +58,21 @@ Checked 27 November 2026, by installing each one and reading the licence of ever
 Neither ONNX Runtime package includes a licence file, so the app's notices have to carry the MIT text.
 
 **Not used:** `@huggingface/transformers` (Apache-2.0) is the usual way to run Whisper in JavaScript, but it depends on `sharp`, whose packages bring in libvips under **LGPL-3.0-or-later**. The app has no need for it: transcripts call ONNX Runtime directly, as Reader does.
+
+## In the app since v1.0 slice 1
+
+Checked 28 November 2026. The app's only runtime dependencies are the three below and the two type-only packages `mediabunny` brings (MIT). Nothing among them is GPL or AGPL. The notices are in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
+
+| Package and version | Licence | For | What was inside |
+|---|---|---|---|
+| `mediabunny` 1.66.5 | MPL-2.0 | Decoding audio brought in, and writing FLAC and MP3 files | See above |
+| `@mediabunny/mp3-encoder` 1.66.5 | MPL-2.0, holding LAME 3.100 under **LGPL** v2 or later | MP3 export | See above. It now runs inside Electron's window |
+| `@mediabunny/flac-encoder` 1.66.5 | MPL-2.0, holding libFLAC under Xiph's BSD-style licence | FLAC export | One bundle with the wrapper, Emscripten's glue and the WebAssembly, the C bridge's source, and `licenses/libflac/COPYING.Xiph`. Its only peer is `mediabunny` |
+
+- **Each encoder stays its own file.** There's no bundler. The window loads each package's published script, unchanged, from a fixed list in `src/main/main.js`. **When installers are built, `node_modules/@mediabunny/mp3-encoder` must be left unpacked** (`asarUnpack`), so the LGPL part can be replaced. There's no packaging yet.
+- The window's security policy allows `wasm-unsafe-eval` and workers from `blob:`, which both encoders need, and no network.
+- **`libsamplerate` isn't used.** Changing the sample rate is about 100 lines of our own (`src/core/resample.js`), tested on tones up to 18 kHz and on a tone that must be removed. libsamplerate moves to the reserve.
+- M4A is decoded by Electron's own decoder.
 
 ## Whisper models
 
@@ -107,7 +121,7 @@ Only if step zero shows they're needed.
 | whisper.cpp | MIT | Faster transcripts |
 | Moonshine | MIT for its current and English models | Quick transcripts. **Its older non-English models are non-commercial.** Use only the MIT ones |
 | libebur128, `ebur128-wasm` | MIT, Apache-2.0 | Loudness, if ours falls short. Useful as the second tool to test ours against either way |
-| SpeexDSP | BSD-style | Resampling, instead of libsamplerate |
+| libsamplerate, or SpeexDSP | BSD-2-Clause, BSD-style | Changing sample rate, if our own (`src/core/resample.js`) falls short |
 | wavesurfer.js | BSD-3-Clause | Clean, but it isn't built for ten-hour files, so we write our own (decision 13) |
 
 ## Refused

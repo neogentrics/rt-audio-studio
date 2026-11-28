@@ -12,7 +12,7 @@ own books.
 [![Status](https://img.shields.io/badge/status-step%20zero-9b1c31?style=for-the-badge&labelColor=150e22)](ROADMAP.md)
 [![Price](https://img.shields.io/badge/price-free-f2b417?style=for-the-badge&labelColor=150e22)](LICENSE)
 
-> **Status: step zero. The plan was approved on 17 November 2026, and there's nothing to download yet.**
+> **Status: v1.0 is being built, and there's nothing to download yet.**
 > Start with the [roadmap](ROADMAP.md).
 
 ## What it will do

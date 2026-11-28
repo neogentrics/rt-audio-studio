@@ -1,0 +1,280 @@
+'use strict';
+// What the window can ask for. No Electron in here: the dialogs, the way to send to the window and the way to keep
+// the computer awake are handed in. The window never names a file: every path comes from a dialog or the project.
+const path = require('node:path');
+const { Disk } = require('../core/disk');
+const { Project, syncedFolder } = require('../core/project');
+const { RecordSession } = require('../core/record-session');
+const { TakeWriter } = require('../core/take-writer');
+const { TakeReader, buildPeaks } = require('../core/take-reader');
+const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
+const { measure, InputCheck, LevelTotal } = require('../core/levels');
+
+const disk = new Disk();
+const AUDIO = ['wav', 'flac', 'mp3', 'm4a'];
+const MP3_RATES = [32000, 44100, 48000];
+const MP3_KBPS = [96, 128, 160, 192, 224, 256, 320];
+
+function checkSound({ sampleRate, channels }) {
+  if (!Number.isInteger(sampleRate) || sampleRate < 8000 || sampleRate > 384000) throw new Error(`A sample rate of ${sampleRate} Hz can’t be used`);
+  if (channels !== 1 && channels !== 2) throw new Error('This version records and brings in mono or stereo only');
+}
+
+function floats(samples, channels) {
+  if (!(samples instanceof Float32Array) || samples.length % channels) throw new Error('Not whole frames of sound');
+  return samples;
+}
+
+function create({ choose, send, keepAwake }) {
+  let project = null;
+  let recording = null;          // { session, release, chunks }
+  let check = null;              // { key, input }
+  let playing = null;            // the take open for listening: { id, reader, peaks, cache }
+  let exporting = null;
+  let importing = null;
+  const finishedPeaks = new Map();
+
+  const needProject = () => { if (!project) throw new Error('Open a project first'); return project; };
+  const idle = () => {
+    if (recording) throw new Error('Stop recording first');
+    if (exporting || importing) throw new Error('Wait for the export or import to finish');
+  };
+
+  function state() {
+    if (!project) return { project: null };
+    return {
+      project: {
+        name: project.data.name,
+        dir: project.dir,
+        synced: syncedFolder(project.dir),
+        takes: project.data.takes.filter((t) => t.state === 'done').map((t) => ({
+          id: t.id, name: t.name, created: t.created, source: t.source, sampleRate: t.sampleRate, channels: t.channels,
+          seconds: t.frames / t.sampleRate, interrupted: !!t.interrupted, stopped: t.stopped?.message ?? null, late: t.late || 0,
+        })),
+      },
+    };
+  }
+
+  function closePlaying() {
+    if (!playing) return;
+    playing.reader.close();
+    playing.cache?.close();
+    playing = null;
+  }
+
+  function closeProject() {
+    closePlaying();
+    for (const done of finishedPeaks.values()) done.cache.close();
+    finishedPeaks.clear();
+    project = null;
+  }
+
+  async function switchProject(kind) {
+    idle();
+    const dir = await choose(kind);
+    if (!dir) return null;
+    const next = kind === 'new' ? Project.create(disk, dir) : Project.open(disk, dir);
+    closeProject();
+    project = next;
+    return { ...state(), recovered: (next.recovered || []).map((t) => ({ name: t.name, seconds: t.frames / t.sampleRate })) };
+  }
+
+  function finishRecording(why = null) {
+    if (!recording) return null;
+    const { session, release } = recording;
+    recording = null;
+    check = null;
+    try {
+      const done = session.finish(why);
+      if (done.peaks) finishedPeaks.set(done.take.id, { peaks: done.peaks, cache: done.cache });
+      return { takeId: done.frames ? done.take.id : null, seconds: done.frames / done.take.sampleRate, stopped: done.stopped, saved: done.saved, ...state() };
+    } finally {
+      release();
+    }
+  }
+
+  function readerFor(id) {
+    const p = needProject();
+    return new TakeReader(disk, p.partPaths(p.take(id)));
+  }
+
+  function newExport() {
+    const e = exporting;
+    e.out?.abort();
+    e.out = new OutputFile(disk, e.file);
+    e.stream = exportStream(e.reader, { sampleRate: e.sampleRate, gain: e.gain });
+    e.measured = new LevelTotal();
+  }
+
+  function endExport() {
+    if (!exporting) return;
+    exporting.out?.abort();
+    exporting.reader.close();
+    exporting = null;
+  }
+
+  const calls = {
+    state,
+    newProject: () => switchProject('new'),
+    openProject: () => switchProject('open'),
+
+    /** A piece of sound heard while not recording: for the meter and the check before a take. */
+    monitor(samples, sound) {
+      checkSound(sound);
+      const key = `${sound.sampleRate}/${sound.channels}/${sound.device}`;
+      if (check?.key !== key) check = { key, input: new InputCheck(sound.sampleRate) };
+      const piece = measure(floats(samples, sound.channels), sound.channels);
+      return { ...piece, verdict: check.input.add(piece) };
+    },
+
+    recStart({ sampleRate, channels, device }) {
+      idle();
+      checkSound({ sampleRate, channels });
+      const s = new RecordSession({ project: needProject(), sampleRate, channels, device: String(device || '').slice(0, 200) });
+      recording = { session: s, release: keepAwake(), chunks: 0 };
+      return { name: s.take.name };
+    },
+    recStop: (why) => finishRecording(why ? { reason: String(why.reason), message: String(why.message) } : null),
+
+    async takeOpen(id) {
+      closePlaying();
+      const reader = readerFor(id);
+      let built = finishedPeaks.get(id);
+      if (!built) {
+        built = await buildPeaks(disk, reader, path.join(project.dir, 'cache', `${project.take(id).base}.peaks`));
+        finishedPeaks.set(id, built);
+      }
+      closePlaying();
+      playing = { id, reader, peaks: built.peaks };
+      return { id, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels };
+    },
+    takeView(start, end, columns) {
+      if (!playing) return null;
+      return playing.peaks.view(Math.max(0, start), Math.min(playing.reader.frames, end), Math.max(1, Math.min(4000, columns | 0)));
+    },
+    takeRead(id, start, count) {
+      if (playing?.id !== id) return null;
+      return playing.reader.read(start, Math.min(count, 1 << 20));
+    },
+
+    async exportStart(id, { format, sampleRate, bits, kbps }) {
+      idle();
+      const p = needProject();
+      const take = p.take(id);
+      if (!['wav', 'flac', 'mp3'].includes(format)) throw new Error('Unknown format');
+      const rate = sampleRate || take.sampleRate;
+      if (format === 'mp3' && (!MP3_RATES.includes(rate) || !MP3_KBPS.includes(kbps))) throw new Error(`MP3 needs 32, 44.1 or 48 kHz. Choose one of those sample rates.`);
+      if (format === 'flac' && ![16, 24].includes(bits)) throw new Error('A FLAC file here is 16 or 24 bits');
+      const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: path.join(p.dir, 'exports') });
+      if (!file) return null;
+      idle();
+      checkDestination(p, file);
+      const reader = readerFor(id);
+      if (format === 'wav') {
+        exporting = { reader };
+        try {
+          const report = await exportWav(disk, reader, file, { sampleRate: rate, bits, onProgress: (f) => send('rt:progress', f) });
+          return { done: true, file, ...report };
+        } finally {
+          endExport();
+        }
+      }
+      exporting = { reader, file, sampleRate: rate, gain: 1, original: null, out: null };
+      try { newExport(); } catch (err) { endExport(); throw err; }
+      return { done: false, file, sampleRate: rate, channels: reader.channels, frames: exporting.stream.frames };
+    },
+    exportNext() {
+      const piece = exporting.stream.next();
+      send('rt:progress', Math.min(1, exporting.stream.level.frames / exporting.stream.frames));
+      return piece;
+    },
+    exportWrite: (position, bytes) => exporting.out.write(position, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)),
+    exportSize: () => exporting.out.handle.size,
+    exportRead: (start, end) => new Uint8Array(exporting.out.handle.readAt(start, end - start)),
+    exportMeasure: (samples) => exporting.measured.add(floats(samples, exporting.reader.channels), exporting.reader.channels),
+    /**
+     * Compare the finished file, as decoded, with the take. The two totals are of energy, so the silence an encoder
+     * adds at each end doesn't count.
+     */
+    exportLevels() {
+      const e = exporting;
+      e.original ??= e.stream.level;
+      const changeDb = e.original.energy && e.measured.energy ? 10 * Math.log10(e.measured.energy / e.original.energy) : 0;
+      return { changeDb, rmsDb: e.measured.rmsDb, peakDb: e.measured.peakDb, takePeakDb: e.original.peakDb, gainDb: 20 * Math.log10(e.gain) };
+    },
+    /** Encode once more, with the level raised or lowered before it goes in. */
+    exportAgain(gainDb) {
+      if (!(Math.abs(gainDb) <= 3)) throw new Error('That’s too large a correction to be right');
+      exporting.gain = 10 ** (gainDb / 20);
+      newExport();
+    },
+    exportFinish() {
+      exporting.out.finish();
+      exporting.out = null;
+      endExport();
+    },
+    exportAbort: endExport,
+
+    /** Choose a file, and copy it untouched into imported/. */
+    async importPick() {
+      idle();
+      const p = needProject();
+      const file = await choose('import', { extensions: AUDIO });
+      if (!file) return null;
+      idle();
+      const ext = path.extname(file);
+      if (!AUDIO.includes(ext.slice(1).toLowerCase())) throw new Error('Choose a WAV, FLAC, MP3 or M4A file');
+      const stem = path.basename(file, ext);
+      let copy = path.join(p.dir, 'imported', `${stem}${ext}`);
+      for (let n = 2; disk.exists(copy); n++) copy = path.join(p.dir, 'imported', `${stem} (${n})${ext}`);
+      await disk.copyNew(file, copy);
+      importing = { copy, handle: disk.open(copy), take: null, writer: null };
+      return { name: path.basename(file), size: importing.handle.size };
+    },
+    importRead: (start, end) => new Uint8Array(importing.handle.readAt(start, end - start)),
+    importBegin({ sampleRate, channels }) {
+      checkSound({ sampleRate, channels });
+      const take = project.addTake({ sampleRate, channels, source: 'imported', original: path.basename(importing.copy) });
+      importing.take = take;
+      importing.writer = new TakeWriter({ disk, dir: project.takesDir, name: take.base, sampleRate, channels });
+    },
+    importChunk(samples) {
+      if (!importing.writer.write(floats(samples, importing.take.channels))) throw new Error(importing.writer.stopped.message);
+    },
+    importEnd(ok) {
+      const job = importing;
+      if (!job) return state();
+      importing = null;
+      job.handle.close();
+      let takeId = null;
+      if (job.writer) {
+        const result = job.writer.close();
+        const whole = ok && !result.stopped && result.frames > 0;
+        if (whole) takeId = job.take.id;
+        // A part-made copy of a file that's still in imported/ is cleared away. It isn't a recording.
+        else for (const part of result.parts) disk.remove(part);
+        project.finishTake(job.take, whole ? result : { parts: [], frames: 0 });
+        if (result.stopped) throw new Error(result.stopped.message);
+      }
+      return { takeId, ...state() };
+    },
+  };
+
+  return {
+    calls,
+    recChunk(samples) {
+      if (!recording) return;
+      const { session: s } = recording;
+      const status = s.add(floats(samples, s.take.channels));
+      if (++recording.chunks % 3 === 0 || status.stopped) status.columns = s.columns(800);
+      send('rt:recStatus', status);
+    },
+    shutDown() {
+      try { finishRecording({ reason: 'app-closed', message: 'The app was closed' }); } catch (err) { console.error(err); }
+      try { if (importing) calls.importEnd(false); } catch (err) { console.error(err); }
+      try { endExport(); } catch (err) { console.error(err); }
+    },
+  };
+}
+
+module.exports = { create, disk };

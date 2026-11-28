@@ -29,7 +29,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
-| [v1.0](#v10--record) | Record | 🚧 Building: slice one is under way on the dev machine (recording, takes, listening back, export); the suite look and menus come second |
+| [v1.0](#v10--record) | Record | 🚧 Slice 1 of 2 built |
 | [v1.1](#v11--edit) | Edit | Planned |
 | [v1.2](#v12--clean-up) | Clean up | Planned |
 | [v1.3](#v13--a-book-in-chapters) | A book in chapters | Planned |
@@ -74,13 +74,13 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Recording that can't be lost | L | Sound goes to disk as you speak. A crash, a full disk or a pulled cable keeps everything up to that moment, and the app stops safely and says why. The computer won't sleep during a take. |
-| Projects and takes | M | A project is an ordinary folder of ordinary audio files. Every take is kept, named and dated. |
-| Choose your microphone | S | Pick the input, see its level, and get a warning before a take if it's too quiet or clipping. |
-| Meters and waveform | M | Live levels, and a waveform that keeps up with hours of sound. |
-| Listen back | S | Play, skip and jump by keyboard, through the speakers or headset you choose. |
-| 🙋 Finished files | M | Export WAV, FLAC or MP3 on all three systems. MP3 is true constant bit rate, up to 320 kbps. |
-| Bring in audio | S | Open WAV, FLAC, MP3 and M4A as a take. |
+| 🙋 Recording that can't be lost | L | Sound goes to disk as you speak. A crash, a full disk or a pulled cable keeps everything up to that moment, and the app stops safely and says why. The computer won't sleep during a take. **Built.** Tested: a force-closed app and a full disk. Not yet tested: a pulled cable, keeping the computer awake, and two hours of recording. |
+| ✅ Projects and takes | M | A project is an ordinary folder of ordinary audio files. Every take is kept, named and dated. **Done** and tested. |
+| Choose your microphone | S | Pick the input, see its level, and get a warning before a take if it's too quiet or clipping. **Built,** and tested with a pretend microphone only. Real microphones wait for the recording test. |
+| Meters and waveform | M | Live levels, and a waveform that keeps up with hours of sound. **Built,** and tested on short takes with a pretend microphone. Not yet run for hours in the window. |
+| Listen back | S | Play, skip and jump by keyboard, through the speakers or headset you choose. **Built.** Play, skip and jump are tested by keyboard. Choosing other speakers or a headset isn't tested. |
+| ✅ 🙋 Finished files | M | Export WAV, FLAC or MP3 on all three systems. MP3 is true constant bit rate, up to 320 kbps. **Done** and tested on all three systems, with LAME running inside the app's window. |
+| ✅ Bring in audio | S | Open WAV, FLAC, MP3 and M4A as a take. **Done** and tested with mono files in all four formats. This version takes mono and stereo. |
 | 🙋 Looks like the rest of the suite | L | RT Markdown Reader is the reference, and its wording and layout are copied. Short File, Edit, View and Help menus, with rarely used commands in submenus and every command available by name from `Ctrl+K`. Help in the suite's order: *Help Center* (`F1`), *Tutorial*, *Check for Updates…*, *About RT Audio Studio <version>*. A Help Center of searchable Markdown guides, and a hands-on tutorial with a practice take, offered the first time and replayable. An About window with the icon, version, *Website*, *What's new*, *Report a problem*, *Source code*, a *Copy details* line, and the *License* and *Open-source notices* links. One Preferences window (`Ctrl+,`). Themes and looks follow the suite's [theming rules](docs/design/theming.md): the ten shared themes plus *Auto*, the shared token names, three looks (*Solid*, *Metallic*, *Glass*), *Colour-safe* and *Customize Theme*, all from one theme button on the main screen, with the shared fonts. Contrast is measured in the tests for every theme and every look. The files come from the one shared themes repo (decision 25), copied at a pinned tag with a `theme.lock` that a test checks, or from Reader's until it has them, along with the adjustable toolbar (hide, reorder, shrink). An icon toolbar with names on hover, and self-update with *Restart to update* where the system allows it. |
 | 🙋 Checked for access and languages | M | Every button has a name, every theme with every look passes WCAG AA contrast (panels, and real text over each look's gradients), Windows high contrast works, and everything can be done from the keyboard, all checked by tests. The app's words live in one table per feature, with Spanish, French and German and right-to-left layouts, and product names marked so they aren't translated. |
 | App Link: off until you turn it on | S | The suite's linking rules, as in v1.7. |

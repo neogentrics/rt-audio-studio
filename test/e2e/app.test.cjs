@@ -1,0 +1,322 @@
+'use strict';
+// The real app, driven from outside through Chrome's DevTools protocol, with Chromium's pretend microphone and no
+// real speakers. It proves the app's own path works. It says nothing about real microphones: that's the owner's
+// recording test.
+//
+//   npm run test:app            (on Linux without a screen: xvfb-run -a npm run test:app)
+//
+// Everything is done with the keyboard: real key presses, and no clicks.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
+const { Disk } = require('../../src/core/disk');
+const { Project } = require('../../src/core/project');
+const { TakeReader } = require('../../src/core/take-reader');
+const { toBytes } = require('../../src/core/export');
+const meters = require('../../src/core/meters');
+
+const ROOT = path.join(__dirname, '..', '..');
+const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'audio');
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** What the pretend microphone plays, over and over: two tones at a chosen peak, as a 16-bit WAV. */
+function micSound(file, peakDb) {
+  const amp = 10 ** (peakDb / 20);
+  const sound = Float32Array.from({ length: 48000 * 4 }, (_, i) => amp * (0.7 * Math.sin((2 * Math.PI * 220 * i) / 48000) + 0.3 * Math.sin((2 * Math.PI * 1750 * i) / 48000)));
+  const data = toBytes(sound, 16);
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(48000, 24); head.writeUInt32LE(96000, 28);
+  head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(data.length, 40);
+  fs.writeFileSync(file, Buffer.concat([head, data]));
+  return file;
+}
+
+async function launch(dialogs, profile, mic) {
+  const child = spawn(require('electron'), [
+    ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${mic}`, '--use-fake-ui-for-media-stream', '--disable-audio-output', '--autoplay-policy=no-user-gesture-required',
+    // The audio process has to read that file, which its sandbox forbids. Only the tests run without it.
+    '--no-sandbox',
+  ], { env: { ...process.env, RTAS_TEST_DIALOGS: dialogs }, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+  let log = '';
+  const port = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`The app didn't start:\n${log}`)), 60000);
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.on('data', (d) => {
+        log += d;
+        const m = /DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/.exec(log);
+        if (m) { clearTimeout(timer); resolve(m[1]); }
+      });
+    }
+    child.on('exit', () => reject(new Error(`The app stopped:\n${log}`)));
+  });
+  let target;
+  for (let i = 0; i < 200 && !target; i++) {
+    const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+    target = list.find((t) => t.type === 'page' && t.url.startsWith('app://rtas/'));
+    if (!target) await wait(100);
+  }
+  assert.ok(target, 'the window opened');
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  const pending = new Map();
+  const problems = [];
+  let next = 0;
+  socket.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.method === 'Runtime.exceptionThrown') problems.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
+    if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') problems.push(msg.params.entry.text);
+    const p = pending.get(msg.id);
+    if (!p) return;
+    pending.delete(msg.id);
+    if (msg.error) p.reject(new Error(msg.error.message));
+    else p.resolve(msg.result);
+  };
+  const send = (method, params = {}) => new Promise((resolve, reject) => { pending.set(++next, { resolve, reject }); socket.send(JSON.stringify({ id: next, method, params })); });
+  await send('Runtime.enable');
+  await send('Log.enable');
+  await send('Accessibility.enable');
+  await send('Page.bringToFront');
+
+  const evaluate = async (expression) => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const until = async (expression, what, seconds = 30) => {
+    for (let i = 0; i < seconds * 20; i++) {
+      const v = await evaluate(expression);
+      if (v) return v;
+      await wait(50);
+    }
+    const seen = await evaluate(`['notice','advice','recordWarning','exportResult','position'].map((i) => i + ': ' + document.getElementById(i).textContent).join('\\n')`);
+    throw new Error(`Waited for ${what}.\n${seen}\n${problems.join('\n')}`);
+  };
+
+  await until("document.readyState === 'complete' && !!window.media", 'the page to load');
+
+  const KEYS = { Tab: 9, Enter: 13, ' ': 32, End: 35, Home: 36, ArrowLeft: 37, ArrowRight: 39 };
+  const press = async (key) => {
+    const text = key === 'Enter' ? '\r' : key.length === 1 ? key : undefined;
+    const base = { key, code: key === ' ' ? 'Space' : key.length === 1 ? `Key${key.toUpperCase()}` : key, windowsVirtualKeyCode: KEYS[key] ?? (/^[a-z0-9]$/i.test(key) ? key.toUpperCase().charCodeAt(0) : 0) };
+    await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...base, ...(text ? { text } : {}) });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+  };
+  const type = async (text) => { for (const c of text) await press(c); };
+  /** Move to a control with Tab alone. */
+  const tabTo = async (id) => {
+    for (let i = 0; i < 80; i++) {
+      if (await evaluate(`document.activeElement?.id === ${JSON.stringify(id)}`)) return;
+      await press('Tab');
+    }
+    throw new Error(`Tab never reached #${id}`);
+  };
+  /** Every control a screen reader meets has a name, and so has every control in the page. */
+  const namesAll = async (when) => {
+    const { nodes } = await send('Accessibility.getFullAXTree');
+    const roles = new Set(['button', 'comboBox', 'combobox', 'textbox', 'textField', 'slider', 'checkbox', 'meter', 'progressbar', 'progressIndicator', 'spinbutton', 'image', 'img']);
+    const controls = nodes.filter((n) => !n.ignored && roles.has(n.role?.value));
+    assert.ok(controls.length >= 2, `${when}: controls found`);
+    const unnamed = controls.filter((n) => !n.name?.value?.trim()).map((n) => n.role.value);
+    assert.deepStrictEqual(unnamed, [], `${when}: controls without a name`);
+    const bare = await evaluate(`[...document.querySelectorAll('button,select,input,meter,progress,canvas,[tabindex]')]
+      .filter((e) => !(e.getAttribute('aria-label') || e.labels?.length || (e.tagName === 'BUTTON' && e.textContent.trim()))).map((e) => e.id || e.outerHTML)`);
+    assert.deepStrictEqual(bare, [], `${when}: elements without a label`);
+  };
+  const kill = () => {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
+    else { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }
+  };
+  const gone = new Promise((resolve) => child.once('exit', resolve));
+  return { evaluate, until, press, type, tabTo, namesAll, problems, kill: async () => { kill(); await gone; socket.close(); } };
+}
+
+/** Every frame of an MP3: its bit rate and sample rate, and how many bytes belong to no frame. */
+function mp3Frames(buf) {
+  const rates = new Set();
+  const hz = new Set();
+  let count = 0;
+  let stray = 0;
+  for (let at = 0; at + 4 <= buf.length;) {
+    const h = buf.readUInt32BE(at);
+    const bi = (h >>> 12) & 15;
+    const si = (h >>> 10) & 3;
+    if ((h >>> 17) !== 0x7ffd || bi === 0 || bi === 15 || si === 3) { at++; stray++; continue; }
+    const kbps = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320][bi];
+    const rate = [44100, 48000, 32000][si];
+    rates.add(kbps);
+    hz.add(rate);
+    count++;
+    at += Math.floor((144000 * kbps) / rate) + ((h >>> 9) & 1);
+  }
+  return { rates: [...rates], hz: [...hz], count, stray };
+}
+
+test('the app: keyboard only, every control named, record, listen, export, bring in, force-close and reopen', { timeout: 420000 }, async (t) => {
+  const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-app-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
+  const dir = path.join(dialogs, 'Test.rtaudio');
+  const disk = new Disk();
+  let app = await launch(dialogs, profile, micSound(path.join(dialogs, 'normal.wav'), -9));
+  t.after(() => app.kill());
+
+  const record = async (seconds, { warned = null } = {}) => {
+    await app.until(`!document.getElementById('record').disabled && !document.getElementById('advice').textContent.startsWith('Listening')`, 'the check before a take');
+    await app.press('r');
+    if (warned) {
+      // The app warns first, with the focus on Record anyway, and nothing is recorded until it's pressed.
+      assert.match(await app.until(`!document.getElementById('recordAnyway').hidden && document.getElementById('recordWarning').textContent`, 'a warning'), warned);
+      assert.strictEqual(await app.evaluate('document.activeElement.id'), 'recordAnyway');
+      await app.namesAll('warned before a take');
+      await app.press('Enter');
+    }
+    await app.evaluate(`window.__seconds = 0; if (!window.__listening) { window.__listening = true; window.rt.onRecStatus((s) => { window.__seconds = s.seconds; }); }`);
+    await app.until(`window.__seconds >= ${seconds}`, `${seconds} s recorded`, seconds + 30);
+  };
+  const position = () => app.evaluate(`Number(document.getElementById('wave').getAttribute('aria-valuetext').split(' of ')[0].split(':').reduce((a, p) => a * 60 + Number(p), 0))`);
+
+  await t.test('a new project, from the keyboard', async () => {
+    await app.namesAll('at the start');
+    await app.tabTo('newProject');
+    await app.press('Enter');
+    await app.until(`!document.getElementById('workspace').hidden && /Peak/.test(document.getElementById('meterText').textContent)`, 'the microphone level');
+    await app.namesAll('project open');
+    assert.ok(fs.existsSync(path.join(dir, 'project.json')));
+  });
+
+  await t.test('recording a take, with a meter and a waveform', async () => {
+    await record(7);
+    await app.namesAll('recording');
+    assert.ok(await app.evaluate(`(() => { const c = document.getElementById('liveWave'); return !c.hidden && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v) => v > 0); })()`), 'the live waveform is drawn');
+    await app.press('r');
+    await app.until(`/Saved a take|is open/.test(document.getElementById('notice').textContent) && !document.getElementById('listen').hidden && document.activeElement.id === 'play'`, 'the take to open');
+    await app.namesAll('take open');
+  });
+
+  await t.test('listening back: play, skip and jump', async () => {
+    await app.press(' ');
+    await app.until(`document.getElementById('play').textContent === 'Pause'`, 'playing');
+    await wait(1500);
+    await app.press(' ');
+    const played = await position();
+    assert.ok(played > 0.5 && played < 4, `played to ${played}`);
+    await app.press('End');
+    await app.until(`document.getElementById('position').textContent.split(' of ')[0] === document.getElementById('position').textContent.split(' of ')[1]`, 'the end');
+    const total = await position();
+    await app.press('Home');
+    assert.strictEqual(await position(), 0);
+    await app.press('ArrowRight');
+    assert.strictEqual(await position(), 5);
+    await app.press('ArrowLeft');
+    assert.strictEqual(await position(), 0);
+    await app.press('j');
+    await app.type('2.5');
+    await app.press('Enter');
+    await app.until(`document.getElementById('wave').getAttribute('aria-valuetext').startsWith('0:02.5')`, 'the jump');
+    assert.ok(total >= 7);
+    await app.tabTo('output');
+    await app.tabTo('zoomIn');
+    await app.press('Enter');
+  });
+
+  const exportAs = async (format, kbps) => {
+    await app.tabTo('format');
+    await app.type(format[0]);
+    await app.until(`document.getElementById('format').value === ${JSON.stringify(format)}`, `the format ${format}`);
+    if (kbps) {
+      await app.tabTo('kbps');
+      await wait(1100);                // a list forgets what was typed after a second
+      await app.type(String(kbps));
+      await app.until(`document.getElementById('kbps').value === '${kbps}'`, `${kbps} kbps`);
+    }
+    await app.evaluate(`document.getElementById('exportResult').textContent = ''`);
+    await app.tabTo('export');
+    await app.press('Enter');
+    const text = await app.until(`(() => { const s = document.getElementById('exportResult').textContent; return /^Saved|didn’t finish/.test(s) ? s : ''; })()`, `the ${format} export`, 60);
+    assert.match(text, /^Saved/);
+    return { text, bytes: fs.readFileSync(path.join(dialogs, `export.${format}`)) };
+  };
+
+  await t.test('finished files: WAV, FLAC, and MP3 at a constant bit rate made inside the window', async () => {
+    const takeSound = () => {
+      const project = new Project(disk, dir, JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))));
+      const reader = new TakeReader(disk, project.partPaths(project.data.takes[0]));
+      const out = { frames: reader.frames, rate: reader.sampleRate };
+      reader.close();
+      return out;
+    };
+    const source = takeSound();
+
+    const wavFile = (await exportAs('wav')).bytes;
+    assert.strictEqual(wavFile.toString('ascii', 0, 4), 'RIFF');
+    assert.strictEqual(wavFile.readUInt32LE(40), source.frames * 3);
+
+    const flac = (await exportAs('flac')).bytes;
+    assert.strictEqual(flac.toString('ascii', 0, 4), 'fLaC');
+    const info = flac.readBigUInt64BE(8 + 10);          // STREAMINFO: rate, channels, bits, total samples
+    assert.strictEqual(Number(info >> 44n), source.rate);
+    assert.strictEqual(Number((info >> 36n) & 31n) + 1, 24);
+    assert.strictEqual(Number(info & 0xfffffffffn), source.frames);
+
+    for (const kbps of [192, 320]) {
+      const { text, bytes } = await exportAs('mp3', kbps);
+      const f = mp3Frames(bytes);
+      assert.deepStrictEqual([f.rates, f.hz, f.stray], [[kbps], [44100], 0], `${kbps} kbps`);
+      assert.ok(Math.abs((f.count * 1152) / 44100 - source.frames / source.rate) < 0.1, 'the right length');
+      const off = Number(/, ([\d.]+) dB (below|above) the take/.exec(text)[1]);
+      assert.ok(off <= 0.05, text);
+      if (kbps === 192) assert.match(text, /came out 0\.2\d dB low, so it was encoded again/);
+      t.diagnostic(text.replace(/^Saved .*?\.mp3\. /, `${kbps} kbps: `));
+    }
+  });
+
+  await t.test('bringing in WAV, FLAC, MP3 and M4A', async () => {
+    for (const ext of ['wav', 'flac', 'mp3', 'm4a']) {
+      const file = path.join(FIXTURES, `tone.${ext}`);
+      fs.writeFileSync(path.join(dialogs, 'pick.txt'), file);
+      const before = await app.evaluate(`document.querySelectorAll('#takes button').length`);
+      await app.tabTo('importAudio');
+      await app.press('Enter');
+      await app.until(`document.querySelectorAll('#takes button').length === ${before + 1} && !document.getElementById('importAudio').disabled`, `the ${ext} take`);
+      const data = JSON.parse(fs.readFileSync(path.join(dir, 'project.json')));
+      const take = data.takes.at(-1);
+      assert.deepStrictEqual([take.source, take.sampleRate, take.channels, take.state], ['imported', 44100, 1, 'done'], ext);
+      assert.ok(Math.abs(take.frames / 44100 - 1) < 0.08, `${ext}: ${take.frames} frames`);
+      const reader = new TakeReader(disk, new Project(disk, dir, data).partPaths(take));
+      const sound = reader.read(0, reader.frames);
+      reader.close();
+      // FFmpeg's test tone peaks at an eighth of full scale, -18.1 dB.
+      assert.ok(Math.abs(meters.peak([sound]) + 18.1) < 0.5, `${ext}: peak ${meters.peak([sound])}`);
+      assert.ok(fs.readFileSync(path.join(dir, 'imported', `tone.${ext}`)).equals(fs.readFileSync(file)), 'the original is copied untouched');
+    }
+    await app.namesAll('after bringing audio in');
+  });
+
+  await t.test('force-closed while recording, it reopens with everything but the last second', async () => {
+    assert.deepStrictEqual(app.problems, [], 'no errors in the window, and nothing blocked by its security policy');
+    await record(12);
+    const given = await app.evaluate('window.__seconds');
+    await app.kill();
+    app = await launch(dialogs, profile, micSound(path.join(dialogs, 'quiet.wav'), -45));
+    await app.tabTo('openProject');
+    await app.press('Enter');
+    await app.until(`/Brought back/.test(document.getElementById('notice').textContent)`, 'the take to come back');
+    const take = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.at(-1);
+    const kept = take.frames / take.sampleRate;
+    t.diagnostic(`force-closed after ${given.toFixed(2)} s had arrived: ${kept.toFixed(2)} s kept`);
+    assert.ok(take.interrupted);
+    assert.ok(kept >= given - 1, `kept ${kept} of ${given}`);
+    assert.match(await app.evaluate(`[...document.querySelectorAll('#takes button')].at(-1).textContent`), /recovered/);
+  });
+
+  await t.test('too quiet a microphone is warned about before a take', async () => {
+    await record(1, { warned: /Too quiet/ });
+    await app.press('r');
+    await app.until(`document.getElementById('record').textContent === 'Record' && /is open|Saved a take/.test(document.getElementById('notice').textContent)`, 'the take to be saved');
+    assert.deepStrictEqual(app.problems, []);
+  });
+});

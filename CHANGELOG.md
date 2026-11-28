@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Step zero: proving the hard parts before anything is built on them. Nothing has been released.
 
 ### Added
+- **v1.0, first slice** (not released): projects as ordinary folders, with every take named, dated and never written over;
+  choosing the microphone, with a level meter and a warning before a take that's too quiet or clipping; recording with a
+  live waveform, kept through a force-close or a full disk; listening back by keyboard; export to WAV, FLAC and constant
+  bit rate MP3, where an MP3 is decoded, measured and its level matched to the take when there's room; and bringing in
+  WAV, FLAC, MP3 and M4A. An end-to-end test drives the app by keyboard with a pretend microphone. Real microphones
+  haven't been tested.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.
 - **Crash-safe takes**: a take writer that flushes about once a second, splits long takes into parts, never overwrites a take

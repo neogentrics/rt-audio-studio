@@ -2,18 +2,90 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
 <title>RT Audio Studio</title>
-<style>
-  :root { color-scheme: light dark; --bg: #f0eef6; --ink: #1f1b2b; --muted: #6c6680; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #100e17; --ink: #ebe8f4; --muted: #958fa8; } }
-  body { margin: 0; height: 100vh; display: grid; place-content: center; gap: 8px; text-align: center;
-    background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
-  h1 { margin: 0; font-size: 22px; } p { margin: 0; color: var(--muted); }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header>
   <h1>RT Audio Studio</h1>
-  <p>Step zero: the groundwork. There's nothing to record with yet.</p>
+  <p id="projectName">No project open</p>
+  <button id="newProject">New project</button>
+  <button id="openProject">Open project</button>
+</header>
+<p id="notice" role="status" aria-live="polite"></p>
+
+<main id="workspace" hidden>
+  <nav aria-labelledby="takesTitle">
+    <h2 id="takesTitle">Takes</h2>
+    <ul id="takes"></ul>
+    <p id="noTakes">No takes yet.</p>
+    <button id="importAudio">Bring in audio</button>
+  </nav>
+
+  <div class="panels">
+    <section aria-labelledby="recordTitle">
+      <h2 id="recordTitle">Record</h2>
+      <div class="row">
+        <label>Microphone <select id="mic"></select></label>
+        <label>Channels <select id="channels"><option value="1">Mono</option><option value="2">Stereo</option></select></label>
+      </div>
+      <div class="row">
+        <meter id="meter" min="-60" max="0" low="-30" high="-3" optimum="-12" value="-60" aria-label="Input level, highest peak in decibels"></meter>
+        <span id="meterText">No sound yet</span>
+      </div>
+      <p id="advice" aria-live="polite"></p>
+      <div class="row">
+        <button id="record" aria-keyshortcuts="R" disabled>Record</button>
+        <button id="recordAnyway" hidden>Record anyway</button>
+        <span id="recordTime"></span>
+      </div>
+      <p id="recordWarning" role="alert"></p>
+      <canvas id="liveWave" width="800" height="80" role="img" aria-label="Waveform of the whole take being recorded" hidden></canvas>
+    </section>
+
+    <section id="listen" aria-labelledby="listenTitle" hidden>
+      <h2 id="listenTitle">Take</h2>
+      <p id="takeFacts"></p>
+      <canvas id="wave" width="800" height="120" tabindex="0" role="slider" aria-label="Position in the take" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+      <p id="position"></p>
+      <div class="row">
+        <button id="play" aria-keyshortcuts="Space">Play</button>
+        <button id="toStart" aria-keyshortcuts="Home">To the start</button>
+        <button id="back" aria-keyshortcuts="ArrowLeft">Back 5 seconds</button>
+        <button id="forward" aria-keyshortcuts="ArrowRight">Forward 5 seconds</button>
+        <button id="toEnd" aria-keyshortcuts="End">To the end</button>
+      </div>
+      <div class="row">
+        <form id="jumpForm"><label>Jump to <input id="jump" size="9" placeholder="1:23" aria-keyshortcuts="J"></label> <button>Jump</button></form>
+        <button id="zoomIn" aria-keyshortcuts="+">Zoom in</button>
+        <button id="zoomOut" aria-keyshortcuts="-">Zoom out</button>
+        <button id="zoomAll" aria-keyshortcuts="0">Show the whole take</button>
+        <label>Play through <select id="output"></select></label>
+      </div>
+    </section>
+
+    <section id="exportPanel" aria-labelledby="exportTitle" hidden>
+      <h2 id="exportTitle">Finished file</h2>
+      <div class="row">
+        <label>Format <select id="format"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3">MP3, constant bit rate</option></select></label>
+        <label id="kbpsLabel">Bit rate <select id="kbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
+        <label>Sample rate <select id="rate"></select></label>
+        <label id="bitsLabel">Bits <select id="bits"></select></label>
+        <button id="export">Export</button>
+      </div>
+      <progress id="progress" max="1" value="0" aria-label="Export progress" hidden></progress>
+      <p id="exportResult" aria-live="polite"></p>
+      <p class="small">MP3 is made with LAME (lame.sourceforge.io), under the LGPL.</p>
+    </section>
+    <p class="small">Keys: R records and stops. Space plays and pauses. Left and Right skip 5 seconds, or 30 with Shift. Home and End go to the start and end. J jumps to a time. + and − zoom, and 0 shows the whole take.</p>
+  </div>
+</main>
+
+<script src="vendor/mediabunny.js"></script>
+<script src="vendor/mp3-encoder.js"></script>
+<script src="vendor/flac-encoder.js"></script>
+<script src="media.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

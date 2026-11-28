@@ -30,6 +30,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: The app records, exports and recovers (pretend microphone, virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        run: xvfb-run -a npm run test:app
+      - name: The app records, exports and recovers (pretend microphone)
+        if: runner.os != 'Linux'
+        timeout-minutes: 10
+        run: npm run test:app
       - name: The app starts (virtual display)
         if: runner.os == 'Linux'
         timeout-minutes: 3

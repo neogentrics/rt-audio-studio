@@ -1,19 +1,19 @@
 {
   "now": {
-    "title": "v1.0 is being built, in slices",
-    "note": "The owner has said start v1.0. The build session is on the first slice: projects and takes, choosing a microphone, recording with live meters and a waveform, listening back, exporting WAV, FLAC and MP3, and bringing in audio. The suite look, menus, Help Center and themes are the second slice, which waits for a go. The step-zero checks that need no microphone are finished.",
+    "title": "v1.0: the first slice is built",
+    "note": "Projects and takes, recording, listening back, WAV, FLAC and MP3 export, and bringing audio in. It's tested with a pretend microphone, not a real one, and nothing is released. The second slice, the suite look and access, waits for a go.",
     "items": [
       {
-        "title": "Step zero, finished",
-        "text": "A ten-hour file, the MP3 encoder (real LAME is the choice) and transcript speed (the native engine is faster). The speed test ran on the busy dev machine, not a laptop. Numbers are in docs/step-zero-results.md."
+        "title": "Done and tested",
+        "text": "Projects and takes, finished files with a true constant bit rate MP3, and bringing in WAV, FLAC, MP3 and M4A. A force-closed recording and a full disk lose nothing already written, apart from at most the last second after a force-close."
       },
       {
-        "title": "Done earlier",
-        "text": "Crash-safe takes, the disk layer, meters that match a second tool, and waveform summaries."
+        "title": "Built, not fully tested",
+        "text": "Choosing a real microphone or speakers, unplugging one, keeping the computer awake, and hours of recording in the window."
       },
       {
         "title": "Your gear, when it suits",
-        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). The Mac microphone test moves to v1.0, when your friend can try a real build."
+        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). The Mac microphone test comes with a 1.0 build, when your friend can try it."
       }
     ]
   },

@@ -1,19 +1,119 @@
 'use strict';
-// RT Audio Studio, step zero: an empty window, so the app builds and starts on all three systems while the risky
-// parts are proved underneath it.
+// RT Audio Studio, v1.0 slice 1: projects, recording, listening back, finished files and bringing audio in.
+// This process owns the disk and the numbers. The window owns the microphone, the speakers and the two encoders.
 const path = require('node:path');
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, powerSaveBlocker, protocol, session, systemPreferences } = require('electron');
+const api = require('./api');
+
+const ROOT = path.join(__dirname, '..', '..');
+const RENDERER = path.join(ROOT, 'src', 'renderer');
+const module_ = (...parts) => path.join(ROOT, 'node_modules', ...parts);
+
+// Everything the window can load, and nothing else. The encoders stay their own unchanged files, never bundled
+// into the app's code, so the LGPL encoder inside the MP3 one can be replaced (decision 6).
+const FILES = new Map([
+  ['/index.html', path.join(RENDERER, 'index.html')],
+  ['/style.css', path.join(RENDERER, 'style.css')],
+  ['/app.js', path.join(RENDERER, 'app.js')],
+  ['/audio.js', path.join(RENDERER, 'audio.js')],
+  ['/media.js', path.join(RENDERER, 'media.js')],
+  ['/mic-worklet.js', path.join(RENDERER, 'mic-worklet.js')],
+  ['/vendor/mediabunny.js', module_('mediabunny', 'dist', 'bundles', 'mediabunny.min.cjs')],
+  ['/vendor/mp3-encoder.js', module_('@mediabunny', 'mp3-encoder', 'dist', 'bundles', 'mediabunny-mp3-encoder.min.js')],
+  ['/vendor/flac-encoder.js', module_('@mediabunny', 'flac-encoder', 'dist', 'bundles', 'mediabunny-flac-encoder.min.js')],
+]);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+// 'wasm-unsafe-eval' lets the encoders' WebAssembly run, and they make their workers from blob: addresses.
+// Nothing can be fetched from anywhere but the app itself.
+const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; connect-src 'self' data:; base-uri 'none'; form-action 'none'";
+const ORIGIN = 'app://rtas';
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+
+// For the end-to-end tests only, and never in a built app: file dialogs answer from a folder.
+const testDir = !app.isPackaged && process.env.RTAS_TEST_DIALOGS;
+const fakeAudio = () => app.commandLine.hasSwitch('use-fake-device-for-media-stream');
+
+let win = null;
+
+function chooser() {
+  return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
+    if (testDir) {
+      const fs = require('node:fs');
+      if (kind === 'import') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
+      if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
+      return path.join(testDir, 'Test.rtaudio');
+    }
+    if (kind === 'new') {
+      const r = await dialog.showSaveDialog(win, { title: 'New project', buttonLabel: 'Create', defaultPath: path.join(app.getPath('documents'), 'My project.rtaudio') });
+      if (r.canceled) return null;
+      return r.filePath.endsWith('.rtaudio') ? r.filePath : `${r.filePath}.rtaudio`;
+    }
+    if (kind === 'export') {
+      const r = await dialog.showSaveDialog(win, { title: 'Export a finished file', defaultPath: path.join(folder, `${name}.${extensions[0]}`), filters: [{ name: extensions[0].toUpperCase(), extensions }] });
+      return r.canceled ? null : r.filePath;
+    }
+    const r = await dialog.showOpenDialog(win, kind === 'open'
+      ? { title: 'Open a project', properties: ['openDirectory'] }
+      : { title: 'Bring in audio', properties: ['openFile'], filters: [{ name: 'Audio', extensions }] });
+    return r.canceled ? null : r.filePaths[0];
+  };
+}
 
 function open() {
-  const win = new BrowserWindow({
-    width: 960,
-    height: 640,
-    title: 'RT Audio Studio',
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+  protocol.handle('app', (request) => {
+    const url = new URL(request.url);
+    const file = url.host === 'rtas' && FILES.get(url.pathname);
+    if (!file) return new Response('Not found', { status: 404 });
+    return new Response(api.disk.readFile(file), { headers: { 'content-type': TYPES[path.extname(url.pathname)] || 'text/javascript', 'content-security-policy': CSP } });
   });
-  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+
+  // The microphone and the choice of speakers are allowed, to this app's own page. Nothing else is.
+  const allowed = (permission) => permission === 'media' || permission === 'speaker-selection';
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed(permission)));
+  session.defaultSession.setPermissionCheckHandler((_wc, permission, origin) => allowed(permission) && String(origin).startsWith(ORIGIN));
+  // The app uploads nothing and needs no network, so every request to the network is refused.
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_d, callback) => callback({ cancel: true }));
+
+  const service = api.create({
+    choose: chooser(),
+    send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
+    keepAwake: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); },
+  });
+  for (const [name, handler] of Object.entries(service.calls)) {
+    ipcMain.handle(`rt:${name}`, (event, ...args) => {
+      if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed');
+      return handler(...args);
+    });
+  }
+  ipcMain.on('rt:recChunk', (event, samples) => { if (event.senderFrame?.url.startsWith(`${ORIGIN}/`)) service.recChunk(samples); });
+  ipcMain.handle('rt:micAccess', () => (process.platform === 'darwin' && !fakeAudio() ? systemPreferences.askForMediaAccess('microphone') : true));
+
+  // The suite's menus come with slice 2. On a Mac, the system's own app, edit and window menus are kept.
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
+
+  win = new BrowserWindow({
+    width: 1100,
+    height: 820,
+    minWidth: 700,
+    minHeight: 500,
+    title: 'RT Audio Studio',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
+  });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  // However the window goes, a take being recorded is finished and kept first.
+  win.on('close', () => service.shutDown());
+  win.webContents.on('render-process-gone', () => service.shutDown());
+  app.on('before-quit', () => service.shutDown());
+  win.loadURL(`${ORIGIN}/index.html`);
   if (process.env.RTAS_SMOKE) win.webContents.once('did-finish-load', () => { console.log('rtas: window loaded'); app.quit(); });
 }
 
-app.whenReady().then(open);
-app.on('window-all-closed', () => app.quit());
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.whenReady().then(open);
+  app.on('window-all-closed', () => app.quit());
+}
