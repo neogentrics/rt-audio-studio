@@ -20,7 +20,7 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 
 **Version numbers:** the plan's steps are named v1.0, v1.1, v1.2… (1.9 is followed by 1.10, 1.11…). Those are **step names, not release numbers.** Real builds start as alphas, `0.1.0-alpha.1` and so on, and the first full release is **1.0.0**, once the owner is satisfied with it. The step names after that are for planning only; 2.0 is kept for a change as big as a new kind of project.
 
-**Nothing has been released.** The app itself is still version 0.0.0. *Built* in the table means the feature is finished in the code and passes its tests, but there's no installer, no tag and no public build yet. The first public build will be the alpha `0.1.0-alpha.1`, unsigned, for the owner and one friend ([alpha plan](docs/alpha-plan.md)).
+**Nothing has been released.** The app itself is still version 0.0.0. *Built* in the table means the feature is finished in the code and passes its tests, but there's no tag and no public build yet. The first public build will be the alpha `0.1.0-alpha.1`, unsigned, for the owner and one friend ([alpha plan](docs/alpha-plan.md)). Its installers can be built, and it isn't published.
 
 **The order:** 1.0 to 1.2 are shared by books and shows. After that, audiobook and podcast releases take turns (decision 5).
 

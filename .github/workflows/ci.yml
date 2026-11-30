@@ -57,3 +57,46 @@ jobs:
         timeout-minutes: 3
         shell: bash
         run: RTAS_SMOKE=1 npx electron . | tee smoke.log && grep -q "window loaded" smoke.log
+
+  # The installers, built on each system as the release builds them (.github/workflows/release.yml).
+  package:
+    name: Package (${{ matrix.os }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, script: dist:win }
+          - { os: macos-latest, script: dist:mac }
+          - { os: ubuntu-latest, script: dist:linux }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.script }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Both Mac builds: the ad-hoc signature holds, the microphone text is there, and so are Electron's notices.
+      - name: The Mac apps are sealed, say why they want the microphone, and carry the notices
+        if: runner.os == 'macOS'
+        run: |
+          count=0
+          for app in release/mac*/"RT Audio Studio.app"; do
+            echo "== $app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign --display --verbose=2 "$app" 2>&1 | grep -E "^(Identifier|Signature|CodeDirectory)"
+            plutil -extract NSMicrophoneUsageDescription raw "$app/Contents/Info.plist"
+            test -f "$app/Contents/Resources/LICENSE.electron.txt"
+            test -f "$app/Contents/Resources/LICENSES.chromium.html"
+            count=$((count+1))
+          done
+          test "$count" -eq 2
+      - name: List what was built
+        shell: bash
+        run: ls -l release
+

@@ -7,6 +7,13 @@
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "main": "src/main/main.js",
+  "desktopName": "rt-audio-studio.desktop",
+  "homepage": "https://recontowers.com/projects/rt-audio-studio/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/neogentrics/rt-audio-studio.git"
+  },
+  "bugs": "https://github.com/neogentrics/rt-audio-studio/issues",
   "engines": {
     "node": ">=22"
   },
@@ -16,10 +23,14 @@
     "record-test": "electron src/record-test/main.js",
     "roadmap": "node scripts/make-roadmap-page.cjs",
     "test:app": "node --test \"test/e2e/*.test.cjs\"",
-    "icon": "electron scripts/make-icon.cjs"
+    "icon": "electron scripts/make-icon.cjs",
+    "dist:win": "electron-builder --win nsis portable --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
+    "dist:linux": "node scripts/dist-linux.cjs"
   },
   "devDependencies": {
     "electron": "^45.2.2",
+    "electron-builder": "26.18.0",
     "lamejs": "^1.2.1",
     "music-metadata": "13.0.3"
   },
@@ -27,5 +38,83 @@
     "@mediabunny/flac-encoder": "1.66.5",
     "@mediabunny/mp3-encoder": "1.66.5",
     "mediabunny": "1.66.5"
+  },
+  "build": {
+    "appId": "com.neogentrics.rtaudiostudio",
+    "productName": "RT Audio Studio",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "asarUnpack": [
+      "node_modules/@mediabunny/mp3-encoder/**"
+    ],
+    "files": [
+      "src/main/**",
+      "src/core/**",
+      "src/renderer/**",
+      "src/words/**",
+      "help/**",
+      "build/icon.png",
+      "build/icon.svg",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RT Audio Studio",
+      "license": "LICENSE",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "RTAudioStudio-${version}-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "RTAudioStudio-${version}-Portable.exe"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "RT Audio Studio uses the microphone to show its level and to record. What you record stays on your computer."
+      },
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "artifactName": "RTAudioStudio-${version}-linux-${arch}.${ext}",
+      "maintainer": "Recon Towers Dev Department <author@neogentrics.com>",
+      "synopsis": "Make audiobooks and podcasts on your own computer",
+      "syncDesktopName": true
+    },
+    "copyright": "Copyright © 2026 Recon Towers. All rights reserved.",
+    "dmg": {
+      "artifactName": "RTAudioStudio-${version}-mac-${arch}.dmg"
+    },
+    "deb": {
+      "artifactName": "RTAudioStudio-${version}-linux-${arch}.${ext}",
+      "packageCategory": "sound"
+    },
+    "publish": null
   }
 }

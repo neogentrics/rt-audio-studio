@@ -9,6 +9,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Step zero: proving the hard parts before anything is built on them. Nothing has been released.
 
 ### Added
+- **Installers for the first alpha** (not released): `electron-builder`, set up as in RT Markdown Reader: a Windows
+  installer and a portable file, Mac disk images for Apple silicon and Intel, and a Linux AppImage and `.deb`. The MP3
+  encoder stays its own folder outside the app's archive, a Mac is told what the microphone is for, and the licence and
+  notices go inside. The Mac builds are unsigned, sealed with an ad-hoc signature. The AppImage leaves out the system
+  libraries electron-builder adds by default, because one of them is GPL-3.
 - **v1.0, first slice** (not released): projects as ordinary folders, with every take named, dated and never written over;
   choosing the microphone, with a level meter and a warning before a take that's too quiet or clipping; recording with a
   live waveform, kept through a force-close or a full disk; listening back by keyboard; export to WAV, FLAC and constant

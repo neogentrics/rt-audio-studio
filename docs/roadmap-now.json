@@ -1,7 +1,7 @@
 {
   "now": {
     "title": "v1.3, a book in chapters, is built",
-    "note": "v1.0 to v1.3 are built, not released. There are no installers. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
+    "note": "v1.0 to v1.3 are built, not released. Installers for the first alpha are being prepared; none is published. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
     "items": [
       {
         "title": "A whole book, done and tested",

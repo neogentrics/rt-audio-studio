@@ -1,0 +1,34 @@
+'use strict';
+// Builds the Linux AppImage and .deb:  npm run dist:linux
+//
+// electron-builder's AppImage tools carry a folder of system libraries that it copies into every AppImage. One of them,
+// libindicator, is GPL-3, which this app must never ship. The app needs none of them: Electron doesn't link them, and
+// the ones a desktop uses are already on it. So this runs electron-builder with a copy of its own tools in which that
+// folder is empty. scripts/check-package.cjs fails the build if a library like that ever gets back in.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+async function main() {
+  const { getAppImageTools } = require('app-builder-lib/out/toolsets/linux');
+  const { Arch } = require('builder-util');
+  // electron-builder's own download, checked against its own checksum. "0.0.0" is the set it uses by default.
+  const tools = await getAppImageTools('0.0.0', Arch.x64);
+  const root = path.dirname(tools.runtime);
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-appimage-tools-'));
+  try {
+    fs.cpSync(root, copy, { recursive: true, verbatimSymlinks: true });
+    for (const arch of fs.readdirSync(path.join(copy, 'lib'))) {
+      fs.rmSync(path.join(copy, 'lib', arch), { recursive: true, force: true });
+      fs.mkdirSync(path.join(copy, 'lib', arch));
+    }
+    const cli = require.resolve('electron-builder/cli.js');
+    const r = spawnSync(process.execPath, [cli, '--linux', 'AppImage', 'deb', '--publish', 'never'], { stdio: 'inherit', env: { ...process.env, APPIMAGE_TOOLS_PATH: copy } });
+    process.exitCode = r.status ?? 1;
+  } finally {
+    fs.rmSync(copy, { recursive: true, force: true });
+  }
+}
+
+main().catch((err) => { console.error(err); process.exitCode = 1; });

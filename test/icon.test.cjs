@@ -60,6 +60,19 @@ function alphaAt(buf) {
   return (x, y) => out[y * stride + x * 4 + 3];
 }
 
+test('the Windows .ico holds it at every size Windows asks for, up to 256', () => {
+  const ico = fs.readFileSync(path.join(ROOT, 'build', 'icon.ico'));
+  assert.deepStrictEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1]);
+  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => {
+    const at = 6 + i * 16;
+    const picture = ico.subarray(ico.readUInt32LE(at + 12), ico.readUInt32LE(at + 12) + ico.readUInt32LE(at + 8));
+    // Each is a PNG of the size its entry says (0 means 256), with transparency.
+    assert.deepStrictEqual([picture.readUInt32BE(16), picture.readUInt32BE(20), picture[25]], [ico[at] || 256, ico[at + 1] || 256, 6]);
+    return ico[at] || 256;
+  });
+  assert.deepStrictEqual(sizes, [16, 24, 32, 48, 64, 128, 256]);
+});
+
 test('the window, About, Help and the README all show it', () => {
   const main = read('src/main/main.js');
   assert.match(main, /icon: ICON/);

@@ -68,7 +68,7 @@ Checked 28 November 2026. The app's only runtime dependencies are the three belo
 | `@mediabunny/mp3-encoder` 1.66.5 | MPL-2.0, holding LAME 3.100 under **LGPL** v2 or later | MP3 export | See above. It now runs inside Electron's window |
 | `@mediabunny/flac-encoder` 1.66.5 | MPL-2.0, holding libFLAC under Xiph's BSD-style licence | FLAC export | One bundle with the wrapper, Emscripten's glue and the WebAssembly, the C bridge's source, and `licenses/libflac/COPYING.Xiph`. Its only peer is `mediabunny` |
 
-- **Each encoder stays its own file.** There's no bundler. The window loads each package's published script, unchanged, from a fixed list in `src/main/main.js`. **When installers are built, `node_modules/@mediabunny/mp3-encoder` must be left unpacked** (`asarUnpack`), so the LGPL part can be replaced. There's no packaging yet.
+- **Each encoder stays its own file.** There's no bundler. The window loads each package's published script, unchanged, from a fixed list in `src/main/main.js`. **In the installers, `node_modules/@mediabunny/mp3-encoder` is left unpacked** (`asarUnpack`), so the LGPL part can be replaced (see *Installers* below).
 - The window's security policy allows `wasm-unsafe-eval` and workers from `blob:`, which both encoders need, and no network.
 - **`libsamplerate` isn't used.** Changing the sample rate is about 100 lines of our own (`src/core/resample.js`), tested on tones up to 18 kHz and on a tone that must be removed. libsamplerate moves to the reserve.
 - M4A is decoded by Electron's own decoder.
@@ -184,3 +184,14 @@ A licence covers copyright, and patents are a different thing.
 1. Open the package and look inside. Don't trust the label.
 2. Check what it depends on, all the way down. Kokoro and `@ffmpeg/ffmpeg` both look clean at the top.
 3. Add it to `THIRD_PARTY_NOTICES.md` and to this page.
+
+## Installers
+
+Checked 30 November 2026, by building the Linux packages on the dev machine and reading what was in them.
+
+- **`electron-builder` 26.18.0** (MIT) is a development dependency, pinned to that version. None of its code is in the app.
+- **A GPL library, kept out.** electron-builder's AppImage tools copy six system libraries into every AppImage by default. One, `libindicator`, is **GPL-3** (Ubuntu's copyright file for `libindicator7` says so). The newer AppImage tools (1.0.3) carry it too. Electron doesn't link any of the six, and this app uses no tray icon, so `scripts/dist-linux.cjs` builds with an empty library folder. The Windows installer, the Mac disk image and the `.deb` never had them. RT Markdown Reader builds its AppImage with the default tools, so **its AppImage probably carries the same file**; that hasn't been checked on a Reader build.
+- **The AppImage runtime** is the one electron-builder uses by default, as Reader does. It loads the computer's own `libfuse.so.2` instead of holding a copy. A computer without FUSE 2 (Ubuntu 24.04 doesn't install it) needs it added, or can use the `.deb`.
+- **The Windows installer** holds NSIS (zlib/libpng, with LZMA under the Common Public License) and plug-ins, two of them LGPL and each its own DLL: StdUtils and nsis7z. They run only while installing. Nothing found in it is GPL.
+- **Electron's notices** go with every build: electron-builder keeps `LICENSE.electron.txt` and `LICENSES.chromium.html`, and on a Mac moves them inside the app.
+
