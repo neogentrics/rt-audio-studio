@@ -85,3 +85,59 @@ const all = chain(1, RATE, clean(Object.fromEntries(['hum', 'clicks', 'plosives'
 for (let at = 0; at < long.length; at += 1 << 15) all.process([long.subarray(at, at + (1 << 15))]);
 all.flush();
 console.log(`${(60 / (Number(process.hrtime.bigint() - started) / 1e9)).toFixed(0)} times real time`);
+
+// ---- v1.2b: noise reduction and loudness ----
+(async () => {
+  const { solveGain, readings, ProcessedReader } = require('../src/core/effects');
+  const { learnNoise } = require('../src/core/dsp');
+
+  console.log('\n== Loudness: bring made-up speech-like sound to a target, then read the result with FFmpeg');
+  const bursts = Float32Array.from(make(40, (t) => (0.12 * Math.sin(2 * Math.PI * 180 * t) + 0.07 * Math.sin(2 * Math.PI * 740 * t) + 0.03 * rand()) * [1, 0.35, 0.02, 1.6, 0.6][Math.floor(t / 1.3) % 5] * ((t * RATE) % 9601 < 40 ? 3 : 1)));
+  const reader = { frames: bursts.length, channels: 1, sampleRate: RATE, sources: new Map(), read: (at, n) => bursts.slice(at, at + n) };
+  for (const [measure, target, ceilingDb] of [['lufs', -16, -1], ['lufs', -19, -3], ['rms', -20, -3]]) {
+    const effects = clean({ loudness: { measure, target, ceilingDb } });
+    const out = new ProcessedReader(reader, effects, (await solveGain(reader, effects)).gainDb);
+    const mine = await readings(out);
+    const sound = Float64Array.from(out.read(0, out.frames));
+    const r128 = ffmpeg(sound, 'ebur128=peak=true:framelog=quiet', ['-f', 'null', '-']).log;
+    const stats = ffmpeg(sound, 'astats=measure_perchannel=none', ['-f', 'null', '-']).log;
+    const lufs = Number(/I:\s+(-?[\d.]+) LUFS/.exec(r128.slice(r128.lastIndexOf('Integrated loudness')))[1]);
+    const peak = Number(/True peak:\s*\n\s*Peak:\s*(-?[\d.]+) dBFS/.exec(r128)[1]);
+    const rmsDb = Number(/RMS level dB:\s*(-?[\d.]+)/.exec(stats)[1]);
+    console.log(`${measure} ${target}, ceiling ${ceilingDb}: ours ${mine.lufs.toFixed(2)} LUFS, ${mine.rmsDb.toFixed(2)} dB RMS · FFmpeg ${lufs} LUFS, ${rmsDb.toFixed(2)} dB RMS, true peak ${peak} dBTP`);
+  }
+
+  console.log('\n== Noise reduction beside FFmpeg’s afftdn (different methods), 12 dB asked, tones over even noise');
+  const hiss = () => rand() * 0.01;
+  const room = make(5, hiss);
+  const speech = make(8, (t) => (t < 2 ? 0 : (0.2 * Math.sin(2 * Math.PI * 440 * t) + 0.08 * Math.sin(2 * Math.PI * 1200 * t) + 0.03 * Math.sin(2 * Math.PI * 3100 * t)) * (Math.floor(t * 3) % 3 ? 1 : 0.02)));
+  const noisy = Float64Array.from(speech, (v) => v + hiss());
+  const c = chain(1, RATE, clean({ noise: { amountDb: 12, src: 'room' } }), { profile: learnNoise([room], RATE) });
+  const a = c.process([noisy])[0];
+  const mineOut = new Float64Array(noisy.length);
+  mineOut.set(a);
+  mineOut.set(c.flush()[0], a.length);
+  const floor = 20 * Math.log10(rms(room));
+  const theirs = ffmpeg(noisy, `afftdn=nr=12:nf=${Math.round(floor)}`).out;
+  // afftdn's output comes late: line each result up with what went in before comparing sample by sample.
+  const aligned = (out) => {
+    let best = 0;
+    let least = Infinity;
+    for (let d = 0; d <= 4096; d++) {
+      let e = 0;
+      // Around the moment the tones get loud, which happens only once there: the tones alone repeat too often to line up by.
+      for (let i = Math.round(2.28 * RATE); i < Math.round(2.4 * RATE); i++) e += (out[i + d] - speech[i]) ** 2;
+      if (e < least) { least = e; best = d; }
+    }
+    const shifted = new Float64Array(out.length);
+    shifted.set(out.subarray(best));
+    return { shifted, best };
+  };
+  for (const [name, raw] of [['ours', mineOut], ['afftdn', theirs]]) {
+    const { shifted: out, best } = aligned(raw);
+    const down = db(rms(noisy, RATE, 2 * RATE - 4000) / rms(out, RATE, 2 * RATE - 4000));
+    // What's left over once the clean tones are taken away, while they sound: noise and any damage to them together.
+    const left = (s) => rms(Float64Array.from(s.subarray(3 * RATE, 7 * RATE), (v, i) => v - speech[3 * RATE + i]));
+    console.log(`${name} (delay ${best} samples): room alone down ${down.toFixed(1)} dB; under the tones, noise and damage together down ${db(left(noisy) / left(out)).toFixed(1)} dB`);
+  }
+})();

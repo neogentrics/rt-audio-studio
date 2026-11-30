@@ -28,6 +28,9 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
 - **v1.2, effects** (not released): hum removal, click and pop removal, softer P and B thumps, EQ, compressor,
   de-esser and a limiter that also holds the peaks between samples, always in that order, on top of the recording, with
   before and after at any moment. All our own signal processing, tested on made-up sound.
+- **v1.2, noise and loudness** (not released): noise reduction that learns the room from the recorded room tone;
+  bringing a take to a loudness in LUFS or RMS with peaks held under a limit; and a table of RMS, LUFS, highest sample
+  and quietest half second, without effects and with them. No AI and nothing to download.
 - Single-key shortcuts such as `R` and `M` now work while a checkbox has the focus.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.

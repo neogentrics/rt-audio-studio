@@ -59,7 +59,9 @@ Marks are kept with the recording they were made in, in `project.json`, so they 
 
 **Effects (v1.2)** are one more kind of change in the take's list: the settings of every effect that's on, so undo
 covers them. With none on, the sound is read straight from the edited take. Read from the start, as an export is, the
-effects give the same samples every time. Played from the middle, they start three seconds early to settle.
+effects give the same samples every time. Played from the middle, they start three seconds early to settle. Noise
+reduction names the room tone take it learned from. The loudness step's gain isn't stored: it's worked out from the
+whole take, the same way every time.
 
 Effects run in a fixed order, so the same project always gives the same file. Tests hold the app to this.
 

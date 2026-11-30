@@ -109,10 +109,10 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Noise reduction | L | Learns your room from its own room tone and removes it gently. Hear before and after at any moment. |
+| ✅ 🙋 Noise reduction | L | Learns your room from its own room tone and removes it gently. Hear before and after at any moment. **Done**, ordinary signal processing, written here. Tested on made-up noise only: 12 dB asked took the room down 12.0 dB, beside 9.7 dB for FFmpeg's `afftdn` at the settings tried. Not yet heard on a real room. |
 | ✅ 🙋 Hum, clicks and pops | M | Takes out mains hum, mouth clicks and the thump of a P or B. **Done**, written here, and tested on made-up faults only. Hum removal matches FFmpeg's filters. On made-up clicks it did far better than FFmpeg's `adeclick` at its defaults. The P and B part has nothing to compare with. |
 | ✅ 🙋 Tone and evenness | M | A simple EQ, a compressor, softer S sounds, and a limiter, in that order. **Done**, written here, and tested on made-up sound only. The EQ matches FFmpeg's filter formulas, FFmpeg reads the limiter's peaks as under the ceiling, and the compressor settles within 0.31 dB of FFmpeg's. The de-esser has nothing to compare with. |
-| 🙋 Loudness | M | Bring a whole chapter or episode to a target level. Peaks stay under the limit, and the reading shows RMS and LUFS. |
+| ✅ 🙋 Loudness | M | Bring a whole chapter or episode to a target level. Peaks stay under the limit, and the reading shows RMS and LUFS. **Done** and tested on made-up sound: FFmpeg reads the same LUFS and RMS as the app, to two decimals, and every true peak under the limit. The app says when a target can't be reached. The reading also shows the highest sample and the quietest half second; true peak is held but not shown. |
 | Recipes | S | Save your settings as a recipe and use them on every chapter, so a whole book sounds the same. |
 | 🛡️ Smart noise removal | M | An optional download for rooms that need more: a neural noise remover running on your computer. The app says how big it is and what licence it has first. |
 

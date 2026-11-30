@@ -60,6 +60,7 @@ test('every word the window and menus ask for exists', () => {
     asked.add(`effects.${name}`);
     for (const key of Object.keys(settings)) asked.add(`effects.${key}`);
   }
+  for (const key of ['rmsDb', 'lufs', 'peakDb', 'noiseDb']) asked.add(`effects.${key}`);
   assert.deepStrictEqual([...asked].filter((k) => !(k in english)), []);
 });
 

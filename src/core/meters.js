@@ -115,6 +115,85 @@ function loudness(channels, sampleRate) {
   return lufs(mean(kept));
 }
 
+/**
+ * The same readings for a stretch too long to hold: sound is added a piece at a time, and kept only as the energy of
+ * each tenth of a second. Peak, RMS, loudness and noise floor come out as the functions above give them.
+ */
+class Running {
+  constructor(channels, sampleRate) {
+    this.channels = channels;
+    this.sampleRate = sampleRate;
+    this.step = Math.round(0.1 * sampleRate);
+    const [shelf, highPass] = kWeighting(sampleRate);
+    const memory = ({ b, a }) => {
+      let x1 = 0; let x2 = 0; let y1 = 0; let y2 = 0;
+      return (v) => { const o = b[0] * v + b[1] * x1 + b[2] * x2 - a[1] * y1 - a[2] * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; return o; };
+    };
+    this.filters = Array.from({ length: channels }, () => [memory(shelf), memory(highPass)]);
+    this.weighted = [];        // for each whole step, the K-weighted sum of squares of all channels
+    this.plain = [];           // and the plain one
+    this.w = 0;
+    this.p = 0;
+    this.filled = 0;
+    this.frames = 0;
+    this.energy = 0;
+    this.max = 0;
+  }
+
+  /** Add sound as one array per channel. */
+  add(sides) {
+    for (let i = 0; i < sides[0].length; i++) {
+      for (let c = 0; c < this.channels; c++) {
+        const v = sides[c][i];
+        const k = this.filters[c][1](this.filters[c][0](v));
+        this.w += k * k;
+        this.p += v * v;
+        this.energy += v * v;
+        if (v > this.max) this.max = v;
+        else if (-v > this.max) this.max = -v;
+      }
+      this.frames++;
+      if (++this.filled === this.step) {
+        this.weighted.push(this.w);
+        this.plain.push(this.p);
+        this.w = 0;
+        this.p = 0;
+        this.filled = 0;
+      }
+    }
+  }
+
+  get peak() { return dB(this.max); }
+  get rms() { return this.frames ? powerDb(this.energy / this.channels / this.frames) : -Infinity; }
+
+  /** The mean power of each run of `steps` whole steps. */
+  windows(list, steps) {
+    const out = [];
+    let sum = 0;
+    for (let i = 0; i < list.length; i++) {
+      sum += list[i];
+      if (i >= steps) sum -= list[i - steps];
+      if (i >= steps - 1) out.push(Math.max(0, sum) / (steps * this.step));
+    }
+    return out;
+  }
+
+  get loudness() {
+    const blocks = this.windows(this.weighted, 4);
+    const lufs = (z) => -0.691 + powerDb(z);
+    const mean = (list) => list.reduce((n, z) => n + z, 0) / list.length;
+    const loud = blocks.filter((z) => lufs(z) > -70);
+    if (!loud.length) return -Infinity;
+    const gate = lufs(mean(loud)) - 10;
+    return lufs(mean(loud.filter((z) => lufs(z) > gate)));
+  }
+
+  get noiseFloor() {
+    const list = this.windows(this.plain, 5);
+    return list.length ? powerDb(list.reduce((m, p) => Math.min(m, p / this.channels), Infinity)) : this.rms;
+  }
+}
+
 /** A low-pass for oversampling `factor` times: a windowed sinc, `perPhase` taps for each phase. */
 function oversampler(factor, perPhase) {
   const taps = factor * perPhase;
@@ -159,4 +238,4 @@ function truePeak(channels, { factor = 4, perPhase = 48 } = {}) {
   return dB(m);
 }
 
-module.exports = { peak, rms, noiseFloor, loudness, truePeak, kWeighting };
+module.exports = { peak, rms, noiseFloor, loudness, truePeak, kWeighting, Running };

@@ -117,7 +117,7 @@ async function launch(dialogs, profile, mic) {
   const type = async (text) => { for (const c of text) await press(c); };
   /** Move to a control with Tab alone. */
   const tabTo = async (id) => {
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 200; i++) {
       if (await evaluate(`document.activeElement?.id === ${JSON.stringify(id)}`)) return;
       await press('Tab');
     }
@@ -659,7 +659,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press(' ');
     await on('hum limiter');
     // The rest by name, from the command palette.
-    for (const name of ['compressor', 'de-esser', 'click', 'thumps', 'tone (eq']) {
+    for (const name of ['compressor', 'de-esser', 'click', 'thumps', 'tone (eq', 'noise reduction', 'loudness']) {
       const before = await app.evaluate(`document.getElementById('fxPanel').dataset.on`);
       await app.press('k', { ctrl: true });
       await app.until(`document.getElementById('palette').open`, 'the palette');
@@ -667,13 +667,24 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.press('Enter');
       await app.until(`document.getElementById('fxPanel').dataset.on !== '${before}' && !document.body.dataset.editing`, name);
     }
-    await on('hum clicks plosives eq compressor deesser limiter');
+    await on('hum clicks plosives noise eq compressor deesser loudness limiter');
     await app.namesAll('every effect on');
+    await app.tabTo('levels');
+    await app.press('Enter');
+    await app.until(`!document.getElementById('readings').hidden && !document.body.dataset.editing`, 'the readings', 60);
+    const lufs = await app.evaluate(`[...document.querySelectorAll('#readings tr[data-reading="lufs"] td')].map((c) => Number(c.dataset.value))`);
+    assert.ok(Math.abs(lufs[1] + 19) < 0.3, `brought to -19 LUFS: ${lufs}`);
+    t.diagnostic(`loudness without effects ${lufs[0].toFixed(2)} LUFS, with ${lufs[1].toFixed(2)}`);
+    await app.namesAll('with the readings');
 
     const first = (await exportAs('wav')).bytes;
     const second = (await exportAs('wav')).bytes;
     assert.ok(first.equals(second), 'cleaned and exported twice: byte for byte the same');
     assert.ok(!first.equals(original) && first.length === original.length);
+    // The finished file itself, read with the meters.
+    const samples = Float32Array.from({ length: (first.length - 44) / 3 }, (_, i) => first.readIntLE(44 + i * 3, 3) / 8388608);
+    assert.ok(Math.abs(meters.loudness([samples], 48000) + 19) < 0.3);
+    assert.ok(meters.truePeak([samples]) <= -3 + 0.1);
 
     // Before and after, while it plays.
     await app.evaluate(`document.getElementById('wave').focus(); true`);

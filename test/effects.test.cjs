@@ -12,7 +12,8 @@ const { Project } = require('../src/core/project');
 const { RecordSession } = require('../src/core/record-session');
 const { TakeReader } = require('../src/core/take-reader');
 const { EditList, EditedReader } = require('../src/core/edits');
-const { ORDER, defaults, clean, chain, ProcessedReader } = require('../src/core/effects');
+const { ORDER, defaults, clean, chain, solveGain, readings, sidesOf, ProcessedReader } = require('../src/core/effects');
+const dsp = require('../src/core/dsp');
 const { exportWav } = require('../src/core/export');
 const meters = require('../src/core/meters');
 
@@ -23,9 +24,13 @@ function noise(n, amp, seed = 5) {
   return Float64Array.from({ length: n }, () => { seed = (seed * 48271) % 2147483647; return amp * ((seed / 2147483647) * 2 - 1); });
 }
 
+/** A quiet room: even noise. */
+const roomNoise = (seconds, seed = 77) => noise(Math.round(seconds * RATE), 0.01, seed);
+const ROOM_PROFILE = dsp.learnNoise([roomNoise(5)], RATE);
+
 /** One channel through some effects, fed in pieces of `piece` samples. */
-function run(sound, effects, piece = sound.length, rate = RATE) {
-  const c = chain(1, rate, clean(effects));
+function run(sound, effects, piece = sound.length, rate = RATE, context = { profile: ROOM_PROFILE, gainDb: 3 }) {
+  const c = chain(1, rate, clean(effects), context);
   const parts = [];
   for (let at = 0; at < sound.length; at += piece) parts.push(c.process([sound.slice(at, at + piece)])[0]);
   parts.push(c.flush()[0]);
@@ -34,7 +39,7 @@ function run(sound, effects, piece = sound.length, rate = RATE) {
   for (const p of parts) { out.set(p, at); at += p.length; }
   return out;
 }
-const only = (name, settings = {}) => ({ [name]: { ...defaults(name), ...settings } });
+const only = (name, settings = {}) => ({ [name]: { ...defaults(name), ...(name === 'noise' ? { src: 'room' } : {}), ...settings } });
 
 /** The strength of one frequency in a stretch of sound, in dB, where a full-scale sine reads 0. */
 function strength(sound, hz, start = RATE, end = sound.length - RATE / 2, rate = RATE) {
@@ -145,20 +150,24 @@ test('on a take: every effect removed gives the original bit for bit, and two ex
   const sound = Float32Array.from(add(tone(24, 150, 0.25), noise(24 * RATE, 0.1), tone(12, 8000, 0.2)));
   for (let at = 0; at < sound.length; at += 9600) session.add(sound.subarray(at, at + 9600));
   const take = session.finish().take;
+  const quiet = new RecordSession({ project, sampleRate: RATE, channels: 2, source: 'roomtone' });
+  quiet.add(Float32Array.from(roomNoise(4)));
+  const room = quiet.finish().take;
+  const all = () => ({ ...Object.assign({}, ...ORDER.map((n) => only(n))), noise: { amountDb: 12, src: room.id } });
   const open = () => {
-    const sources = new Map([[take.id, new TakeReader(project.disk, project.partPaths(take))]]);
-    const frames = new Map([[take.id, sources.get(take.id).frames]]);
+    const sources = new Map([take, room].map((one) => [one.id, new TakeReader(project.disk, project.partPaths(one))]));
+    const frames = new Map([...sources].map(([id, r]) => [id, r.frames]));
     const list = EditList.load(project.disk, project, take);
     const edited = new EditedReader({ state: list.state(frames), source: take.id, sources });
-    const processed = new ProcessedReader(edited, list.state(frames).effects);
-    const apply = (op) => { edited.use(list.add(op, frames)); processed.use(list.state(frames).effects); };
+    const processed = new ProcessedReader(edited, list.state(frames).effects, -2);
+    const apply = (op) => { edited.use(list.add(op, frames)); processed.use(list.state(frames).effects, -2); };
     return { list, frames, edited, processed, apply };
   };
   const bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
   let e = open();
   const original = e.processed.read(0, e.processed.frames);
   assert.ok(bytes(original).equals(bytes(e.edited.read(0, e.edited.frames))));
-  e.apply({ type: 'effects', effects: Object.assign({}, ...ORDER.map((n) => only(n))) });
+  e.apply({ type: 'effects', effects: all() });
   const cleaned = e.processed.read(0, e.processed.frames);
   assert.ok(!bytes(cleaned).equals(bytes(original)));
   e.processed.close();
@@ -183,7 +192,7 @@ test('on a take: every effect removed gives the original bit for bit, and two ex
   assert.ok(bytes(e.processed.read(0, e.processed.frames)).equals(bytes(original)), 'every effect removed');
   e.list.undo();
   e.edited.use(e.list.state(e.frames));
-  e.processed.use(e.list.state(e.frames).effects);
+  e.processed.use(e.list.state(e.frames).effects, -2);
   assert.ok(bytes(e.processed.read(0, e.processed.frames)).equals(bytes(cleaned)), 'and undo brings them back');
   e.processed.close();
 });
@@ -191,5 +200,73 @@ test('on a take: every effect removed gives the original bit for bit, and two ex
 test('effect settings are kept in range, in the order they run', () => {
   const c = clean({ limiter: { ceilingDb: 5 }, hum: { mains: 55, harmonics: 99 }, made_up: {}, eq: false });
   assert.deepStrictEqual(c, { hum: { mains: 50, harmonics: 16 }, limiter: { ceilingDb: 0 } });
-  assert.deepStrictEqual(ORDER, ['hum', 'clicks', 'plosives', 'eq', 'compressor', 'deesser', 'limiter']);
+  assert.deepStrictEqual(clean({ noise: { amountDb: 9 } }), {}, 'noise reduction without a room it learned from is dropped');
+  assert.deepStrictEqual(ORDER, ['hum', 'clicks', 'plosives', 'noise', 'eq', 'compressor', 'deesser', 'loudness', 'limiter']);
+});
+
+test('the meters that read a piece at a time match the ones that read the whole', () => {
+  for (const rate of [48000, 44100]) {
+    const left = Float32Array.from(add(tone(6, 997, 0.2, rate), noise(6 * rate, 0.05))).map((v, i) => (i > 2 * rate && i < 3 * rate ? v * 0.02 : v));
+    const right = Float32Array.from(tone(6, 150, 0.1, rate));
+    const running = new meters.Running(2, rate);
+    for (let at = 0; at < left.length; at += 1013) running.add([left.subarray(at, at + 1013), right.subarray(at, at + 1013)]);
+    const sides = [left, right];
+    for (const [name, a, b] of [['peak', running.peak, meters.peak(sides)], ['RMS', running.rms, meters.rms(sides)], ['loudness', running.loudness, meters.loudness(sides, rate)], ['noise floor', running.noiseFloor, meters.noiseFloor(sides, rate)]]) {
+      assert.ok(Math.abs(a - b) < 0.001, `${name} at ${rate}: ${a} and ${b}`);
+    }
+  }
+});
+
+test('the Fourier transform comes back to where it started', () => {
+  const run_ = dsp.fourier(1024);
+  const re = noise(1024, 1);
+  const im = new Float64Array(1024);
+  const was = re.slice();
+  run_(re, im);
+  run_(re, im, true);
+  assert.ok(re.every((v, i) => Math.abs(v - was[i]) < 1e-12));
+});
+
+test('noise reduction: the room is turned down by about what was asked, and what’s well above it stays', () => {
+  // Two seconds of room alone, then "speech": tones that come and go, over the same room.
+  const speech = add(tone(6, 440, 0.2), tone(6, 1200, 0.08), tone(6, 3100, 0.03)).map((v, i) => (i < 2 * RATE ? 0 : v * (Math.floor(i / (RATE / 3)) % 3 ? 1 : 0.02)));
+  const sound = add(speech, roomNoise(6, 1234));
+  for (const amountDb of [6, 12, 18]) {
+    const out = run(sound, only('noise', { amountDb }));
+    const down = level(sound, RATE / 2, 2 * RATE - 4000) - level(out, RATE / 2, 2 * RATE - 4000);
+    assert.ok(down > amountDb - 2 && down <= amountDb + 0.5, `${amountDb} asked, the room went down ${down.toFixed(1)} dB`);
+    for (const hz of [440, 1200, 3100]) {
+      const change = strength(out, hz, 3 * RATE, 5 * RATE) - strength(speech, hz, 3 * RATE, 5 * RATE);
+      assert.ok(Math.abs(change) < 0.7, `${hz} Hz changed by ${change.toFixed(2)} dB`);
+    }
+  }
+  assert.throws(() => dsp.learnNoise([new Float64Array(100)], RATE), /too short/);
+});
+
+test('loudness: the take is brought to the level asked for, with its peaks under the limit', async () => {
+  // Like speech: bursts that differ a lot in level, with pauses, and sharp peaks for the limiter to hold.
+  const sound = Float32Array.from(add(tone(40, 180, 0.12), tone(40, 740, 0.07), noise(40 * RATE, 0.03)),
+    (v, i) => v * [1, 0.35, 0.02, 1.6, 0.6][Math.floor(i / (RATE * 1.3)) % 5] * (i % 9601 < 40 ? 3 : 1));
+  const reader = { frames: sound.length, channels: 1, sampleRate: RATE, sources: new Map(), read: (at, n) => sound.slice(at, at + n), close() {} };
+  for (const [measure, target, ceilingDb] of [['lufs', -19, -3], ['lufs', -16, -1], ['rms', -20, -3], ['lufs', -30, -3]]) {
+    const effects = clean({ loudness: { measure, target, ceilingDb } });
+    const { gainDb } = await solveGain(reader, effects);
+    const out = new ProcessedReader(reader, effects, gainDb);
+    const r = await readings(out);
+    const got = measure === 'rms' ? r.rmsDb : r.lufs;
+    assert.ok(Math.abs(got - target) < 0.2, `${measure} ${target}: got ${got.toFixed(2)} with ${gainDb.toFixed(2)} dB of gain`);
+    assert.ok(r.peakDb <= ceilingDb, `peak ${r.peakDb} over ${ceilingDb}`);
+    const whole = out.read(0, out.frames);
+    assert.ok(meters.truePeak([whole]) <= ceilingDb + 0.1);
+    assert.strictEqual((await solveGain(reader, effects)).gainDb, gainDb, 'the same every time');
+  }
+  // A target the peaks leave no room for is said to be out of reach, and the take still stays under the limit.
+  const spiky = Float32Array.from({ length: 10 * RATE }, (_, i) => (i % 4800 < 48 ? 0.9 : 0.002) * Math.sin(i / 3));
+  const hard = clean({ loudness: { measure: 'lufs', target: -9, ceilingDb: -12 } });
+  const source = { ...reader, frames: spiky.length, read: (at, n) => spiky.slice(at, at + n) };
+  const result = await solveGain(source, hard);
+  assert.strictEqual(result.missed, true);
+  assert.ok((await readings(new ProcessedReader(source, hard, result.gainDb))).peakDb <= -12);
+  assert.strictEqual((await solveGain(reader, clean({ loudness: {} }))).missed, false);
+  assert.strictEqual((await solveGain({ ...reader, read: (at, n) => new Float32Array(Math.min(n, sound.length - at)) }, clean({ loudness: {} }))).gainDb, 0, 'silence is left alone');
 });

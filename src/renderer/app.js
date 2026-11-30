@@ -350,6 +350,7 @@
     $('editPanel').hidden = true;
     $('reviewPanel').hidden = true;
     $('fxPanel').hidden = true;
+    clearReadings();
     $('exportPanel').hidden = true;
     pauses = [];
     await old?.close();
@@ -472,7 +473,7 @@
         let input;
         if (spec === true || spec === false) input = Object.assign(document.createElement('input'), { type: 'checkbox' });
         else if (spec.length === 4) input = Object.assign(document.createElement('input'), { type: 'number', min: spec[1], max: spec[2], step: spec[3] });
-        else { input = document.createElement('select'); input.append(...spec.map((v) => new Option(String(v), String(v)))); }
+        else { input = document.createElement('select'); input.append(...spec.map((v) => new Option(typeof v === 'string' ? v.toUpperCase() : String(v), String(v)))); }
         input.id = `fx-${name}-${key}`;
         input.addEventListener('change', () => setEffect(name, true));
         const text = Object.assign(document.createElement('span'), { id: `fx-${name}-${key}-name` });
@@ -503,8 +504,46 @@
     }
     $('fxClear').disabled = !Object.keys(take.effects).length;
     $('hearBefore').setAttribute('aria-pressed', String(hearBefore));
-    $('hearing').textContent = t(hearBefore ? 'effects.hearingBefore' : 'effects.hearingAfter');
+    const hearing = t(hearBefore ? 'effects.hearingBefore' : 'effects.hearingAfter');
+    $('hearing').textContent = take.loudnessMissed ? `${hearing} ▲ ${t('effects.missed')}` : hearing;
     $('fxPanel').dataset.on = Object.keys(take.effects).join(' ');
+  }
+
+  /** Readings belong to the take as it was measured: any change puts them away. */
+  function clearReadings() {
+    $('readings').hidden = true;
+    $('levelsState').textContent = '';
+  }
+
+  async function measureLevels() {
+    if (!take || busy || recording || editing) return;
+    editing = true;
+    document.body.dataset.editing = 'true';
+    $('levelsState').textContent = t('effects.measuring');
+    try {
+      const r = await rt.takeReadings(take.id);
+      $('readings').querySelector('tbody').replaceChildren(...['rmsDb', 'lufs', 'peakDb', 'noiseDb'].map((key) => {
+        const row = document.createElement('tr');
+        const name = Object.assign(document.createElement('th'), { scope: 'row', textContent: t(`effects.${key}`) });
+        const cells = [r.without[key], r.with[key]].map((v) => {
+          const cell = document.createElement('td');
+          cell.textContent = Number.isFinite(v) ? v.toFixed(1) : t('app.silence');
+          cell.dataset.value = String(v);
+          return cell;
+        });
+        row.dataset.reading = key;
+        row.append(name, ...cells);
+        return row;
+      }));
+      $('readings').hidden = false;
+      $('levelsState').textContent = '';
+    } catch (err) {
+      $('levelsState').textContent = '';
+      fail(err);
+    } finally {
+      editing = false;
+      delete document.body.dataset.editing;
+    }
   }
 
   /** The settings of one effect as the window shows them. */
@@ -518,6 +557,7 @@
 
   async function setEffects(effects) {
     if (!take) return;
+    if (effects.loudness) $('levelsState').textContent = t('effects.working');
     await change(() => rt.takeEdit(take.id, { type: 'effects', effects }));
     showEffects();               // also puts the controls back if the change couldn't be made
   }
@@ -646,6 +686,7 @@
 
   /** Show the take as it now is, with the playhead at `at`. */
   async function refresh(info, at) {
+    clearReadings();
     const whole = view.end - view.start >= take.frames;
     const length = view.end - view.start;
     Object.assign(take, info);
@@ -673,6 +714,7 @@
       if (focused?.disabled) $('play').focus();
     } catch (err) {
       fail(err);
+      clearReadings();
     } finally {
       editing = false;
       delete document.body.dataset.editing;
@@ -819,6 +861,7 @@
   $('fadeOne').addEventListener('click', () => fade('joinFade'));
   $('hearBefore').addEventListener('click', () => toggleBefore().catch(fail));
   $('fxClear').addEventListener('click', () => setEffects({}));
+  $('levels').addEventListener('click', () => measureLevels());
   $('markMistake').addEventListener('click', () => markNow().catch(fail));
   $('markHere').addEventListener('click', () => markNow().catch(fail));
   $('goBack').addEventListener('click', goBackNow);
@@ -914,6 +957,7 @@
     findPauses,
     setAllPauses: () => setPauses(pauses),
     hearBefore: () => toggleBefore().catch(fail),
+    levels: () => measureLevels(),
     fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
 
@@ -933,7 +977,7 @@
       if (!recording) $('record').textContent = t('record.record');
       if (mic && !recording) advise(verdict);
       if (project) listDevices().catch(fail);
-      if (take) { showFacts(); showEdits(); exportChoices(); showPosition(true); }
+      if (take) { clearReadings(); showFacts(); showEdits(); exportChoices(); showPosition(true); }
     },
     /** Open another project, as the tutorial does for its practice one. */
     show: async (state) => { await switchProject(async () => state); if (state.project.takes[0]) await selectTake(state.project.takes[0].id); },

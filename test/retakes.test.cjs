@@ -181,7 +181,7 @@ test('through the app’s own calls: a retake is out of the list only while its 
   assert.deepStrictEqual(listed(), [take, retake], 'listed until it’s in place');
   const info = await calls.takeRetake(take, retake, 2 * RATE, RATE);
   assert.deepStrictEqual([info.frames, listed()], [3 * RATE, [take]]);
-  calls.takeStep(take, -1);
+  await calls.takeStep(take, -1);
   assert.deepStrictEqual(listed(), [take], 'redo can still bring it back');
   await calls.takeEdit(take, { type: 'delete', at: 0, length: 100 });
   assert.deepStrictEqual(listed(), [take, retake], 'nothing can now, so it’s listed again');

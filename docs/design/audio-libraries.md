@@ -25,7 +25,6 @@ be replaced, listed in the notices, and never bundled into the app's code. GPL a
 | Mediabunny | MPL-2.0 | Reading imported audio without loading it all. MPL covers its own files only, and we don't change them |
 | `@mediabunny/flac-encoder` | MPL-2.0, with libFLAC under Xiph's BSD-style licence | FLAC export. GitHub's page for FLAC shows a document licence, which is wrong for the library. Only libFLAC is used, not the GPL command-line tools |
 | `music-metadata` | MIT | Reading tags from imported files |
-| `fft.js` | MIT | Sound analysis |
 
 ## Will use, as a separate file (LGPL)
 
@@ -78,7 +77,7 @@ Checked 28 November 2026. The app's only runtime dependencies are the three belo
 
 ## v1.2: effects
 
-**No new dependency.** Every effect is our own signal processing (`src/core/dsp.js`). The filters follow Robert Bristow-Johnson's published Audio EQ Cookbook formulas, and click repair is the standard method of predicting samples from their neighbours, written here from the method and not from anyone's code. FFmpeg is only a second opinion on the dev machine (`node scripts/check-effects.cjs`): no part of it is in the app, and its source wasn't read. Its `bass` and `treble` read the width setting differently from the cookbook: at w = 0.707 they equal our formulas at Q = 1.
+**No new dependency.** Every effect is our own signal processing (`src/core/dsp.js`), including a short Fourier transform, so `fft.js` isn't used. Noise reduction is the standard Wiener gain with Ephraim and Malah's published decision-directed estimate, written from the method. The filters follow Robert Bristow-Johnson's published Audio EQ Cookbook formulas, and click repair is the standard method of predicting samples from their neighbours, written here from the method and not from anyone's code. FFmpeg is only a second opinion on the dev machine (`node scripts/check-effects.cjs`): no part of it is in the app, and its source wasn't read. Its `bass` and `treble` read the width setting differently from the cookbook: at w = 0.707 they equal our formulas at Q = 1.
 
 ## Whisper models
 
@@ -126,6 +125,7 @@ Only if step zero shows they're needed.
 | sherpa-onnx | Apache-2.0 | Faster transcripts |
 | whisper.cpp | MIT | Faster transcripts |
 | Moonshine | MIT for its current and English models | Quick transcripts. **Its older non-English models are non-commercial.** Use only the MIT ones |
+| `fft.js` | MIT | Sound analysis, if our own Fourier transform falls short |
 | libebur128, `ebur128-wasm` | MIT, Apache-2.0 | Loudness, if ours falls short. Useful as the second tool to test ours against either way |
 | libsamplerate, or SpeexDSP | BSD-2-Clause, BSD-style | Changing sample rate, if our own (`src/core/resample.js`) falls short |
 | wavesurfer.js | BSD-3-Clause | Clean, but it isn't built for ten-hour files, so we write our own (decision 13) |

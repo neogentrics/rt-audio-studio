@@ -9,7 +9,7 @@ const { TakeWriter } = require('../core/take-writer');
 const { TakeReader, buildPeaks } = require('../core/take-reader');
 const { EditList, EditedReader, EditedPeaks, slice, cuts, retakeRun, toTimeline, toSource } = require('../core/edits');
 const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pauses');
-const { ProcessedReader } = require('../core/effects');
+const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 
@@ -58,6 +58,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
   let exporting = null;
   let importing = null;
   const finishedPeaks = new Map();
+  const gains = new Map();       // the loudness step's gain for a take as it stands, so it's worked out once
 
   const needProject = () => { if (!project) throw new Error('Open a project first'); return project; };
   const idle = () => {
@@ -101,6 +102,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
   function closeProject() {
     closePlaying();
     held = null;
+    gains.clear();
     for (const done of finishedPeaks.values()) done.cache.close();
     finishedPeaks.clear();
     project = null;
@@ -192,11 +194,20 @@ function create({ choose, send, keepAwake, practiceDir }) {
     return out.sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
   }
 
+  /** The change of level that brings this edited take to the loudness its effects ask for. */
+  async function loudnessGain(reader) {
+    const effects = reader.state.effects;
+    if (!effects?.loudness) return { gainDb: 0 };
+    const key = JSON.stringify([reader.state.segments, reader.state.fadeMs, reader.state.room, effects]);
+    if (!gains.has(key)) gains.set(key, await solveGain(reader, effects, { onProgress: (f) => send('rt:progress', f) }));
+    return gains.get(key);
+  }
+
   /** What the window needs to know about the open take as it now stands. */
   function takeInfo() {
     const { id, reader, list, frames } = playing;
     return {
-      effects: reader.state.effects ?? {},
+      effects: reader.state.effects ?? {}, loudnessMissed: !!playing.missed,
       id, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels, recordedFrames: frames.get(id),
       undo: list.applied, redo: list.history.length - list.applied, fadeMs: reader.state.fadeMs,
       cuts: cuts(reader.state.segments).map((c) => c.at), held: held?.take === id, marks: marksNow(), room: !!reader.state.room,
@@ -211,9 +222,13 @@ function create({ choose, send, keepAwake, practiceDir }) {
   };
 
   /** Read the new state of the edit list, after a change to it. */
-  function changed() {
-    playing.reader.use(playing.list.state(playing.frames));
-    playing.processed.use(playing.reader.state.effects);
+  async function changed() {
+    const p = playing;
+    p.reader.use(p.list.state(p.frames));
+    const { gainDb, missed } = await loudnessGain(p.reader);
+    if (playing !== p) throw new Error('No such take');
+    p.missed = missed;
+    p.processed.use(p.reader.state.effects, gainDb);
     return takeInfo();
   }
 
@@ -274,8 +289,9 @@ function create({ choose, send, keepAwake, practiceDir }) {
       const opened = editedFor(id);
       const peaks = new Map();
       for (const [source, reader] of opened.sources) peaks.set(source, await peaksFor(source, reader));
+      const { gainDb, missed } = await loudnessGain(opened.reader);
       closePlaying();
-      playing = { id, ...opened, peaks, processed: new ProcessedReader(opened.reader, opened.reader.state.effects) };
+      playing = { id, ...opened, peaks, missed, processed: new ProcessedReader(opened.reader, opened.reader.state.effects, gainDb) };
       playing.view = new EditedPeaks(playing.reader, peaks);
       return takeInfo();
     },
@@ -288,7 +304,17 @@ function create({ choose, send, keepAwake, practiceDir }) {
       const add = (op) => { p.list.add(op, p.frames); return changed(); };
       const batch = (ops) => (ops.length ? add({ type: 'batch', ops }) : takeInfo());
       if (type === 'swap') return add({ type, retake });
-      if (type === 'effects') return add({ type, effects: request.effects });
+      if (type === 'effects') {
+        const effects = { ...request.effects };
+        if (effects.noise) {
+          // Noise reduction learns from the project's room tone, unless it already learned from one.
+          const src = effects.noise.src ?? project.data.roomTone;
+          if (!src) throw new Error('Record room tone first');
+          await addSource(src, 'The room tone was recorded with a different sample rate or channels from this take');
+          effects.noise = { ...effects.noise, src };
+        }
+        return add({ type, effects });
+      }
       if (type === 'useRoom') {
         if (!project.data.roomTone) throw new Error('Record room tone first');
         return batch(await roomOps());
@@ -305,13 +331,13 @@ function create({ choose, send, keepAwake, practiceDir }) {
       if (type === 'delete' || type === 'trim') return add({ type, at, length });
       if (type === 'cut') {
         const segments = slice(p.reader.state.segments, at, at + length);
-        add({ type: 'delete', at, length });
+        await add({ type: 'delete', at, length });
         held = { take: id, segments };
         return takeInfo();
       }
       if (type === 'paste') {
         if (held?.take !== id) throw new Error('Cut some audio first');
-        const info = add({ type: 'insert', at, segments: held.segments });
+        const info = await add({ type: 'insert', at, segments: held.segments });
         return { ...info, pasted: held.segments.reduce((n, s) => n + s.to - s.from, 0) };
       }
       if (type === 'fade') return add({ type: 'fade', ms });
@@ -330,7 +356,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
       if (take.parent !== id) throw new Error('That edit doesn’t fit this take');
       await addSource(retake, 'Record a retake with the same sample rate and channels as the take');
       p.list.add({ type: 'replace', at, length, segments: [{ src: retake, from: 0, to: p.frames.get(retake) }], retake }, p.frames);
-      return { ...changed(), end: at + p.frames.get(retake), ...state() };
+      return { ...(await changed()), end: at + p.frames.get(retake), ...state() };
     },
     takeSentence: (id, position) => sentenceStart(current(id).reader, position),
     takePauses(id, { seconds, belowDb = QUIET_DB }) {
@@ -349,6 +375,15 @@ function create({ choose, send, keepAwake, practiceDir }) {
       }
       project.save();
       return takeInfo();
+    },
+    /** RMS, loudness, peak and noise floor of the open take, without its effects and with them. */
+    async takeReadings(id) {
+      idle();
+      const p = current(id);
+      const { gainDb } = await loudnessGain(p.reader);
+      const processed = new ProcessedReader(p.reader, p.reader.state.effects, gainDb);
+      const onProgress = (f) => send('rt:progress', f);
+      return { without: await readings(p.reader, { onProgress }), with: await readings(processed, { onProgress }) };
     },
     takeStep(id, by) {
       idle();
@@ -380,7 +415,13 @@ function create({ choose, send, keepAwake, practiceDir }) {
       idle();
       checkDestination(p, file);
       const edited = editedFor(id);
-      const reader = new ProcessedReader(edited.reader, edited.reader.state.effects);
+      let reader;
+      try {
+        reader = new ProcessedReader(edited.reader, edited.reader.state.effects, (await loudnessGain(edited.reader)).gainDb);
+      } catch (err) {
+        edited.reader.close();
+        throw err;
+      }
       if (format === 'wav') {
         exporting = { reader };
         try {

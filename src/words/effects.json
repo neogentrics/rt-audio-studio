@@ -28,5 +28,20 @@
  "makeupDb": ["Make-up gain, dB","Ganancia de compensación, dB","Gain de compensation, dB","Aufholverstärkung in dB"],
  "hz": ["Acts above, Hz","Actúa por encima de, Hz","Agit au-dessus de, Hz","Wirkt über Hz"],
  "ceilingDb": ["Peaks stay under, dB","Los picos no pasan de, dB","Crêtes sous, dB","Spitzen bleiben unter dB"],
- "of": ["{effect}: {setting}","{effect}: {setting}","{effect} : {setting}","{effect}: {setting}"]
+ "of": ["{effect}: {setting}","{effect}: {setting}","{effect} : {setting}","{effect}: {setting}"],
+ "noise": ["Noise reduction","Reducción de ruido","Réduction du bruit","Rauschminderung"],
+ "loudness": ["Loudness","Sonoridad","Intensité sonore","Lautheit"],
+ "measure": ["Measured as","Medida como","Mesurée en","Gemessen als"],
+ "target": ["Bring the take to","Llevar la toma a","Amener la prise à","Aufnahme bringen auf"],
+ "working": ["Working out the loudness of the whole take…","Calculando la sonoridad de toda la toma…","Calcul de l’intensité de toute la prise…","Die Lautheit der ganzen Aufnahme wird ermittelt…"],
+ "levels": ["Measure the levels","Medir los niveles","Mesurer les niveaux","Pegel messen"],
+ "measuring": ["Measuring…","Midiendo…","Mesure en cours…","Wird gemessen…"],
+ "reading": ["Reading","Lectura","Mesure","Messwert"],
+ "without": ["Without effects","Sin efectos","Sans effets","Ohne Effekte"],
+ "with": ["With effects","Con efectos","Avec effets","Mit Effekten"],
+ "rmsDb": ["RMS, dB","RMS, dB","RMS, dB","RMS in dB"],
+ "lufs": ["Loudness, LUFS","Sonoridad, LUFS","Intensité, LUFS","Lautheit in LUFS"],
+ "peakDb": ["Highest sample, dB","Muestra más alta, dB","Échantillon le plus haut, dB","Höchster Abtastwert in dB"],
+ "noiseDb": ["Quietest half second, dB","Medio segundo más silencioso, dB","Demi-seconde la plus calme, dB","Leiseste halbe Sekunde in dB"],
+ "missed": ["The loudness asked for couldn’t be reached: the peaks leave no room. Measure the levels to see what it came to.","No se pudo alcanzar la sonoridad pedida: los picos no dejan margen. Mide los niveles para ver el resultado.","L’intensité demandée n’a pas pu être atteinte : les crêtes ne laissent pas de marge. Mesurez les niveaux pour voir le résultat.","Die gewünschte Lautheit wurde nicht erreicht: Die Spitzen lassen keinen Spielraum. Miss die Pegel, um das Ergebnis zu sehen."]
 }

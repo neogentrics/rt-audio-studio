@@ -218,6 +218,171 @@ function bandStage(channels, makeBand, ahead, gainFor) {
   };
 }
 
+// ---- Noise reduction ----
+
+/** A radix-2 Fourier transform of a fixed size, in place. `back` gives the inverse. */
+function fourier(size) {
+  const cos = new Float64Array(size / 2);
+  const sin = new Float64Array(size / 2);
+  for (let i = 0; i < size / 2; i++) { cos[i] = Math.cos((2 * Math.PI * i) / size); sin[i] = Math.sin((2 * Math.PI * i) / size); }
+  const swap = new Uint32Array(size);
+  for (let i = 1, j = 0; i < size; i++) {
+    let bit = size >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    swap[i] = j;
+  }
+  return (re, im, back = false) => {
+    for (let i = 1; i < size; i++) {
+      const j = swap[i];
+      if (i < j) {
+        let t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    for (let len = 2; len <= size; len <<= 1) {
+      const half = len >> 1;
+      const stride = size / len;
+      for (let from = 0; from < size; from += len) {
+        for (let k = 0; k < half; k++) {
+          const wr = cos[k * stride];
+          const wi = back ? sin[k * stride] : -sin[k * stride];
+          const a = from + k;
+          const b = a + half;
+          const tr = re[b] * wr - im[b] * wi;
+          const ti = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti;
+          re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+    if (back) for (let i = 0; i < size; i++) { re[i] /= size; im[i] /= size; }
+  };
+}
+
+/** The length of the pieces noise reduction works in: about 40 ms, a power of two. */
+const frameSize = (rate) => 2 ** Math.round(Math.log2(rate * 0.043));
+const rootHann = (size) => Float64Array.from({ length: size }, (_, i) => Math.sin((Math.PI * i) / size));
+
+/** What the room sounds like: the average power at each frequency over a stretch of it, one array per channel. */
+function learnNoise(sides, rate) {
+  const size = frameSize(rate);
+  const run = fourier(size);
+  const window = rootHann(size);
+  const power = new Float64Array(size / 2 + 1);
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  let count = 0;
+  for (let at = 0; at + size <= sides[0].length; at += size / 4) {
+    for (const side of sides) {
+      for (let i = 0; i < size; i++) { re[i] = side[at + i] * window[i]; im[i] = 0; }
+      run(re, im);
+      for (let k = 0; k < power.length; k++) power[k] += re[k] * re[k] + im[k] * im[k];
+      count++;
+    }
+  }
+  if (!count) throw new Error('The room tone is too short to learn the room from');
+  return power.map((p) => p / count);
+}
+
+/**
+ * Noise reduction by what the room tone taught: at each frequency, sound near the room's own level is turned down by up
+ * to `amountDb`, and sound well above it is let through. How much is worked out smoothly from one moment to the next
+ * (Ephraim and Malah's "decision-directed" estimate with a Wiener gain), which keeps what's left from warbling.
+ */
+function noise(channels, rate, { amountDb }, { profile }) {
+  const size = frameSize(rate);
+  const hop = size / 4;
+  const bins = size / 2 + 1;
+  const run = fourier(size);
+  const window = rootHann(size);
+  const floor = fromDb(-amountDb);
+  const re = Array.from({ length: channels }, () => new Float64Array(size));
+  const im = Array.from({ length: channels }, () => new Float64Array(size));
+  const overlap = Array.from({ length: channels }, () => new Float64Array(size));
+  const clean_ = new Float64Array(bins);        // how far above the room the last piece came out, at each frequency
+  const gain = new Float64Array(bins);
+  let waiting = Array.from({ length: channels }, () => new Float64Array(size - hop));
+  let skip = size - hop;                        // output that belongs to before the start
+  let fed = 0;
+  let given = 0;
+
+  const work = (final) => {
+    const out = Array.from({ length: channels }, () => []);
+    let at = 0;
+    while (waiting[0].length - at >= size) {
+      for (let c = 0; c < channels; c++) {
+        for (let i = 0; i < size; i++) { re[c][i] = waiting[c][at + i] * window[i]; im[c][i] = 0; }
+        run(re[c], im[c]);
+      }
+      for (let k = 0; k < bins; k++) {
+        let p = 0;
+        for (let c = 0; c < channels; c++) p += re[c][k] * re[c][k] + im[c][k] * im[c][k];
+        const above = p / channels / (profile[k] * 1.5 + 1e-20);
+        const expected = 0.98 * clean_[k] + 0.02 * Math.max(above - 1, 0);
+        const g = Math.max(floor, expected / (1 + expected));
+        gain[k] = g;
+        clean_[k] = g * g * above;
+      }
+      // Smoothed a little across neighbouring frequencies, and put back.
+      for (let k = 0; k < bins; k++) {
+        const g = 0.25 * gain[Math.max(0, k - 1)] + 0.5 * gain[k] + 0.25 * gain[Math.min(bins - 1, k + 1)];
+        for (let c = 0; c < channels; c++) {
+          re[c][k] *= g; im[c][k] *= g;
+          if (k && k < size / 2) { re[c][size - k] *= g; im[c][size - k] *= g; }
+        }
+      }
+      for (let c = 0; c < channels; c++) {
+        run(re[c], im[c], true);
+        // Windows of this shape, a quarter apart, add up to two.
+        for (let i = 0; i < size; i++) overlap[c][i] += (re[c][i] * window[i]) / 2;
+      }
+      const drop = Math.min(skip, hop);
+      skip -= drop;
+      const n = final ? Math.min(hop - drop, fed - given) : hop - drop;
+      for (let c = 0; c < channels; c++) {
+        if (n > 0) out[c].push(overlap[c].slice(drop, drop + n));
+        overlap[c].copyWithin(0, hop);
+        overlap[c].fill(0, size - hop);
+      }
+      given += Math.max(0, n);
+      at += hop;
+    }
+    if (at) waiting = waiting.map((w) => w.slice(at));
+    return out.map((list) => {
+      const joined = new Float64Array(list.reduce((s, p) => s + p.length, 0));
+      let to = 0;
+      for (const p of list) { joined.set(p, to); to += p.length; }
+      return joined;
+    });
+  };
+  const append = (input) => {
+    waiting = waiting.map((w, c) => {
+      const next = new Float64Array(w.length + input[c].length);
+      next.set(w);
+      next.set(input[c], w.length);
+      return next;
+    });
+  };
+  return {
+    process(input) {
+      append(input);
+      fed += input[0].length;
+      return work(false);
+    },
+    flush() {
+      append(Array.from({ length: channels }, () => new Float64Array(size * 2)));
+      return work(true);
+    },
+  };
+}
+
+/** A plain change of level. */
+function gain(channels, gainDb) {
+  const g = fromDb(gainDb);
+  return immediate(channels, (frame) => { for (let c = 0; c < channels; c++) frame[c] *= g; });
+}
+
 // ---- Stages that look ahead ----
 
 /**
@@ -586,4 +751,4 @@ function limiter(channels, rate, { ceilingDb }) {
   };
 }
 
-module.exports = { biquad, runner, blocks, immediate, averageLow, sincLow, hum, clicks, plosives, eq, compressor, deesser, limiter, toDb, fromDb };
+module.exports = { biquad, runner, blocks, immediate, averageLow, sincLow, fourier, learnNoise, noise, gain, hum, clicks, plosives, eq, compressor, deesser, limiter, toDb, fromDb };

@@ -55,6 +55,7 @@ const COMMANDS = [
   ...ORDER.map((name) => [`fx_${name}`, 'effects', `effects.${name}`]),
   null,
   ['fxClear', 'effects', 'effects.clear'],
+  ['levels', 'effects', 'effects.levels'],
   // The suite's order for Help.
   ['helpCenter', 'help', 'menu.helpCenter', 'F1'],
   ['tutorial', 'help', 'menu.tutorial'],
