@@ -860,6 +860,13 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await settled('the credits recorded', `!document.body.classList.contains('recording') && Number(document.querySelector('[data-chapter="opening"]').dataset.seconds) > 1.5 && /is open/.test(document.getElementById('notice').textContent)`);
     await app.namesAll('the book panel');
 
+    // A cover, which goes into every finished file.
+    const picture = path.join(ROOT, 'build', 'icon.png');
+    fs.writeFileSync(path.join(dialogs, 'pick.txt'), picture);
+    await app.tabTo('coverChoose');
+    await app.press('Enter');
+    await settled('the cover', `/512 × 512/.test(document.getElementById('coverState').textContent)`);
+
     await app.tabTo('exportChapters');
     await app.press('Enter');
     await app.until(`['done', 'failed'].includes(document.getElementById('bookResult').dataset.state)`, 'the chapter files', 90);
@@ -873,6 +880,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       const f = mp3Frames(bytes);
       assert.deepStrictEqual([f.rates, f.hz, f.stray], [[192], [44100], 0], name);
       const { common } = await parseBuffer(bytes);
+      assert.ok(common.picture?.[0] && Buffer.from(common.picture[0].data).equals(fs.readFileSync(picture)), `${name}: the cover`);
       assert.deepStrictEqual([common.title, common.album, common.artist, common.composers[0], common.trackNumber, common.trackTotal],
         [name.slice(3, -4), 'Test', 'a writer', 'n reader', i + 1, 3], name);
     }
@@ -880,6 +888,78 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const chapter1 = fs.readFileSync(path.join(folder, '02 Chapter 1.mp3'));
     const seconds = (mp3Frames(chapter1).count * 1152) / 44100;
     assert.ok(Math.abs(seconds - 7) < 0.1, `${seconds} s`);
+
+    // The audiobook file: made on Windows and Mac with the system's own AAC encoder, and explained on Linux.
+    if (process.platform === 'linux') {
+      assert.ok(await app.evaluate(`document.getElementById('exportAudiobook').disabled`));
+      assert.match(await app.evaluate(`document.getElementById('audiobookWhy').textContent`), /Windows and Mac only.*no licensed AAC encoder.*patent pool/s);
+      assert.strictEqual(await app.evaluate('window.media.aacOffered()'), false, 'and this Linux Electron has no AAC encoder to use');
+      await app.namesAll('the audiobook panel');
+    } else {
+      await app.until(`!document.getElementById('exportAudiobook').disabled`, 'the system’s AAC encoder', 20);
+      await app.namesAll('the audiobook panel');
+      await app.tabTo('exportAudiobook');
+      await app.press('Enter');
+      await app.until(`['done', 'failed'].includes(document.getElementById('audiobookResult').dataset.state)`, 'the audiobook file', 120);
+      assert.strictEqual(await app.evaluate(`document.getElementById('audiobookResult').dataset.state`), 'done', await app.evaluate(`document.getElementById('audiobookResult').textContent`));
+      const delay = Number(await app.evaluate(`document.getElementById('audiobookResult').dataset.delay`));
+      const file = path.join(dialogs, 'export.m4b');
+      const { parseFile } = await import('music-metadata');
+      const { common, format } = await parseFile(file, { duration: true, includeChapters: true });
+      assert.deepStrictEqual(format.chapters.map((c) => c.title), ['Opening credits', 'Chapter 1', 'Chapter 2']);
+      const starts = format.chapters.map((c) => c.start / (c.timeScale ?? 1000));
+      const expected = await app.evaluate(`JSON.parse(document.getElementById('audiobookResult').dataset.chapters).map((c) => c.seconds)`);
+      assert.ok(starts.every((s, i) => Math.abs(s - expected[i]) < 0.005), `${starts} and ${expected}`);
+      assert.ok(Math.abs(starts[2] - starts[1] - 7) < 0.05, 'the first chapter is its three seconds and four of room');
+      assert.match(format.codec, /AAC/i);
+      assert.ok(Buffer.from(common.picture[0].data).equals(fs.readFileSync(picture)));
+      assert.deepStrictEqual([common.artist, common.composers[0]], ['a writer', 'n reader']);
+      t.diagnostic(`the system's AAC encoder: ${format.codec}, ${delay} samples of delay, ${format.duration.toFixed(3)} s`);
+      // A ten-chapter book: the second chapter cut into pieces by the app's own calls, then exported both ways again.
+      const ten = await app.evaluate(`(async () => {
+        let state = (await window.rt.state()).project;
+        let clip = state.chapters[1].clips[0].id;
+        for (let n = 3; n <= 10; n++) {
+          const made = await window.rt.chapters('split', { clip, at: 19200, names: [n === 7 ? 'Seven: the “odd” one?' : 'Part ' + n] });
+          clip = made.chapters.find((c) => c.id === made.made).clips[0].id;
+        }
+        const after = await window.rt.chapters('rename', { id: (await window.rt.state()).project.chapters[0].id, name: 'Part 1 — ü' });
+        return after.chapters.map((c) => c.name);
+      })()`);
+      assert.strictEqual(ten.length, 10);
+      for (const [button, result] of [['exportChapters', 'bookResult'], ['exportAudiobook', 'audiobookResult']]) {
+        await app.evaluate(`document.getElementById('${result}').dataset.state = ''; true`);
+        await app.tabTo(button);
+        await app.press('Enter');
+        await app.until(`['done', 'failed'].includes(document.getElementById('${result}').dataset.state)`, button, 180);
+        assert.strictEqual(await app.evaluate(`document.getElementById('${result}').dataset.state`), 'done');
+      }
+      const full = await parseFile(file, { duration: true, includeChapters: true });
+      const said = await app.evaluate(`JSON.parse(document.getElementById('audiobookResult').dataset.chapters)`);
+      assert.deepStrictEqual(full.format.chapters.map((c) => c.title), ['Opening credits', ...ten]);
+      assert.ok(full.format.chapters.every((c, i) => Math.abs(c.start / (c.timeScale ?? 1000) - said[i].seconds) < 0.005));
+      // Kept by CI, to be read on the dev machine by other readers too.
+      if (process.env.RTAS_ARTIFACTS) {
+        const keep = process.env.RTAS_ARTIFACTS;
+        fs.mkdirSync(keep, { recursive: true });
+        fs.copyFileSync(file, path.join(keep, 'book.m4b'));
+        const files = path.join(dialogs, 'Test - Chapter files (2)');
+        for (const name of fs.readdirSync(files)) fs.copyFileSync(path.join(files, name), path.join(keep, name));
+        const lengths = said.map((c, i) => (i + 1 < said.length ? said[i + 1].seconds : full.format.duration) - c.seconds);
+        fs.writeFileSync(path.join(keep, 'expected.json'), JSON.stringify({ system: process.platform, delay, duration: full.format.duration, chapters: said, lengths }, null, 2));
+      }
+      // And the app's own decoder gets the sound back where it belongs: bring it in again.
+      const again = path.join(dialogs, 'back.m4a');
+      fs.copyFileSync(file, again);
+      fs.writeFileSync(path.join(dialogs, 'pick.txt'), again);
+      const before = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.length;
+      await app.tabTo('importAudio');
+      await app.press('Enter');
+      await settled('the audiobook brought back in', `/Brought in back\.m4a/.test(document.getElementById('notice').textContent) || /is open/.test(document.getElementById('notice').textContent) && !document.getElementById('importAudio').disabled && document.querySelectorAll('.sidebar [data-id]').length > 0`, 60);
+      for (let i = 0; i < 100 && JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.length === before; i++) await wait(100);
+      const back = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.at(-1);
+      assert.ok(Math.abs(back.frames / back.sampleRate - format.duration) < 0.15, `${back.frames / back.sampleRate} s decoded, ${format.duration} s in the file`);
+    }
     assert.deepStrictEqual(app.problems, []);
   });
 

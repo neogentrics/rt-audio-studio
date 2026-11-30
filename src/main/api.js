@@ -14,6 +14,9 @@ const recipes = require('../core/recipes');
 const { Book } = require('../core/book');
 const { sectionReader, sampleReader, chapterFiles, safeName } = require('../core/assemble');
 const { tagFile } = require('../core/tags');
+const { readCover } = require('../core/cover');
+const { M4bWriter, MAX_CHAPTERS } = require('../core/m4b');
+const M4B_KBPS = [96, 128, 160, 192];
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 
@@ -53,7 +56,9 @@ function practiceProject(dir) {
   return project;
 }
 
-function create({ choose, send, keepAwake, practiceDir }) {
+function create({ choose, send, keepAwake, practiceDir, platform = process.platform }) {
+  // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
+  const audiobooks = platform === 'win32' || platform === 'darwin';
   let project = null;
   let recording = null;          // { session, release, chunks }
   let check = null;              // { key, input }
@@ -61,6 +66,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
   let held = null;               // audio cut and not yet pasted: { take, segments }
   let exporting = null;
   let importing = null;
+  let audiobook = null;          // an .m4b being made
   let batch = null;              // a book's files being exported: { folder, options, items, details }
   const finishedPeaks = new Map();
   const gains = new Map();       // the loudness step's gain for a take as it stands, so it's worked out once
@@ -68,7 +74,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
   const needProject = () => { if (!project) throw new Error('Open a project first'); return project; };
   const idle = () => {
     if (recording) throw new Error('Stop recording first');
-    if (exporting || importing) throw new Error('Wait for the export or import to finish');
+    if (exporting || importing || audiobook) throw new Error('Wait for the export or import to finish');
   };
 
   function state() {
@@ -117,6 +123,8 @@ function create({ choose, send, keepAwake, practiceDir }) {
         chapters,
         credits: { opening: shown.get('opening') ?? null, closing: shown.get('closing') ?? null },
         details: book?.details ?? null,
+        cover: book?.data.cover ?? null,
+        audiobooks,
         sample: book?.sample ?? null,
         bookProblem,
         // Room tone, and a retake its take can still reach (in place, or by undo and redo), aren't listed by themselves.
@@ -288,6 +296,20 @@ function create({ choose, send, keepAwake, practiceDir }) {
     e.measured = new LevelTotal();
   }
 
+  /** The book's cover, or null. A cover that's gone or damaged is left out, and says so when it's chosen again. */
+  function coverOf(book) {
+    const file = book.data.cover?.file;
+    if (!file || !['cover.png', 'cover.jpg'].includes(file)) return null;
+    try { return readCover(disk.readFile(path.join(project.dir, file))); } catch { return null; }
+  }
+
+  function endAudiobook() {
+    if (!audiobook) return;
+    audiobook.reader?.close();
+    audiobook.out?.abort();
+    audiobook = null;
+  }
+
   /** Check what a finished file is asked to be. Returns its sample rate. */
   function checkFormat({ format, bits, kbps }, rate) {
     if (!['wav', 'flac', 'mp3'].includes(format)) throw new Error('Unknown format');
@@ -301,8 +323,9 @@ function create({ choose, send, keepAwake, practiceDir }) {
     if (format === 'wav') {
       exporting = { reader };
       try {
+        const cover = coverOf(Book.load(disk, project));
         const report = await exportWav(disk, reader, file, { sampleRate: rate, bits, onProgress: (f) => send('rt:progress', f) });
-        tagFile(disk, file, 'wav', tags);
+        tagFile(disk, file, 'wav', tags, cover);
         return { done: true, file, ...report };
       } finally {
         endExport();
@@ -618,6 +641,101 @@ function create({ choose, send, keepAwake, practiceDir }) {
       return startFile(reader, path.join(batch.folder, item.file), { format, rate, bits }, tags);
     },
     bookExportEnd() { batch = null; },
+
+    /** Choose the book's cover. A copy is kept in the project. */
+    async coverPick() {
+      idle();
+      const p = needProject();
+      const file = await choose('cover', { extensions: ['jpg', 'jpeg', 'png'] });
+      if (!file) return null;
+      idle();
+      const cover = readCover(disk.readFile(file));
+      const name = `cover.${cover.extension}`;
+      disk.writeFileAtomic(path.join(p.dir, name), cover.data);
+      const book = Book.load(disk, p);
+      book.change((data) => { data.cover = { file: name, width: cover.width, height: cover.height }; });
+      for (const other of ['cover.png', 'cover.jpg']) if (other !== name) disk.remove(path.join(p.dir, other));
+      return state();
+    },
+    coverRemove() {
+      idle();
+      const book = Book.load(disk, needProject());
+      book.change((data) => { delete data.cover; });
+      for (const name of ['cover.png', 'cover.jpg']) disk.remove(path.join(project.dir, name));
+      return state();
+    },
+
+    /**
+     * The audiobook file. The window encodes the sound with the system's AAC encoder, asking for it a piece at a time,
+     * section by section, and hands each frame back to be written. Chapters start where the sections do.
+     */
+    async m4bStart({ kbps, sampleRate, head, tail, names }) {
+      idle();
+      if (!audiobooks) throw new Error('The audiobook file is made on Windows and Mac only');
+      const p = needProject();
+      const book = Book.load(disk, p);
+      if (![44100, 48000].includes(sampleRate) || !M4B_KBPS.includes(kbps)) throw new Error('An audiobook file is mono or stereo at 44.1 or 48 kHz');
+      if (![head, tail].every((s) => Number.isFinite(s) && s >= 0 && s <= 5)) throw new Error('Room tone at the ends of a file is from 0 to 5 seconds');
+      const sections = chapterFiles(book, { names, extension: 'm4b' });
+      if (sections.length > MAX_CHAPTERS) throw new Error('An audiobook file holds from 1 to 255 chapters');
+      if ((head || tail) && !p.data.roomTone) throw new Error('Record room tone first');
+      const channels = new Set(sections.flatMap((s) => book.section(s.id).clips.map((k) => book.takeOf(k.id).channels)));
+      if (channels.size !== 1) throw new Error('The audiobook file needs every recording in mono, or every one in stereo');
+      const seconds = sections.reduce((n, s) => n + head + tail + book.section(s.id).clips.reduce((m, k) => m + book.seconds(k.id), 0), 0);
+      const details = book.details;
+      const file = await choose('export', { name: safeName(details.title), extensions: ['m4b'], folder: path.join(p.dir, 'exports') });
+      if (!file) return null;
+      idle();
+      checkDestination(p, file);
+      audiobook = {
+        file, sections, head, tail, sampleRate, kbps, channels: [...channels][0], details, cover: coverOf(book),
+        expected: seconds * sampleRate, index: 0, reader: null, stream: null, starts: [], frames: 0, out: null, writer: null,
+      };
+      return { file, sampleRate, channels: audiobook.channels, bitrate: kbps * 1000 };
+    },
+    async m4bNext() {
+      const a = audiobook;
+      for (;;) {
+        if (!a.stream) {
+          if (a.index >= a.sections.length) return null;
+          a.reader = await sectionReader(disk, project, Book.load(disk, project), a.sections[a.index].id, { head: a.head, tail: a.tail, gainFor: loudnessGain });
+          if (a.reader.channels !== a.channels) throw new Error('The audiobook file needs every recording in mono, or every one in stereo');
+          a.stream = exportStream(a.reader, { sampleRate: a.sampleRate });
+          a.starts.push(a.frames);
+        }
+        const piece = a.stream.next();
+        if (piece) {
+          a.frames += piece.length / a.channels;
+          send('rt:progress', Math.min(1, a.frames / a.expected));
+          return piece;
+        }
+        a.reader.close();
+        a.reader = null;
+        a.stream = null;
+        a.index++;
+      }
+    },
+    m4bFrame(bytes, config) {
+      const a = audiobook;
+      if (!a.writer) {
+        a.out = new OutputFile(disk, a.file);
+        a.writer = new M4bWriter(a.out, { sampleRate: a.sampleRate, channels: a.channels, config: config && Buffer.from(config), bitrate: a.kbps * 1000 });
+      }
+      a.writer.frame(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    },
+    /** `delay` is how many samples the encoder put before the sound, which the file tells players to skip. */
+    m4bFinish(delay) {
+      const a = audiobook;
+      if (!a.writer) throw new Error('The encoder gave back less sound than it was given');
+      const chapters = a.sections.map((s, i) => ({ title: s.name, start: a.starts[i] }));
+      a.writer.finish({ frames: a.frames, delay: Math.max(0, Math.min(8192, delay | 0)), chapters, tags: a.details, cover: a.cover });
+      a.out.finish();
+      a.out = null;
+      const result = { file: a.file, seconds: a.frames / a.sampleRate, chapters: chapters.map((c) => ({ title: c.title, seconds: c.start / a.sampleRate })) };
+      endAudiobook();
+      return result;
+    },
+    m4bAbort: () => endAudiobook(),
     exportNext() {
       const piece = exporting.stream.next();
       send('rt:progress', Math.min(1, exporting.stream.level.frames / exporting.stream.frames));
@@ -648,7 +766,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
       exporting.out.finish();
       exporting.out = null;
       endExport();
-      tagFile(disk, file, format, tags);
+      tagFile(disk, file, format, tags, coverOf(Book.load(disk, project)));
     },
     exportAbort: endExport,
 
@@ -712,6 +830,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
       try { if (importing) calls.importEnd(false); } catch (err) { console.error(err); }
       try { endExport(); } catch (err) { console.error(err); }
       batch = null;
+      try { endAudiobook(); } catch (err) { console.error(err); }
     },
   };
 }

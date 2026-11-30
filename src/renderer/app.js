@@ -557,6 +557,56 @@
       $('sampleLength').value = String(project.sample.seconds);
     }
     bookChoices();
+    $('coverState').textContent = project.cover ? t('book.coverIs', { width: project.cover.width, height: project.cover.height }) : t('book.coverNone');
+    $('coverRemove').disabled = !project.cover;
+    showAudiobook();
+  }
+
+  // The audiobook file is for Windows and Mac (decision 7), with the system's own AAC encoder.
+  let aacHere = null;
+  function showAudiobook() {
+    const offered = !!project?.audiobooks && aacHere === true;
+    $('exportAudiobook').disabled = !offered || busy || recording;
+    const why = !project?.audiobooks ? 'book.audiobookLinux' : aacHere === false ? 'book.audiobookNoEncoder' : null;
+    $('audiobookWhy').hidden = !why;
+    $('audiobookWhy').textContent = why ? t(why) : '';
+    $('m4bKbps').disabled = !offered;
+  }
+  window.media.aacOffered().then((yes) => { aacHere = yes; showAudiobook(); });
+
+  async function changeCover(choose) {
+    if (!project || busy || recording || editing) return;
+    try {
+      const state = await (choose ? rt.coverPick() : rt.coverRemove());
+      if (state) showProject(state);
+      $('coverChoose').focus();
+    } catch (err) { $('coverState').textContent = reason(err); }
+  }
+
+  async function exportAudiobook() {
+    if (!project?.chapters.length || busy || recording || editing || $('exportAudiobook').disabled) return;
+    player?.pause();
+    setBusy(true);
+    showAudiobook();
+    $('audiobookResult').dataset.state = 'working';
+    $('audiobookResult').textContent = t('export.encoding');
+    try {
+      const options = {
+        kbps: Number($('m4bKbps').value), sampleRate: Number($('bookRate').value), head: Number($('roomHead').value), tail: Number($('roomTail').value),
+        names: { opening: t('book.opening'), closing: t('book.closing') },
+      };
+      const r = await window.media.exportAudiobook(options);
+      if (!r) { $('audiobookResult').textContent = ''; $('audiobookResult').dataset.state = ''; return; }
+      $('audiobookResult').textContent = t('book.audiobookDone', { file: r.file, n: r.chapters.length, length: clock(r.seconds) });
+      Object.assign($('audiobookResult').dataset, { state: 'done', delay: String(r.delay), chapters: JSON.stringify(r.chapters) });
+    } catch (err) {
+      $('audiobookResult').textContent = t('export.failed', { why: reason(err) });
+      $('audiobookResult').dataset.state = 'failed';
+    } finally {
+      setBusy(false);
+      showAudiobook();
+      $('exportAudiobook').focus();
+    }
   }
 
   function bookChoices() { $('bookKbpsLabel').hidden = $('bookFormat').value !== 'mp3'; }
@@ -1187,6 +1237,9 @@
   for (const id of ['sampleChapter', 'sampleStart', 'sampleLength']) $(id).addEventListener('change', saveSample);
   $('bookFormat').addEventListener('change', bookChoices);
   $('exportChapters').addEventListener('click', () => exportChapters());
+  $('coverChoose').addEventListener('click', () => changeCover(true));
+  $('coverRemove').addEventListener('click', () => changeCover(false));
+  $('exportAudiobook').addEventListener('click', () => exportAudiobook());
   $('recipeSave').addEventListener('click', () => saveRecipe());
   $('recipeName').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveRecipe(); });
   $('recipeApply').addEventListener('click', () => applyRecipe(false));
@@ -1304,6 +1357,8 @@
     splitAtMarks: () => split('splitAtStarts', {}),
     bookDetails: () => { if (project && !$('bookPanel').hidden) $('detail-title').focus(); },
     exportChapters: () => exportChapters(),
+    chooseCover: () => { if (project && !$('bookPanel').hidden) changeCover(true); },
+    exportAudiobook: () => exportAudiobook(),
     recipeSave: () => { if (take) { if ($('recipeName').value.trim()) saveRecipe(); else $('recipeName').focus(); } },
     recipeApply: () => applyRecipe(false),
     recipeApplyAll: () => applyRecipe(true),

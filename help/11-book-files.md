@@ -18,3 +18,11 @@ Five minutes or less. ACX recommends the first five minutes. Choose the chapter 
 **Export chapter files** makes a new folder with one numbered file for each section, in order, with edits, effects and tags. Each file gets your room tone at its start and end, so record room tone first. ACX recommends 1 to 5 seconds at each end, and spacing mustn't exceed 5 seconds. Nothing is exported if a chapter has no recording, and an earlier export is never written over.
 
 These reminders are from ACX's requirements, dated 15 April 2026. Stores change their rules, so check them. The app doesn't check that any store will accept your book.
+
+## Cover and tags
+**Choose a cover picture** takes a JPEG or PNG, and keeps a copy in the project. The cover, title, author, narrator and series are written into every file you export. Audiobook programs differ about where a narrator goes, so it's written in the composer's place and also under its own name.
+
+## Audiobook file
+**Export the audiobook file** makes one `.m4b` with a chapter for each section, using the room tone settings above. It's made on Windows and Mac only, with the system's own AAC encoder. Linux has no licensed AAC encoder built in, and the AAC patent pool is still active, so the app doesn't offer it there. MP3 and FLAC work on every system.
+
+Play your file in the players your listeners use before you rely on it.

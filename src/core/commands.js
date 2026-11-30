@@ -76,6 +76,8 @@ const COMMANDS = [
   null,
   ['bookDetails', 'book', 'book.title'],
   ['exportChapters', 'book', 'book.export'],
+  ['chooseCover', 'book', 'book.coverChoose'],
+  ['exportAudiobook', 'book', 'book.audiobookExport'],
   // The suite's order for Help.
   ['helpCenter', 'help', 'menu.helpCenter', 'F1'],
   ['tutorial', 'help', 'menu.tutorial'],

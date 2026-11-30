@@ -37,7 +37,17 @@ jobs:
       - name: The app records, exports and recovers (pretend microphone)
         if: runner.os != 'Linux'
         timeout-minutes: 10
+        env:
+          RTAS_ARTIFACTS: ${{ github.workspace }}/ci-artifacts
         run: npm run test:app
+      # The audiobook file made by this system's own AAC encoder, from made-up tones, to be read with other readers.
+      - name: Keep the audiobook file
+        if: runner.os != 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: audiobook-${{ runner.os }}
+          path: ci-artifacts
+          retention-days: 7
       - name: The app starts (virtual display)
         if: runner.os == 'Linux'
         timeout-minutes: 3

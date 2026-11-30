@@ -66,7 +66,8 @@ test('every word the window and menus ask for exists', () => {
 
 test('every message the app itself can show has its translations', () => {
   const internal = new Set(['Samples must be whole frames', 'This take is closed', 'A take needs a sample rate and channels', 'Sample rates must be whole numbers',
-    'A finished file was written out of order', 'Not whole frames of sound', 'Unknown format', 'That’s too large a correction to be right', 'Not allowed']);
+    'A finished file was written out of order', 'Not whole frames of sound', 'Unknown format', 'That’s too large a correction to be right', 'Not allowed',
+    'Not an ADTS stream']);    // only the tests and the dev machine's checks read ADTS
   const known = Object.values(tables.errors).map((row) => row[0].replace(/\{app\}/g, 'RT Audio Studio'));
   const matches = (message) => known.some((k) => new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '.+')}$`).test(message));
   const files = ['src/main/api.js', 'src/renderer/media.js', ...fs.readdirSync(path.join(ROOT, 'src', 'core')).map((f) => `src/core/${f}`)];

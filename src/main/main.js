@@ -56,7 +56,7 @@ function chooser() {
   return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
     if (testDir) {
       const fs = require('node:fs');
-      if (kind === 'import') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
+      if (kind === 'import' || kind === 'cover') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
       if (kind === 'folder') return testDir;
       return path.join(testDir, 'Test.rtaudio');
@@ -72,6 +72,10 @@ function chooser() {
     }
     if (kind === 'folder') {
       const picked = await dialog.showOpenDialog(win, { title: 'Where to put the book’s files', defaultPath: folder, properties: ['openDirectory', 'createDirectory'] });
+      return picked.canceled ? null : picked.filePaths[0];
+    }
+    if (kind === 'cover') {
+      const picked = await dialog.showOpenDialog(win, { title: 'Choose a cover picture', properties: ['openFile'], filters: [{ name: 'Picture', extensions }] });
       return picked.canceled ? null : picked.filePaths[0];
     }
     const r = await dialog.showOpenDialog(win, kind === 'open'

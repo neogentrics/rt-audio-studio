@@ -139,5 +139,107 @@
     return { name: picked.name, ...(await window.rt.importEnd(true, chapter)) };
   }
 
-  window.media = { exportTake, exportBook, importAudio };
+  // ---- The audiobook file: AAC from the system's own encoder, through WebCodecs (never one of ours). ----
+
+  const aac = (sampleRate, channels, bitrate) => ({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, bitrate, aac: { format: 'aac' } });
+
+  async function aacOffered() {
+    if (typeof window.AudioEncoder !== 'function') return false;
+    try { return (await window.AudioEncoder.isConfigSupported(aac(44100, 1, 128000))).supported; } catch { return false; }
+  }
+
+  /** An encoder whose frames are gathered, with the description that comes with the first. */
+  function encoder(config) {
+    const made = { frames: [], description: null, error: null };
+    const e = new window.AudioEncoder({
+      output(chunk, meta) {
+        const bytes = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(bytes);
+        made.frames.push(bytes);
+        if (meta?.decoderConfig?.description) made.description = new Uint8Array(meta.decoderConfig.description.slice(0));
+      },
+      error(err) { made.error = err; },
+    });
+    e.configure(config);
+    let at = 0;
+    return {
+      made,
+      async add(samples) {
+        const frames = samples.length / config.numberOfChannels;
+        const data = new window.AudioData({ format: 'f32', sampleRate: config.sampleRate, numberOfFrames: frames, numberOfChannels: config.numberOfChannels, timestamp: Math.round((at * 1e6) / config.sampleRate), data: samples });
+        at += frames;
+        e.encode(data);
+        data.close();
+        while (e.encodeQueueSize > 4 && !made.error) await new Promise((resolve) => setTimeout(resolve, 2));
+        if (made.error) throw made.error;
+      },
+      async end() {
+        await e.flush();
+        if (made.error) throw made.error;
+        e.close();
+      },
+    };
+  }
+
+  /**
+   * How many samples this system's encoder puts in front of the sound. A burst of noise is encoded and decoded again,
+   * and looked for. Each system's encoder has its own figure, so it's measured and not assumed.
+   */
+  async function encoderDelay(config) {
+    const channels = config.numberOfChannels;
+    const lead = 8192;
+    let seed = 1;
+    const burst = Float32Array.from({ length: 4096 }, () => { seed = (seed * 48271) % 2147483647; return (seed / 2147483647) - 0.5; });
+    const sound = new Float32Array((lead * 3) * channels);
+    for (let i = 0; i < burst.length; i++) for (let c = 0; c < channels; c++) sound[(lead + i) * channels + c] = burst[i];
+    const enc = encoder(config);
+    await enc.add(sound);
+    await enc.end();
+    const heard = [];
+    const decoder = new window.AudioDecoder({
+      output(data) {
+        const side = new Float32Array(data.numberOfFrames);
+        data.copyTo(side, { planeIndex: 0, format: 'f32-planar' });
+        heard.push(...side);
+        data.close();
+      },
+      error() {},
+    });
+    decoder.configure({ codec: config.codec, sampleRate: config.sampleRate, numberOfChannels: channels, description: enc.made.description });
+    enc.made.frames.forEach((bytes, i) => decoder.decode(new window.EncodedAudioChunk({ type: 'key', timestamp: i, data: bytes })));
+    await decoder.flush();
+    decoder.close();
+    let delay = 0;
+    let best = 0;
+    for (let d = 0; d <= 6000; d++) {
+      let sum = 0;
+      for (let i = 0; i < burst.length; i++) sum += burst[i] * (heard[lead + d + i] ?? 0);
+      if (sum > best) { best = sum; delay = d; }
+    }
+    return delay;
+  }
+
+  async function exportAudiobook(options) {
+    const job = await window.rt.m4bStart(options);
+    if (!job) return null;
+    try {
+      const config = aac(job.sampleRate, job.channels, job.bitrate);
+      if (!(await window.AudioEncoder.isConfigSupported(config)).supported) throw new Error('This computer’s AAC encoder isn’t available');
+      const delay = await encoderDelay(config);
+      const enc = encoder(config);
+      const hand = async () => { for (const bytes of enc.made.frames.splice(0)) await window.rt.m4bFrame(bytes, enc.made.description); };
+      for (let piece = await window.rt.m4bNext(); piece; piece = await window.rt.m4bNext()) {
+        await enc.add(piece);
+        await hand();
+      }
+      await enc.end();
+      await hand();
+      return { ...(await window.rt.m4bFinish(delay)), delay };
+    } catch (err) {
+      await window.rt.m4bAbort();
+      throw err;
+    }
+  }
+
+  window.media = { exportTake, exportBook, exportAudiobook, aacOffered, importAudio };
 })();

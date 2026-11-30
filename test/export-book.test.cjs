@@ -17,12 +17,18 @@ const readTags = async (file) => (await import('music-metadata')).parseFile(file
 const NAMES = { opening: 'Opening credits', closing: 'Closing credits', sample: 'Retail sample', folder: 'Chapter files' };
 
 /** A book of ten chapters, chapter n being n/2 + 1 seconds of a loud tone, with both credits and a quiet room. */
-async function makeBook() {
+async function makeBook(platform = process.platform) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-book-'));
   const dir = path.join(root, 'The Long Road.rtaudio');
   const out = path.join(root, 'out');
   fs.mkdirSync(out);
-  const service = api.create({ choose: async (kind) => (kind === 'folder' ? out : dir), send: () => {}, keepAwake: () => () => {}, practiceDir: `${dir}-p` });
+  const choose = async (kind) => {
+    if (kind === 'folder') return out;
+    if (kind === 'cover') return path.join(__dirname, '..', 'build', 'icon.png');
+    if (kind === 'export') return path.join(out, 'book.m4b');
+    return dir;
+  };
+  const service = api.create({ choose, send: () => {}, keepAwake: () => () => {}, practiceDir: `${dir}-p`, platform });
   const { calls } = service;
   await calls.newProject();
   let seed = 9;
@@ -139,4 +145,36 @@ test('names are made safe for every system’s files', () => {
   assert.strictEqual(safeName('CON'), 'Chapter');
   assert.strictEqual(safeName('ends with dots...'), 'ends with dots');
   assert.strictEqual(safeName('   '), 'Chapter');
+});
+
+test('ten chapters as one .m4b: offered on Windows and Mac only, chapter names and times right, cover and tags in', async () => {
+  const { readAdts, FRAME } = require('../src/core/m4b');
+  const tone = readAdts(fs.readFileSync(path.join(__dirname, 'fixtures', 'audio', 'tone.aac')));
+  const { service: linux, calls: onLinux } = await makeBook('linux');
+  assert.strictEqual(onLinux.state().project.audiobooks, false);
+  await assert.rejects(onLinux.m4bStart({ kbps: 128, sampleRate: 44100, head: 1, tail: 3, names: NAMES }), /Windows and Mac only/);
+  linux.shutDown();
+
+  const { service, calls, out, lengths } = await makeBook('win32');
+  const picture = fs.readFileSync(path.join(__dirname, '..', 'build', 'icon.png'));
+  const { project } = await calls.coverPick();
+  assert.deepStrictEqual([project.audiobooks, project.cover], [true, { file: 'cover.png', width: 512, height: 512 }]);
+  const job = await calls.m4bStart({ kbps: 128, sampleRate: 44100, head: 1, tail: 3, names: NAMES });
+  assert.deepStrictEqual([job.sampleRate, job.channels], [44100, 1]);
+  // The window's part, with the test frames standing in for the system's encoder.
+  let samples = 0;
+  for (let piece = await calls.m4bNext(); piece; piece = await calls.m4bNext()) samples += piece.length;
+  for (let i = 0; i < Math.ceil((samples + 1024) / FRAME) + 1; i++) calls.m4bFrame(tone.frames[i % tone.frames.length], tone.config);
+  const made = calls.m4bFinish(1024);
+
+  const seconds = [1.5, ...lengths, 2].map((s) => s + 4);
+  const starts = seconds.map((_, i) => seconds.slice(0, i).reduce((a, b) => a + b, 0));
+  const { common, format } = await (await import('music-metadata')).parseFile(made.file, { duration: true, includeChapters: true });
+  const titles = ['Opening credits', ...lengths.map((_, i) => (i === 6 ? 'Seven: the “odd” one?' : `Part ${i + 1}`)), 'Closing credits'];
+  assert.deepStrictEqual(format.chapters.map((c) => c.title), titles);
+  format.chapters.forEach((c, i) => assert.ok(Math.abs(c.start / (c.timeScale ?? 1000) - starts[i]) < 0.005, `${titles[i]} at ${c.start / (c.timeScale ?? 1000)}, expected ${starts[i]}`));
+  assert.ok(Math.abs(format.duration - (starts.at(-1) + seconds.at(-1))) < 0.05);
+  assert.deepStrictEqual([common.album, common.artist, common.composers?.[0]], ['The Long Road', 'A. Writer', 'N. Reader']);
+  assert.ok(Buffer.from(common.picture[0].data).equals(picture), 'the cover, byte for byte');
+  service.shutDown();
 });
