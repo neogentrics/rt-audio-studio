@@ -25,7 +25,7 @@
     "test:app": "node --require ./test/tidy.cjs --test \"test/e2e/*.test.cjs\"",
     "test:packaged": "node --require ./test/tidy.cjs --test \"test/packaged/*.test.cjs\"",
     "icon": "electron scripts/make-icon.cjs",
-    "dist:win": "electron-builder --win nsis portable --x64 --publish never",
+    "dist:win": "node scripts/dist-win.cjs",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
     "dist:linux": "node scripts/dist-linux.cjs",
     "check:package": "node scripts/check-package.cjs"
@@ -81,8 +81,7 @@
       "license": "LICENSE",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "artifactName": "RTAudioStudio-${version}-Setup.exe",
-      "packElevateHelper": false
+      "artifactName": "RTAudioStudio-${version}-Setup.exe"
     },
     "portable": {
       "artifactName": "RTAudioStudio-${version}-Portable.exe"

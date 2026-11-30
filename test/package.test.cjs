@@ -12,12 +12,13 @@ const { build } = pkg;
 
 test('the app’s id, and an installer of each kind on each system', () => {
   assert.strictEqual(build.appId, 'com.neogentrics.rtaudiostudio');
-  assert.strictEqual(pkg.scripts['dist:win'], 'electron-builder --win nsis portable --x64 --publish never');
+  // The Windows build goes through the script that leaves the updater's helper program out.
+  assert.strictEqual(pkg.scripts['dist:win'], 'node scripts/dist-win.cjs');
   assert.strictEqual(pkg.scripts['dist:mac'], 'electron-builder --mac dmg --arm64 --x64 --publish never');
   assert.deepStrictEqual([build.win.target, build.mac.target, build.linux.target], [['nsis', 'portable'], ['dmg'], ['AppImage', 'deb']]);
   // The Linux build goes through the script that keeps GPL libraries out of the AppImage.
   assert.strictEqual(pkg.scripts['dist:linux'], 'node scripts/dist-linux.cjs');
-  // That script uses a part of electron-builder that isn't a public promise, so the version is fixed.
+  // Those scripts use parts of electron-builder that aren't a public promise, so the version is fixed.
   assert.match(pkg.devDependencies['electron-builder'], /^\d+\.\d+\.\d+$/);
 });
 
@@ -64,4 +65,11 @@ test('the package check knows the GPL from the LGPL', () => {
 
 test('after packing, the MP3 encoder is put back exactly as published', () => {
   assert.strictEqual(build.afterPack, 'scripts/after-pack.cjs');
+});
+
+test('the Windows build leaves out the updater’s helper program, for the portable file too', async () => {
+  const { CopyElevateHelper } = require('app-builder-lib/out/targets/nsis/nsisUtil');
+  require('../scripts/dist-win.cjs').leaveOutElevate();
+  // The step that would add it now does nothing: it would fail on this made-up target if it went any further.
+  await new CopyElevateHelper().addToArchive('no.7z', {}, '7z', {}, 'nowhere');
 });
