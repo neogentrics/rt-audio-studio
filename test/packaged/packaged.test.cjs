@@ -35,7 +35,8 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   assert.ok(fs.existsSync(program), `no built app at ${program}: build it first`);
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-packaged-'));
   const home = path.join(temp, 'home');
-  fs.mkdirSync(home);
+  // Windows finds Documents and the app-data folders only in a profile that has them.
+  for (const folder of [['Documents'], ['AppData', 'Roaming'], ['AppData', 'Local']]) fs.mkdirSync(path.join(home, ...folder), { recursive: true });
   const project = path.join(temp, 'Test.rtaudio');
   // The app's own folders are moved here, so nothing of this computer's is read or written.
   const env = {
