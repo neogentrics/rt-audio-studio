@@ -96,7 +96,19 @@ async function musicMetadata(file) {
   }
   // Where the sound really lands: FFmpeg decodes the .m4b, and a chapter file, and they're lined up.
   const decode = (file) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', '44100', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length)); };
-  console.log(`FFmpeg decodes the .m4b to ${(decode(path.join(dir, 'book.m4b')).length / 44100).toFixed(3)} s, where the book says ${expected.duration.toFixed(3)} s`);
+  const whole = decode(path.join(dir, 'book.m4b'));
+  console.log(`FFmpeg decodes the .m4b to ${(whole.length / 44100).toFixed(3)} s, where the book says ${expected.duration.toFixed(3)} s`);
+  // In each chapter the voice starts after the room tone at its start. Where it's heard says whether the encoder's own
+  // delay was allowed for: if the file didn't tell players to skip it, every chapter would be late by that much.
+  const HEAD = expected.head ?? 1;
+  const late = expected.chapters.map((c) => {
+    const due = Math.round((c.seconds + HEAD) * 44100);
+    for (let i = Math.max(0, due - 13000); i < Math.min(whole.length, due + 13000); i++) if (Math.abs(whole[i]) > 0.04) return ((i - due) * 1000) / 44100;
+    return NaN;
+  });
+  console.log(`The voice in each chapter of the .m4b starts this many ms after where the book puts it: ${late.map((ms) => ms.toFixed(1)).join(', ')}`);
+  // The voice fades in over its first 10 ms where a chapter was cut, so a few ms late is the fade.
+  check(late.every((ms) => ms > -12 && ms < 15), 'the sound in the .m4b is out of place');
   console.log(failures ? `\n${failures} checks FAILED` : '\nAll checks passed in all three readers.');
   process.exitCode = failures ? 1 : 0;
 })().catch((err) => { console.error(err); process.exit(1); });
