@@ -99,4 +99,16 @@ jobs:
       - name: List what was built
         shell: bash
         run: ls -l release
+      # What's inside: the MP3 encoder outside the archive and unchanged, the notices, and nothing GPL. The program files
+      # are compared with Electron's own download.
+      - run: node node_modules/electron/install.js
+      - run: npm run check:package
+      - name: The built app records, exports and quits (pretend microphone, virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run -a npm run test:packaged
+      - name: The built app records, exports and quits (pretend microphone)
+        if: runner.os != 'Linux'
+        timeout-minutes: 5
+        run: npm run test:packaged
 

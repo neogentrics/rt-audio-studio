@@ -50,3 +50,18 @@ test('there’s no automatic update, so no update files are made', () => {
   assert.strictEqual(build.publish, null);
   assert.ok(!pkg.dependencies['electron-updater']);
 });
+
+test('the package check knows the GPL from the LGPL', () => {
+  const { carriesGpl } = require('../scripts/check-package.cjs');
+  assert.ok(carriesGpl('                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n'));
+  assert.ok(carriesGpl('                    GNU AFFERO GENERAL PUBLIC LICENSE\n'));
+  // The notice at the top of a GPL source file, wrapped and starred as they usually are.
+  assert.ok(carriesGpl('/*\n * This program is free software; you can redistribute it under the terms of the GNU\n * General Public License as published by the Free Software Foundation.\n */'));
+  // LAME's own licence is the LGPL, whose text names the GPL several times.
+  const lame = path.join(ROOT, 'node_modules', '@mediabunny', 'mp3-encoder', 'licenses', 'lame', 'COPYING');
+  assert.ok(!carriesGpl(fs.readFileSync(lame, 'latin1')));
+});
+
+test('after packing, the MP3 encoder is put back exactly as published', () => {
+  assert.strictEqual(build.afterPack, 'scripts/after-pack.cjs');
+});

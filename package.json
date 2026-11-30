@@ -19,16 +19,19 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test \"test/*.test.cjs\"",
+    "test": "node --require ./test/tidy.cjs --test \"test/*.test.cjs\"",
     "record-test": "electron src/record-test/main.js",
     "roadmap": "node scripts/make-roadmap-page.cjs",
-    "test:app": "node --test \"test/e2e/*.test.cjs\"",
+    "test:app": "node --require ./test/tidy.cjs --test \"test/e2e/*.test.cjs\"",
+    "test:packaged": "node --require ./test/tidy.cjs --test \"test/packaged/*.test.cjs\"",
     "icon": "electron scripts/make-icon.cjs",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
-    "dist:linux": "node scripts/dist-linux.cjs"
+    "dist:linux": "node scripts/dist-linux.cjs",
+    "check:package": "node scripts/check-package.cjs"
   },
   "devDependencies": {
+    "@electron/asar": "3.4.1",
     "electron": "^45.2.2",
     "electron-builder": "26.18.0",
     "lamejs": "^1.2.1",
@@ -115,6 +118,7 @@
       "artifactName": "RTAudioStudio-${version}-linux-${arch}.${ext}",
       "packageCategory": "sound"
     },
-    "publish": null
+    "publish": null,
+    "afterPack": "scripts/after-pack.cjs"
   }
 }
