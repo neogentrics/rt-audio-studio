@@ -736,7 +736,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   await t.test('chapters, from the keyboard: marked starts, splitting, moving, renaming and joining', async () => {
     const chapters = () => app.evaluate(`[...document.querySelectorAll('#chapters [data-chapter]')].map((b) => ({ name: b.dataset.name, seconds: Number(b.dataset.seconds) }))`);
-    const count = (n) => app.until(`document.querySelectorAll('#chapters li').length === ${n} && !document.body.dataset.editing`, `${n} chapters`);
+    // Every step waits until the app has finished: a change asked for while one is still being made is ignored.
+    const settled = (what, condition) => app.until(`!!(${condition}) && !document.body.dataset.editing`, what);
+    const count = (n) => settled(`${n} chapters`, `document.querySelectorAll('#chapters li').length === ${n}`);
     await app.evaluate(`[...document.querySelectorAll('#takes button')][0].focus(); true`);
     await app.press('Enter');
     await app.until(`!document.getElementById('listen').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
@@ -751,7 +753,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.evaluate(`document.getElementById('play').focus(); true`);
       const marks = await app.evaluate(`document.querySelectorAll('#chapterStarts li').length`);
       await app.press('c');
-      await app.until(`document.querySelectorAll('#chapterStarts li').length === ${marks + 1}`, 'the mark');
+      await settled('the mark', `document.querySelectorAll('#chapterStarts li').length === ${marks + 1}`);
     }
     await app.namesAll('chapter starts marked');
     await app.tabTo('splitAtMarks');
@@ -770,25 +772,25 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`document.getElementById('chapterName').value = ''; true`);
     await app.type('the middle');
     await app.press('Enter');
-    await app.until(`document.querySelectorAll('#chapters [data-chapter]')[1].dataset.name === 'the middle'`, 'the new name');
+    await settled('the new name', `document.querySelectorAll('#chapters [data-chapter]')[1].dataset.name === 'the middle'`);
     await app.namesAll('a chapter selected');
     assert.ok(await app.evaluate(`document.getElementById('chapters').scrollWidth <= document.getElementById('chapters').clientWidth`), 'the chapter list doesn’t scroll sideways');
     await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[1].focus(); true`);
     await app.press('ArrowDown', { alt: true });
-    await app.until(`document.querySelectorAll('#chapters [data-chapter]')[2].dataset.name === 'the middle' && !document.body.dataset.editing`, 'moved later');
+    await settled('moved later', `document.querySelectorAll('#chapters [data-chapter]')[2].dataset.name === 'the middle'`);
     assert.strictEqual(await app.evaluate('document.activeElement.dataset.name'), 'the middle', 'the keyboard goes with it');
     await app.press('ArrowUp', { alt: true });
-    await app.until(`document.querySelectorAll('#chapters [data-chapter]')[1].dataset.name === 'the middle'`, 'moved back');
+    await settled('moved back', `document.querySelectorAll('#chapters [data-chapter]')[1].dataset.name === 'the middle'`);
     // And dragged: the last on to the first.
     await app.evaluate(`(() => { const items = document.querySelectorAll('#chapters li'); const data = new DataTransfer();
       items[2].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }));
       items[0].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data }));
       items[0].dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })); return true; })()`);
-    await app.until(`document.querySelectorAll('#chapters [data-chapter]')[0].dataset.name === 'Chapter 3'`, 'dragged to the top');
+    await settled('dragged to the top', `document.querySelectorAll('#chapters [data-chapter]')[0].dataset.name === 'Chapter 3'`);
     await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[0].focus(); true`);
     for (let i = 0; i < 2; i++) {
       await app.press('ArrowDown', { alt: true });
-      await app.until(`document.querySelectorAll('#chapters [data-chapter]')[${i + 1}].dataset.name === 'Chapter 3' && !document.body.dataset.editing`, 'back down');
+      await settled('back down', `document.querySelectorAll('#chapters [data-chapter]')[${i + 1}].dataset.name === 'Chapter 3'`);
     }
     assert.deepStrictEqual((await chapters()).map((c) => c.name), ['Chapter 1', 'the middle', 'Chapter 3']);
 
@@ -808,10 +810,10 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Back as it was: the take out of the chapter, and the chapter gone.
     await app.evaluate(`document.querySelector('#chapters .clip').focus(); true`);
     await app.press('Enter');
-    await app.until(`!document.getElementById('listen').hidden && !document.getElementById('takeOutOfChapter').disabled`, 'the clip open');
+    await settled('the clip open', `/is open/.test(document.getElementById('notice').textContent) && !document.getElementById('listen').hidden && !document.getElementById('takeOutOfChapter').disabled`);
     await app.tabTo('takeOutOfChapter');
     await app.press('Enter');
-    await app.until(`document.querySelectorAll('#chapters .tab.clip').length === 0 && !document.getElementById('deleteChapter').disabled`, 'taken out');
+    await settled('taken out', `document.querySelectorAll('#chapters .tab.clip').length === 0 && !document.getElementById('deleteChapter').disabled`);
     await app.tabTo('deleteChapter');
     await app.press('Enter');
     await count(0);
