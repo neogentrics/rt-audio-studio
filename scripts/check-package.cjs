@@ -46,7 +46,8 @@ function carriesGpl(text) {
 function electronsOwn() {
   const dist = path.join(ROOT, 'node_modules', 'electron', 'dist');
   if (!fs.existsSync(dist)) throw new Error('Electron isn’t downloaded: run node node_modules/electron/install.js first');
-  return new Set(files(dist).filter((f) => isNative(path.join(dist, f))).map((f) => path.basename(f)));
+  // Compared without capitals: Windows' own is electron.exe, a Mac's is Electron.
+  return new Set(files(dist).filter((f) => isNative(path.join(dist, f))).map((f) => path.basename(f).toLowerCase()));
 }
 
 /** What Electron calls the file this app renamed. */
@@ -107,7 +108,7 @@ function checkApp(appDir) {
   // No program or library that Electron's own download doesn't have.
   const own = electronsOwn();
   const native = files(appDir).filter((f) => isNative(path.join(appDir, f)));
-  for (const f of native) if (!own.has(electronName(path.basename(f)))) say(`${f} is a program file that didn't come with Electron`);
+  for (const f of native) if (!own.has(electronName(path.basename(f)).toLowerCase())) say(`${f} is a program file that didn't come with Electron`);
 
   return { problems, native: native.length, packages: packages.length, encoder: have.length };
 }

@@ -81,7 +81,8 @@
       "license": "LICENSE",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "artifactName": "RTAudioStudio-${version}-Setup.exe"
+      "artifactName": "RTAudioStudio-${version}-Setup.exe",
+      "packElevateHelper": false
     },
     "portable": {
       "artifactName": "RTAudioStudio-${version}-Portable.exe"
