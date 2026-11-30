@@ -34,7 +34,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.0](#v10--record) | Record | 🚧 Both slices built, not released |
 | [v1.1](#v11--edit) | Edit | 🚧 Built, not released |
 | [v1.2](#v12--clean-up) | Clean up | 🚧 Built apart from smart noise removal, not released |
-| [v1.3](#v13--a-book-in-chapters) | A book in chapters | 🚧 Being built |
+| [v1.3](#v13--a-book-in-chapters) | A book in chapters | 🚧 Built, not released |
 | [v1.4](#v14--a-show-in-episodes) | A show in episodes | Planned |
 | [v1.5](#v15--store-checks) | Store checks | Planned |
 | [v1.6](#v16--more-than-one-voice) | More than one voice | Planned |
@@ -130,10 +130,10 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | ✅ 🙋 Chapter markers | M | Mark chapter starts inside a long recording, and split or join them. **Done** and tested. Splitting never copies the recording, and joining two untouched parts restores the sound and the undo history exactly. |
 | ✅ Credits and sample | M | Opening and closing credits as their own sections, and a retail sample of five minutes or less. The app reminds you what they have to say. **Done** and tested. The reminders use ACX's wording from the store rules page, with its date, and the app claims nothing about what a store accepts. |
 | ✅ One file per chapter | S | Export a folder of numbered files, with room tone at the start and end of each. **Done** and tested with ten chapters: numbered WAV, FLAC or MP3 files with room tone at both ends, edits and effects applied, and tags. |
-| 🙋 Audiobook file | M | One `.m4b` with chapters, a cover, and title, author and narrator. Windows and Mac only, and on Linux the app says why (decision 7). |
-| Tags and cover | S | Title, author, narrator, series and cover, written into every file. |
+| ✅ 🙋 Audiobook file | M | One `.m4b` with chapters, a cover, and title, author and narrator. Windows and Mac only, and on Linux the app says why (decision 7). **Done:** made on Windows and Mac in CI with each system's own AAC encoder, and read back on the dev machine. Linux says why it isn't offered. Not yet tried in a Windows or Mac player. |
+| ✅ Tags and cover | S | Title, author, narrator, series and cover, written into every file. **Done** and tested: written into WAV, FLAC, MP3 and `.m4b`. |
 
-**Test:** a ten-chapter book exported as chapter files and as an `.m4b` opens with the right chapter names and times in three different players.
+**Test:** a ten-chapter book exported as chapter files and as an `.m4b` opens with the right chapter names and times in three different players. **Passed with three readers, which aren't players:** `ffprobe`, `mediainfo.js` and `music-metadata` read every chapter name and start of the Windows and Mac files, and the chapter files' lengths and titles, except two MP3 titles with letters beyond ASCII that `mediainfo.js` garbles, as it garbles FFmpeg's own. **Windows and Mac players still need a real check.**
 
 ## v1.4 — A show in episodes
 

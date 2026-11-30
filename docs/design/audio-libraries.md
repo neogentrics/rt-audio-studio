@@ -89,6 +89,7 @@ Checked 30 November 2026, before any code, as decision 7 asks.
 - **Tags** in WAV, FLAC and MP3 are written by our own code (`src/core/tags.js`), from the published ID3v2.3, Vorbis comment and RIFF layouts. No tag library is in the app.
 - **`music-metadata` 13.0.3** (MIT) is a development dependency, only to read the tags back in tests. Checked 30 November 2026 with all it brings: MIT, and `ieee754` BSD-3-Clause. `mediainfo.js` 0.3.9 (BSD-2-Clause) is used the same way by `scripts/check-book.cjs`, installed outside the repo.
 - **The `.m4b` file** is written by our own small MP4 writer (`src/core/m4b.js`), from the published ISO base media format and QuickTime layouts. Mediabunny writes MP4 but not chapters.
+- **Checked with the real encoders (30 November 2026):** CI's Windows and Mac machines each made a ten-chapter book with opening credits. The Mac's encoder put 2112 samples before the sound and Windows' put none; the app measures this each time and the file tells players to skip it. Decoded by FFmpeg, speech in all 11 chapters of both starts 2.5 to 3.7 ms after its expected place, inside the 10 ms fade. Three readers agreed on the chapters (`node scripts/check-book.cjs`). `mediainfo.js` 0.3.9 can't show letters beyond ASCII in ID3v2.3's UTF-16 text, from FFmpeg or from us.
 
 ## Whisper models
 

@@ -1,11 +1,11 @@
 {
   "now": {
-    "title": "v1.3, a book in chapters, is being built",
-    "note": "Chapters, credits, the retail sample and chapter files are done. The cover, tags in every file and the audiobook file come next. v1.0 to v1.2 are built, not released.",
+    "title": "v1.3, a book in chapters, is built",
+    "note": "v1.0 to v1.3 are built, not released. There are no installers. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
     "items": [
       {
-        "title": "Chapters and chapter files, done and tested",
-        "text": "Opening and closing credits, a retail sample, numbered chapter files with room tone and tags, chapters in order with their own takes, edits and effects, moved by drag or keyboard, running times, marked chapter starts, splitting and joining, and recipes on every chapter."
+        "title": "A whole book, done and tested",
+        "text": "A cover and tags in every file, one .m4b with chapters on Windows and Mac, opening and closing credits, a retail sample, numbered chapter files with room tone and tags, chapters in order with their own takes, edits and effects, moved by drag or keyboard, running times, marked chapter starts, splitting and joining, and recipes on every chapter."
       },
       {
         "title": "v1.2",
@@ -13,7 +13,7 @@
       },
       {
         "title": "Your gear, when it suits",
-        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). A real Windows machine is needed to check how the app looks and behaves there."
+        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). An audiobook file tried in the Windows and Mac players you use. A real Windows machine to check how the app looks and behaves."
       }
     ]
   },
