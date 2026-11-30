@@ -94,6 +94,7 @@ function render(next, first = false) {
   applyTheme();
   fillChoices();
   toolbar();
+  window.studio.setEffectList(ui.effects);
   window.studio.redraw();
 }
 

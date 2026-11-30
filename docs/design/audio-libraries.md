@@ -76,6 +76,10 @@ Checked 28 November 2026. The app's only runtime dependencies are the three belo
 
 **v1.0 slice 2 added no third-party package.** The themes are Recon Towers' own, from `recon-theme`; the toolbar icons and the app icon are drawn here; Markdown guides and PNG reading in the tests are our own few lines; and the fonts are the ones already on the computer.
 
+## v1.2: effects
+
+**No new dependency.** Every effect is our own signal processing (`src/core/dsp.js`). The filters follow Robert Bristow-Johnson's published Audio EQ Cookbook formulas, and click repair is the standard method of predicting samples from their neighbours, written here from the method and not from anyone's code. FFmpeg is only a second opinion on the dev machine (`node scripts/check-effects.cjs`): no part of it is in the app, and its source wasn't read. Its `bass` and `treble` read the width setting differently from the cookbook: at w = 0.707 they equal our formulas at Q = 1.
+
 ## Whisper models
 
 Checked 27 November 2026 on Hugging Face, from each page's licence field and model card, and OpenAI's own `LICENSE` file. The files downloaded for the speed test matched the SHA-256 hashes Hugging Face publishes.

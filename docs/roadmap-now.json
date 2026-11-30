@@ -1,19 +1,19 @@
 {
   "now": {
-    "title": "v1.1, editing, is built",
-    "note": "Both halves are built and tested with made-up sound and a pretend microphone. Nothing is released: v1.0 and v1.1 are built, not released, and there are no installers.",
+    "title": "v1.2, cleaning up sound, is being built",
+    "note": "The first part is done: the effects. Noise reduction, loudness and recipes come next. v1.0 and v1.1 are built, not released.",
     "items": [
       {
-        "title": "Edits",
-        "text": "Delete, cut, paste to move and trim, with undo that lasts after closing the project, and a short fade at every cut."
+        "title": "Effects, done and tested",
+        "text": "Hum, clicks, P and B thumps, EQ, compressor, de-esser and limiter, with before and after at any moment. Removing them all gives back the original exactly, and the same take exports the same twice. Tested on made-up sound, not yet on your voice."
       },
       {
-        "title": "While and after reading",
-        "text": "Mark a mistake with one key, go back a sentence and carry on, switch between a retake and the old version, fill with room tone and even out long pauses. Not yet tried on real reading or a real room."
+        "title": "Built, not released",
+        "text": "v1.0, recording, and v1.1, editing. There are no installers."
       },
       {
         "title": "Your gear, when it suits",
-        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). Real speakers, installers and a native speaker's look at the translations are open too."
+        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). Your ears on the effects with your own reading would help too."
       }
     ]
   },

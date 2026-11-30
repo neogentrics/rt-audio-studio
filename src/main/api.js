@@ -9,6 +9,7 @@ const { TakeWriter } = require('../core/take-writer');
 const { TakeReader, buildPeaks } = require('../core/take-reader');
 const { EditList, EditedReader, EditedPeaks, slice, cuts, retakeRun, toTimeline, toSource } = require('../core/edits');
 const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pauses');
+const { ProcessedReader } = require('../core/effects');
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 
@@ -195,6 +196,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
   function takeInfo() {
     const { id, reader, list, frames } = playing;
     return {
+      effects: reader.state.effects ?? {},
       id, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels, recordedFrames: frames.get(id),
       undo: list.applied, redo: list.history.length - list.applied, fadeMs: reader.state.fadeMs,
       cuts: cuts(reader.state.segments).map((c) => c.at), held: held?.take === id, marks: marksNow(), room: !!reader.state.room,
@@ -211,6 +213,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
   /** Read the new state of the edit list, after a change to it. */
   function changed() {
     playing.reader.use(playing.list.state(playing.frames));
+    playing.processed.use(playing.reader.state.effects);
     return takeInfo();
   }
 
@@ -272,7 +275,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
       const peaks = new Map();
       for (const [source, reader] of opened.sources) peaks.set(source, await peaksFor(source, reader));
       closePlaying();
-      playing = { id, ...opened, peaks };
+      playing = { id, ...opened, peaks, processed: new ProcessedReader(opened.reader, opened.reader.state.effects) };
       playing.view = new EditedPeaks(playing.reader, peaks);
       return takeInfo();
     },
@@ -285,6 +288,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
       const add = (op) => { p.list.add(op, p.frames); return changed(); };
       const batch = (ops) => (ops.length ? add({ type: 'batch', ops }) : takeInfo());
       if (type === 'swap') return add({ type, retake });
+      if (type === 'effects') return add({ type, effects: request.effects });
       if (type === 'useRoom') {
         if (!project.data.roomTone) throw new Error('Record room tone first');
         return batch(await roomOps());
@@ -357,9 +361,10 @@ function create({ choose, send, keepAwake, practiceDir }) {
       if (!playing) return null;
       return playing.view.view(Math.max(0, start), Math.min(playing.reader.frames, end), Math.max(1, Math.min(4000, columns | 0)));
     },
-    takeRead(id, start, count) {
+    /** Sound to play: with the take's effects, or as it is before them. */
+    takeRead(id, start, count, before = false) {
       if (playing?.id !== id) return null;
-      return playing.reader.read(start, Math.min(count, 1 << 20));
+      return (before ? playing.reader : playing.processed).read(start, Math.min(count, 1 << 20));
     },
 
     async exportStart(id, { format, sampleRate, bits, kbps }) {
@@ -374,7 +379,8 @@ function create({ choose, send, keepAwake, practiceDir }) {
       if (!file) return null;
       idle();
       checkDestination(p, file);
-      const { reader } = editedFor(id);
+      const edited = editedFor(id);
+      const reader = new ProcessedReader(edited.reader, edited.reader.state.effects);
       if (format === 'wav') {
         exporting = { reader };
         try {

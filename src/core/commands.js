@@ -2,6 +2,7 @@
 // Every command, once. The menus, the command palette (Ctrl+K) and the toolbar are all made from this list, so a
 // command added here can be run by name.
 const { THEMES, LOOKS, FONTS } = require('./settings');
+const { ORDER } = require('./effects');
 
 // [id, menu, words key, keys shown beside it]. null ends a group.
 const COMMANDS = [
@@ -49,6 +50,11 @@ const COMMANDS = [
   ['zoomIn', 'view', 'menu.zoomIn', '+'],
   ['zoomOut', 'view', 'menu.zoomOut', '-'],
   ['zoomAll', 'view', 'menu.zoomAll', '0'],
+  ['hearBefore', 'effects', 'effects.hearBefore', 'A'],
+  null,
+  ...ORDER.map((name) => [`fx_${name}`, 'effects', `effects.${name}`]),
+  null,
+  ['fxClear', 'effects', 'effects.clear'],
   // The suite's order for Help.
   ['helpCenter', 'help', 'menu.helpCenter', 'F1'],
   ['tutorial', 'help', 'menu.tutorial'],
@@ -97,6 +103,7 @@ function menuTemplate({ t, run, settings, version, mac = false }) {
     { id: 'view', label: t('menu.view'), submenu: [...items('view'), { type: 'separator' }, choices('theme'), choices('look'), choices('typeface'),
       { id: 'colorSafe', label: t('menu.colorSafe'), type: 'checkbox', checked: settings.colorSafe, click: () => run('colorSafe') }] },
     { id: 'take', label: t('menu.take'), submenu: items('take') },
+    { id: 'effects', label: t('menu.effects'), submenu: items('effects') },
     ...(mac ? [{ role: 'windowMenu' }] : []),
     { id: 'help', label: t('menu.help'), submenu: items('help') },
   ];

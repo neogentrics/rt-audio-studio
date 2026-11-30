@@ -25,6 +25,10 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
 - **v1.1, retakes and pauses** (not released): a key that marks a mistake while you record, with a to-do list
   afterwards; going back a sentence and carrying on; retakes that drop in with the old version one press away; room
   tone for gaps, covered noises and cuts; and finding long pauses to set them to a chosen length.
+- **v1.2, effects** (not released): hum removal, click and pop removal, softer P and B thumps, EQ, compressor,
+  de-esser and a limiter that also holds the peaks between samples, always in that order, on top of the recording, with
+  before and after at any moment. All our own signal processing, tested on made-up sound.
+- Single-key shortcuts such as `R` and `M` now work while a checkbox has the focus.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.
 - **Crash-safe takes**: a take writer that flushes about once a second, splits long takes into parts, never overwrites a take

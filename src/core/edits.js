@@ -12,6 +12,7 @@
 // source 'room', filled from the room tone's take, looped with its ends blended. A retake is a stretch put in place of
 // another. The one it replaced is kept beside it, and either can be put back.
 const path = require('node:path');
+const { clean: cleanEffects } = require('./effects');
 
 const FORMAT = 1;
 const DEFAULT_FADE_MS = 10;
@@ -136,6 +137,11 @@ const OPERATIONS = {
       retakes: { ...state.retakes, [retake]: { other: out, using: entry.using === 'new' ? 'old' : 'new' } },
       segments: splice(state.segments, run.at, run.length, back),
     };
+  },
+  /** The effects on the take, all of them at once: { name: settings } for each one that's on. */
+  effects(state, { effects }) {
+    if (!effects || typeof effects !== 'object') throw bad();
+    return { ...state, effects: cleanEffects(effects) };
   },
   /** Several changes that are undone together. */
   batch(state, { ops }, frames) {

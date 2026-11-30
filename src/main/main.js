@@ -11,6 +11,7 @@ const api = require('./api');
 const words = require('../core/words');
 const { Settings } = require('../core/settings');
 const { COMMANDS, CHOICES, menuTemplate } = require('../core/commands');
+const effects = require('../core/effects');
 
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer');
@@ -133,7 +134,7 @@ function open() {
       ...CHOICES.map((c) => ({ id: c.id, label: t(c.key), group: t(`menu.${c.group}`), keys: '' })),
       { id: 'colorSafe', label: t('menu.colorSafe'), group: t('menu.view'), keys: '' },
     ];
-    return { settings: value, version, commands, languages: words.LANGUAGES, pack: { lang, dir: words.direction(lang), words: flat, english } };
+    return { settings: value, version, commands, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english } };
   };
   const trusted = (handler) => (event, ...args) => {
     if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed');

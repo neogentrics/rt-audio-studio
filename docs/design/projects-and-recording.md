@@ -57,6 +57,10 @@ operations. A list that can't be read is left as it is, and the app says so. A r
 takes in `takes/` that a list uses as sources. A retake keeps what it replaced beside it, so either can be put back.
 Marks are kept with the recording they were made in, in `project.json`, so they follow the edits.
 
+**Effects (v1.2)** are one more kind of change in the take's list: the settings of every effect that's on, so undo
+covers them. With none on, the sound is read straight from the edited take. Read from the start, as an export is, the
+effects give the same samples every time. Played from the middle, they start three seconds early to settle.
+
 Effects run in a fixed order, so the same project always gives the same file. Tests hold the app to this.
 
 ## The one disk layer

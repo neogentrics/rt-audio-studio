@@ -643,6 +643,62 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await reopen(micSound(path.join(dialogs, 'normal.wav'), -9));
   });
 
+  await t.test('clean up, from the keyboard: effects on and off, before and after, and the same file twice', async () => {
+    await app.evaluate(`document.querySelector('#takes button').focus(); true`);
+    await app.press('Enter');
+    await app.until(`!document.getElementById('fxPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
+    const on = (list) => app.until(`document.getElementById('fxPanel').dataset.on === '${list}' && !document.body.dataset.editing`, `the effects “${list}”`);
+    await app.evaluate(`document.getElementById('play').focus(); true`);
+    if (await app.evaluate(`document.getElementById('fxPanel').dataset.on !== ''`)) { await app.tabTo('fxClear'); await app.press('Enter'); await on(''); }
+    const original = (await exportAs('wav')).bytes;
+
+    await app.tabTo('fx-hum');
+    await app.press(' ');
+    await on('hum');
+    await app.tabTo('fx-limiter');
+    await app.press(' ');
+    await on('hum limiter');
+    // The rest by name, from the command palette.
+    for (const name of ['compressor', 'de-esser', 'click', 'thumps', 'tone (eq']) {
+      const before = await app.evaluate(`document.getElementById('fxPanel').dataset.on`);
+      await app.press('k', { ctrl: true });
+      await app.until(`document.getElementById('palette').open`, 'the palette');
+      await app.type(name);
+      await app.press('Enter');
+      await app.until(`document.getElementById('fxPanel').dataset.on !== '${before}' && !document.body.dataset.editing`, name);
+    }
+    await on('hum clicks plosives eq compressor deesser limiter');
+    await app.namesAll('every effect on');
+
+    const first = (await exportAs('wav')).bytes;
+    const second = (await exportAs('wav')).bytes;
+    assert.ok(first.equals(second), 'cleaned and exported twice: byte for byte the same');
+    assert.ok(!first.equals(original) && first.length === original.length);
+
+    // Before and after, while it plays.
+    await app.evaluate(`document.getElementById('wave').focus(); true`);
+    await app.press('Home');
+    await app.press(' ');
+    await app.until(`document.getElementById('play').dataset.playing === 'true'`, 'playing');
+    await app.press('a');
+    await app.until(`document.getElementById('hearBefore').getAttribute('aria-pressed') === 'true'`, 'before');
+    await wait(400);
+    assert.strictEqual(await app.evaluate(`document.getElementById('play').dataset.playing`), 'true', 'it carries on');
+    await app.press('a');
+    await app.until(`document.getElementById('hearBefore').getAttribute('aria-pressed') === 'false'`, 'after');
+    await app.press(' ');
+
+    await app.tabTo('fxClear');
+    await app.press('Enter');
+    await on('');
+    assert.ok((await exportAs('wav')).bytes.equals(original), 'every effect removed: the original, byte for byte');
+    // One left on, for the look checks and the restart that follows.
+    await app.tabTo('fx-eq');
+    await app.press(' ');
+    await on('eq');
+    assert.deepStrictEqual(app.problems, []);
+  });
+
   await t.test('force-closed while recording, it reopens with everything but the last second', async () => {
     assert.deepStrictEqual(app.problems, [], 'no errors in the window, and nothing blocked by its security policy');
     await record(12);

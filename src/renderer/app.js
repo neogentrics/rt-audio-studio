@@ -21,6 +21,8 @@
   let editing = false;           // a change to the take is on its way
   let job = null;                // what's being recorded when it isn't a new take: { retake: { parent, at, length } } or { room: true }
   let pauses = [];               // the long pauses last found
+  let hearBefore = false;        // listening to the take as it was before its effects
+  let fx = null;                 // the effects there are: { order, schema }
 
   const say = (text) => { $('notice').textContent = text; };
   const reason = (err) => t.message(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
@@ -347,6 +349,7 @@
     $('listen').hidden = true;
     $('editPanel').hidden = true;
     $('reviewPanel').hidden = true;
+    $('fxPanel').hidden = true;
     $('exportPanel').hidden = true;
     pauses = [];
     await old?.close();
@@ -360,7 +363,8 @@
     const opened = await rt.takeOpen(id);
     if (run !== selectRun) return;
     take = opened;
-    player = new window.Player(take, rt.takeRead);
+    player = new window.Player(take, (takeId, start, count) => rt.takeRead(takeId, start, count, hearBefore));
+    hearBefore = false;
     await player.setOutput($('output').value).catch(() => { $('output').value = ''; });
     const facts = project.takes.find((t) => t.id === id);
     showFacts();
@@ -368,6 +372,7 @@
     $('listen').hidden = false;
     $('editPanel').hidden = false;
     $('reviewPanel').hidden = false;
+    $('fxPanel').hidden = false;
     $('exportPanel').hidden = false;
     $('exportResult').textContent = '';
     delete $('exportResult').dataset.state;     // an earlier take's export says nothing about this one
@@ -443,6 +448,93 @@
     $('editCount').textContent = t('edit.count', { n: take.undo, cuts: take.cuts.length });
     Object.assign($('editCount').dataset, { edits: String(take.undo), frames: String(take.frames), recorded: String(take.recordedFrames) });
     showReview();
+    showEffects();
+  }
+
+  // ---- Effects ----
+
+  const control = (name, key) => $(key ? `fx-${name}-${key}` : `fx-${name}`);
+
+  /** One group for each effect, in the order they run, built once. Their words are set again with the language. */
+  function buildEffects() {
+    $('fxList').replaceChildren(...fx.order.map((name) => {
+      const group = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      const on = Object.assign(document.createElement('input'), { type: 'checkbox', id: `fx-${name}` });
+      const title = document.createElement('label');
+      title.append(on, Object.assign(document.createElement('span'), { id: `fx-${name}-name` }));
+      legend.append(title);
+      group.append(legend);
+      on.addEventListener('change', () => setEffect(name, on.checked));
+      for (const [key, spec] of Object.entries(fx.schema[name])) {
+        const label = document.createElement('label');
+        label.dataset.setting = key;
+        let input;
+        if (spec === true || spec === false) input = Object.assign(document.createElement('input'), { type: 'checkbox' });
+        else if (spec.length === 4) input = Object.assign(document.createElement('input'), { type: 'number', min: spec[1], max: spec[2], step: spec[3] });
+        else { input = document.createElement('select'); input.append(...spec.map((v) => new Option(String(v), String(v)))); }
+        input.id = `fx-${name}-${key}`;
+        input.addEventListener('change', () => setEffect(name, true));
+        const text = Object.assign(document.createElement('span'), { id: `fx-${name}-${key}-name` });
+        if (input.type === 'checkbox') label.append(input, text);
+        else label.append(text, input);
+        group.append(label);
+      }
+      return group;
+    }));
+  }
+
+  function showEffects() {
+    if (!take || !fx) return;
+    for (const name of fx.order) {
+      const settings = take.effects[name];
+      control(name).checked = !!settings;
+      $(`fx-${name}-name`).textContent = t(`effects.${name}`);
+      for (const [key, spec] of Object.entries(fx.schema[name])) {
+        const input = control(name, key);
+        const value = settings ? settings[key] : Array.isArray(spec) ? spec[0] : spec;
+        if (input.type === 'checkbox') input.checked = value;
+        else input.value = String(value);
+        $(`fx-${name}-${key}-name`).textContent = t(`effects.${key}`);
+        // Each setting's name says which effect it belongs to, for anyone who hears it by itself.
+        input.setAttribute('aria-label', t('effects.of', { effect: t(`effects.${name}`), setting: t(`effects.${key}`) }));
+        input.closest('label').hidden = !settings;
+      }
+    }
+    $('fxClear').disabled = !Object.keys(take.effects).length;
+    $('hearBefore').setAttribute('aria-pressed', String(hearBefore));
+    $('hearing').textContent = t(hearBefore ? 'effects.hearingBefore' : 'effects.hearingAfter');
+    $('fxPanel').dataset.on = Object.keys(take.effects).join(' ');
+  }
+
+  /** The settings of one effect as the window shows them. */
+  function readEffect(name) {
+    return Object.fromEntries(Object.entries(fx.schema[name]).map(([key, spec]) => {
+      const input = control(name, key);
+      if (input.type === 'checkbox') return [key, input.checked];
+      return [key, spec.length === 4 ? Number(input.value) : isNaN(Number(input.value)) ? input.value : Number(input.value)];
+    }));
+  }
+
+  async function setEffects(effects) {
+    if (!take) return;
+    await change(() => rt.takeEdit(take.id, { type: 'effects', effects }));
+    showEffects();               // also puts the controls back if the change couldn't be made
+  }
+  function setEffect(name, on) {
+    const effects = { ...take.effects };
+    if (on) effects[name] = readEffect(name);
+    else delete effects[name];
+    return setEffects(effects);
+  }
+
+  /** Before and after, at any moment: while playing, it carries on from the same place. */
+  async function toggleBefore() {
+    if (!take || recording) return;
+    hearBefore = !hearBefore;
+    showEffects();
+    await player.seek(player.position());
+    showPosition();
   }
 
   // ---- Retakes, marks, room tone and pauses ----
@@ -725,6 +817,8 @@
   $('redoEdit').addEventListener('click', () => history(1));
   $('fadeAll').addEventListener('click', () => fade('fade'));
   $('fadeOne').addEventListener('click', () => fade('joinFade'));
+  $('hearBefore').addEventListener('click', () => toggleBefore().catch(fail));
+  $('fxClear').addEventListener('click', () => setEffects({}));
   $('markMistake').addEventListener('click', () => markNow().catch(fail));
   $('markHere').addEventListener('click', () => markNow().catch(fail));
   $('goBack').addEventListener('click', goBackNow);
@@ -740,7 +834,8 @@
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !project) return;
     const tag = e.target.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT') return;     // these use the keys themselves
+    const box = e.target.type === 'checkbox';
+    if ((tag === 'INPUT' && !box) || tag === 'SELECT') return;     // these use the keys themselves
     const key = e.key.toLowerCase();
     if (key === 'r') {
       e.preventDefault();
@@ -753,7 +848,7 @@
     if (key === 'm' && (recording || take)) { e.preventDefault(); if (!e.repeat) markNow().catch(fail); return; }
     if (key === 'b' && recording) { e.preventDefault(); if (!e.repeat) goBackNow(); return; }
     if (!take || recording) return;
-    if (key === ' ' && tag === 'BUTTON') return;          // Space presses the button that has focus
+    if (key === ' ' && (tag === 'BUTTON' || box)) return;  // Space presses the button, or ticks the box, that has focus
     const actions = {
       ' ': () => togglePlay().catch(fail),
       arrowleft: () => skip(e.shiftKey ? -30 : -5),
@@ -774,6 +869,7 @@
       backspace: () => editSelection('delete'),
       escape: clearSelection,
       b: () => backSentence().catch(fail),
+      a: () => toggleBefore().catch(fail),
     };
     if (actions[key]) { e.preventDefault(); actions[key](); }
   });
@@ -817,10 +913,19 @@
     useRoom,
     findPauses,
     setAllPauses: () => setPauses(pauses),
+    hearBefore: () => toggleBefore().catch(fail),
+    fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
 
   window.studio = {
     commands,
+    /** The effects there are, from the app's own list, with a command to switch each one. */
+    setEffectList(list) {
+      if (fx) return;
+      fx = list;
+      for (const name of fx.order) commands[`fx_${name}`] = () => { if (take) setEffect(name, !take.effects[name]); };
+      buildEffects();
+    },
     start: () => rt.state().then(showProject).catch(fail),
     /** Draw again after the theme or the language has changed. */
     redraw() {
