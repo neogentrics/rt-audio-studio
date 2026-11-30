@@ -931,6 +931,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       for (let i = 0; i < 100 && JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.length === before; i++) await wait(100);
       const back = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.at(-1);
       assert.ok(Math.abs(back.frames / back.sampleRate - format.duration) < 0.15, `${back.frames / back.sampleRate} s decoded, ${format.duration} s in the file`);
+      // Bringing audio in redraws the book while the app is busy. The audiobook button comes back when it's free.
+      await app.until(`!document.getElementById('importAudio').disabled && !document.getElementById('exportAudiobook').disabled`, 'the audiobook button back after an import', 20);
     }
 
     // A ten-chapter book: the second chapter cut into pieces by the app's own calls, then exported again, as chapter

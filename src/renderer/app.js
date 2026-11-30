@@ -186,6 +186,7 @@
       $('record').textContent = t('record.stop');
       $('liveWave').hidden = false;
       draw($('liveWave'), []);
+      showAudiobook();
       for (const id of ['mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = true;
       $('record').focus();
     } finally {
@@ -206,6 +207,7 @@
       $('record').textContent = t('record.record');
       document.body.classList.remove('recording');
       $('liveWave').hidden = true;
+      showAudiobook();
       $('recordTime').textContent = '';
       $('recordWarning').textContent = '';
       for (const id of ['mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = false;
@@ -587,7 +589,6 @@
     if (!project?.chapters.length || busy || recording || editing || $('exportAudiobook').disabled) return;
     player?.pause();
     setBusy(true);
-    showAudiobook();
     $('audiobookResult').dataset.state = 'working';
     $('audiobookResult').textContent = t('export.encoding');
     try {
@@ -604,7 +605,6 @@
       $('audiobookResult').dataset.state = 'failed';
     } finally {
       setBusy(false);
-      showAudiobook();
       $('exportAudiobook').focus();
     }
   }
@@ -1115,6 +1115,8 @@
   function setBusy(on) {
     busy = on;
     for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters']) $(id).disabled = on || (id === 'record' && !mic);
+    // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
+    showAudiobook();
   }
 
   async function doExport() {
