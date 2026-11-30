@@ -11,6 +11,7 @@ const { EditList, EditedReader, EditedPeaks, slice, cuts, retakeRun, toTimeline,
 const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pauses');
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
+const { Book } = require('../core/book');
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 
@@ -69,24 +70,51 @@ function create({ choose, send, keepAwake, practiceDir }) {
 
   function state() {
     if (!project) return { project: null };
-    const used = new Map();       // a take → the sources its edits can still reach
+    let book = null;
+    let bookProblem = null;
+    try { book = Book.load(disk, project); } catch (err) { bookProblem = err.message; }
+    const used = new Map();       // a clip → the sources the edits of any clip of its take can still reach
     const reachable = (retake) => {
       if (!used.has(retake.parent)) {
-        let sources = [];
-        try { sources = EditList.load(disk, project, project.take(retake.parent)).sources(); } catch { /* then its retakes are listed */ }
-        used.set(retake.parent, new Set(sources));
+        const sources = new Set();
+        try {
+          const take = book ? book.takeOf(retake.parent) : project.take(retake.parent);
+          const clips = new Set([take.id, ...(book?.chapters.flatMap((c) => c.clips.filter((k) => k.take === take.id).map((k) => k.id)) ?? [])]);
+          for (const clip of clips) for (const s of EditList.load(disk, project, take, clip).sources()) sources.add(s);
+        } catch { /* then its retakes are listed */ }
+        used.set(retake.parent, sources);
       }
       return used.get(retake.parent).has(retake.id);
     };
+    const filed = new Set(book?.chapters.flatMap((c) => c.clips.map((k) => k.take)) ?? []);
+    const parts = new Map();      // take → how many clips of it have been listed
+    const clipCount = (take) => book.chapters.reduce((n, c) => n + c.clips.filter((k) => k.take === take).length, 0);
+    const chapters = (book?.chapters ?? []).map((chapter) => {
+      const clips = chapter.clips.map((k) => {
+        const part = (parts.get(k.take) ?? 0) + 1;
+        parts.set(k.take, part);
+        let seconds = 0;
+        let name = k.take;
+        try {
+          name = project.take(k.take).name;
+          seconds = book.seconds(k.id);
+        } catch { /* a list that can't be read: the clip is still shown, and says so when opened */ }
+        return { id: k.id, take: k.take, name, part: clipCount(k.take) > 1 ? part : 0, seconds };
+      });
+      return { id: chapter.id, name: chapter.name, clips, seconds: clips.reduce((n, c) => n + c.seconds, 0) };
+    });
     return {
       project: {
         name: project.data.name,
         dir: project.dir,
         synced: syncedFolder(project.dir),
         roomTone: !!project.data.roomTone,
+        chapters,
+        bookProblem,
         // Room tone, and a retake its take can still reach (in place, or by undo and redo), aren't listed by themselves.
         // A retake that nothing can reach any more is listed again, so no recording is ever out of sight.
         takes: project.data.takes.filter((t) => t.state === 'done' && t.source !== 'roomtone' && !(t.source === 'retake' && reachable(t))).map((t) => ({
+          filed: filed.has(t.id),
           id: t.id, name: t.name, created: t.created, source: t.source, sampleRate: t.sampleRate, channels: t.channels,
           seconds: t.frames / t.sampleRate, interrupted: !!t.interrupted, stopped: t.stopped?.message ?? null, late: t.late || 0,
         })),
@@ -119,15 +147,24 @@ function create({ choose, send, keepAwake, practiceDir }) {
     return { ...state(), recovered: (next.recovered || []).map((t) => ({ name: t.name, seconds: t.frames / t.sampleRate })) };
   }
 
+  /** Put a new recording in a chapter. If that can't be saved, it stays in the list of takes. */
+  function intoChapter(chapter, take) {
+    try { Book.load(disk, project).addTake(chapter, take); } catch (err) { console.error(err.message); }
+  }
+
+  /** The take a clip is made from. A take in no chapter is its own clip. */
+  const takeOf = (id) => Book.load(disk, needProject()).takeOf(id);
+
   function finishRecording(why = null) {
     if (!recording) return null;
-    const { session, release } = recording;
+    const { session, release, chapter } = recording;
     recording = null;
     check = null;
     try {
       const done = session.finish(why);
       if (done.peaks) finishedPeaks.set(done.take.id, { peaks: done.peaks, cache: done.cache });
       const seconds = done.frames / done.take.sampleRate;
+      if (chapter && done.frames && done.take.source === 'recorded') intoChapter(chapter, done.take.id);
       if (done.take.source === 'roomtone' && seconds >= 1) {
         project.data.roomTone = done.take.id;
         try { project.save(); } catch { /* chosen until the project is closed */ }
@@ -141,12 +178,13 @@ function create({ choose, send, keepAwake, practiceDir }) {
   /** A take with its edits, ready to read. The take's own files are only ever read. */
   function editedFor(id) {
     const p = needProject();
-    const list = EditList.load(disk, p, p.take(id));
+    const take = takeOf(id);
+    const list = EditList.load(disk, p, take, id);
     const sources = new Map();
     try {
       for (const source of list.sources()) sources.set(source, new TakeReader(disk, p.partPaths(p.take(source))));
       const frames = new Map([...sources].map(([source, r]) => [source, r.frames]));
-      return { list, sources, frames, reader: new EditedReader({ state: list.state(frames), source: id, sources }) };
+      return { list, sources, frames, takeId: take.id, reader: new EditedReader({ state: list.state(frames), source: take.id, sources }) };
     } catch (err) {
       for (const r of sources.values()) r.close();
       throw err;
@@ -209,8 +247,9 @@ function create({ choose, send, keepAwake, practiceDir }) {
     const { id, reader, list, frames } = playing;
     return {
       effects: reader.state.effects ?? {}, loudnessMissed: !!playing.missed,
-      id, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels, recordedFrames: frames.get(id),
-      undo: list.applied, redo: list.history.length - list.applied, fadeMs: reader.state.fadeMs,
+      id, takeId: playing.takeId, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels, recordedFrames: frames.get(playing.takeId),
+      starts: Book.load(disk, project).startsIn(reader.state),
+      undo: list.undoable, redo: list.history.length - list.applied, fadeMs: reader.state.fadeMs,
       cuts: cuts(reader.state.segments).map((c) => c.at), held: held?.take === id, marks: marksNow(), room: !!reader.state.room,
       retakes: Object.entries(reader.state.retakes ?? {}).map(([retake, r]) => ({ id: retake, using: r.using, at: retakeRun(reader.state.segments, retake)?.at }))
         .filter((r) => r.at !== undefined).sort((a, b) => a.at - b.at),
@@ -269,17 +308,17 @@ function create({ choose, send, keepAwake, practiceDir }) {
       return { ...piece, verdict: check.input.add(piece) };
     },
 
-    recStart({ sampleRate, channels, device, retakeOf = null, room = false }) {
+    recStart({ sampleRate, channels, device, retakeOf = null, room = false, chapter = null }) {
       idle();
       checkSound({ sampleRate, channels });
       const p = needProject();
       if (retakeOf) {
-        const parent = p.take(retakeOf);
+        const parent = takeOf(retakeOf);
         if (parent.sampleRate !== sampleRate || parent.channels !== channels) throw new Error('Record a retake with the same sample rate and channels as the take');
       }
       const source = room ? 'roomtone' : retakeOf ? 'retake' : 'recorded';
       const s = new RecordSession({ project: p, sampleRate, channels, device: String(device || '').slice(0, 200), source, parent: retakeOf });
-      recording = { session: s, release: keepAwake(), chunks: 0 };
+      recording = { session: s, release: keepAwake(), chunks: 0, chapter: retakeOf || room ? null : chapter };
       return { name: s.take.name };
     },
     recMark: () => (recording ? recording.session.mark() : 0),
@@ -405,25 +444,60 @@ function create({ choose, send, keepAwake, practiceDir }) {
       const p = needProject();
       const recipe = recipes.find(disk, p, name);
       if (recipe.effects.noise && !p.data.roomTone) throw new Error('Record room tone first');
-      const targets = all ? state().project.takes.map((t) => p.take(t.id)) : [p.take(playing?.id)];
+      // On everything means every chapter, once there are chapters, and every take before that.
+      const now = state().project;
+      const label = (clip) => (clip.part ? `${clip.name} (${clip.part})` : clip.name);
+      const everything = now.chapters.length
+        ? now.chapters.flatMap((c) => c.clips.map((k) => ({ clip: k.id, name: `${c.name}: ${label(k)}` })))
+        : now.takes.map((t) => ({ clip: t.id, name: t.name }));
+      if (!all && !playing) throw new Error('No such take');
+      const targets = all ? everything : [{ clip: playing.id, name: takeOf(playing.id).name }];
       const result = { applied: [], unchanged: [], skipped: [] };
-      for (const take of targets) {
+      for (const { clip, name: shown } of targets) {
         try {
-          result[recipes.applyToTake(disk, p, take, recipe) ? 'applied' : 'unchanged'].push(take.name);
+          result[recipes.applyToTake(disk, p, takeOf(clip), recipe, clip) ? 'applied' : 'unchanged'].push(shown);
         } catch (err) {
           if (!all) throw err;
-          result.skipped.push({ name: take.name, why: err.message });
+          result.skipped.push({ name: shown, why: err.message });
         }
       }
       // The open take is read again from its list, which may have changed.
-      if (playing && targets.some((t) => t.id === playing.id)) {
+      if (playing && targets.some((t) => t.clip === playing.id)) {
         const open = playing;
-        const list = EditList.load(disk, p, p.take(open.id));
+        const list = EditList.load(disk, p, takeOf(open.id), open.id);
         for (const source of list.sources()) await addSource(source, 'The room tone was recorded with a different sample rate or channels from this take');
         open.list = list;
         result.take = await changed();
       }
       return result;
+    },
+    /**
+     * One change to the chapter list. The window opens the take again afterwards, since a split or a join changes what
+     * a clip holds. `names` are what to call new chapters.
+     */
+    chapters(action, { id, name, to, take, clip, at, names = [], src, frame } = {}) {
+      idle();
+      const book = Book.load(disk, needProject());
+      /** A recording that isn't in a chapter yet gets one before it's split. */
+      const filed = () => { if (!book.find(clip)) book.addTake(book.addChapter(names.shift()), clip); };
+      let made = null;
+      if (action === 'add') made = book.addChapter(name);
+      else if (action === 'rename') book.rename(id, name);
+      else if (action === 'move') book.move(id, to);
+      else if (action === 'remove') book.remove(id);
+      else if (action === 'addTake') book.addTake(id, take);
+      else if (action === 'moveClip') book.moveClip(clip, id);
+      else if (action === 'takeOut') book.takeOut(clip);
+      else if (action === 'join') book.join(id);
+      else if (action === 'split') { filed(); made = book.split(clip, at, names.shift()); }
+      else if (action === 'splitAtStarts') {
+        if (!book.startsIn(book.clip(clip).state).some((s) => s.at > 0)) throw new Error('Mark where a chapter starts first');
+        filed();
+        book.splitAtStarts(clip, (i) => names[i]);
+      } else if (action === 'markStart') book.markStart(clip, at);
+      else if (action === 'unmark') book.unmark(src, frame);
+      else throw new Error('No such chapter');
+      return { made, info: playing && (action === 'markStart' || action === 'unmark') ? takeInfo() : null, ...state() };
     },
     takeStep(id, by) {
       idle();
@@ -445,7 +519,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
     async exportStart(id, { format, sampleRate, bits, kbps }) {
       idle();
       const p = needProject();
-      const take = p.take(id);
+      const take = takeOf(id);
       if (!['wav', 'flac', 'mp3'].includes(format)) throw new Error('Unknown format');
       const rate = sampleRate || take.sampleRate;
       if (format === 'mp3' && (!MP3_RATES.includes(rate) || !MP3_KBPS.includes(kbps))) throw new Error('MP3 needs 32, 44.1 or 48 kHz. Choose one of those sample rates.');
@@ -533,7 +607,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
     importChunk(samples) {
       if (!importing.writer.write(floats(samples, importing.take.channels))) throw new Error(importing.writer.stopped.message);
     },
-    importEnd(ok) {
+    importEnd(ok, chapter = null) {
       const job = importing;
       if (!job) return state();
       importing = null;
@@ -546,6 +620,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
         // A part-made copy of a file that's still in imported/ is cleared away. It isn't a recording.
         else for (const part of result.parts) disk.remove(part);
         project.finishTake(job.take, whole ? result : { parts: [], frames: 0 });
+        if (whole && chapter) intoChapter(chapter, job.take.id);
         if (result.stopped) throw new Error(result.stopped.message);
       }
       return { takeId, ...state() };

@@ -107,7 +107,7 @@
     }
   }
 
-  async function importAudio(onStage) {
+  async function importAudio(onStage, chapter) {
     const picked = await window.rt.importPick();
     if (!picked) return null;
     onStage(picked.name);
@@ -117,7 +117,7 @@
       await window.rt.importEnd(false).catch(() => {});
       throw err;
     }
-    return { name: picked.name, ...(await window.rt.importEnd(true)) };
+    return { name: picked.name, ...(await window.rt.importEnd(true, chapter)) };
   }
 
   window.media = { exportTake, importAudio };

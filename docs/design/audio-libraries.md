@@ -79,6 +79,15 @@ Checked 28 November 2026. The app's only runtime dependencies are the three belo
 
 **No new dependency.** Every effect is our own signal processing (`src/core/dsp.js`), including a short Fourier transform, so `fft.js` isn't used. Noise reduction is the standard Wiener gain with Ephraim and Malah's published decision-directed estimate, written from the method. The filters follow Robert Bristow-Johnson's published Audio EQ Cookbook formulas, and click repair is the standard method of predicting samples from their neighbours, written here from the method and not from anyone's code. FFmpeg is only a second opinion on the dev machine (`node scripts/check-effects.cjs`): no part of it is in the app, and its source wasn't read. Its `bass` and `treble` read the width setting differently from the cookbook: at w = 0.707 they equal our formulas at Q = 1.
 
+## v1.3: the AAC encoder for `.m4b`
+
+Checked 30 November 2026, before any code, as decision 7 asks.
+
+- **The app ships no AAC encoder.** It asks Electron's WebCodecs `AudioEncoder` for `mp4a.40.2`, and Chromium passes that to the operating system's own encoder. In Chromium's source at 156.0.8078.100 (Electron 45.3.3), that's Windows Media Foundation (`media/gpu/windows/mf_audio_encoder.cc`, made by `CreatePlatformAudioEncoder` in `media/mojo/services/gpu_mojo_media_client_win.cc`) and Apple's AudioToolbox (`media/filters/mac/audio_toolbox_audio_encoder.cc`, `AudioConverterNew` with `kAudioFormatMPEG4AAC`).
+- **Linux:** on the dev machine the same Electron says `mp4a.40.2` can't be encoded at 44.1 or 48 kHz, though it can be decoded. There's no software fallback, so `.m4b` isn't offered there and the app says why.
+- **Licence:** the encoders belong to Windows and macOS and are used under those systems' licences. Nothing of them is in the app, so no library licence applies to it. Chromium's own code for calling them is BSD-style, as part of Electron. No GPL, no LGPL, no FFmpeg encoder and no FDK AAC. This is about which code is used. It isn't legal advice on patents.
+- **The `.m4b` file** is written by our own small MP4 writer (`src/core/m4b.js`), from the published ISO base media format and QuickTime layouts. Mediabunny writes MP4 but not chapters.
+
 ## Whisper models
 
 Checked 27 November 2026 on Hugging Face, from each page's licence field and model card, and OpenAI's own `LICENSE` file. The files downloaded for the speed test matched the SHA-256 hashes Hugging Face publishes.

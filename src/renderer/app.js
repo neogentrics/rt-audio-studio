@@ -23,6 +23,7 @@
   let pauses = [];               // the long pauses last found
   let hearBefore = false;        // listening to the take as it was before its effects
   let fx = null;                 // the effects there are: { order, schema }
+  let chapterId = null;          // the selected chapter: new recordings go into it
 
   const say = (text) => { $('notice').textContent = text; };
   const reason = (err) => t.message(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
@@ -43,7 +44,9 @@
     $('workspace').hidden = !project;
     $('projectName').textContent = project ? project.name : t('app.noProject');
     if (!project) return;
-    $('takes').replaceChildren(...project.takes.map((one) => {
+    showChapters();
+    const loose = project.takes.filter((one) => !one.filed);
+    $('takes').replaceChildren(...loose.map((one) => {
       const marks = [one.source === 'imported' ? t('project.importedMark') : '', one.interrupted ? t('project.recoveredMark') : '',
         one.stopped ? t('project.stoppedMark', { why: t.message(one.stopped) }) : '', one.late ? t('project.lateMark', { n: one.late }) : ''].filter(Boolean);
       const button = document.createElement('button');
@@ -56,7 +59,8 @@
       li.append(button);
       return li;
     }));
-    $('noTakes').hidden = project.takes.length > 0;
+    $('noTakes').hidden = loose.length > 0;
+    if (project.bookProblem) say(t.message(project.bookProblem));
     $('roomState').textContent = t(project.roomTone ? 'retake.roomHave' : 'retake.roomNone');
   }
 
@@ -64,6 +68,7 @@
     const state = await make();
     if (!state) return;
     await closeTake();
+    chapterId = null;
     showProject(state);
     const notes = [];
     if (state.recovered?.length) notes.push(t('project.broughtBack', { list: state.recovered.map((r) => `${r.name} (${clock(r.seconds)})`).join(', ') }));
@@ -171,7 +176,7 @@
     hideAnyway();
     try {
       player?.pause();
-      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room });
+      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, chapter: chapterId });
       job = what;
       recording = true;
       say(job?.room ? t('retake.roomQuiet') : t('record.recording', { name: r.name }));
@@ -380,14 +385,24 @@
     $('exportResult').textContent = '';
     delete $('exportResult').dataset.state;     // an earlier take's export says nothing about this one
     showEdits();
-    for (const b of $('takes').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.id === id));
+    markCurrent();
+    showChapterTools();
     exportChoices();
     await setView(0, take.frames);
     if ($('notice').textContent === t('project.opening')) say(t('project.isOpen', { name: facts.name }));
   }
 
+  /** What a clip or a take is called, wherever it's listed. */
+  function entry(id) {
+    for (const chapter of project?.chapters ?? []) {
+      const clip = chapter.clips.find((k) => k.id === id);
+      if (clip) return { name: `${chapter.name}: ${clipName(clip)}`, chapter };
+    }
+    return project?.takes.find((one) => one.id === id);
+  }
+
   function showFacts() {
-    const facts = project?.takes.find((one) => one.id === take?.id);
+    const facts = entry(take?.id);
     if (!facts) return;
     $('listenTitle').textContent = facts.name;
     $('takeFacts').textContent = t('listen.facts', { channels: t(take.channels === 1 ? 'record.mono' : 'record.stereo'), rate: take.sampleRate });
@@ -426,6 +441,147 @@
     else showPosition();
   }, 100);
 
+  // ---- Chapters ----
+
+  const clipName = (clip) => (clip.part ? t('chapters.part', { name: clip.name, n: clip.part }) : clip.name);
+  const selected = () => project?.chapters.find((c) => c.id === chapterId) ?? null;
+  const newName = (more = 0) => t('chapters.numbered', { n: (project?.chapters.length ?? 0) + 1 + more });
+
+  function markCurrent() {
+    for (const b of document.querySelectorAll('.sidebar [data-id]')) b.setAttribute('aria-current', String(b.dataset.id === take?.id));
+    for (const b of document.querySelectorAll('.sidebar [data-chapter]')) b.setAttribute('aria-pressed', String(b.dataset.chapter === chapterId));
+  }
+
+  function showChapters() {
+    const list = project.chapters;
+    if (!list.some((c) => c.id === chapterId)) chapterId = null;
+    $('noChapters').hidden = list.length > 0;
+    $('bookTime').textContent = list.length ? t('chapters.total', { time: clock(list.reduce((n, c) => n + c.seconds, 0)) }) : '';
+    $('chapters').replaceChildren(...list.map((chapter, index) => {
+      const li = document.createElement('li');
+      li.draggable = true;
+      const head = document.createElement('button');
+      head.className = 'tab chapter';
+      head.textContent = t('chapters.line', { n: index + 1, name: chapter.name, time: clock(chapter.seconds) });
+      head.dataset.chapter = chapter.id;
+      head.dataset.seconds = String(chapter.seconds);
+      head.dataset.name = chapter.name;
+      head.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+      head.addEventListener('click', () => { chapterId = chapterId === chapter.id ? null : chapter.id; markCurrent(); showChapterTools(); });
+      // The keyboard's way of dragging.
+      head.addEventListener('keydown', (e) => {
+        if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+        e.preventDefault();
+        moveChapter(chapter.id, index + (e.key === 'ArrowUp' ? -1 : 1));
+      });
+      li.append(head, ...chapter.clips.map((clip) => {
+        const b = document.createElement('button');
+        b.className = 'tab clip';
+        b.textContent = `${clipName(clip)}, ${clock(clip.seconds)}`;
+        b.dataset.id = clip.id;
+        b.addEventListener('click', () => { chapterId = chapter.id; selectTake(clip.id).catch(fail); });
+        return b;
+      }));
+      if (!chapter.clips.length) li.append(Object.assign(document.createElement('span'), { className: 'small clip', textContent: t('chapters.empty') }));
+      li.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-chapter', chapter.id); e.dataTransfer.effectAllowed = 'move'; });
+      li.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/x-chapter')) { e.preventDefault(); li.classList.add('over'); } });
+      li.addEventListener('dragleave', () => li.classList.remove('over'));
+      li.addEventListener('drop', (e) => {
+        const moving = e.dataTransfer.getData('text/x-chapter');
+        li.classList.remove('over');
+        if (!moving) return;
+        e.preventDefault();
+        moveChapter(moving, index);
+      });
+      return li;
+    }));
+    markCurrent();
+    showChapterTools();
+  }
+
+  function showChapterTools() {
+    const chapter = selected();
+    const index = project?.chapters.indexOf(chapter) ?? -1;
+    $('chapterTools').hidden = !chapter;
+    if (!chapter) return;
+    if (document.activeElement !== $('chapterName')) $('chapterName').value = chapter.name;
+    $('chapterUp').disabled = index <= 0;
+    $('chapterDown').disabled = index >= project.chapters.length - 1;
+    $('joinChapter').disabled = index >= project.chapters.length - 1;
+    $('deleteChapter').disabled = chapter.clips.length > 0;
+    $('addToChapter').disabled = !take || !!project.takes.find((one) => one.id === take.id && one.filed) || !project.takes.some((one) => one.id === take.id);
+    $('takeOutOfChapter').disabled = !take || !project.chapters.some((c) => c.clips.some((k) => k.id === take.id));
+  }
+
+  function showStarts() {
+    const starts = take?.starts ?? [];
+    $('chapterStarts').hidden = !starts.length;
+    $('splitAtMarks').disabled = !starts.some((s) => s.at > 0);
+    $('chapterStarts').replaceChildren(...starts.map((s) => item(
+      press2(t('chapters.startAt', { at: where(s.at) }), () => seek(s.at)),
+      press2(t('chapters.unmark', { at: where(s.at) }), () => chapterChange('unmark', { src: s.src, frame: s.frame }, { focus: 'markChapter' })),
+    )));
+  }
+
+  /**
+   * One change to the chapters. With `reopen`, the open take is read again, since what it holds may have changed.
+   * The keyboard stays on `focus`, or on what had it.
+   */
+  async function chapterChange(action, args, { reopen = false, focus = null } = {}) {
+    if (!project || recording || busy || editing) return null;
+    const had = focus ?? document.activeElement?.id;
+    const heading = document.activeElement?.dataset?.chapter;
+    const open = take?.id;
+    editing = true;
+    document.body.dataset.editing = 'true';
+    try {
+      player?.pause();
+      const r = await rt.chapters(action, args);
+      if (r.made && (action === 'add' || action === 'split')) chapterId = r.made;
+      showProject(r);
+      if (r.info) { Object.assign(take, r.info); showStarts(); showPosition(true); }
+      if (reopen && open) await selectTake(open);
+      else if (take) showFacts();
+      // The keyboard goes back to the chapter or the button it was on.
+      const to = heading ? document.querySelector(`[data-chapter="${heading}"]`) : had ? $(had) : null;
+      if (to) (to.disabled || to.closest('[hidden]') ? $('newChapter') : to).focus();
+      return r;
+    } catch (err) {
+      fail(err);
+      return null;
+    } finally {
+      editing = false;
+      delete document.body.dataset.editing;
+    }
+  }
+
+  const addChapter = () => chapterChange('add', { name: newName() });
+  async function moveChapter(id, to) {
+    if (to < 0 || to >= project.chapters.length) return;
+    const r = await chapterChange('move', { id, to });
+    if (!r) return;
+    const moved = project.chapters.find((c) => c.id === id);
+    say(t('chapters.moved', { name: moved.name, n: to + 1, total: project.chapters.length }));
+  }
+  const shift = (by) => { const c = selected(); if (c) moveChapter(c.id, project.chapters.indexOf(c) + by); };
+  const renameChapter = () => { if (selected()) chapterChange('rename', { id: chapterId, name: $('chapterName').value }); };
+  const addOpenTake = () => { if (selected() && take) chapterChange('addTake', { id: chapterId, take: take.id }, { reopen: true }); };
+  const takeOutOpen = () => { if (take) chapterChange('takeOut', { clip: take.id }, { reopen: true }); };
+  const joinChapter = async () => {
+    if (!selected()) return;
+    // The open part may be merged into the one before it, so the take is closed first.
+    await closeTake();
+    chapterChange('join', { id: chapterId });
+  };
+  const deleteChapter = () => { if (selected() && !selected().clips.length) chapterChange('remove', { id: chapterId }); };
+  const markChapter = () => { if (take) chapterChange('markStart', { clip: take.id, at: player.position() }); };
+  async function split(action, args) {
+    if (!take) return;
+    const names = Array.from({ length: (take.starts?.length ?? 0) + 2 }, (_, i) => newName(i));
+    const r = await chapterChange(action, { clip: take.id, names, ...args }, { reopen: true });
+    if (r) say(t('chapters.split', { n: project.chapters.length }));
+  }
+
   // ---- Edits ----
 
   /** The selected stretch, or null. */
@@ -452,6 +608,7 @@
     Object.assign($('editCount').dataset, { edits: String(take.undo), frames: String(take.frames), recorded: String(take.recordedFrames) });
     showReview();
     showEffects();
+    showStarts();
   }
 
   // ---- Effects ----
@@ -581,6 +738,7 @@
     $('recipeList').replaceChildren(...(names.length ? names.map((n) => new Option(n, n)) : [new Option(t('effects.noRecipes'), '')]));
     if (names.includes(chosen)) $('recipeList').value = chosen;
     for (const id of ['recipeApply', 'recipeApplyAll', 'recipeDelete', 'recipeList']) $(id).disabled = !names.length;
+    $('recipeApplyAll').textContent = t(project?.chapters.length ? 'effects.recipeApplyChapters' : 'effects.recipeApplyAll');
     notSure();
   }
   function notSure() {
@@ -865,7 +1023,7 @@
     setBusy(true);
     try {
       let name = '';
-      const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); });
+      const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); }, chapterId);
       if (r) {
         showProject(r);
         say(t('project.broughtIn', { name }));
@@ -931,6 +1089,18 @@
   $('hearBefore').addEventListener('click', () => toggleBefore().catch(fail));
   $('fxClear').addEventListener('click', () => setEffects({}));
   $('levels').addEventListener('click', () => measureLevels());
+  $('newChapter').addEventListener('click', addChapter);
+  $('renameChapter').addEventListener('click', renameChapter);
+  $('chapterName').addEventListener('keydown', (e) => { if (e.key === 'Enter') renameChapter(); });
+  $('chapterUp').addEventListener('click', () => shift(-1));
+  $('chapterDown').addEventListener('click', () => shift(1));
+  $('addToChapter').addEventListener('click', addOpenTake);
+  $('takeOutOfChapter').addEventListener('click', takeOutOpen);
+  $('joinChapter').addEventListener('click', joinChapter);
+  $('deleteChapter').addEventListener('click', deleteChapter);
+  $('markChapter').addEventListener('click', markChapter);
+  $('splitHere').addEventListener('click', () => split('split', { at: player.position() }));
+  $('splitAtMarks').addEventListener('click', () => split('splitAtStarts', {}));
   $('recipeSave').addEventListener('click', () => saveRecipe());
   $('recipeName').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveRecipe(); });
   $('recipeApply').addEventListener('click', () => applyRecipe(false));
@@ -989,6 +1159,7 @@
       escape: clearSelection,
       b: () => backSentence().catch(fail),
       a: () => toggleBefore().catch(fail),
+      c: markChapter,
     };
     if (actions[key]) { e.preventDefault(); actions[key](); }
   });
@@ -1034,6 +1205,17 @@
     setAllPauses: () => setPauses(pauses),
     hearBefore: () => toggleBefore().catch(fail),
     levels: () => measureLevels(),
+    newChapter: () => { if (project) addChapter(); },
+    renameChapter: () => { if (selected()) { $('chapterName').focus(); $('chapterName').select(); } },
+    chapterUp: () => shift(-1),
+    chapterDown: () => shift(1),
+    addToChapter: addOpenTake,
+    takeOutOfChapter: takeOutOpen,
+    joinChapter,
+    deleteChapter,
+    markChapter,
+    splitHere: () => { if (take) split('split', { at: player.position() }); },
+    splitAtMarks: () => split('splitAtStarts', {}),
     recipeSave: () => { if (take) { if ($('recipeName').value.trim()) saveRecipe(); else $('recipeName').focus(); } },
     recipeApply: () => applyRecipe(false),
     recipeApplyAll: () => applyRecipe(true),

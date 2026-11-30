@@ -1,0 +1,242 @@
+'use strict';
+// A book (v1.3): chapters in order, kept in the project's chapters.json, plain and versioned.
+//
+// A chapter holds clips, read one after another. A clip is a take with its own list of edits and effects. A take's
+// first clip uses the take's own list, so nothing changes for a take that's put in a chapter. Splitting a clip makes a
+// second one: a copy of the list, with each half trimmed to its part. The recording is never copied or changed.
+// Chapter starts marked inside a recording are kept as places in the recording, so they follow its edits.
+const path = require('node:path');
+const { EditList, total, toTimeline, toSource } = require('./edits');
+
+const FORMAT = 1;
+const cannotRead = () => new Error('This project’s chapter list can’t be read. The file is left as it is.');
+const tidy = (name) => String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120);
+const SAFE = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/;       // a clip names a file in edits/, and nowhere else
+
+class Book {
+  constructor(disk, project, data) {
+    this.disk = disk;
+    this.project = project;
+    this.data = data;
+  }
+
+  static load(disk, project) {
+    const file = path.join(project.dir, 'chapters.json');
+    if (!disk.exists(file)) return new Book(disk, project, { format: FORMAT, next: 1, chapters: [], starts: [] });
+    let data;
+    try { data = JSON.parse(disk.readFile(file).toString('utf8')); } catch { throw cannotRead(); }
+    const good = data?.format === FORMAT && Array.isArray(data.chapters) && Array.isArray(data.starts)
+      && data.chapters.every((c) => SAFE.test(c.id) && Array.isArray(c.clips) && c.clips.every((k) => SAFE.test(k.id) && SAFE.test(k.take)));
+    if (!good) throw cannotRead();
+    return new Book(disk, project, data);
+  }
+
+  save() {
+    this.disk.writeFileAtomic(path.join(this.project.dir, 'chapters.json'), `${JSON.stringify(this.data, null, 2)}\n`);
+  }
+
+  /** Change the list, and keep the change only if it could be saved. */
+  change(work) {
+    const before = JSON.stringify(this.data);
+    try {
+      const result = work(this.data);
+      this.save();
+      return result;
+    } catch (err) {
+      this.data = JSON.parse(before);
+      throw err;
+    }
+  }
+
+  get chapters() { return this.data.chapters; }
+
+  chapter(id) {
+    const found = this.chapters.find((c) => c.id === id);
+    if (!found) throw new Error('No such chapter');
+    return found;
+  }
+
+  /** The chapter and clip with this id, or null. */
+  find(clipId) {
+    for (const chapter of this.chapters) {
+      const index = chapter.clips.findIndex((k) => k.id === clipId);
+      if (index >= 0) return { chapter, clip: chapter.clips[index], index };
+    }
+    return null;
+  }
+
+  /** The take a clip is made from. A take that's in no chapter is its own clip. */
+  takeOf(clipId) {
+    return this.project.take(this.find(clipId)?.clip.take ?? clipId);
+  }
+
+  /** A clip's edit list and what it comes to now, worked out from the lengths in project.json. */
+  clip(clipId) {
+    const take = this.takeOf(clipId);
+    const list = EditList.load(this.disk, this.project, take, clipId);
+    const frames = new Map(list.sources().map((s) => [s, this.project.take(s).frames]));
+    return { take, list, frames, state: list.state(frames) };
+  }
+
+  seconds(clipId) {
+    const { take, state } = this.clip(clipId);
+    return total(state.segments) / take.sampleRate;
+  }
+
+  newId(kind) { return `${kind}-${this.data.next++}`; }
+
+  addChapter(name, at = this.chapters.length) {
+    return this.change((data) => {
+      const chapter = { id: this.newId('chapter'), name: tidy(name) || 'Chapter', clips: [] };
+      data.chapters.splice(Math.max(0, Math.min(data.chapters.length, at)), 0, chapter);
+      return chapter.id;
+    });
+  }
+
+  rename(id, name) {
+    const named = tidy(name);
+    if (!named) throw new Error('A chapter needs a name');
+    this.change(() => { this.chapter(id).name = named; });
+  }
+
+  /** Move a chapter to a place in the list, counted from 0. */
+  move(id, to) {
+    this.change((data) => {
+      const from = data.chapters.indexOf(this.chapter(id));
+      const [chapter] = data.chapters.splice(from, 1);
+      data.chapters.splice(Math.max(0, Math.min(data.chapters.length, to)), 0, chapter);
+    });
+  }
+
+  remove(id) {
+    if (this.chapter(id).clips.length) throw new Error('Take the recordings out of a chapter before deleting it');
+    this.change((data) => { data.chapters = data.chapters.filter((c) => c.id !== id); });
+  }
+
+  /** Put a take that's in no chapter at the end of one. */
+  addTake(chapterId, takeId) {
+    this.project.take(takeId);
+    if (this.chapters.some((c) => c.clips.some((k) => k.take === takeId))) throw new Error('That recording is already in a chapter');
+    this.change(() => { this.chapter(chapterId).clips.push({ id: takeId, take: takeId }); });
+  }
+
+  /** Move a clip to the end of another chapter. */
+  moveClip(clipId, chapterId) {
+    this.change(() => {
+      const found = this.find(clipId);
+      if (!found) throw new Error('No such take');
+      found.chapter.clips.splice(found.index, 1);
+      this.chapter(chapterId).clips.push(found.clip);
+    });
+  }
+
+  /** Take a recording out of its chapter. A part made by splitting has to be joined back first, or it'd be lost to view. */
+  takeOut(clipId) {
+    const found = this.find(clipId);
+    if (!found) throw new Error('No such take');
+    const others = this.chapters.some((c) => c.clips.some((k) => k !== found.clip && k.take === found.clip.take));
+    if (found.clip.id !== found.clip.take || others) throw new Error('This recording is split between chapters. Join them first.');
+    this.change(() => { found.chapter.clips.splice(found.index, 1); });
+  }
+
+  /**
+   * Start a new chapter at a place in a clip, measured on its timeline: the clip ends there, and the rest of it, with
+   * whatever follows in the chapter, becomes the new chapter.
+   */
+  split(clipId, position, name) {
+    const found = this.find(clipId);
+    if (!found) throw new Error('Put the recording in a chapter first');
+    const { take, list, frames, state } = this.clip(clipId);
+    const length = total(state.segments);
+    if (!Number.isInteger(position) || position < 0 || position >= length || (position === 0 && found.index === 0)) {
+      throw new Error('Choose a place inside the chapter to split it at');
+    }
+    // At the very start of a later clip there's nothing to cut: the chapter just divides there.
+    let second = null;
+    if (position > 0) {
+      second = `clip-${this.data.next}-${take.base}`;
+      const history = [...list.history.slice(0, list.applied), { type: 'trim', at: position, length: length - position }];
+      const copy = new EditList({ disk: this.disk, file: EditList.fileFor(this.project, take, second), source: take.id, history, applied: history.length, floor: history.length });
+      copy.save(history, history.length, history.length);
+    }
+    const chapterId = this.change((data) => {
+      const at = this.find(clipId);
+      const id = this.newId('chapter');
+      const moved = at.chapter.clips.splice(position > 0 ? at.index + 1 : at.index);
+      if (second) moved.unshift({ id: second, take: take.id, split: { of: clipId, aApplied: list.applied + 1, aFloor: list.floor, bApplied: list.applied + 1 } });
+      if (second) this.data.next++;
+      data.chapters.splice(data.chapters.indexOf(at.chapter) + 1, 0, { id, name: tidy(name) || 'Chapter', clips: moved });
+      return id;
+    });
+    // Only once the new chapter is saved does the first part end where it was split.
+    if (second) {
+      list.add({ type: 'trim', at: 0, length: position }, frames);
+      list.setFloor(list.applied);
+    }
+    return chapterId;
+  }
+
+  /**
+   * Join a chapter with the one after it. Where the two halves of a split meet again and neither has changed since,
+   * they become the one clip they were, with the sound and the undo history exactly as before.
+   */
+  join(chapterId) {
+    const at = this.chapters.indexOf(this.chapter(chapterId));
+    const next = this.chapters[at + 1];
+    if (!next) throw new Error('There’s no chapter after this one');
+    const last = this.chapter(chapterId).clips.at(-1);
+    const first = next.clips[0];
+    let whole = null;
+    if (last && first?.split?.of === last.id) {
+      const a = this.clip(last.id).list;
+      const b = this.clip(first.id).list;
+      const untouched = a.applied === first.split.aApplied && a.floor === a.applied && b.applied === first.split.bApplied
+        && b.history.length === b.applied && a.history.length === a.applied;
+      if (untouched) whole = { a, floor: first.split.aFloor };
+    }
+    // The split's trim is forgotten, not just undone: redoing it now would hide the half that's about to be merged.
+    if (whole) whole.a.forgetLast(whole.floor);
+    this.change((data) => {
+      const target = data.chapters[at];
+      const from = data.chapters[at + 1];
+      target.clips.push(...from.clips.slice(whole ? 1 : 0));
+      data.chapters.splice(at + 1, 1);
+    });
+    if (whole) this.disk.remove(EditList.fileFor(this.project, this.project.take(first.take), first.id));
+  }
+
+  /** Mark a chapter start at a place on a clip's timeline. */
+  markStart(clipId, position) {
+    const { state } = this.clip(clipId);
+    const place = toSource(state.segments, position);
+    if (place.src === 'room') throw new Error('A chapter can’t start inside room tone that was added');
+    this.change((data) => {
+      if (!data.starts.some((s) => s.src === place.src && s.frame === place.frame)) data.starts.push(place);
+    });
+  }
+
+  unmark(src, frame) {
+    this.change((data) => { data.starts = data.starts.filter((s) => !(s.src === src && s.frame === frame)); });
+  }
+
+  /** The marked chapter starts that are inside a clip as it stands now, in order, each with its place. */
+  startsIn(state) {
+    return this.data.starts.map((s) => ({ ...s, at: toTimeline(state.segments, s.src, s.frame) }))
+      .filter((s) => s.at !== null).sort((a, b) => a.at - b.at);
+  }
+
+  /** Split a clip's chapter at every marked start inside it. The marks used are put away. Returns how many splits. */
+  splitAtStarts(clipId, nameFor) {
+    const starts = this.startsIn(this.clip(clipId).state).filter((s) => s.at > 0);
+    if (!starts.length) throw new Error('Mark where a chapter starts first');
+    // From the last, so the places of the earlier ones stay as they are.
+    const ids = [];
+    for (let i = starts.length - 1; i >= 0; i--) {
+      ids.unshift(this.split(clipId, starts[i].at, nameFor(i)));
+      this.unmark(starts[i].src, starts[i].frame);
+    }
+    return ids.length;
+  }
+}
+
+module.exports = { Book, FORMAT };

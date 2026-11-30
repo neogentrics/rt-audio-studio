@@ -92,6 +92,16 @@ code { font-family: var(--font-mono); background: var(--inline-code-bg); color: 
 #readings { border-collapse: collapse; justify-self: start; font-variant-numeric: tabular-nums; }
 #readings th, #readings td { border: 1px solid var(--rule-strong); padding: 3px 10px; text-align: start; }
 
+#chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 45vh; overflow: auto; }
+#chapters li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+#chapters li.over { outline: 2px dashed var(--accent); }
+#chapters .chapter { cursor: grab; }
+#chapters .clip { margin-inline-start: 14px; width: calc(100% - 14px); }
+#chapterTools { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--rule-strong); border-radius: 7px; }
+#chapterTools label { display: grid; gap: 3px; }
+#chapterStarts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+#chapterStarts li { display: flex; flex-wrap: wrap; gap: 8px; }
+
 @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
 
 /* Windows high contrast: the system's colours, with the waveform and meter still plain to see. */

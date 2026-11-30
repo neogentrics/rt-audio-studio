@@ -1,0 +1,14 @@
+# Chapters
+
+A book is a list of chapters, read in order. Each chapter holds takes, and each of those keeps its own edits and effects. The list shows each chapter's running time and the total.
+
+- **New chapter** adds one. Select a chapter, and new recordings and audio you bring in go into it.
+- Drag a chapter to move it. By keyboard, press `Alt+Up` or `Alt+Down` on it, or use the buttons.
+- Rename it, put the open take in it, or take the open take out. Only an empty chapter can be deleted.
+
+## One long recording
+Open it and press `C` wherever a new chapter starts, or choose **Mark a chapter start here**. Then **Split into chapters at the marked starts**. **Split the chapter here** does one split at once. A take that isn't in a chapter gets one first.
+
+Splitting never copies or changes the recording. The marks follow your edits.
+
+**Join with the next chapter** puts two chapters together. If the two parts of a split haven't changed since, they become the one take they were, exactly. While they're apart, undo in each stops at the split. If one has changed, both are kept, one after the other.

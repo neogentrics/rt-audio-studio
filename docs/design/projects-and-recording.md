@@ -64,6 +64,10 @@ reduction names the room tone take it learned from. The loudness step's gain isn
 whole take, the same way every time. Recipes are in the project's `recipes.json`, with a format number. Using one is
 an ordinary change to each take's list.
 
+**Chapters (v1.3)** are in `chapters.json`, with a format number: each chapter's name and clips in order, and any chapter
+starts marked but not yet used. A clip is a take with an edit list. A take's first clip uses the take's own list.
+Splitting makes a second list, a copy with each half trimmed, and the recording isn't copied.
+
 Effects run in a fixed order, so the same project always gives the same file. Tests hold the app to this.
 
 ## The one disk layer

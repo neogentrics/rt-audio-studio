@@ -11,7 +11,7 @@ const LANGUAGES = [
   { code: 'de', name: 'Deutsch' },
 ];
 const RIGHT_TO_LEFT = new Set(['ar', 'he', 'fa', 'ur']);     // none shipped yet; the layout is ready for one
-const FEATURES = ['app', 'menu', 'project', 'record', 'listen', 'edit', 'retake', 'effects', 'export', 'prefs', 'help', 'tutorial', 'about', 'errors'];
+const FEATURES = ['app', 'menu', 'project', 'record', 'listen', 'edit', 'retake', 'effects', 'chapters', 'export', 'prefs', 'help', 'tutorial', 'about', 'errors'];
 const PRODUCTS = {
   app: 'RT Audio Studio', company: 'Recon Towers', applink: 'App Link', lame: 'LAME (lame.sourceforge.io)',
   github: 'GitHub', site: 'recontowers.com',

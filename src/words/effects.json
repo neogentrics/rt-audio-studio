@@ -57,5 +57,6 @@
  "recipeDeleted": ["Deleted the recipe {name}.","Receta {name} eliminada.","Recette {name} supprimée.","Rezept {name} gelöscht."],
  "recipeUsed": ["Takes changed: {n}. Already the same: {same}. Each take can undo it with Ctrl+Z.","Tomas cambiadas: {n}. Ya iguales: {same}. Cada toma puede deshacerlo con Ctrl+Z.","Prises modifiées : {n}. Déjà identiques : {same}. Chaque prise peut l’annuler avec Ctrl+Z.","Geänderte Aufnahmen: {n}. Bereits gleich: {same}. Jede Aufnahme kann das mit Strg+Z rückgängig machen."],
  "recipeSkipped": [" Not changed: {list}."," Sin cambiar: {list}."," Non modifiées : {list}."," Nicht geändert: {list}."],
- "noRecipes": ["No recipes yet","Todavía no hay recetas","Pas encore de recette","Noch keine Rezepte"]
+ "noRecipes": ["No recipes yet","Todavía no hay recetas","Pas encore de recette","Noch keine Rezepte"],
+ "recipeApplyChapters": ["Use the recipe on every chapter","Usar la receta en todos los capítulos","Appliquer la recette à tous les chapitres","Rezept auf alle Kapitel anwenden"]
 }

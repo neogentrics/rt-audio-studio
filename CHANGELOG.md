@@ -33,6 +33,9 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
   and quietest half second, without effects and with them. No AI and nothing to download.
 - **v1.2, recipes** (not released): save the effect settings under a name and use them on one take or every take, each
   of which can undo it. The optional neural noise removal download isn't built.
+- **v1.3, chapters** (not released): a book's chapters in order, each with its own takes, edits and effects, moved by
+  dragging or by keyboard, with running times; chapter starts marked in a long recording, and splitting and joining
+  that never copy it; and recipes used on every chapter.
 - Single-key shortcuts such as `R` and `M` now work while a checkbox has the focus.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.

@@ -1,15 +1,15 @@
 {
   "now": {
-    "title": "v1.2, cleaning up sound, is built apart from smart noise removal",
-    "note": "v1.0, v1.1 and v1.2 are built, not released. Smart noise removal, the optional download, isn't started. There are no installers.",
+    "title": "v1.3, a book in chapters, is being built",
+    "note": "The chapter list and chapter markers are done. Credits, the sample, chapter files, tags and the audiobook file come next. v1.0 to v1.2 are built, not released.",
     "items": [
       {
-        "title": "Cleaning and loudness",
-        "text": "Hum, clicks, P and B thumps, noise reduction from your room tone, EQ, compressor, de-esser, limiter and loudness in LUFS or RMS, with before and after and recipes. The same take exports the same twice, and removing every effect gives back the original."
+        "title": "Chapters, done and tested",
+        "text": "Chapters in order with their own takes, edits and effects, moved by drag or keyboard, running times, marked chapter starts, splitting and joining, and recipes on every chapter."
       },
       {
-        "title": "Made-up sound so far",
-        "text": "FFmpeg agrees on loudness, the filters and the limiter. How the effects sound on your voice and your room hasn't been judged."
+        "title": "v1.2",
+        "text": "Built apart from smart noise removal. Tested on made-up sound; how the effects sound on your voice and room hasn't been judged."
       },
       {
         "title": "Your gear, when it suits",

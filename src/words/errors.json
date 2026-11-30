@@ -42,5 +42,16 @@
  "recipesBad": ["The project’s recipes can’t be read. The file is left as it is.","No se pueden leer las recetas del proyecto. El archivo se deja como está.","Les recettes du projet sont illisibles. Le fichier est laissé tel quel.","Die Rezepte des Projekts sind nicht lesbar. Die Datei bleibt unverändert."],
  "recipeUnnamed": ["Give the recipe a name","Pon un nombre a la receta","Donnez un nom à la recette","Gib dem Rezept einen Namen"],
  "recipeEmpty": ["Switch on at least one effect first","Activa antes al menos un efecto","Activez d’abord au moins un effet","Schalte zuerst mindestens einen Effekt ein"],
- "recipeMissing": ["There’s no recipe with that name","No hay ninguna receta con ese nombre","Aucune recette ne porte ce nom","Es gibt kein Rezept mit diesem Namen"]
+ "recipeMissing": ["There’s no recipe with that name","No hay ninguna receta con ese nombre","Aucune recette ne porte ce nom","Es gibt kein Rezept mit diesem Namen"],
+ "chaptersBad": ["This project’s chapter list can’t be read. The file is left as it is.","No se puede leer la lista de capítulos de este proyecto. El archivo se deja como está.","La liste des chapitres de ce projet est illisible. Le fichier est laissé tel quel.","Die Kapitelliste dieses Projekts ist nicht lesbar. Die Datei bleibt unverändert."],
+ "noChapter": ["No such chapter","No existe ese capítulo","Chapitre introuvable","Dieses Kapitel gibt es nicht"],
+ "chapterName": ["A chapter needs a name","Un capítulo necesita un nombre","Un chapitre a besoin d’un nom","Ein Kapitel braucht einen Namen"],
+ "chapterFull": ["Take the recordings out of a chapter before deleting it","Saca las grabaciones del capítulo antes de eliminarlo","Retirez les enregistrements du chapitre avant de le supprimer","Nimm die Aufnahmen aus dem Kapitel, bevor du es löschst"],
+ "inChapter": ["That recording is already in a chapter","Esa grabación ya está en un capítulo","Cet enregistrement est déjà dans un chapitre","Diese Aufnahme ist schon in einem Kapitel"],
+ "splitFirst": ["This recording is split between chapters. Join them first.","Esta grabación está repartida entre capítulos. Únelos primero.","Cet enregistrement est réparti entre plusieurs chapitres. Fusionnez-les d’abord.","Diese Aufnahme ist auf mehrere Kapitel verteilt. Verbinde sie zuerst."],
+ "putFirst": ["Put the recording in a chapter first","Pon primero la grabación en un capítulo","Placez d’abord l’enregistrement dans un chapitre","Lege die Aufnahme zuerst in ein Kapitel"],
+ "splitPlace": ["Choose a place inside the chapter to split it at","Elige un punto dentro del capítulo para dividirlo","Choisissez un endroit à l’intérieur du chapitre pour le couper","Wähle eine Stelle innerhalb des Kapitels zum Teilen"],
+ "noNext": ["There’s no chapter after this one","No hay ningún capítulo después de este","Il n’y a pas de chapitre après celui-ci","Nach diesem Kapitel kommt keines mehr"],
+ "startRoom": ["A chapter can’t start inside room tone that was added","Un capítulo no puede empezar dentro del sonido de sala añadido","Un chapitre ne peut pas commencer dans l’ambiance ajoutée","Ein Kapitel kann nicht im eingefügten Raumton beginnen"],
+ "markStartFirst": ["Mark where a chapter starts first","Marca primero dónde empieza un capítulo","Marquez d’abord où commence un chapitre","Markiere zuerst, wo ein Kapitel beginnt"]
 }

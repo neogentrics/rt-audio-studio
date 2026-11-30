@@ -32,7 +32,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.0](#v10--record) | Record | 🚧 Both slices built, not released |
 | [v1.1](#v11--edit) | Edit | 🚧 Built, not released |
 | [v1.2](#v12--clean-up) | Clean up | 🚧 Built apart from smart noise removal, not released |
-| [v1.3](#v13--a-book-in-chapters) | A book in chapters | Planned |
+| [v1.3](#v13--a-book-in-chapters) | A book in chapters | 🚧 Being built |
 | [v1.4](#v14--a-show-in-episodes) | A show in episodes | Planned |
 | [v1.5](#v15--store-checks) | Store checks | Planned |
 | [v1.6](#v16--more-than-one-voice) | More than one voice | Planned |
@@ -113,7 +113,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | ✅ 🙋 Hum, clicks and pops | M | Takes out mains hum, mouth clicks and the thump of a P or B. **Done**, written here, and tested on made-up faults only. Hum removal matches FFmpeg's filters. On made-up clicks it did far better than FFmpeg's `adeclick` at its defaults. The P and B part has nothing to compare with. |
 | ✅ 🙋 Tone and evenness | M | A simple EQ, a compressor, softer S sounds, and a limiter, in that order. **Done**, written here, and tested on made-up sound only. The EQ matches FFmpeg's filter formulas, FFmpeg reads the limiter's peaks as under the ceiling, and the compressor settles within 0.31 dB of FFmpeg's. The de-esser has nothing to compare with. |
 | ✅ 🙋 Loudness | M | Bring a whole chapter or episode to a target level. Peaks stay under the limit, and the reading shows RMS and LUFS. **Done** and tested on made-up sound: FFmpeg reads the same LUFS and RMS as the app, to two decimals, and every true peak under the limit. The app says when a target can't be reached. The reading also shows the highest sample and the quietest half second; true peak is held but not shown. |
-| ✅ Recipes | S | Save your settings as a recipe and use them on every chapter, so a whole book sounds the same. **Done** and tested. Recipes are plain JSON in the project. Chapters come in v1.3, so for now *every chapter* means every take. |
+| ✅ Recipes | S | Save your settings as a recipe and use them on every chapter, so a whole book sounds the same. **Done** and tested. Recipes are plain JSON in the project. Since v1.3's chapter list, *every chapter* means the takes in the chapters. |
 | 🛡️ Smart noise removal | M | An optional download for rooms that need more: a neural noise remover running on your computer. The app says how big it is and what licence it has first. |
 
 **Test:** the same chapter, cleaned and exported, comes out identical twice. Removing every effect gives back the original. **Passed** on made-up sound, on all three systems.
@@ -124,8 +124,8 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Chapter list | M | A book holds chapters, in order, each with its own takes and edits. Drag them, rename them, and see the running time. |
-| 🙋 Chapter markers | M | Mark chapter starts inside a long recording, and split or join them. |
+| ✅ 🙋 Chapter list | M | A book holds chapters, in order, each with its own takes and edits. Drag them, rename them, and see the running time. **Done** and tested. `Alt+Up` and `Alt+Down` move a chapter without a mouse; dragging is tested with simulated drag events. Each take in a chapter keeps its own edits and effects, and recipes now apply to every chapter. |
+| ✅ 🙋 Chapter markers | M | Mark chapter starts inside a long recording, and split or join them. **Done** and tested. Splitting never copies the recording, and joining two untouched parts restores the sound and the undo history exactly. |
 | Credits and sample | M | Opening and closing credits as their own sections, and a retail sample of five minutes or less. The app reminds you what they have to say. |
 | One file per chapter | S | Export a folder of numbered files, with room tone at the start and end of each. |
 | 🙋 Audiobook file | M | One `.m4b` with chapters, a cover, and title, author and narrator. Windows and Mac only, and on Linux the app says why (decision 7). |

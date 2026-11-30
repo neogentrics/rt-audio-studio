@@ -199,16 +199,18 @@ function apply(state, op, frames) {
 }
 
 class EditList {
-  constructor({ disk, file, source, history, applied }) {
-    Object.assign(this, { disk, file, source, history, applied });
+  constructor({ disk, file, source, history, applied, floor = 0 }) {
+    // `floor` is where a split into chapters was made: undo stops there until the chapters are joined again.
+    Object.assign(this, { disk, file, source, history, applied, floor });
     this.states = null;
   }
 
-  static fileFor(project, take) { return path.join(project.dir, 'edits', `${take.base}.json`); }
+  /** A take has its own list, named after it. Each further clip of it, made by splitting, has one named after the clip. */
+  static fileFor(project, take, clip = take.id) { return path.join(project.dir, 'edits', `${clip === take.id ? take.base : clip}.json`); }
 
   /** The take's edits. A list that can't be read is left exactly as it is, and says so. */
-  static load(disk, project, take) {
-    const file = EditList.fileFor(project, take);
+  static load(disk, project, take, clip = take.id) {
+    const file = EditList.fileFor(project, take, clip);
     const empty = { disk, file, source: take.id, history: [], applied: 0 };
     if (!disk.exists(file)) return new EditList(empty);
     let data;
@@ -216,7 +218,8 @@ class EditList {
     if (data?.format !== FORMAT || !Array.isArray(data.history) || !Number.isInteger(data.applied) || data.applied < 0 || data.applied > data.history.length) {
       throw new Error('This take’s edit list can’t be read. The recording itself is untouched.');
     }
-    return new EditList({ ...empty, history: data.history, applied: data.applied });
+    const floor = Number.isInteger(data.floor) && data.floor >= 0 && data.floor <= data.applied ? data.floor : 0;
+    return new EditList({ ...empty, history: data.history, applied: data.applied, floor });
   }
 
   /** Every source any operation mentions, undone ones too, so all of them can be opened. */
@@ -243,9 +246,9 @@ class EditList {
     return this.states[this.applied];
   }
 
-  save(history, applied) {
+  save(history, applied, floor = this.floor) {
     this.disk.mkdir(path.dirname(this.file));
-    this.disk.writeFileAtomic(this.file, `${JSON.stringify({ format: FORMAT, take: this.source, applied, history })}\n`);
+    this.disk.writeFileAtomic(this.file, `${JSON.stringify({ format: FORMAT, take: this.source, applied, history, ...(floor ? { floor } : {}) })}\n`);
   }
 
   /** Make a change. It's saved at once, and only counts if it was saved. Anything undone before it is gone. */
@@ -260,11 +263,29 @@ class EditList {
   }
 
   move(by) {
-    const applied = Math.max(0, Math.min(this.history.length, this.applied + by));
+    const applied = Math.max(this.floor, Math.min(this.history.length, this.applied + by));
     if (applied === this.applied) return false;
     this.save(this.history, applied);
     this.applied = applied;
     return true;
+  }
+
+  /** How many changes can be undone. */
+  get undoable() { return this.applied - this.floor; }
+
+  setFloor(floor) {
+    this.save(this.history, this.applied, floor);
+    this.floor = floor;
+  }
+
+  /** Take back the last change altogether, so Redo can't make it again. For joining chapters, which undoes a split. */
+  forgetLast(floor) {
+    const history = this.history.slice(0, this.applied - 1);
+    this.save(history, history.length, floor);
+    this.history = history;
+    this.applied = history.length;
+    this.floor = floor;
+    this.states = null;
   }
 
   undo() { return this.move(-1); }

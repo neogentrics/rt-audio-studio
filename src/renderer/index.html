@@ -42,6 +42,22 @@
 
 <main id="workspace" hidden>
   <nav class="sidebar" aria-labelledby="takesTitle">
+    <h2 id="chaptersTitle" data-t="chapters.title"></h2>
+    <p id="noChapters" class="small" data-t="chapters.none"></p>
+    <ol id="chapters" aria-labelledby="chaptersTitle"></ol>
+    <p id="bookTime" class="small"></p>
+    <button id="newChapter" data-t="chapters.new"></button>
+    <div id="chapterTools" role="group" data-t-label="chapters.tools" hidden>
+      <label><span data-t="chapters.name"></span> <input id="chapterName" maxlength="120"></label>
+      <button id="renameChapter" data-t="chapters.rename"></button>
+      <button id="chapterUp" aria-keyshortcuts="Alt+ArrowUp" data-t="chapters.up"></button>
+      <button id="chapterDown" aria-keyshortcuts="Alt+ArrowDown" data-t="chapters.down"></button>
+      <button id="addToChapter" data-t="chapters.add"></button>
+      <button id="takeOutOfChapter" data-t="chapters.takeOut"></button>
+      <button id="joinChapter" data-t="chapters.join"></button>
+      <button id="deleteChapter" data-t="chapters.delete"></button>
+      <p class="small" data-t="chapters.recordInto"></p>
+    </div>
     <h2 id="takesTitle" data-t="project.takes"></h2>
     <ul id="takes"></ul>
     <p id="noTakes" data-t="project.noTakes"></p>
@@ -96,6 +112,12 @@
         <button id="zoomAll" aria-keyshortcuts="0" data-t="menu.zoomAll"></button>
         <label><span data-t="listen.playThrough"></span> <select id="output"></select></label>
       </div>
+      <div class="row">
+        <button id="markChapter" aria-keyshortcuts="C" data-t="chapters.mark"></button>
+        <button id="splitHere" data-t="chapters.splitHere"></button>
+        <button id="splitAtMarks" data-t="chapters.splitMarks"></button>
+      </div>
+      <ul id="chapterStarts" data-t-label="chapters.starts" hidden></ul>
     </section>
 
     <section id="editPanel" aria-labelledby="editTitle" hidden>

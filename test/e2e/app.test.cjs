@@ -105,11 +105,11 @@ async function launch(dialogs, profile, mic) {
 
   await until("document.documentElement.dataset.ready === 'true'", 'the page to load');
 
-  const KEYS = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, F1: 112, ' ': 32, End: 35, Home: 36, ArrowLeft: 37, ArrowRight: 39 };
-  const press = async (key, { ctrl = false } = {}) => {
+  const KEYS = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40, F1: 112, ' ': 32, End: 35, Home: 36, ArrowLeft: 37, ArrowRight: 39 };
+  const press = async (key, { ctrl = false, alt = false } = {}) => {
     const text = key === 'Enter' ? '\r' : key.length === 1 ? key : undefined;
     const base = { key, code: key === ' ' ? 'Space' : key.length === 1 ? `Key${key.toUpperCase()}` : key, windowsVirtualKeyCode: KEYS[key] ?? (/^[a-z0-9]$/i.test(key) ? key.toUpperCase().charCodeAt(0) : 0) };
-    const modifiers = ctrl ? (process.platform === 'darwin' ? 4 : 2) : 0;
+    const modifiers = (ctrl ? (process.platform === 'darwin' ? 4 : 2) : 0) | (alt ? 1 : 0);
     const typed = ctrl ? undefined : text;
     await send('Input.dispatchKeyEvent', { type: typed ? 'keyDown' : 'rawKeyDown', ...base, modifiers, ...(typed ? { text: typed } : {}) });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base, modifiers });
@@ -731,6 +731,90 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.tabTo('fx-eq');
     await app.press(' ');
     await on('eq');
+    assert.deepStrictEqual(app.problems, []);
+  });
+
+  await t.test('chapters, from the keyboard: marked starts, splitting, moving, renaming and joining', async () => {
+    const chapters = () => app.evaluate(`[...document.querySelectorAll('#chapters [data-chapter]')].map((b) => ({ name: b.dataset.name, seconds: Number(b.dataset.seconds) }))`);
+    const count = (n) => app.until(`document.querySelectorAll('#chapters li').length === ${n} && !document.body.dataset.editing`, `${n} chapters`);
+    await app.evaluate(`[...document.querySelectorAll('#takes button')][0].focus(); true`);
+    await app.press('Enter');
+    await app.until(`!document.getElementById('listen').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
+    const recorded = await app.evaluate(`Number(document.getElementById('position').dataset.total)`);
+    await app.evaluate(`document.getElementById('play').focus(); true`);
+    for (const seconds of [2, 4]) {
+      await app.press('j');
+      await app.evaluate(`document.getElementById('jump').value = ''; true`);
+      await app.type(String(seconds));
+      await app.press('Enter');
+      await app.until(`Math.abs(Number(document.getElementById('position').dataset.at) - ${seconds}) < 0.001`, `the playhead at ${seconds}`);
+      await app.evaluate(`document.getElementById('play').focus(); true`);
+      const marks = await app.evaluate(`document.querySelectorAll('#chapterStarts li').length`);
+      await app.press('c');
+      await app.until(`document.querySelectorAll('#chapterStarts li').length === ${marks + 1}`, 'the mark');
+    }
+    await app.namesAll('chapter starts marked');
+    await app.tabTo('splitAtMarks');
+    await app.press('Enter');
+    await count(3);
+    let list = await chapters();
+    assert.deepStrictEqual(list.map((c) => c.name), ['Chapter 1', 'Chapter 2', 'Chapter 3']);
+    assert.ok(Math.abs(list[0].seconds - 2) < 0.01 && Math.abs(list[1].seconds - 2) < 0.01);
+    assert.ok(Math.abs(list.reduce((n, c) => n + c.seconds, 0) - recorded) < 0.01, 'the parts add up');
+
+    // Select the second, rename it, and move it with the keyboard.
+    await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[1].focus(); true`);
+    await app.press('Enter');
+    await app.until(`!document.getElementById('chapterTools').hidden`, 'the chapter’s tools');
+    await app.tabTo('chapterName');
+    await app.evaluate(`document.getElementById('chapterName').value = ''; true`);
+    await app.type('the middle');
+    await app.press('Enter');
+    await app.until(`document.querySelectorAll('#chapters [data-chapter]')[1].dataset.name === 'the middle'`, 'the new name');
+    await app.namesAll('a chapter selected');
+    assert.ok(await app.evaluate(`document.getElementById('chapters').scrollWidth <= document.getElementById('chapters').clientWidth`), 'the chapter list doesn’t scroll sideways');
+    await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[1].focus(); true`);
+    await app.press('ArrowDown', { alt: true });
+    await app.until(`document.querySelectorAll('#chapters [data-chapter]')[2].dataset.name === 'the middle' && !document.body.dataset.editing`, 'moved later');
+    assert.strictEqual(await app.evaluate('document.activeElement.dataset.name'), 'the middle', 'the keyboard goes with it');
+    await app.press('ArrowUp', { alt: true });
+    await app.until(`document.querySelectorAll('#chapters [data-chapter]')[1].dataset.name === 'the middle'`, 'moved back');
+    // And dragged: the last on to the first.
+    await app.evaluate(`(() => { const items = document.querySelectorAll('#chapters li'); const data = new DataTransfer();
+      items[2].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }));
+      items[0].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data }));
+      items[0].dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })); return true; })()`);
+    await app.until(`document.querySelectorAll('#chapters [data-chapter]')[0].dataset.name === 'Chapter 3'`, 'dragged to the top');
+    await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[0].focus(); true`);
+    for (let i = 0; i < 2; i++) {
+      await app.press('ArrowDown', { alt: true });
+      await app.until(`document.querySelectorAll('#chapters [data-chapter]')[${i + 1}].dataset.name === 'Chapter 3' && !document.body.dataset.editing`, 'back down');
+    }
+    assert.deepStrictEqual((await chapters()).map((c) => c.name), ['Chapter 1', 'the middle', 'Chapter 3']);
+
+    // Joined again, twice, the recording is whole.
+    await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[0].focus(); true`);
+    await app.press('Enter');
+    for (const left of [2, 1]) {
+      await app.tabTo('joinChapter');
+      await app.press('Enter');
+      await count(left);
+    }
+    list = await chapters();
+    assert.ok(Math.abs(list[0].seconds - recorded) < 0.01);
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#chapters .clip').length`), 1, 'one clip again');
+    const stored = JSON.parse(fs.readFileSync(path.join(dir, 'chapters.json'), 'utf8'));
+    assert.deepStrictEqual([stored.format, stored.chapters.length, stored.starts.length], [1, 1, 0]);
+    // Back as it was: the take out of the chapter, and the chapter gone.
+    await app.evaluate(`document.querySelector('#chapters .clip').focus(); true`);
+    await app.press('Enter');
+    await app.until(`!document.getElementById('listen').hidden && !document.getElementById('takeOutOfChapter').disabled`, 'the clip open');
+    await app.tabTo('takeOutOfChapter');
+    await app.press('Enter');
+    await app.until(`document.querySelectorAll('#chapters .tab.clip').length === 0 && !document.getElementById('deleteChapter').disabled`, 'taken out');
+    await app.tabTo('deleteChapter');
+    await app.press('Enter');
+    await count(0);
     assert.deepStrictEqual(app.problems, []);
   });
 

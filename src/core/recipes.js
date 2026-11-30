@@ -61,8 +61,8 @@ function find(disk, project, name) {
  * Put a recipe's effects on one take, in place of the ones it has. Returns false if it had exactly those already.
  * Throws, changing nothing, if the take can't use them.
  */
-function applyToTake(disk, project, take, recipe) {
-  const edits = EditList.load(disk, project, take);
+function applyToTake(disk, project, take, recipe, clip = take.id) {
+  const edits = EditList.load(disk, project, take, clip);
   const effects = { ...recipe.effects };
   if (effects.noise) {
     if (!project.data.roomTone) throw new Error('Record room tone first');
