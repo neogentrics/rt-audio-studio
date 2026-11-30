@@ -1,7 +1,7 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
-const calls = ['state', 'newProject', 'openProject', 'micAccess', 'monitor', 'recStart', 'recStop', 'takeOpen', 'takeView', 'takeRead', 'takeEdit', 'takeStep', 'takeReadings', 'chapters', 'recipes', 'recipeSave', 'recipeDelete', 'recipeApply', 'takeRetake', 'takeSentence', 'takePauses', 'takeMark', 'recMark',
+const calls = ['state', 'newProject', 'openProject', 'micAccess', 'monitor', 'recStart', 'recStop', 'takeOpen', 'takeView', 'takeRead', 'takeEdit', 'takeStep', 'takeReadings', 'chapters', 'bookExportStart', 'bookExportItem', 'bookExportEnd', 'recipes', 'recipeSave', 'recipeDelete', 'recipeApply', 'takeRetake', 'takeSentence', 'takePauses', 'takeMark', 'recMark',
   'exportStart', 'exportNext', 'exportWrite', 'exportSize', 'exportRead', 'exportMeasure', 'exportLevels', 'exportAgain', 'exportFinish', 'exportAbort',
   'importPick', 'importRead', 'importBegin', 'importChunk', 'importEnd', 'ui', 'setSettings',
   'practice', 'guides', 'aboutInfo', 'copyDetails', 'openLink', 'document', 'checkUpdates'];

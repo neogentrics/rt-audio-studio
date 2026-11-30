@@ -74,7 +74,26 @@
    * 192 kbps), so if the finished file is off, and there's room below full scale, it's encoded once more to match.
    */
   async function exportTake(id, options, onStage) {
-    const job = await window.rt.exportStart(id, options);
+    return finishFile(await window.rt.exportStart(id, options), options, onStage);
+  }
+
+  /** A book's files, one after another. Returns the plan, with what each MP3 measured. */
+  async function exportBook(options, onFile, onStage) {
+    const plan = await window.rt.bookExportStart(options);
+    if (!plan) return null;
+    try {
+      const results = [];
+      for (let i = 0; i < plan.items.length; i++) {
+        onFile(i + 1, plan.items.length, plan.items[i].name);
+        results.push(await finishFile(await window.rt.bookExportItem(i), options, onStage));
+      }
+      return { ...plan, results };
+    } finally {
+      await window.rt.bookExportEnd();
+    }
+  }
+
+  async function finishFile(job, options, onStage) {
     if (!job || job.done) return job;
     try {
       onStage('encoding');
@@ -120,5 +139,5 @@
     return { name: picked.name, ...(await window.rt.importEnd(true, chapter)) };
   }
 
-  window.media = { exportTake, importAudio };
+  window.media = { exportTake, exportBook, importAudio };
 })();

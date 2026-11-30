@@ -9,6 +9,8 @@ const path = require('node:path');
 const { EditList, total, toTimeline, toSource } = require('./edits');
 
 const FORMAT = 1;
+const CREDITS = ['opening', 'closing'];         // sections of their own, before and after the chapters
+const DETAILS = ['title', 'author', 'narrator', 'series'];
 const cannotRead = () => new Error('This project’s chapter list can’t be read. The file is left as it is.');
 const tidy = (name) => String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120);
 const SAFE = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/;       // a clip names a file in edits/, and nowhere else
@@ -28,6 +30,10 @@ class Book {
     const good = data?.format === FORMAT && Array.isArray(data.chapters) && Array.isArray(data.starts)
       && data.chapters.every((c) => SAFE.test(c.id) && Array.isArray(c.clips) && c.clips.every((k) => SAFE.test(k.id) && SAFE.test(k.take)));
     if (!good) throw cannotRead();
+    for (const id of CREDITS) {
+      const clips = data.credits?.[id];
+      if (clips !== undefined && !(Array.isArray(clips) && clips.every((k) => SAFE.test(k.id) && SAFE.test(k.take)))) throw cannotRead();
+    }
     return new Book(disk, project, data);
   }
 
@@ -50,6 +56,44 @@ class Book {
 
   get chapters() { return this.data.chapters; }
 
+  /** The opening or closing credits: a section like a chapter, with its place fixed. */
+  credits(id) {
+    this.data.credits ??= {};
+    return { id, name: id, clips: (this.data.credits[id] ??= []), credits: true };
+  }
+
+  /** A chapter, or one of the credits. */
+  section(id) {
+    return CREDITS.includes(id) ? this.credits(id) : this.chapter(id);
+  }
+
+  /** The credits and chapters, in the order they're read. */
+  get sections() { return [this.credits('opening'), ...this.chapters, this.credits('closing')]; }
+
+  /** The book's title, author, narrator and series. The title starts as the project's name. */
+  get details() {
+    return Object.fromEntries(DETAILS.map((k) => [k, this.data.details?.[k] ?? (k === 'title' ? this.project.data.name : '')]));
+  }
+
+  setDetails(given) {
+    this.change((data) => {
+      data.details = Object.fromEntries(DETAILS.map((k) => [k, tidy(given[k] ?? this.details[k])]));
+    });
+  }
+
+  /** Where the retail sample starts and how long it is: five minutes or less. By default, the start of the book. */
+  get sample() {
+    const s = this.data.sample;
+    const chapter = this.chapters.some((c) => c.id === s?.chapter) ? s.chapter : this.chapters[0]?.id ?? null;
+    return { chapter, start: chapter === s?.chapter ? s.start : 0, seconds: s?.seconds ?? 300 };
+  }
+
+  setSample({ chapter, start, seconds }) {
+    this.chapter(chapter);
+    if (!(start >= 0 && seconds > 0 && seconds <= 300)) throw new Error('A sample is more than nothing, and five minutes at most');
+    this.change((data) => { data.sample = { chapter, start, seconds }; });
+  }
+
   chapter(id) {
     const found = this.chapters.find((c) => c.id === id);
     if (!found) throw new Error('No such chapter');
@@ -58,7 +102,7 @@ class Book {
 
   /** The chapter and clip with this id, or null. */
   find(clipId) {
-    for (const chapter of this.chapters) {
+    for (const chapter of this.sections) {
       const index = chapter.clips.findIndex((k) => k.id === clipId);
       if (index >= 0) return { chapter, clip: chapter.clips[index], index };
     }
@@ -116,8 +160,8 @@ class Book {
   /** Put a take that's in no chapter at the end of one. */
   addTake(chapterId, takeId) {
     this.project.take(takeId);
-    if (this.chapters.some((c) => c.clips.some((k) => k.take === takeId))) throw new Error('That recording is already in a chapter');
-    this.change(() => { this.chapter(chapterId).clips.push({ id: takeId, take: takeId }); });
+    if (this.sections.some((c) => c.clips.some((k) => k.take === takeId))) throw new Error('That recording is already in a chapter');
+    this.change(() => { this.section(chapterId).clips.push({ id: takeId, take: takeId }); });
   }
 
   /** Move a clip to the end of another chapter. */
@@ -126,7 +170,7 @@ class Book {
       const found = this.find(clipId);
       if (!found) throw new Error('No such take');
       found.chapter.clips.splice(found.index, 1);
-      this.chapter(chapterId).clips.push(found.clip);
+      this.section(chapterId).clips.push(found.clip);
     });
   }
 
@@ -134,7 +178,7 @@ class Book {
   takeOut(clipId) {
     const found = this.find(clipId);
     if (!found) throw new Error('No such take');
-    const others = this.chapters.some((c) => c.clips.some((k) => k !== found.clip && k.take === found.clip.take));
+    const others = this.sections.some((c) => c.clips.some((k) => k !== found.clip && k.take === found.clip.take));
     if (found.clip.id !== found.clip.take || others) throw new Error('This recording is split between chapters. Join them first.');
     this.change(() => { found.chapter.clips.splice(found.index, 1); });
   }
@@ -145,7 +189,7 @@ class Book {
    */
   split(clipId, position, name) {
     const found = this.find(clipId);
-    if (!found) throw new Error('Put the recording in a chapter first');
+    if (!found || found.chapter.credits) throw new Error('Put the recording in a chapter first');
     const { take, list, frames, state } = this.clip(clipId);
     const length = total(state.segments);
     if (!Number.isInteger(position) || position < 0 || position >= length || (position === 0 && found.index === 0)) {
@@ -239,4 +283,4 @@ class Book {
   }
 }
 
-module.exports = { Book, FORMAT };
+module.exports = { Book, FORMAT, CREDITS };

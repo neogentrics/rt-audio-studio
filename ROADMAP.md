@@ -128,8 +128,8 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 |---|:-:|---|
 | ✅ 🙋 Chapter list | M | A book holds chapters, in order, each with its own takes and edits. Drag them, rename them, and see the running time. **Done** and tested. `Alt+Up` and `Alt+Down` move a chapter without a mouse; dragging is tested with simulated drag events. Each take in a chapter keeps its own edits and effects, and recipes now apply to every chapter. |
 | ✅ 🙋 Chapter markers | M | Mark chapter starts inside a long recording, and split or join them. **Done** and tested. Splitting never copies the recording, and joining two untouched parts restores the sound and the undo history exactly. |
-| Credits and sample | M | Opening and closing credits as their own sections, and a retail sample of five minutes or less. The app reminds you what they have to say. |
-| One file per chapter | S | Export a folder of numbered files, with room tone at the start and end of each. |
+| ✅ Credits and sample | M | Opening and closing credits as their own sections, and a retail sample of five minutes or less. The app reminds you what they have to say. **Done** and tested. The reminders use ACX's wording from the store rules page, with its date, and the app claims nothing about what a store accepts. |
+| ✅ One file per chapter | S | Export a folder of numbered files, with room tone at the start and end of each. **Done** and tested with ten chapters: numbered WAV, FLAC or MP3 files with room tone at both ends, edits and effects applied, and tags. |
 | 🙋 Audiobook file | M | One `.m4b` with chapters, a cover, and title, author and narrator. Windows and Mac only, and on Linux the app says why (decision 7). |
 | Tags and cover | S | Title, author, narrator, series and cover, written into every file. |
 

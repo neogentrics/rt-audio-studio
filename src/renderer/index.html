@@ -44,7 +44,9 @@
   <nav class="sidebar" aria-labelledby="takesTitle">
     <h2 id="chaptersTitle" data-t="chapters.title"></h2>
     <p id="noChapters" class="small" data-t="chapters.none"></p>
+    <div id="openingCredits"></div>
     <ol id="chapters" aria-labelledby="chaptersTitle"></ol>
+    <div id="closingCredits"></div>
     <p id="bookTime" class="small"></p>
     <button id="newChapter" data-t="chapters.new"></button>
     <div id="chapterTools" role="group" data-t-label="chapters.tools" hidden>
@@ -58,6 +60,7 @@
       <button id="deleteChapter" data-t="chapters.delete"></button>
       <p class="small" data-t="chapters.recordInto"></p>
     </div>
+    <p id="creditsReminder" class="small" role="note" hidden></p>
     <h2 id="takesTitle" data-t="project.takes"></h2>
     <ul id="takes"></ul>
     <p id="noTakes" data-t="project.noTakes"></p>
@@ -212,6 +215,43 @@
       <progress id="progress" max="1" value="0" data-t-label="export.progress" hidden></progress>
       <p id="exportResult" aria-live="polite"></p>
       <p class="small" data-t="export.credit"></p>
+    </section>
+    <section id="bookPanel" aria-labelledby="bookTitleHeading" hidden>
+      <h2 id="bookTitleHeading" data-t="book.title"></h2>
+      <div class="row">
+        <label><span data-t="book.bookTitle"></span> <input id="detail-title" data-detail="title" maxlength="120"></label>
+        <label><span data-t="book.author"></span> <input id="detail-author" data-detail="author" maxlength="120"></label>
+        <label><span data-t="book.narrator"></span> <input id="detail-narrator" data-detail="narrator" maxlength="120"></label>
+        <label><span data-t="book.series"></span> <input id="detail-series" data-detail="series" maxlength="120"></label>
+        <button id="saveDetails" data-t="book.saveDetails"></button>
+      </div>
+      <p id="detailsState" class="small" aria-live="polite"></p>
+      <div id="reminders">
+        <p data-t="book.openingSay"></p>
+        <p data-t="book.closingSay"></p>
+        <p id="yourDetails"></p>
+        <p data-t="book.howCredits"></p>
+      </div>
+      <h3 data-t="book.sample"></h3>
+      <p data-t="book.sampleSay"></p>
+      <div class="row">
+        <label><span data-t="book.sampleChapter"></span> <select id="sampleChapter"></select></label>
+        <label><span data-t="book.sampleStart"></span> <input id="sampleStart" type="number" min="0" step="1" value="0"></label>
+        <label><span data-t="book.sampleLength"></span> <input id="sampleLength" type="number" min="1" max="300" step="1" value="300"></label>
+      </div>
+      <h3 data-t="book.files"></h3>
+      <p data-t="book.roomSay"></p>
+      <div class="row">
+        <label><span data-t="export.format"></span> <select id="bookFormat"><option value="mp3" data-t="export.mp3"></option><option value="flac">FLAC</option><option value="wav">WAV</option></select></label>
+        <label id="bookKbpsLabel"><span data-t="export.kbps"></span> <select id="bookKbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
+        <label><span data-t="export.rate"></span> <select id="bookRate"><option value="44100">44100 Hz</option><option value="48000">48000 Hz</option></select></label>
+        <label><span data-t="book.head"></span> <input id="roomHead" type="number" min="0" max="5" step="0.5" value="1"></label>
+        <label><span data-t="book.tail"></span> <input id="roomTail" type="number" min="0" max="5" step="0.5" value="3"></label>
+        <label class="check"><input type="checkbox" id="withSample" checked> <span data-t="book.withSample"></span></label>
+        <button id="exportChapters" class="big-btn" data-t="book.export"></button>
+      </div>
+      <p id="bookResult" aria-live="polite"></p>
+      <p class="small" data-t="book.source"></p>
     </section>
     <p class="small keys" data-t="app.keysHelp"></p>
   </div>

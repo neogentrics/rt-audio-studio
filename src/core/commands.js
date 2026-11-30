@@ -73,6 +73,9 @@ const COMMANDS = [
   ['markChapter', 'book', 'chapters.mark', 'C'],
   ['splitHere', 'book', 'chapters.splitHere'],
   ['splitAtMarks', 'book', 'chapters.splitMarks'],
+  null,
+  ['bookDetails', 'book', 'book.title'],
+  ['exportChapters', 'book', 'book.export'],
   // The suite's order for Help.
   ['helpCenter', 'help', 'menu.helpCenter', 'F1'],
   ['tutorial', 'help', 'menu.tutorial'],

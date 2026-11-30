@@ -12,6 +12,8 @@ const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pause
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const { Book } = require('../core/book');
+const { sectionReader, sampleReader, chapterFiles, safeName } = require('../core/assemble');
+const { tagFile } = require('../core/tags');
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 
@@ -59,6 +61,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
   let held = null;               // audio cut and not yet pasted: { take, segments }
   let exporting = null;
   let importing = null;
+  let batch = null;              // a book's files being exported: { folder, options, items, details }
   const finishedPeaks = new Map();
   const gains = new Map();       // the loudness step's gain for a take as it stands, so it's worked out once
 
@@ -79,17 +82,18 @@ function create({ choose, send, keepAwake, practiceDir }) {
         const sources = new Set();
         try {
           const take = book ? book.takeOf(retake.parent) : project.take(retake.parent);
-          const clips = new Set([take.id, ...(book?.chapters.flatMap((c) => c.clips.filter((k) => k.take === take.id).map((k) => k.id)) ?? [])]);
+          const clips = new Set([take.id, ...(book?.sections.flatMap((c) => c.clips.filter((k) => k.take === take.id).map((k) => k.id)) ?? [])]);
           for (const clip of clips) for (const s of EditList.load(disk, project, take, clip).sources()) sources.add(s);
         } catch { /* then its retakes are listed */ }
         used.set(retake.parent, sources);
       }
       return used.get(retake.parent).has(retake.id);
     };
-    const filed = new Set(book?.chapters.flatMap((c) => c.clips.map((k) => k.take)) ?? []);
+    const sections = book?.sections ?? [];
+    const filed = new Set(sections.flatMap((c) => c.clips.map((k) => k.take)));
     const parts = new Map();      // take → how many clips of it have been listed
-    const clipCount = (take) => book.chapters.reduce((n, c) => n + c.clips.filter((k) => k.take === take).length, 0);
-    const chapters = (book?.chapters ?? []).map((chapter) => {
+    const clipCount = (take) => sections.reduce((n, c) => n + c.clips.filter((k) => k.take === take).length, 0);
+    const shown = new Map(sections.map((chapter) => [chapter.id, (() => {
       const clips = chapter.clips.map((k) => {
         const part = (parts.get(k.take) ?? 0) + 1;
         parts.set(k.take, part);
@@ -102,7 +106,8 @@ function create({ choose, send, keepAwake, practiceDir }) {
         return { id: k.id, take: k.take, name, part: clipCount(k.take) > 1 ? part : 0, seconds };
       });
       return { id: chapter.id, name: chapter.name, clips, seconds: clips.reduce((n, c) => n + c.seconds, 0) };
-    });
+    })()]));
+    const chapters = (book?.chapters ?? []).map((c) => shown.get(c.id));
     return {
       project: {
         name: project.data.name,
@@ -110,6 +115,9 @@ function create({ choose, send, keepAwake, practiceDir }) {
         synced: syncedFolder(project.dir),
         roomTone: !!project.data.roomTone,
         chapters,
+        credits: { opening: shown.get('opening') ?? null, closing: shown.get('closing') ?? null },
+        details: book?.details ?? null,
+        sample: book?.sample ?? null,
         bookProblem,
         // Room tone, and a retake its take can still reach (in place, or by undo and redo), aren't listed by themselves.
         // A retake that nothing can reach any more is listed again, so no recording is ever out of sight.
@@ -280,6 +288,31 @@ function create({ choose, send, keepAwake, practiceDir }) {
     e.measured = new LevelTotal();
   }
 
+  /** Check what a finished file is asked to be. Returns its sample rate. */
+  function checkFormat({ format, bits, kbps }, rate) {
+    if (!['wav', 'flac', 'mp3'].includes(format)) throw new Error('Unknown format');
+    if (format === 'mp3' && (!MP3_RATES.includes(rate) || !MP3_KBPS.includes(kbps))) throw new Error('MP3 needs 32, 44.1 or 48 kHz. Choose one of those sample rates.');
+    if (format === 'flac' && ![16, 24].includes(bits)) throw new Error('A FLAC file here is 16 or 24 bits');
+    return rate;
+  }
+
+  /** Begin one finished file from a reader. A WAV is written here; the others are encoded in the window. */
+  async function startFile(reader, file, { format, rate, bits }, tags) {
+    if (format === 'wav') {
+      exporting = { reader };
+      try {
+        const report = await exportWav(disk, reader, file, { sampleRate: rate, bits, onProgress: (f) => send('rt:progress', f) });
+        tagFile(disk, file, 'wav', tags);
+        return { done: true, file, ...report };
+      } finally {
+        endExport();
+      }
+    }
+    exporting = { reader, file, format, tags, sampleRate: rate, gain: 1, original: null, out: null };
+    try { newExport(); } catch (err) { endExport(); throw err; }
+    return { done: false, file, sampleRate: rate, channels: reader.channels, frames: exporting.stream.frames };
+  }
+
   function endExport() {
     if (!exporting) return;
     exporting.out?.abort();
@@ -447,8 +480,9 @@ function create({ choose, send, keepAwake, practiceDir }) {
       // On everything means every chapter, once there are chapters, and every take before that.
       const now = state().project;
       const label = (clip) => (clip.part ? `${clip.name} (${clip.part})` : clip.name);
+      const parts = now.chapters.length ? [now.credits.opening, ...now.chapters, now.credits.closing] : [];
       const everything = now.chapters.length
-        ? now.chapters.flatMap((c) => c.clips.map((k) => ({ clip: k.id, name: `${c.name}: ${label(k)}` })))
+        ? parts.flatMap((c) => c.clips.map((k) => ({ clip: k.id, name: c.id === c.name ? label(k) : `${c.name}: ${label(k)}` })))
         : now.takes.map((t) => ({ clip: t.id, name: t.name }));
       if (!all && !playing) throw new Error('No such take');
       const targets = all ? everything : [{ clip: playing.id, name: takeOf(playing.id).name }];
@@ -496,6 +530,8 @@ function create({ choose, send, keepAwake, practiceDir }) {
         book.splitAtStarts(clip, (i) => names[i]);
       } else if (action === 'markStart') book.markStart(clip, at);
       else if (action === 'unmark') book.unmark(src, frame);
+      else if (action === 'details') book.setDetails(arguments[1].details);
+      else if (action === 'sample') book.setSample(arguments[1].sample);
       else throw new Error('No such chapter');
       return { made, info: playing && (action === 'markStart' || action === 'unmark') ? takeInfo() : null, ...state() };
     },
@@ -520,10 +556,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
       idle();
       const p = needProject();
       const take = takeOf(id);
-      if (!['wav', 'flac', 'mp3'].includes(format)) throw new Error('Unknown format');
-      const rate = sampleRate || take.sampleRate;
-      if (format === 'mp3' && (!MP3_RATES.includes(rate) || !MP3_KBPS.includes(kbps))) throw new Error('MP3 needs 32, 44.1 or 48 kHz. Choose one of those sample rates.');
-      if (format === 'flac' && ![16, 24].includes(bits)) throw new Error('A FLAC file here is 16 or 24 bits');
+      const rate = checkFormat({ format, bits, kbps }, sampleRate || take.sampleRate);
       const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: path.join(p.dir, 'exports') });
       if (!file) return null;
       idle();
@@ -536,19 +569,55 @@ function create({ choose, send, keepAwake, practiceDir }) {
         edited.reader.close();
         throw err;
       }
-      if (format === 'wav') {
-        exporting = { reader };
-        try {
-          const report = await exportWav(disk, reader, file, { sampleRate: rate, bits, onProgress: (f) => send('rt:progress', f) });
-          return { done: true, file, ...report };
-        } finally {
-          endExport();
-        }
-      }
-      exporting = { reader, file, sampleRate: rate, gain: 1, original: null, out: null };
-      try { newExport(); } catch (err) { endExport(); throw err; }
-      return { done: false, file, sampleRate: rate, channels: reader.channels, frames: exporting.stream.frames };
+      const details = Book.load(disk, p).details;
+      return startFile(reader, file, { format, rate, bits }, { ...details, album: details.title, title: take.name });
     },
+
+    /**
+     * A folder of numbered files, one for each section of the book, with room tone at each end, and the retail sample if
+     * asked for. Returns the plan: the window then asks for one file at a time.
+     */
+    async bookExportStart(options) {
+      idle();
+      const p = needProject();
+      const book = Book.load(disk, p);
+      const { format, bits, kbps, head, tail, sample, names } = options;
+      const rate = options.sampleRate || 0;
+      checkFormat({ format, bits, kbps }, rate || 44100);
+      if (![head, tail].every((s) => Number.isFinite(s) && s >= 0 && s <= 5)) throw new Error('Room tone at the ends of a file is from 0 to 5 seconds');
+      const files = chapterFiles(book, { names, extension: format });
+      if ((head || tail) && !p.data.roomTone) throw new Error('Record room tone first');
+      const chosen = await choose('folder', { folder: path.join(p.dir, 'exports') });
+      if (!chosen) return null;
+      idle();
+      const stem = `${safeName(book.details.title)} - ${safeName(names.folder)}`;
+      let folder = path.join(chosen, stem);
+      // Never into a folder that already has things in it.
+      for (let n = 2; disk.exists(folder) && disk.list(folder).length; n++) folder = path.join(chosen, `${stem} (${n})`);
+      checkDestination(p, path.join(folder, 'x'));
+      disk.mkdir(folder);
+      const items = files.map((f) => ({ ...f }));
+      if (sample) items.push({ id: 'sample', name: names.sample, file: `${safeName(names.sample)}.${format}` });
+      batch = { folder, options: { format, bits, kbps, rate, head, tail }, items, details: book.details };
+      return { folder, items: items.map((i) => ({ name: i.name, file: i.file })), opening: files[0].id === 'opening', closing: files.at(-1).id === 'closing' };
+    },
+    async bookExportItem(index) {
+      if (!batch) throw new Error('That edit doesn’t fit this take');
+      idle();
+      const p = needProject();
+      const book = Book.load(disk, p);
+      const item = batch.items[index];
+      const { format, bits, kbps, head, tail } = batch.options;
+      const options = { gainFor: loudnessGain };
+      const reader = item.id === 'sample'
+        ? await sampleReader(disk, p, book, book.sample, options)
+        : await sectionReader(disk, p, book, item.id, { ...options, head, tail });
+      let rate;
+      try { rate = checkFormat({ format, bits, kbps }, batch.options.rate || reader.sampleRate); } catch (err) { reader.close(); throw err; }
+      const tags = { ...batch.details, album: batch.details.title, title: item.name, track: item.track, tracks: item.tracks };
+      return startFile(reader, path.join(batch.folder, item.file), { format, rate, bits }, tags);
+    },
+    bookExportEnd() { batch = null; },
     exportNext() {
       const piece = exporting.stream.next();
       send('rt:progress', Math.min(1, exporting.stream.level.frames / exporting.stream.frames));
@@ -575,9 +644,11 @@ function create({ choose, send, keepAwake, practiceDir }) {
       newExport();
     },
     exportFinish() {
+      const { file, format, tags } = exporting;
       exporting.out.finish();
       exporting.out = null;
       endExport();
+      tagFile(disk, file, format, tags);
     },
     exportAbort: endExport,
 
@@ -640,6 +711,7 @@ function create({ choose, send, keepAwake, practiceDir }) {
       try { finishRecording({ reason: 'app-closed', message: 'The app was closed' }); } catch (err) { console.error(err); }
       try { if (importing) calls.importEnd(false); } catch (err) { console.error(err); }
       try { endExport(); } catch (err) { console.error(err); }
+      batch = null;
     },
   };
 }

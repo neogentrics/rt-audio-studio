@@ -58,6 +58,7 @@ function chooser() {
       const fs = require('node:fs');
       if (kind === 'import') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
+      if (kind === 'folder') return testDir;
       return path.join(testDir, 'Test.rtaudio');
     }
     if (kind === 'new') {
@@ -68,6 +69,10 @@ function chooser() {
     if (kind === 'export') {
       const r = await dialog.showSaveDialog(win, { title: 'Export a finished file', defaultPath: path.join(folder, `${name}.${extensions[0]}`), filters: [{ name: extensions[0].toUpperCase(), extensions }] });
       return r.canceled ? null : r.filePath;
+    }
+    if (kind === 'folder') {
+      const picked = await dialog.showOpenDialog(win, { title: 'Where to put the book’s files', defaultPath: folder, properties: ['openDirectory', 'createDirectory'] });
+      return picked.canceled ? null : picked.filePaths[0];
     }
     const r = await dialog.showOpenDialog(win, kind === 'open'
       ? { title: 'Open a project', properties: ['openDirectory'] }

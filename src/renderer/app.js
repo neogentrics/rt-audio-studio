@@ -394,9 +394,9 @@
 
   /** What a clip or a take is called, wherever it's listed. */
   function entry(id) {
-    for (const chapter of project?.chapters ?? []) {
+    for (const chapter of [...(project?.chapters ?? []), ...credits()]) {
       const clip = chapter.clips.find((k) => k.id === id);
-      if (clip) return { name: `${chapter.name}: ${clipName(clip)}`, chapter };
+      if (clip) return { name: `${sectionName(chapter)}: ${clipName(clip)}`, chapter };
     }
     return project?.takes.find((one) => one.id === id);
   }
@@ -444,7 +444,10 @@
   // ---- Chapters ----
 
   const clipName = (clip) => (clip.part ? t('chapters.part', { name: clip.name, n: clip.part }) : clip.name);
-  const selected = () => project?.chapters.find((c) => c.id === chapterId) ?? null;
+  const credits = () => (project?.credits.opening ? [project.credits.opening, project.credits.closing] : []);
+  const selected = () => project?.chapters.find((c) => c.id === chapterId) ?? credits().find((c) => c.id === chapterId) ?? null;
+  const isCredits = (c) => c?.id === 'opening' || c?.id === 'closing';
+  const sectionName = (c) => (isCredits(c) ? t(`book.${c.id}`) : c.name);
   const newName = (more = 0) => t('chapters.numbered', { n: (project?.chapters.length ?? 0) + 1 + more });
 
   function markCurrent() {
@@ -454,7 +457,22 @@
 
   function showChapters() {
     const list = project.chapters;
-    if (!list.some((c) => c.id === chapterId)) chapterId = null;
+    const hasBook = list.length > 0 || credits().some((c) => c.clips.length);
+    if (!list.some((c) => c.id === chapterId) && !(hasBook && (chapterId === 'opening' || chapterId === 'closing'))) chapterId = null;
+    for (const c of ['opening', 'closing']) {
+      const section = hasBook ? project.credits[c] : null;
+      const parts = [];
+      if (section) {
+        const head = press2(`${t(`book.${c}`)}, ${clock(section.seconds)}`, () => { chapterId = chapterId === c ? null : c; markCurrent(); showChapterTools(); });
+        head.className = 'tab';
+        head.dataset.chapter = c;
+        head.dataset.name = t(`book.${c}`);
+        head.dataset.seconds = String(section.seconds);
+        parts.push(head, ...section.clips.map((clip) => clipButton(section, clip)));
+      }
+      $(`${c}Credits`).replaceChildren(...parts);
+    }
+    showBook(hasBook);
     $('noChapters').hidden = list.length > 0;
     $('bookTime').textContent = list.length ? t('chapters.total', { time: clock(list.reduce((n, c) => n + c.seconds, 0)) }) : '';
     $('chapters').replaceChildren(...list.map((chapter, index) => {
@@ -474,14 +492,7 @@
         e.preventDefault();
         moveChapter(chapter.id, index + (e.key === 'ArrowUp' ? -1 : 1));
       });
-      li.append(head, ...chapter.clips.map((clip) => {
-        const b = document.createElement('button');
-        b.className = 'tab clip';
-        b.textContent = `${clipName(clip)}, ${clock(clip.seconds)}`;
-        b.dataset.id = clip.id;
-        b.addEventListener('click', () => { chapterId = chapter.id; selectTake(clip.id).catch(fail); });
-        return b;
-      }));
+      li.append(head, ...chapter.clips.map((clip) => clipButton(chapter, clip)));
       if (!chapter.clips.length) li.append(Object.assign(document.createElement('span'), { className: 'small clip', textContent: t('chapters.empty') }));
       li.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-chapter', chapter.id); e.dataTransfer.effectAllowed = 'move'; });
       li.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/x-chapter')) { e.preventDefault(); li.classList.add('over'); } });
@@ -499,18 +510,88 @@
     showChapterTools();
   }
 
+  function clipButton(section, clip) {
+    const b = press2(`${clipName(clip)}, ${clock(clip.seconds)}`, () => { chapterId = section.id; selectTake(clip.id).catch(fail); });
+    b.className = 'tab clip';
+    b.dataset.id = clip.id;
+    return b;
+  }
+
   function showChapterTools() {
     const chapter = selected();
     const index = project?.chapters.indexOf(chapter) ?? -1;
     $('chapterTools').hidden = !chapter;
+    // The credits have what they need to say beside them while they're selected.
+    $('creditsReminder').hidden = !isCredits(chapter);
+    if (isCredits(chapter)) $('creditsReminder').textContent = `${t(`book.${chapter.id}Say`)} ${yourDetails()}`;
     if (!chapter) return;
+    for (const id of ['chapterName', 'renameChapter', 'chapterUp', 'chapterDown', 'joinChapter', 'deleteChapter']) {
+      ($(id).closest('label') ?? $(id)).hidden = isCredits(chapter);
+    }
     if (document.activeElement !== $('chapterName')) $('chapterName').value = chapter.name;
     $('chapterUp').disabled = index <= 0;
     $('chapterDown').disabled = index >= project.chapters.length - 1;
     $('joinChapter').disabled = index >= project.chapters.length - 1;
     $('deleteChapter').disabled = chapter.clips.length > 0;
     $('addToChapter').disabled = !take || !!project.takes.find((one) => one.id === take.id && one.filed) || !project.takes.some((one) => one.id === take.id);
-    $('takeOutOfChapter').disabled = !take || !project.chapters.some((c) => c.clips.some((k) => k.id === take.id));
+    $('takeOutOfChapter').disabled = !take || ![...project.chapters, ...credits()].some((c) => c.clips.some((k) => k.id === take.id));
+  }
+
+  // ---- The book: its details, credits, sample and files ----
+
+  function yourDetails() {
+    const d = project?.details ?? {};
+    const say = (v) => v || t('book.blank');
+    return t('book.yours', { title: say(d.title), author: say(d.author), narrator: say(d.narrator) });
+  }
+
+  function showBook(hasBook) {
+    $('bookPanel').hidden = !hasBook;
+    if (!hasBook) return;
+    for (const input of document.querySelectorAll('[data-detail]')) if (document.activeElement !== input) input.value = project.details?.[input.dataset.detail] ?? '';
+    $('yourDetails').textContent = yourDetails();
+    $('sampleChapter').replaceChildren(...project.chapters.map((c) => new Option(c.name, c.id)));
+    if (project.sample?.chapter) {
+      $('sampleChapter').value = project.sample.chapter;
+      $('sampleStart').value = String(project.sample.start);
+      $('sampleLength').value = String(project.sample.seconds);
+    }
+    bookChoices();
+  }
+
+  function bookChoices() { $('bookKbpsLabel').hidden = $('bookFormat').value !== 'mp3'; }
+
+  async function saveDetails() {
+    const details = Object.fromEntries([...document.querySelectorAll('[data-detail]')].map((i) => [i.dataset.detail, i.value]));
+    if (await chapterChange('details', { details }, { focus: 'saveDetails' })) $('detailsState').textContent = t('book.saved');
+  }
+  const saveSample = () => chapterChange('sample', { sample: { chapter: $('sampleChapter').value, start: Number($('sampleStart').value), seconds: Number($('sampleLength').value) } });
+
+  async function exportChapters() {
+    if (!project?.chapters.length || busy || recording || editing) return;
+    player?.pause();
+    setBusy(true);
+    $('bookResult').dataset.state = 'working';
+    try {
+      const format = $('bookFormat').value;
+      const options = {
+        format, kbps: Number($('bookKbps').value), sampleRate: Number($('bookRate').value), bits: 24,
+        head: Number($('roomHead').value), tail: Number($('roomTail').value), sample: $('withSample').checked,
+        names: { opening: t('book.opening'), closing: t('book.closing'), sample: t('book.sample'), folder: t('book.files') },
+      };
+      let line = '';
+      const r = await window.media.exportBook(options, (n, total, name) => { line = t('book.exporting', { n, total, name }); $('bookResult').textContent = line; },
+        (stage) => { $('bookResult').textContent = `${line}. ${t(`export.${stage}`)}`; });
+      if (!r) { $('bookResult').textContent = ''; $('bookResult').dataset.state = ''; return; }
+      $('bookResult').textContent = `${t('book.exported', { n: r.items.length, folder: r.folder })}${r.opening ? '' : t('book.noOpening')}${r.closing ? '' : t('book.noClosing')}`;
+      $('bookResult').dataset.state = 'done';
+    } catch (err) {
+      $('bookResult').textContent = t('export.failed', { why: reason(err) });
+      $('bookResult').dataset.state = 'failed';
+    } finally {
+      setBusy(false);
+      $('exportChapters').focus();
+    }
   }
 
   function showStarts() {
@@ -983,7 +1064,7 @@
 
   function setBusy(on) {
     busy = on;
-    for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = on || (id === 'record' && !mic);
+    for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters']) $(id).disabled = on || (id === 'record' && !mic);
   }
 
   async function doExport() {
@@ -1101,6 +1182,11 @@
   $('markChapter').addEventListener('click', markChapter);
   $('splitHere').addEventListener('click', () => split('split', { at: player.position() }));
   $('splitAtMarks').addEventListener('click', () => split('splitAtStarts', {}));
+  $('saveDetails').addEventListener('click', saveDetails);
+  for (const input of document.querySelectorAll('[data-detail]')) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveDetails(); });
+  for (const id of ['sampleChapter', 'sampleStart', 'sampleLength']) $(id).addEventListener('change', saveSample);
+  $('bookFormat').addEventListener('change', bookChoices);
+  $('exportChapters').addEventListener('click', () => exportChapters());
   $('recipeSave').addEventListener('click', () => saveRecipe());
   $('recipeName').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveRecipe(); });
   $('recipeApply').addEventListener('click', () => applyRecipe(false));
@@ -1216,6 +1302,8 @@
     markChapter,
     splitHere: () => { if (take) split('split', { at: player.position() }); },
     splitAtMarks: () => split('splitAtStarts', {}),
+    bookDetails: () => { if (project && !$('bookPanel').hidden) $('detail-title').focus(); },
+    exportChapters: () => exportChapters(),
     recipeSave: () => { if (take) { if ($('recipeName').value.trim()) saveRecipe(); else $('recipeName').focus(); } },
     recipeApply: () => applyRecipe(false),
     recipeApplyAll: () => applyRecipe(true),

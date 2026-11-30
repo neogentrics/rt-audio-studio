@@ -1,0 +1,20 @@
+# Credits, sample and chapter files
+
+Once a book has chapters, **The book** appears below the take.
+
+## Details
+Fill in the title, author, narrator and series. They're written into finished files.
+
+## Credits
+**Opening credits** and **Closing credits** are sections of their own, at the top and bottom of the chapter list. Select one and record. These are what ACX asks you to say:
+
+- **Opening:** title, author and narrator.
+- **Closing:** “You have been listening to…”, the credits again, then “The End”.
+
+## Retail sample
+Five minutes or less. ACX recommends the first five minutes. Choose the chapter and second it starts at, and its length.
+
+## Chapter files
+**Export chapter files** makes a new folder with one numbered file for each section, in order, with edits, effects and tags. Each file gets your room tone at its start and end, so record room tone first. ACX recommends 1 to 5 seconds at each end, and spacing mustn't exceed 5 seconds. Nothing is exported if a chapter has no recording, and an earlier export is never written over.
+
+These reminders are from ACX's requirements, dated 15 April 2026. Stores change their rules, so check them. The app doesn't check that any store will accept your book.

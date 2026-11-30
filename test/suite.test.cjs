@@ -39,7 +39,7 @@ test('product names are marked, so no translation can change them', () => {
     for (const [key, row] of Object.entries(table)) {
       // The English error lines are matched against messages in the code, which spell the name out.
       const lines = feature === 'errors' ? row.slice(1) : row;
-      for (const text of lines) for (const name of ['RT Audio Studio', 'Recon Towers', 'App Link', 'GitHub', 'LAME']) assert.ok(!text.includes(name), `${feature}.${key} spells out ${name}`);
+      for (const text of lines) for (const name of ['RT Audio Studio', 'Recon Towers', 'App Link', 'GitHub', 'LAME', 'ACX']) assert.ok(!text.includes(name), `${feature}.${key} spells out ${name}`);
     }
   }
   for (const lang of ['en', 'es', 'fr', 'de']) assert.ok(words.flatten(tables, lang)['menu.about'].includes('RT Audio Studio'));
@@ -51,7 +51,7 @@ test('every word the window and menus ask for exists', () => {
   for (const m of html.matchAll(/data-t(?:-label|-title)?="([\w.]+)"/g)) asked.add(m[1]);
   for (const file of ['app.js', 'ui.js', 'help.js']) {
     if (!fs.existsSync(path.join(ROOT, 'src', 'renderer', file))) continue;
-    for (const m of read(`src/renderer/${file}`).matchAll(/'((?:app|menu|project|record|listen|edit|retake|effects|chapters|export|prefs|help|tutorial|about)\.[a-zA-Z]\w*)'/g)) asked.add(m[1]);
+    for (const m of read(`src/renderer/${file}`).matchAll(/'((?:app|menu|project|record|listen|edit|retake|effects|chapters|book|export|prefs|help|tutorial|about)\.[a-zA-Z]\w*)'/g)) asked.add(m[1]);
   }
   for (const c of [...COMMANDS.filter(Boolean).map((c) => c[2]), ...CHOICES.map((c) => c.key)]) asked.add(c);
   for (const state of ['unchecked', 'quiet', 'clipping', 'ok']) asked.add(`record.${state}`);

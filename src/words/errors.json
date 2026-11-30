@@ -53,5 +53,12 @@
  "splitPlace": ["Choose a place inside the chapter to split it at","Elige un punto dentro del capítulo para dividirlo","Choisissez un endroit à l’intérieur du chapitre pour le couper","Wähle eine Stelle innerhalb des Kapitels zum Teilen"],
  "noNext": ["There’s no chapter after this one","No hay ningún capítulo después de este","Il n’y a pas de chapitre après celui-ci","Nach diesem Kapitel kommt keines mehr"],
  "startRoom": ["A chapter can’t start inside room tone that was added","Un capítulo no puede empezar dentro del sonido de sala añadido","Un chapitre ne peut pas commencer dans l’ambiance ajoutée","Ein Kapitel kann nicht im eingefügten Raumton beginnen"],
- "markStartFirst": ["Mark where a chapter starts first","Marca primero dónde empieza un capítulo","Marquez d’abord où commence un chapitre","Markiere zuerst, wo ein Kapitel beginnt"]
+ "markStartFirst": ["Mark where a chapter starts first","Marca primero dónde empieza un capítulo","Marquez d’abord où commence un chapitre","Markiere zuerst, wo ein Kapitel beginnt"],
+ "emptyChapter": ["A chapter with no recording can’t be exported","No se puede exportar un capítulo sin grabación","Un chapitre sans enregistrement ne peut pas être exporté","Ein Kapitel ohne Aufnahme kann nicht exportiert werden"],
+ "mixedChapter": ["The recordings in one chapter need the same sample rate and channels","Las grabaciones de un capítulo necesitan la misma frecuencia y los mismos canales","Les enregistrements d’un chapitre doivent avoir la même fréquence et les mêmes canaux","Die Aufnahmen eines Kapitels brauchen dieselbe Abtastrate und Kanalzahl"],
+ "badSample": ["A sample is more than nothing, and five minutes at most","Una muestra dura algo y cinco minutos como máximo","Un extrait dure quelque chose, cinq minutes au maximum","Eine Hörprobe ist länger als null und höchstens fünf Minuten lang"],
+ "sampleLate": ["The sample starts after the end of the book","La muestra empieza después del final del libro","L’extrait commence après la fin du livre","Die Hörprobe beginnt nach dem Ende des Buchs"],
+ "noChapters": ["The book has no chapters yet","El libro todavía no tiene capítulos","Le livre n’a pas encore de chapitres","Das Buch hat noch keine Kapitel"],
+ "badFlac": ["The exported file isn’t the FLAC file it should be","El archivo exportado no es el FLAC esperado","Le fichier exporté n’est pas le FLAC attendu","Die exportierte Datei ist nicht die erwartete FLAC-Datei"],
+ "badTone": ["Room tone at the ends of a file is from 0 to 5 seconds","El sonido de sala en los extremos va de 0 a 5 segundos","L’ambiance aux extrémités va de 0 à 5 secondes","Raumton an den Enden dauert 0 bis 5 Sekunden"]
 }

@@ -143,8 +143,11 @@ async function launch(dialogs, profile, mic) {
   return { send, evaluate, until, press, type, tabTo, namesAll, problems, kill: async () => { kill(); await gone; socket.close(); } };
 }
 
-/** Every frame of an MP3: its bit rate and sample rate, and how many bytes belong to no frame. */
-function mp3Frames(buf) {
+/** Every frame of an MP3: its bit rate and sample rate, and how many bytes after the tag belong to no frame. */
+function mp3Frames(file) {
+  // Finished files are tagged: the ID3 tag at the start isn't sound.
+  const tag = file.toString('latin1', 0, 3) === 'ID3' ? 10 + ((file[6] << 21) | (file[7] << 14) | (file[8] << 7) | file[9]) : 0;
+  const buf = file.subarray(tag);
   const rates = new Set();
   const hz = new Set();
   let count = 0;
@@ -283,6 +286,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       const { text, bytes } = await exportAs('mp3', kbps);
       const f = mp3Frames(bytes);
       assert.deepStrictEqual([f.rates, f.hz, f.stray], [[kbps], [44100], 0], `${kbps} kbps`);
+      assert.strictEqual(bytes.toString('latin1', 0, 3), 'ID3', 'the finished file is tagged');
       assert.ok(Math.abs((f.count * 1152) / 44100 - source.frames / source.rate) < 0.1, 'the right length');
       const off = Number(/, ([\d.]+) dB (below|above) the take/.exec(text)[1]);
       assert.ok(off <= 0.05, text);
@@ -682,7 +686,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(first.equals(second), 'cleaned and exported twice: byte for byte the same');
     assert.ok(!first.equals(original) && first.length === original.length);
     // The finished file itself, read with the meters.
-    const samples = Float32Array.from({ length: (first.length - 44) / 3 }, (_, i) => first.readIntLE(44 + i * 3, 3) / 8388608);
+    const samples = Float32Array.from({ length: first.readUInt32LE(40) / 3 }, (_, i) => first.readIntLE(44 + i * 3, 3) / 8388608);
     assert.ok(Math.abs(meters.loudness([samples], 48000) + 19) < 0.3);
     assert.ok(meters.truePeak([samples]) <= -3 + 0.1);
 
@@ -817,6 +821,65 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.tabTo('deleteChapter');
     await app.press('Enter');
     await count(0);
+    assert.deepStrictEqual(app.problems, []);
+  });
+
+  await t.test('a book as files, from the keyboard: details, credits with their reminders, and MP3 chapter files', async () => {
+    const settled = (what, condition, seconds) => app.until(`!!(${condition}) && !document.body.dataset.editing`, what, seconds);
+    await app.evaluate(`[...document.querySelectorAll('#takes button')][0].focus(); true`);
+    await app.press('Enter');
+    await settled('the first take', `/is open/.test(document.getElementById('notice').textContent) && document.getElementById('listenTitle').textContent === 'Take 1'`);
+    await app.evaluate(`document.getElementById('play').focus(); true`);
+    await app.press('j');
+    await app.evaluate(`document.getElementById('jump').value = ''; true`);
+    await app.type('3');
+    await app.press('Enter');
+    await app.until(`Math.abs(Number(document.getElementById('position').dataset.at) - 3) < 0.001`, 'the playhead');
+    await app.tabTo('splitHere');
+    await app.press('Enter');
+    await settled('two chapters', `document.querySelectorAll('#chapters li').length === 2 && /Split\./.test(document.getElementById('notice').textContent) && !document.getElementById('bookPanel').hidden`);
+
+    await app.tabTo('detail-author');
+    await app.type('a writer');
+    await app.tabTo('detail-narrator');
+    await app.type('n reader');
+    await app.press('Enter');
+    await settled('the details saved', `/Saved/.test(document.getElementById('detailsState').textContent)`);
+    assert.match(await app.evaluate(`document.getElementById('reminders').textContent`), /ACX asks for: title, author and narrator\..*“You have been listening to…”, the credits again, then “The End”\..*a writer; n reader/s);
+    assert.match(await app.evaluate(`document.getElementById('bookPanel').textContent`), /5 minutes or less.*1 to 5 seconds.*dated 15 April 2026/s);
+
+    // The opening credits are a section of their own: select them, and what's recorded goes there.
+    await app.evaluate(`document.querySelector('[data-chapter="opening"]').focus(); true`);
+    await app.press('Enter');
+    await app.until(`!document.getElementById('creditsReminder').hidden && /title, author and narrator/.test(document.getElementById('creditsReminder').textContent)`, 'the reminder');
+    assert.ok(await app.evaluate(`document.getElementById('renameChapter').hidden && document.getElementById('chapterUp').hidden`), 'credits keep their name and place');
+    await app.namesAll('the opening credits selected');
+    await app.evaluate(`document.getElementById('record').focus(); true`);
+    await record(2);
+    await app.press('r');
+    await settled('the credits recorded', `!document.body.classList.contains('recording') && Number(document.querySelector('[data-chapter="opening"]').dataset.seconds) > 1.5 && /is open/.test(document.getElementById('notice').textContent)`);
+    await app.namesAll('the book panel');
+
+    await app.tabTo('exportChapters');
+    await app.press('Enter');
+    await app.until(`['done', 'failed'].includes(document.getElementById('bookResult').dataset.state)`, 'the chapter files', 90);
+    const said = await app.evaluate(`document.getElementById('bookResult').textContent`);
+    assert.match(said, /Saved 4 files.*no closing credits/, said);
+    const folder = path.join(dialogs, 'Test - Chapter files');
+    assert.deepStrictEqual(fs.readdirSync(folder).sort(), ['01 Opening credits.mp3', '02 Chapter 1.mp3', '03 Chapter 2.mp3', 'Retail sample.mp3']);
+    const { parseBuffer } = await import('music-metadata');
+    for (const [i, name] of ['01 Opening credits.mp3', '02 Chapter 1.mp3', '03 Chapter 2.mp3'].entries()) {
+      const bytes = fs.readFileSync(path.join(folder, name));
+      const f = mp3Frames(bytes);
+      assert.deepStrictEqual([f.rates, f.hz, f.stray], [[192], [44100], 0], name);
+      const { common } = await parseBuffer(bytes);
+      assert.deepStrictEqual([common.title, common.album, common.artist, common.composers[0], common.trackNumber, common.trackTotal],
+        [name.slice(3, -4), 'Test', 'a writer', 'n reader', i + 1, 3], name);
+    }
+    // One second of room before three of speech, and three after.
+    const chapter1 = fs.readFileSync(path.join(folder, '02 Chapter 1.mp3'));
+    const seconds = (mp3Frames(chapter1).count * 1152) / 44100;
+    assert.ok(Math.abs(seconds - 7) < 0.1, `${seconds} s`);
     assert.deepStrictEqual(app.problems, []);
   });
 

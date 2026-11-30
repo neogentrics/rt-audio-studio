@@ -66,7 +66,9 @@ an ordinary change to each take's list.
 
 **Chapters (v1.3)** are in `chapters.json`, with a format number: each chapter's name and clips in order, and any chapter
 starts marked but not yet used. A clip is a take with an edit list. A take's first clip uses the take's own list.
-Splitting makes a second list, a copy with each half trimmed, and the recording isn't copied.
+Splitting makes a second list, a copy with each half trimmed, and the recording isn't copied. `chapters.json` also
+holds the opening and closing credits, which are sections like chapters, the book's title, author, narrator and series,
+and where the retail sample starts. Room tone at the ends of an exported chapter file is added only to what's exported.
 
 Effects run in a fixed order, so the same project always gives the same file. Tests hold the app to this.
 
