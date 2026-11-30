@@ -157,6 +157,48 @@ test('the installed file: the suite’s format, written again only when somethin
   assert.strictEqual(installed.launchPathFor({ execPath: '/Applications/A.app/Contents/MacOS/A', platform: 'darwin' }), '/Applications/A.app');
 });
 
+test('what the installed file points at is what the person runs: the program, the AppImage or the portable file', () => {
+  const at = installed.launchPathFor;
+  assert.strictEqual(at({ execPath: '/opt/RT Audio Studio/rt-audio-studio', platform: 'linux' }), '/opt/RT Audio Studio/rt-audio-studio');
+  assert.strictEqual(at({ execPath: '/tmp/.mount_RTx/rt-audio-studio', appImage: '/home/a/RT.AppImage', platform: 'linux' }), '/home/a/RT.AppImage');
+  // A portable file unpacks itself into a temporary folder, which is gone when it quits.
+  assert.strictEqual(at({ execPath: 'C:\\Temp\\2f\\RT Audio Studio.exe', portable: 'D:\\Apps\\RTAudioStudio-Portable.exe', platform: 'win32' }), 'D:\\Apps\\RTAudioStudio-Portable.exe');
+  // A leftover of another system's variable changes nothing.
+  assert.strictEqual(at({ execPath: '/Applications/A.app/Contents/MacOS/A', appImage: '/x.AppImage', portable: 'C:\\x.exe', platform: 'darwin' }), '/Applications/A.app');
+});
+
+test('a file left behind, with nothing at its launch path, doesn’t count as installed, and is left alone', () => {
+  const disk = new Disk();
+  const shared = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-link-'));
+  assert.deepStrictEqual(installed.readInstalled(disk, shared), []);
+  // A Mac app is a folder, an AppImage and an installed program are files: removing either is noticed.
+  for (const launch of [path.join(shared, 'RT Audio Studio.app'), path.join(shared, 'RTAudioStudio.AppImage')]) {
+    if (launch.endsWith('.app')) fs.mkdirSync(launch);
+    else fs.writeFileSync(launch, 'program');
+    assert.ok(installed.writeInstalled(disk, shared, { version: '1.0.0', launch }));
+    assert.deepStrictEqual(installed.readInstalled(disk, shared).map((a) => [a.id, a.launch]), [['rt-audio-studio', launch]]);
+    fs.rmSync(launch, { recursive: true });
+    assert.deepStrictEqual(installed.readInstalled(disk, shared), []);
+    assert.ok(fs.existsSync(path.join(shared, 'installed', 'rt-audio-studio.json')), 'left alone');
+  }
+  // Never a path that reaches another computer, whatever it says exists.
+  const file = path.join(shared, 'installed', 'rt-audio-studio.json');
+  fs.writeFileSync(file, JSON.stringify({ id: 'rt-audio-studio', name: 'x', version: '1', launch: '\\\\server\\share\\a.exe', protocol: 1 }));
+  assert.deepStrictEqual(installed.readInstalled(disk, shared, { platform: 'win32', exists: () => true }), []);
+  fs.writeFileSync(file, 'not JSON');
+  assert.deepStrictEqual(installed.readInstalled(disk, shared), []);
+});
+
+test('a Mac’s passing copy of a downloaded app isn’t written down, so a good entry stays', () => {
+  const disk = new Disk();
+  const shared = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-link-'));
+  const good = path.join(shared, 'RT Audio Studio.app');
+  assert.ok(installed.writeInstalled(disk, shared, { version: '1.0.0', launch: good }));
+  const passing = path.resolve('/private/var/folders/x/T/AppTranslocation/1A2B/d/RT Audio Studio.app').replace(/\\/g, '/');
+  assert.strictEqual(installed.writeInstalled(disk, shared, { version: '1.0.0', launch: passing }), false);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(shared, 'installed', 'rt-audio-studio.json'), 'utf8')).launch, good);
+});
+
 test('the guides are numbered, readable as data, and their buttons lead to real settings', () => {
   const guides = readGuides(new Disk(), path.join(ROOT, 'help'));
   assert.ok(guides.length >= 6 && guides[0].id === '00-questions');

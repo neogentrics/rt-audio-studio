@@ -111,4 +111,84 @@ jobs:
         if: runner.os != 'Linux'
         timeout-minutes: 5
         run: npm run test:packaged
-
+      # The installed file (App Link's list of what's on this computer), with each system's own way of removing an app.
+      # These use the runner's real folders: it's thrown away afterwards.
+      - name: Windows, installed and uninstalled again - the installed file goes, and an upgrade keeps it
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        shell: powershell
+        env:
+          RTAS_REAL_HOME: '1'
+        run: |
+          $setup = (Get-ChildItem release/RTAudioStudio-*-Setup.exe | Select-Object -First 1).FullName
+          Start-Process -Wait -FilePath $setup -ArgumentList '/S'
+          $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Depth 1 -Filter 'RT Audio Studio.exe' | Select-Object -First 1
+          if (-not $exe) { throw "The installer didn't install the app" }
+          Write-Host "Installed: $($exe.FullName)"
+          $env:RTAS_PACKAGED_APP = $exe.FullName
+          npm run test:packaged
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node scripts/check-installed.cjs listed $exe.FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $other = Join-Path $env:APPDATA 'Recon Towers\app-link\installed\another-app.json'
+          Set-Content -Path $other -Value '{}'
+          # The installer again, over the copy that's there, as an upgrade does it.
+          Start-Process -Wait -FilePath $setup -ArgumentList '/S'
+          node scripts/check-installed.cjs listed $exe.FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $dir = $exe.DirectoryName
+          $un = Get-ChildItem $dir -Filter 'Uninstall*.exe' | Select-Object -First 1
+          Start-Process -Wait -FilePath $un.FullName -ArgumentList '/S', "_?=$dir"
+          if (Test-Path $exe.FullName) { throw "Uninstalling left the program behind" }
+          node scripts/check-installed.cjs removed
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Test-Path $other)) { throw "Uninstalling removed another app's file" }
+      - name: Windows portable file - the installed file points at the file itself
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: powershell
+        env:
+          RTAS_REAL_HOME: '1'
+        run: |
+          $portable = (Get-ChildItem release/RTAudioStudio-*-Portable.exe | Select-Object -First 1).FullName
+          $copy = Join-Path $env:RUNNER_TEMP 'portable'
+          New-Item -ItemType Directory -Force $copy | Out-Null
+          Copy-Item $portable $copy
+          $app = Join-Path $copy (Split-Path $portable -Leaf)
+          $started = Start-Process -FilePath $app -ArgumentList "--user-data-dir=$copy\profile" -PassThru
+          $file = Join-Path $env:APPDATA 'Recon Towers\app-link\installed\rt-audio-studio.json'
+          for ($i = 0; $i -lt 120 -and -not (Test-Path $file); $i++) { Start-Sleep -Seconds 1 }
+          taskkill /F /T /PID $started.Id | Out-Null
+          node scripts/check-installed.cjs listed $app
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Start-Sleep -Seconds 3
+          Remove-Item -Force $app
+          node scripts/check-installed.cjs ignored
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Remove-Item -Force $file
+      - name: Mac, copied to a folder and deleted again - the file left behind doesn't count
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        env:
+          RTAS_REAL_HOME: '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/Applications"
+          cp -R "release/mac-arm64/RT Audio Studio.app" "$RUNNER_TEMP/Applications/"
+          app="$RUNNER_TEMP/Applications/RT Audio Studio.app"
+          RTAS_PACKAGED_APP="$app/Contents/MacOS/RT Audio Studio" npm run test:packaged
+          node scripts/check-installed.cjs listed "$app"
+          rm -rf "$app"
+          node scripts/check-installed.cjs ignored
+      - name: Linux .deb, installed and removed again - the file left behind doesn't count
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        env:
+          RTAS_REAL_HOME: '1'
+        run: |
+          sudo apt-get install -y ./release/*.deb
+          app="/opt/RT Audio Studio/rt-audio-studio"
+          RTAS_PACKAGED_APP="$app" xvfb-run -a npm run test:packaged
+          node scripts/check-installed.cjs listed "$app"
+          sudo apt-get remove -y rt-audio-studio
+          test ! -e "$app"
+          node scripts/check-installed.cjs ignored

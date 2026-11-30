@@ -93,7 +93,7 @@ function sayInstalled() {
   const underTest = !app.isPackaged && process.env.RTAS_INSTALLED_LAUNCH;
   if (!app.isPackaged && !underTest) return;
   const shared = (!app.isPackaged && process.env.RTAS_LINK_DIR) || installed.sharedFolder();
-  const launch = underTest || installed.launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE });
+  const launch = underTest || installed.launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE, portable: process.env.PORTABLE_EXECUTABLE_FILE });
   try { installed.writeInstalled(api.disk, shared, { version: app.getVersion(), launch }); } catch (err) { console.error(err.message); }
 }
 

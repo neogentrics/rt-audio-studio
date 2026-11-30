@@ -18,6 +18,10 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
   every file as published, with nothing GPL in the app; and the built copy records a few seconds from a pretend
   microphone, exports WAV and MP3, and quits. The first of these found that packaging had dropped the encoder's README
   and rewritten its `package.json`; both are now as published. Tests now remove their temporary folders.
+- **The installed file and uninstalling.** Uninstalling on Windows removes this app's installed file, and no other
+  app's; replacing the app with a newer one keeps it. On a Mac or Linux, where nothing runs at removal, a file left
+  behind doesn't count once nothing is at its launch path. A Windows portable file now records the file you run, not
+  the temporary folder it unpacks into, and a Mac app run from macOS's temporary copy of a download records nothing.
 - **v1.0, first slice** (not released): projects as ordinary folders, with every take named, dated and never written over;
   choosing the microphone, with a level meter and a warning before a take that's too quiet or clipping; recording with a
   live waveform, kept through a force-close or a full disk; listening back by keyboard; export to WAV, FLAC and constant

@@ -73,3 +73,13 @@ test('the Windows build leaves out the updater’s helper program, for the porta
   // The step that would add it now does nothing: it would fail on this made-up target if it went any further.
   await new CopyElevateHelper().addToArchive('no.7z', {}, '7z', {}, 'nowhere');
 });
+
+test('uninstalling on Windows removes the installed file, and replacing the app with a newer one doesn’t', () => {
+  assert.strictEqual(build.nsis.include, 'build/installer.nsh');
+  const script = fs.readFileSync(path.join(ROOT, 'build', 'installer.nsh'), 'utf8').replace(/\r\n/g, '\n');
+  const un = script.slice(script.indexOf('!macro customUnInstall'), script.indexOf('!macroend'));
+  assert.match(un, /\$\{IfNot\} \$\{isUpdated\}/);
+  assert.match(un, /SetShellVarContext current\n\s+Delete "\$APPDATA\\Recon Towers\\app-link\\installed\\rt-audio-studio\.json"/);
+  // One file, and nothing else of anyone's.
+  assert.strictEqual(script.match(/^\s*(Delete|RMDir)\b/gm).length, 1);
+});

@@ -38,10 +38,13 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   // Windows finds Documents and the app-data folders only in a profile that has them.
   for (const folder of [['Documents'], ['AppData', 'Roaming'], ['AppData', 'Local']]) fs.mkdirSync(path.join(home, ...folder), { recursive: true });
   const project = path.join(temp, 'Test.rtaudio');
-  // The app's own folders are moved here, so nothing of this computer's is read or written.
-  const env = {
-    ...process.env,
+  // The app's own folders are moved here, so nothing of this computer's is read or written. With RTAS_REAL_HOME, on a
+  // computer that's thrown away afterwards, they stay where they are: that's where an uninstaller looks.
+  const moved = process.env.RTAS_REAL_HOME ? {} : {
     HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(home, 'AppData', 'Local'), XDG_CONFIG_HOME: path.join(home, '.config'),
+  };
+  const env = {
+    ...process.env, ...moved,
     // The source tree's test switches, which a built app has to ignore.
     RTAS_TEST_DIALOGS: path.join(temp, 'ignored'), RTAS_LINK_DIR: path.join(temp, 'ignored-link'), RTAS_INSTALLED_LAUNCH: path.join(temp, 'ignored-launch'),
   };
@@ -108,7 +111,7 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   app.close();
 
   // The installed file says where this copy starts from, in the folder this computer's system uses.
-  const shared = installed.sharedFolder({ env, home });
+  const shared = installed.sharedFolder(process.env.RTAS_REAL_HOME ? {} : { env, home });
   const info = JSON.parse(fs.readFileSync(path.join(shared, 'installed', 'rt-audio-studio.json'), 'utf8'));
   const launch = installed.launchPathFor({ execPath: program, appImage: program.endsWith('.AppImage') ? program : undefined });
   assert.deepStrictEqual([info.id, info.version, fs.realpathSync(info.launch)], ['rt-audio-studio', VERSION, fs.realpathSync(launch)]);
