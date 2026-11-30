@@ -8,7 +8,7 @@ tags: [plan, release]
 
 # The first alpha
 
-**Status: planned, not started.** Nothing has been released. The app is version 0.0.0, and the roadmap's 1.x numbers are the plan's step names, not versions.
+**Status: approved, to be built after v1.3 and the new icon.** The owner chose on 30 November 2026 to ship it unsigned (decision 27). Nothing has been released. The app is version 0.0.0, and the roadmap's 1.x numbers are the plan's step names, not versions.
 
 ## What the alpha is
 
@@ -38,7 +38,7 @@ None of this is built yet. It is the work for the build session, in this order.
 
 | Question | Recommendation |
 |---|---|
-| **Sign the alpha?** A Windows certificate and an Apple Developer account cost money each year. Unsigned, Windows shows a SmartScreen warning ("More info", then "Run anyway") and a Mac needs a right-click, then Open. | Ship the alpha unsigned, to people who are told about it, and decide on signing before 1.0.0. Reader's workflow already signs Windows builds when the certificate is added as a secret, so nothing has to be rebuilt later. |
+| **Sign the alpha?** A Windows certificate and an Apple Developer account cost money each year. Unsigned, Windows shows a SmartScreen warning ("More info", then "Run anyway") and a Mac needs a right-click, then Open. | **Chosen: unsigned (decision 27).** Ship the alpha unsigned, to people who are told about it, and decide on signing before 1.0.0. Reader's workflow already signs Windows builds when the certificate is added as a secret, so nothing has to be rebuilt later. |
 | **Version name.** | `0.1.0-alpha.1`, as above. |
 | **Who gets it?** | Only the owner and the friend with the Mac, with the link sent by him. Not listed on the website yet. |
 | **Public mention.** | None. The repo is public (decision 21), so the pre-release will be visible there, but nothing links to it. |

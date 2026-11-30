@@ -119,3 +119,7 @@ Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so 
 ### 26. Writing patterns in scripts
 
 ✅ **Added 27 November 2026, from the suite plan:** a local, no-AI check for repeated words and phrases, stock phrases and the person's own banned phrases, with an optional AI pass, applies to every app that edits text. Here it is a row in v1.7 for scripts. **Not scheduled:** the owner says no session starts on it until he says go, and it follows RT Markdown Reader's v3.15. Whether one shared engine is taken in like the shared themes file isn't decided. See [the roadmap](../ROADMAP.md).
+
+### 27. The first alpha is unsigned
+
+✅ **Chosen 30 November 2026:** the first alpha (`0.1.0-alpha.1`, a GitHub pre-release made after v1.3) goes out **unsigned**, to the owner and the friend with the Mac only. Windows will show a SmartScreen warning and the Mac needs a right-click, then Open. Signing is decided before 1.0.0. Nothing about the alpha is announced or listed. See [the alpha plan](alpha-plan.md).
