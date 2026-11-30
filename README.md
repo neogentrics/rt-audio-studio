@@ -1,5 +1,7 @@
 # RT Audio Studio
 
+<img src="docs/brand/icon.svg" alt="The RT Audio Studio icon: amber headphones with a sound wave between them" width="96">
+
 Make audiobooks and podcasts on your own computer: record, edit, clean up, mark chapters, check a book against the store's
 rules, make local transcripts and export the finished files. For Windows, Mac and Linux, with no account, no ads and nothing
 else to install.

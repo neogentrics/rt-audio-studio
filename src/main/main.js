@@ -15,6 +15,8 @@ const effects = require('../core/effects');
 
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer');
+// Made from build/icon.svg by `npm run icon`.
+const ICON = path.join(ROOT, 'build', 'icon.png');
 const module_ = (...parts) => path.join(ROOT, 'node_modules', ...parts);
 
 // Everything the window can load, and nothing else. The encoders stay their own unchanged files, never bundled
@@ -167,8 +169,11 @@ function open() {
     minWidth: 700,
     minHeight: 500,
     title: 'RT Audio Studio',
+    icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
   });
+  // A Mac takes no window icon: the Dock's is set instead, while the app runs from its source.
+  if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(ICON);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   // However the window goes, a take being recorded is finished and kept first.

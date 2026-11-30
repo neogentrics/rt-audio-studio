@@ -1,1 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2b2250"/><g stroke="#f2b417" stroke-width="5" stroke-linecap="round"><path d="M12 28v8M21 20v24M32 11v42M43 22v20M52 28v8"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- RT Audio Studio: headphones with a sound wave between them. The headphones are the whole shape: there's no tile
+       behind them. Warm amber, with an ink outline so it holds on a light background. Drawn by hand. -->
+  <defs>
+    <linearGradient id="amber" gradientUnits="userSpaceOnUse" x1="256" y1="40" x2="256" y2="480">
+      <stop offset="0" stop-color="#ffc94d"/>
+      <stop offset="1" stop-color="#ee8a0a"/>
+    </linearGradient>
+  </defs>
+  <!-- The band: ink underneath, amber on top. -->
+  <path d="M82 330V240a174 174 0 0 1 348 0v90" fill="none" stroke="#1d1533" stroke-width="88" stroke-linecap="round"/>
+  <path d="M82 330V240a174 174 0 0 1 348 0v90" fill="none" stroke="url(#amber)" stroke-width="52" stroke-linecap="round"/>
+  <!-- The ear cups. -->
+  <g fill="url(#amber)" stroke="#1d1533" stroke-width="20">
+    <rect x="22" y="262" width="132" height="224" rx="60"/>
+    <rect x="358" y="262" width="132" height="224" rx="60"/>
+  </g>
+  <g fill="#1d1533">
+    <rect x="104" y="296" width="20" height="156" rx="10"/>
+    <rect x="388" y="296" width="20" height="156" rx="10"/>
+  </g>
+  <!-- The sound: three bars, the middle one tallest. -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M200 346v56M256 280v188M312 320v108" stroke="#1d1533" stroke-width="52"/>
+    <path d="M200 346v56M256 280v188M312 320v108" stroke="url(#amber)" stroke-width="28"/>
+  </g>
+</svg>

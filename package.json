@@ -15,7 +15,8 @@
     "test": "node --test \"test/*.test.cjs\"",
     "record-test": "electron src/record-test/main.js",
     "roadmap": "node scripts/make-roadmap-page.cjs",
-    "test:app": "node --test \"test/e2e/*.test.cjs\""
+    "test:app": "node --test \"test/e2e/*.test.cjs\"",
+    "icon": "electron scripts/make-icon.cjs"
   },
   "devDependencies": {
     "electron": "^45.2.2",

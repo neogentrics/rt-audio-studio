@@ -36,6 +36,7 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
 - **v1.3, chapters** (not released): a book's chapters in order, each with its own takes, edits and effects, moved by
   dragging or by keyboard, with running times; chapter starts marked in a long recording, and splitting and joining
   that never copy it; and recipes used on every chapter.
+- **An icon of its own:** amber headphones with a sound wave between them, drawn by hand, in place of the placeholder.
 - Single-key shortcuts such as `R` and `M` now work while a checkbox has the focus.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.
