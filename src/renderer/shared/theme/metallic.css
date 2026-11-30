@@ -15,18 +15,27 @@
    the read-aloud bar. What stays flat: the page and the editor (text sits on a plain surface), printing and exports,
    High Contrast, forced colours, and people who've asked their computer for more contrast.
    Gradients can lower the contrast of the text over them, and the accessibility checker can't see that, so
-   test/e2e/metallic.e2e.cjs measures it itself, for every theme. */
+   test/e2e/metallic.e2e.cjs measures it itself, for every theme.
+
+   RT Story Tracker's parts are named in the same rules, beside the part that plays the same role here (.room-header beside
+   .toolbar, .column beside .sidebar, and so on; theme/README.md lists them). Each is a separate selector, never one more
+   name inside an :is() of Reader's, so none of Reader's selectors changes in what it matches or in what it weighs. Ours
+   match only where the root element says data-app="story-tracker": several are everyday words, which a document's own
+   HTML can use too. The check is inside a :where(), so it weighs nothing. */
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
   /* ---- which text is on the surface: the toolbar, tab strip, sidebar and read-aloud bar carry the chrome's, and anything
      that sits on the page colour (dialogs, pop-ups, the find bar, the active tab, text boxes) carries the page's. */
-  :root[data-surface="metallic"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job) { --m-ink: var(--text-soft); }
-  :root[data-surface="metallic"]:not([data-theme="contrast"]) :is(dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg button.active, input, select, textarea, .seg) { --m-ink: var(--text); }
+  :root[data-surface="metallic"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job),
+  :root[data-surface="metallic"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) { --m-ink: var(--text-soft); }
+  :root[data-surface="metallic"]:not([data-theme="contrast"]) :is(dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg button.active, input, select, textarea, .seg),
+  :root[data-surface="metallic"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active) { --m-ink: var(--text); }
 
   /* ---- the strength of each layer, worked out from --m-ink's lightness (l, from 0 to 1). The two ends are what a light
      surface (l about .3, a dark text: top .78) and a dark one (l about .75 or more, a light text: top .10) each want; the numbers between are a straight line from one to the other.
      They're made where they're used, so the read-aloud bar and a dialog each make their own. */
-  :root[data-surface="metallic"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg button.active, input, select, textarea, .seg) {
+  :root[data-surface="metallic"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg button.active, input, select, textarea, .seg),
+  :root[data-surface="metallic"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active) {
     --m-top: oklch(from var(--m-ink) 1 0 0 / clamp(.14, calc(1.22 - 1.444 * l), .80));         /* the highlight along the top of a bar */
     --m-top-2: oklch(from var(--m-ink) 1 0 0 / clamp(.04, calc(.34 - .4 * l), .22));              /* where it has faded to */
     --m-band: oklch(from var(--m-ink) .15 0 0 / clamp(.07, calc(-.05 + .422 * l), .26));      /* the darker band through the middle */
@@ -66,26 +75,38 @@
 
   :root[data-surface="metallic"]:not([data-theme="contrast"]) {
     /* the toolbar and the tab strip */
-    :is(.toolbar, .tabstrip) {
+    :is(.toolbar, .tabstrip),
+    &:where([data-app="story-tracker"]) .room-header, &:where([data-app="story-tracker"]) .library-bar, &:where([data-app="story-tracker"]) .format-bar, &:where([data-app="story-tracker"]) .page-footer {
       background: var(--m-sheen-bar), var(--toolbar-fill);
       border-bottom-color: var(--m-rim);
       box-shadow: inset 0 1px 0 var(--m-line-hi), inset 0 -1px 0 var(--m-line-lo), 0 3px 12px var(--m-drop);
     }
-    .tabstrip { background: var(--m-sheen-bar), var(--tabstrip-fill); }
+    .tabstrip, &:where([data-app="story-tracker"]) .format-bar, &:where([data-app="story-tracker"]) .page-footer { background: var(--m-sheen-bar), var(--tabstrip-fill); }
 
     /* its buttons: raised plates, tinted toward their own text so they're lighter on a dark bar and darker on a light one */
-    .tb-btn:not(.tb-primary, :disabled) {
+    .tb-btn:not(.tb-primary, :disabled),
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled) {
       background: var(--m-sheen-btn), color-mix(in srgb, var(--m-ink) 7%, transparent);
       border: 1px solid var(--m-btn-rim);
       box-shadow: inset 0 1px 0 var(--m-line-hi), inset 0 -2px 2px -1px var(--m-bevel), 0 2px 5px var(--m-drop);
     }
-    .toolbar .tb-btn:not(.tb-primary, :disabled) { color: var(--heading); }   /* full-strength words and icons on a plate */
-    .tb-btn:not(.tb-primary, :disabled):hover { filter: brightness(1.12); }
-    .tb-btn:not(.tb-primary, :disabled):active { box-shadow: inset 0 2px 4px var(--m-well); filter: brightness(.94); }
-    .tb-btn:disabled { border: 1px solid transparent; }
+    .toolbar .tb-btn:not(.tb-primary, :disabled),
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :where(.format-bar, .column-actions) button:not(.primary, .quiet, :disabled) { color: var(--heading); }   /* full-strength words and icons on a plate */
+    .tb-btn:not(.tb-primary, :disabled):hover,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled):hover,
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):hover { filter: brightness(1.12); }
+    .tb-btn:not(.tb-primary, :disabled):active,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled):active,
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):active,
+    &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled) { box-shadow: inset 0 2px 4px var(--m-well); filter: brightness(.94); }
+    .tb-btn:disabled,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):disabled,
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:disabled:not(.primary, .quiet) { border: 1px solid transparent; }
     /* the main buttons: the accent colour with a high gloss. White words on it can take less white over them than dark
        ones can, so the gloss goes by the lightness of the button's own words. */
-    .tb-primary, .big-btn {
+    .tb-primary, .big-btn, &:where([data-app="story-tracker"]) button.primary:not(:disabled) {
       --m-gloss-hi: oklch(from var(--on-fill, var(--on-accent)) 1 0 0 / clamp(.14, calc(.40 - .26 * l), .28));
       --m-gloss-mid: oklch(from var(--on-fill, var(--on-accent)) 1 0 0 / clamp(.02, calc(.11 - .09 * l), .08));
       --m-gloss-lo: oklch(from var(--on-fill, var(--on-accent)) .1 0 0 / clamp(.12, calc(.25 * l), .25));
@@ -103,19 +124,25 @@
     .tab.active::after { left: 0; right: 0; height: 2px; }   /* the accent stripe, the whole width of the tab */
 
     /* the sidebar */
-    .sidebar {
+    .sidebar, &:where([data-app="story-tracker"]) .column:not(.page-column), &:where([data-app="story-tracker"]) .comments {
       background: var(--m-sheen-side), var(--sidebar-fill);
       border-right-color: var(--m-rim);
       box-shadow: inset -1px 0 0 var(--m-line-hi), 3px 0 12px var(--m-drop);
     }
-    .side-foot { box-shadow: inset 0 1px 0 var(--m-line-hi); }
+    .side-foot, &:where([data-app="story-tracker"]) .column-actions { box-shadow: inset 0 1px 0 var(--m-line-hi); }
 
     /* dialogs, pop-ups, the find bar and the command palette */
-    :is(dialog.shortcuts, .popover, .find-bar, .palette) {
+    :is(dialog.shortcuts, .popover, .find-bar, .palette),
+    &:where([data-app="story-tracker"]) .dialog, &:where([data-app="story-tracker"]) .home-card, &:where([data-app="story-tracker"]) .popup-menu, &:where([data-app="story-tracker"]) .more-menu, &:where([data-app="story-tracker"]) .column-menu, &:where([data-app="story-tracker"]) .mention-pop, &:where([data-app="story-tracker"]) .record-picker, &:where([data-app="story-tracker"]) .page-find {
       background: var(--m-sheen-panel), var(--page);
       border-color: var(--m-rim);
       box-shadow: inset 0 1px 1px var(--m-line-hi), inset -1px 0 0 var(--m-line-hi), 0 20px 50px -8px var(--m-deep);
     }
+
+    /* small hints named .hint (RT Press's name): the quietest text colour falls just under AA on the brightest bands of a
+       brushed dialog or pop-up in Night, Dusk and Mist, so they're set one step stronger. Reader names its own .hint-text,
+       which this leaves alone. */
+    :is(dialog.shortcuts, .popover, .palette) .hint { color: var(--text-soft); }
 
     /* the read-aloud bar and the export progress */
     :is(.speak-bar, .audio-job) {
@@ -131,12 +158,30 @@
 
     /* text boxes, lists and the segmented switches are recessed: a shadow inside the top, a light lip below */
     :is(.shortcuts, .popover, .sidebar, .find-bar, .palette) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea),
-    .seg {
+    .seg,
+    &:where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .column:not(.page-column)) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea):not(.comment-text, .comment-box),
+    &:where([data-app="story-tracker"]) .room-header .mode-tabs {
       background: linear-gradient(180deg, var(--m-field-hi) 0%, var(--m-field-lo) 100%), linear-gradient(180deg, transparent 0%, var(--m-field-shade) 100%), var(--code-bg);
       border-color: var(--m-rim);
       box-shadow: inset 0 2px 4px var(--m-well), 0 1px 0 var(--m-lip);
     }
-    .find-bar input { border: 1px solid var(--m-rim); border-radius: 8px; padding: 5px 10px; }   /* the search box: set into the bar */
-    .seg button.active { background: linear-gradient(180deg, var(--m-top-2) 0%, transparent 50%, var(--m-band) 100%), var(--page); box-shadow: inset 0 1px 0 var(--m-line-hi), 0 1px 3px var(--m-drop); }
+    .find-bar input,
+    &:where([data-app="story-tracker"]) .page-find input:not([type="checkbox"]) { border: 1px solid var(--m-rim); border-radius: 8px; padding: 5px 10px; }   /* the search box: set into the bar */
+    .seg button.active,
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active { background: linear-gradient(180deg, var(--m-top-2) 0%, transparent 50%, var(--m-band) 100%), var(--page); box-shadow: inset 0 1px 0 var(--m-line-hi), 0 1px 3px var(--m-drop); }
   }
+
+  /* Names beside icons (RT Markdown Reader 3.14): Blue's toolbar ends in teal, and there the button's faint plate lifts the
+     background just past what the white word "Apps" can take (4.44:1 in Reader). That one button, last on the bar, goes
+     without the plate's tint; it keeps its sheen, rim and shadow. */
+  :root[data-theme="blue"][data-surface="metallic"] .tb-right.named .tb-apps { background-color: transparent; }
+
+  /* Blue's toolbar is teal, and on Windows and Mac the brushed bands put the white words of its buttons just under 4.5:1 (4.3 to 4.5
+     in Edit, A− and A+). A faint dark plate, instead of the light tint, keeps the buttons' own look and gives the words room. */
+  :root[data-theme="blue"][data-surface="metallic"] :is(.toolbar .tb-btn:not(.tb-primary, :disabled),
+    :where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled)) { background-color: color-mix(in srgb, #000 12%, transparent); }
+
+  /* Story Tracker's quietest notes (its home cards, dialogs and preferences) sit on bright spots of the finish on Windows and Mac,
+     and --muted there measured 4.41 to 4.51:1. They take --text-soft, as Press's hints do. */
+  :root[data-surface="metallic"]:where([data-app="story-tracker"]):not([data-theme="contrast"]) :where(.home-card, #story-dlg, .dialog, .prefs, dialog) .quiet-note { color: var(--text-soft); }
 }
