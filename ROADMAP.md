@@ -31,7 +31,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
 | [v1.0](#v10--record) | Record | 🚧 Both slices built, not released |
 | [v1.1](#v11--edit) | Edit | 🚧 Built, not released |
-| [v1.2](#v12--clean-up) | Clean up | 🚧 Being built |
+| [v1.2](#v12--clean-up) | Clean up | 🚧 Built apart from smart noise removal, not released |
 | [v1.3](#v13--a-book-in-chapters) | A book in chapters | Planned |
 | [v1.4](#v14--a-show-in-episodes) | A show in episodes | Planned |
 | [v1.5](#v15--store-checks) | Store checks | Planned |
@@ -113,10 +113,10 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | ✅ 🙋 Hum, clicks and pops | M | Takes out mains hum, mouth clicks and the thump of a P or B. **Done**, written here, and tested on made-up faults only. Hum removal matches FFmpeg's filters. On made-up clicks it did far better than FFmpeg's `adeclick` at its defaults. The P and B part has nothing to compare with. |
 | ✅ 🙋 Tone and evenness | M | A simple EQ, a compressor, softer S sounds, and a limiter, in that order. **Done**, written here, and tested on made-up sound only. The EQ matches FFmpeg's filter formulas, FFmpeg reads the limiter's peaks as under the ceiling, and the compressor settles within 0.31 dB of FFmpeg's. The de-esser has nothing to compare with. |
 | ✅ 🙋 Loudness | M | Bring a whole chapter or episode to a target level. Peaks stay under the limit, and the reading shows RMS and LUFS. **Done** and tested on made-up sound: FFmpeg reads the same LUFS and RMS as the app, to two decimals, and every true peak under the limit. The app says when a target can't be reached. The reading also shows the highest sample and the quietest half second; true peak is held but not shown. |
-| Recipes | S | Save your settings as a recipe and use them on every chapter, so a whole book sounds the same. |
+| ✅ Recipes | S | Save your settings as a recipe and use them on every chapter, so a whole book sounds the same. **Done** and tested. Recipes are plain JSON in the project. Chapters come in v1.3, so for now *every chapter* means every take. |
 | 🛡️ Smart noise removal | M | An optional download for rooms that need more: a neural noise remover running on your computer. The app says how big it is and what licence it has first. |
 
-**Test:** the same chapter, cleaned and exported, comes out identical twice. Removing every effect gives back the original.
+**Test:** the same chapter, cleaned and exported, comes out identical twice. Removing every effect gives back the original. **Passed** on made-up sound, on all three systems.
 
 ## v1.3 — A book in chapters
 

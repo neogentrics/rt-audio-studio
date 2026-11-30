@@ -374,6 +374,8 @@
     $('editPanel').hidden = false;
     $('reviewPanel').hidden = false;
     $('fxPanel').hidden = false;
+    $('recipeState').textContent = '';
+    await loadRecipes();
     $('exportPanel').hidden = false;
     $('exportResult').textContent = '';
     delete $('exportResult').dataset.state;     // an earlier take's export says nothing about this one
@@ -566,6 +568,73 @@
     if (on) effects[name] = readEffect(name);
     else delete effects[name];
     return setEffects(effects);
+  }
+
+  // ---- Recipes ----
+
+  let recipeNames = [];
+  let sure = null;                 // the recipe a second press of Delete would remove
+
+  function showRecipes(names = recipeNames) {
+    recipeNames = names;
+    const chosen = $('recipeList').value;
+    $('recipeList').replaceChildren(...(names.length ? names.map((n) => new Option(n, n)) : [new Option(t('effects.noRecipes'), '')]));
+    if (names.includes(chosen)) $('recipeList').value = chosen;
+    for (const id of ['recipeApply', 'recipeApplyAll', 'recipeDelete', 'recipeList']) $(id).disabled = !names.length;
+    notSure();
+  }
+  function notSure() {
+    sure = null;
+    $('recipeDelete').textContent = t('effects.recipeDelete');
+  }
+  const loadRecipes = async () => {
+    try { showRecipes((await rt.recipes()).recipes); } catch (err) { showRecipes([]); $('recipeState').textContent = reason(err); }
+  };
+
+  async function saveRecipe() {
+    if (!take) return;
+    try {
+      const r = await rt.recipeSave($('recipeName').value);
+      showRecipes(r.recipes);
+      $('recipeList').value = r.name;
+      $('recipeState').textContent = t(r.replaced ? 'effects.recipeReplaced' : 'effects.recipeSaved', { name: r.name });
+    } catch (err) {
+      $('recipeState').textContent = reason(err);
+    }
+  }
+
+  async function applyRecipe(all) {
+    const name = $('recipeList').value;
+    if (!take || !name || busy || recording || editing) return;
+    notSure();
+    $('recipeState').textContent = '';
+    let result = null;
+    await change(async () => {
+      result = await rt.recipeApply(name, { all });
+      return result.take ?? {};
+    });
+    if (!result) return;
+    const left = result.skipped.map((s) => `${s.name} (${t.message(s.why)})`).join(', ');
+    $('recipeState').textContent = `${t('effects.recipeUsed', { n: result.applied.length, same: result.unchanged.length })}${left ? t('effects.recipeSkipped', { list: left }) : ''}`;
+    $('recipeState').dataset.changed = String(result.applied.length);
+  }
+
+  /** Deleting a recipe can't be undone, so it takes a second press. */
+  async function deleteRecipe() {
+    const name = $('recipeList').value;
+    if (!name) return;
+    if (sure !== name) {
+      sure = name;
+      $('recipeDelete').textContent = t('effects.recipeSure');
+      return;
+    }
+    try {
+      showRecipes((await rt.recipeDelete(name)).recipes);
+      $('recipeState').textContent = t('effects.recipeDeleted', { name });
+      $('recipeName').focus();
+    } catch (err) {
+      $('recipeState').textContent = reason(err);
+    }
   }
 
   /** Before and after, at any moment: while playing, it carries on from the same place. */
@@ -862,6 +931,13 @@
   $('hearBefore').addEventListener('click', () => toggleBefore().catch(fail));
   $('fxClear').addEventListener('click', () => setEffects({}));
   $('levels').addEventListener('click', () => measureLevels());
+  $('recipeSave').addEventListener('click', () => saveRecipe());
+  $('recipeName').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveRecipe(); });
+  $('recipeApply').addEventListener('click', () => applyRecipe(false));
+  $('recipeApplyAll').addEventListener('click', () => applyRecipe(true));
+  $('recipeDelete').addEventListener('click', () => deleteRecipe());
+  $('recipeDelete').addEventListener('blur', notSure);
+  $('recipeList').addEventListener('change', notSure);
   $('markMistake').addEventListener('click', () => markNow().catch(fail));
   $('markHere').addEventListener('click', () => markNow().catch(fail));
   $('goBack').addEventListener('click', goBackNow);
@@ -958,6 +1034,10 @@
     setAllPauses: () => setPauses(pauses),
     hearBefore: () => toggleBefore().catch(fail),
     levels: () => measureLevels(),
+    recipeSave: () => { if (take) { if ($('recipeName').value.trim()) saveRecipe(); else $('recipeName').focus(); } },
+    recipeApply: () => applyRecipe(false),
+    recipeApplyAll: () => applyRecipe(true),
+    recipeDelete: () => { if (take) { $('recipeDelete').focus(); deleteRecipe(); } },
     fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
 
@@ -977,7 +1057,7 @@
       if (!recording) $('record').textContent = t('record.record');
       if (mic && !recording) advise(verdict);
       if (project) listDevices().catch(fail);
-      if (take) { clearReadings(); showFacts(); showEdits(); exportChoices(); showPosition(true); }
+      if (take) { clearReadings(); showRecipes(); showFacts(); showEdits(); exportChoices(); showPosition(true); }
     },
     /** Open another project, as the tutorial does for its practice one. */
     show: async (state) => { await switchProject(async () => state); if (state.project.takes[0]) await selectTake(state.project.takes[0].id); },

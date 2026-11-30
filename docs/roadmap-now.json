@@ -1,19 +1,19 @@
 {
   "now": {
-    "title": "v1.2, cleaning up sound, is being built",
-    "note": "The effects, noise reduction and loudness are done. Recipes come next. v1.0 and v1.1 are built, not released.",
+    "title": "v1.2, cleaning up sound, is built apart from smart noise removal",
+    "note": "v1.0, v1.1 and v1.2 are built, not released. Smart noise removal, the optional download, isn't started. There are no installers.",
     "items": [
       {
-        "title": "Cleaning and loudness, done and tested",
-        "text": "Noise reduction from your room tone, loudness in LUFS or RMS with peaks held under a limit, hum, clicks, P and B thumps, EQ, compressor, de-esser and limiter, with before and after at any moment. Removing them all gives back the original exactly, and the same take exports the same twice. Tested on made-up sound, not yet on your voice."
+        "title": "Cleaning and loudness",
+        "text": "Hum, clicks, P and B thumps, noise reduction from your room tone, EQ, compressor, de-esser, limiter and loudness in LUFS or RMS, with before and after and recipes. The same take exports the same twice, and removing every effect gives back the original."
       },
       {
-        "title": "Built, not released",
-        "text": "v1.0, recording, and v1.1, editing. There are no installers."
+        "title": "Made-up sound so far",
+        "text": "FFmpeg agrees on loudness, the filters and the limiter. How the effects sound on your voice and your room hasn't been judged."
       },
       {
         "title": "Your gear, when it suits",
-        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). Your ears on the effects with your own reading would help too."
+        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). A real Windows machine is needed to check how the app looks and behaves there."
       }
     ]
   },

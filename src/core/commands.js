@@ -56,6 +56,11 @@ const COMMANDS = [
   null,
   ['fxClear', 'effects', 'effects.clear'],
   ['levels', 'effects', 'effects.levels'],
+  null,
+  ['recipeSave', 'effects', 'effects.recipeSave'],
+  ['recipeApply', 'effects', 'effects.recipeApply'],
+  ['recipeApplyAll', 'effects', 'effects.recipeApplyAll'],
+  ['recipeDelete', 'effects', 'effects.recipeDelete'],
   // The suite's order for Help.
   ['helpCenter', 'help', 'menu.helpCenter', 'F1'],
   ['tutorial', 'help', 'menu.tutorial'],

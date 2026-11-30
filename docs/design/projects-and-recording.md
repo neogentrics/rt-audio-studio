@@ -61,7 +61,8 @@ Marks are kept with the recording they were made in, in `project.json`, so they 
 covers them. With none on, the sound is read straight from the edited take. Read from the start, as an export is, the
 effects give the same samples every time. Played from the middle, they start three seconds early to settle. Noise
 reduction names the room tone take it learned from. The loudness step's gain isn't stored: it's worked out from the
-whole take, the same way every time.
+whole take, the same way every time. Recipes are in the project's `recipes.json`, with a format number. Using one is
+an ordinary change to each take's list.
 
 Effects run in a fixed order, so the same project always gives the same file. Tests hold the app to this.
 

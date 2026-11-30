@@ -31,6 +31,8 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
 - **v1.2, noise and loudness** (not released): noise reduction that learns the room from the recorded room tone;
   bringing a take to a loudness in LUFS or RMS with peaks held under a limit; and a table of RMS, LUFS, highest sample
   and quietest half second, without effects and with them. No AI and nothing to download.
+- **v1.2, recipes** (not released): save the effect settings under a name and use them on one take or every take, each
+  of which can undo it. The optional neural noise removal download isn't built.
 - Single-key shortcuts such as `R` and `M` now work while a checkbox has the focus.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.

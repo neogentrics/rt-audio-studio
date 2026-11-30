@@ -26,3 +26,6 @@ Choose **LUFS** (usual for podcasts) or **RMS** (what audiobook stores often quo
 Press `A`, or choose **Hear without effects**, at any moment, also while playing. It changes only what you hear: finished files keep the effects.
 
 The waveform shows the sound before effects. These effects have been tested on made-up sound, so listen to your own result before you use it.
+
+## Recipes
+Name your settings and choose **Save as a recipe**. **Use the recipe on this take**, or **on every take**, so a whole book sounds the same. Each take can undo it with `Ctrl+Z`. A take that can't use it, such as one recorded with other microphone settings from your room tone, is left alone and named. Noise reduction uses the project's latest room tone. Deleting a recipe takes two presses and can't be undone.

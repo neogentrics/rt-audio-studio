@@ -164,6 +164,18 @@
         <tbody></tbody>
       </table>
       <p class="small" data-t="effects.note"></p>
+      <h3 data-t="effects.recipes"></h3>
+      <div class="row">
+        <label><span data-t="effects.recipeName"></span> <input id="recipeName" maxlength="60" size="22"></label>
+        <button id="recipeSave" data-t="effects.recipeSave"></button>
+      </div>
+      <div class="row">
+        <label><span data-t="effects.recipeChoose"></span> <select id="recipeList"></select></label>
+        <button id="recipeApply" data-t="effects.recipeApply"></button>
+        <button id="recipeApplyAll" data-t="effects.recipeApplyAll"></button>
+        <button id="recipeDelete" data-t="effects.recipeDelete"></button>
+      </div>
+      <p id="recipeState" aria-live="polite"></p>
     </section>
 
     <section id="exportPanel" aria-labelledby="exportTitle" hidden>

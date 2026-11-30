@@ -43,5 +43,19 @@
  "lufs": ["Loudness, LUFS","Sonoridad, LUFS","Intensité, LUFS","Lautheit in LUFS"],
  "peakDb": ["Highest sample, dB","Muestra más alta, dB","Échantillon le plus haut, dB","Höchster Abtastwert in dB"],
  "noiseDb": ["Quietest half second, dB","Medio segundo más silencioso, dB","Demi-seconde la plus calme, dB","Leiseste halbe Sekunde in dB"],
- "missed": ["The loudness asked for couldn’t be reached: the peaks leave no room. Measure the levels to see what it came to.","No se pudo alcanzar la sonoridad pedida: los picos no dejan margen. Mide los niveles para ver el resultado.","L’intensité demandée n’a pas pu être atteinte : les crêtes ne laissent pas de marge. Mesurez les niveaux pour voir le résultat.","Die gewünschte Lautheit wurde nicht erreicht: Die Spitzen lassen keinen Spielraum. Miss die Pegel, um das Ergebnis zu sehen."]
+ "missed": ["The loudness asked for couldn’t be reached: the peaks leave no room. Measure the levels to see what it came to.","No se pudo alcanzar la sonoridad pedida: los picos no dejan margen. Mide los niveles para ver el resultado.","L’intensité demandée n’a pas pu être atteinte : les crêtes ne laissent pas de marge. Mesurez les niveaux pour voir le résultat.","Die gewünschte Lautheit wurde nicht erreicht: Die Spitzen lassen keinen Spielraum. Miss die Pegel, um das Ergebnis zu sehen."],
+ "recipes": ["Recipes","Recetas","Recettes","Rezepte"],
+ "recipeName": ["Name for these settings","Nombre para estos ajustes","Nom de ces réglages","Name für diese Einstellungen"],
+ "recipeSave": ["Save as a recipe","Guardar como receta","Enregistrer comme recette","Als Rezept speichern"],
+ "recipeChoose": ["Recipe","Receta","Recette","Rezept"],
+ "recipeApply": ["Use the recipe on this take","Usar la receta en esta toma","Appliquer la recette à cette prise","Rezept auf diese Aufnahme anwenden"],
+ "recipeApplyAll": ["Use the recipe on every take","Usar la receta en todas las tomas","Appliquer la recette à toutes les prises","Rezept auf alle Aufnahmen anwenden"],
+ "recipeDelete": ["Delete the recipe","Eliminar la receta","Supprimer la recette","Rezept löschen"],
+ "recipeSure": ["Press again to delete it","Pulsa otra vez para eliminarla","Appuyez de nouveau pour la supprimer","Zum Löschen erneut drücken"],
+ "recipeSaved": ["Saved the recipe {name}.","Receta {name} guardada.","Recette {name} enregistrée.","Rezept {name} gespeichert."],
+ "recipeReplaced": ["Updated the recipe {name}.","Receta {name} actualizada.","Recette {name} mise à jour.","Rezept {name} aktualisiert."],
+ "recipeDeleted": ["Deleted the recipe {name}.","Receta {name} eliminada.","Recette {name} supprimée.","Rezept {name} gelöscht."],
+ "recipeUsed": ["Takes changed: {n}. Already the same: {same}. Each take can undo it with Ctrl+Z.","Tomas cambiadas: {n}. Ya iguales: {same}. Cada toma puede deshacerlo con Ctrl+Z.","Prises modifiées : {n}. Déjà identiques : {same}. Chaque prise peut l’annuler avec Ctrl+Z.","Geänderte Aufnahmen: {n}. Bereits gleich: {same}. Jede Aufnahme kann das mit Strg+Z rückgängig machen."],
+ "recipeSkipped": [" Not changed: {list}."," Sin cambiar: {list}."," Non modifiées : {list}."," Nicht geändert: {list}."],
+ "noRecipes": ["No recipes yet","Todavía no hay recetas","Pas encore de recette","Noch keine Rezepte"]
 }

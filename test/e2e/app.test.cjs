@@ -699,10 +699,34 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`document.getElementById('hearBefore').getAttribute('aria-pressed') === 'false'`, 'after');
     await app.press(' ');
 
+    // The settings, saved as a recipe.
+    await app.tabTo('recipeName');
+    await app.type('my book');
+    await app.press('Enter');
+    await app.until(`/Saved the recipe my book/.test(document.getElementById('recipeState').textContent)`, 'the recipe saved');
+
     await app.tabTo('fxClear');
     await app.press('Enter');
     await on('');
     assert.ok((await exportAs('wav')).bytes.equals(original), 'every effect removed: the original, byte for byte');
+
+    // Used on every take at once. The one with the same microphone settings as the room tone takes it.
+    await app.tabTo('recipeApplyAll');
+    await app.press('Enter');
+    await on('hum clicks plosives noise eq compressor deesser loudness limiter');
+    await app.until(`Number(document.getElementById('recipeState').dataset.changed) >= 1`, 'the report', 90);
+    await app.namesAll('after using a recipe');
+    assert.ok((await exportAs('wav')).bytes.equals(first), 'the recipe gives the same file as the settings it was made from');
+    const kept = JSON.parse(fs.readFileSync(path.join(dir, 'recipes.json'), 'utf8'));
+    assert.deepStrictEqual([kept.format, kept.recipes[0].name], [1, 'my book']);
+    await app.tabTo('recipeDelete');
+    await app.press('Enter');
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'recipes.json'), 'utf8')).recipes.length, 1, 'one press asks');
+    await app.press('Enter');
+    await app.until(`/Deleted the recipe/.test(document.getElementById('recipeState').textContent)`, 'deleted');
+    await app.tabTo('fxClear');
+    await app.press('Enter');
+    await on('');
     // One left on, for the look checks and the restart that follows.
     await app.tabTo('fx-eq');
     await app.press(' ');

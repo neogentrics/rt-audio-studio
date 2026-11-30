@@ -10,6 +10,7 @@ const { TakeReader, buildPeaks } = require('../core/take-reader');
 const { EditList, EditedReader, EditedPeaks, slice, cuts, retakeRun, toTimeline, toSource } = require('../core/edits');
 const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pauses');
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
+const recipes = require('../core/recipes');
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 
@@ -384,6 +385,45 @@ function create({ choose, send, keepAwake, practiceDir }) {
       const processed = new ProcessedReader(p.reader, p.reader.state.effects, gainDb);
       const onProgress = (f) => send('rt:progress', f);
       return { without: await readings(p.reader, { onProgress }), with: await readings(processed, { onProgress }) };
+    },
+    recipes: () => ({ recipes: recipes.list(disk, needProject()).map((r) => r.name) }),
+    /** Save the open take's effects under a name. */
+    recipeSave(name) {
+      idle();
+      if (!playing) throw new Error('No such take');
+      const saved = recipes.save(disk, needProject(), name, playing.reader.state.effects);
+      return { ...saved, ...calls.recipes() };
+    },
+    recipeDelete(name) {
+      idle();
+      recipes.remove(disk, needProject(), name);
+      return calls.recipes();
+    },
+    /** Use a recipe on the open take, or on every take in the list. What can't take it is left as it was, and named. */
+    async recipeApply(name, { all = false } = {}) {
+      idle();
+      const p = needProject();
+      const recipe = recipes.find(disk, p, name);
+      if (recipe.effects.noise && !p.data.roomTone) throw new Error('Record room tone first');
+      const targets = all ? state().project.takes.map((t) => p.take(t.id)) : [p.take(playing?.id)];
+      const result = { applied: [], unchanged: [], skipped: [] };
+      for (const take of targets) {
+        try {
+          result[recipes.applyToTake(disk, p, take, recipe) ? 'applied' : 'unchanged'].push(take.name);
+        } catch (err) {
+          if (!all) throw err;
+          result.skipped.push({ name: take.name, why: err.message });
+        }
+      }
+      // The open take is read again from its list, which may have changed.
+      if (playing && targets.some((t) => t.id === playing.id)) {
+        const open = playing;
+        const list = EditList.load(disk, p, p.take(open.id));
+        for (const source of list.sources()) await addSource(source, 'The room tone was recorded with a different sample rate or channels from this take');
+        open.list = list;
+        result.take = await changed();
+      }
+      return result;
     },
     takeStep(id, by) {
       idle();

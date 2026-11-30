@@ -15,6 +15,12 @@ own books.
 > **Status: v1.0 is being built, and there's nothing to download yet.**
 > Start with the [roadmap](ROADMAP.md).
 
+![The main window: a take open, with its waveform, the microphone's level and the record button](docs/screenshots/main-window.png)
+
+![The Clean up panel: effects, loudness, a table of levels without and with effects, and recipes](docs/screenshots/clean-up.png)
+
+*Taken on Linux, with made-up tones and a pretend microphone, from the unreleased app. Windows and Mac draw their own menus, fonts and controls, and haven't been looked at on screen.*
+
 ## What it will do
 
 - **Record safely.** Every second goes to disk as it's spoken, so a crash or a pulled cable costs you a moment, not a chapter.
