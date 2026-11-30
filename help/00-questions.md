@@ -1,7 +1,7 @@
 # Common questions
 
 ## Does anything leave my computer?
-No. Recording, playing back, exporting and bringing audio in all happen on your computer. The one thing that uses the network is **Check for Updates…**, and only when you choose it.
+No. Recording, playing back, exporting and bringing audio in all happen on your computer. The one thing that uses the network is **Check for Updates…**, and only when you choose it. The app doesn't update itself: to update, download the new version and install it over this one.
 
 ## What happens if the app or computer stops while I'm recording?
 Sound is written to disk as you speak. Open the project again and the unfinished take is repaired and listed as *recovered*. After a forced close you can lose up to the last second. A power cut also depends on your disk.

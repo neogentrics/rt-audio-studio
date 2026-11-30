@@ -1,26 +1,55 @@
 'use strict';
-// Check for Updates (v1.0): asks GitHub for the latest release, only when the person chooses it. It sends nothing
-// about them or their work. There's no installer yet, so the app can't update itself: it offers the download page.
+// Check for Updates (v1.0): asks GitHub which releases there are, only when the person chooses it. It sends nothing
+// about them or their work. The app doesn't update itself: it says so, and offers the download page.
+//
+// A finished version is only told about finished releases. An early one, such as an alpha, is told about newer early
+// ones too: GitHub's "latest release" leaves pre-releases out, so those builds ask for the list.
 const REPOSITORY = 'neogentrics/rt-audio-studio';
-const RELEASES_PAGE = `https://github.com/${REPOSITORY}/releases/latest`;
+// The list, not /releases/latest, which has nothing to show while there are only pre-releases.
+const RELEASES_PAGE = `https://github.com/${REPOSITORY}/releases`;
 
+/** A version or a tag, as numbers and the early part after the dash (0.1.0-alpha.2), or null if it's neither. */
+function parse(version) {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(String(version));
+  return m ? { numbers: m.slice(1, 4).map(Number), early: m[4] ? m[4].split('.') : null } : null;
+}
+
+/** Is `a` a later version than `b`? As semantic versioning orders them: 1.0.0 comes after 1.0.0-alpha.2. */
 function newer(a, b) {
-  const [x, y] = [a, b].map((v) => v.replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0));
-  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  const [x, y] = [parse(a), parse(b)];
+  if (!x || !y) return false;
+  for (let i = 0; i < 3; i++) if (x.numbers[i] !== y.numbers[i]) return x.numbers[i] > y.numbers[i];
+  if (!x.early || !y.early) return !x.early && !!y.early;
+  for (let i = 0; i < Math.max(x.early.length, y.early.length); i++) {
+    const [p, q] = [x.early[i], y.early[i]];
+    if (p === q) continue;
+    if (p === undefined || q === undefined) return q === undefined;
+    const [n, m] = [p, q].map((part) => (/^\d+$/.test(part) ? Number(part) : null));
+    if (n !== null && m !== null) return n > m;
+    if (n !== null || m !== null) return n === null;
+    return p > q;
+  }
   return false;
 }
 
 /** { state: 'none' (no release yet) | 'current' | 'found' | 'failed', version } */
 async function checkForUpdate(version, fetch) {
+  const early = !!parse(version)?.early;
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
+    const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases${early ? '?per_page=30' : '/latest'}`, {
       headers: { accept: 'application/vnd.github+json', 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(15000),
     });
     if (res.status === 404) return { state: 'none', version };
     if (!res.ok) return { state: 'failed', version };
-    const tag = String((await res.json()).tag_name || '');
-    if (!/^v?\d+\.\d+\.\d+$/.test(tag)) return { state: 'failed', version };
-    return newer(tag, version) ? { state: 'found', version: tag.replace(/^v/, '') } : { state: 'current', version };
+    const body = await res.json();
+    if (early) {
+      if (!Array.isArray(body)) return { state: 'failed', version };
+      if (!body.length) return { state: 'none', version };
+    }
+    const tags = (early ? body.filter((r) => !r.draft) : [body]).map((r) => String(r.tag_name || '')).filter(parse);
+    if (!tags.length) return { state: 'failed', version };
+    const latest = tags.reduce((best, tag) => (newer(tag, best) ? tag : best));
+    return newer(latest, version) ? { state: 'found', version: latest.replace(/^v/, '') } : { state: 'current', version };
   } catch {
     return { state: 'failed', version };
   }

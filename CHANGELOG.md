@@ -22,6 +22,9 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
   app's; replacing the app with a newer one keeps it. On a Mac or Linux, where nothing runs at removal, a file left
   behind doesn't count once nothing is at its launch path. A Windows portable file now records the file you run, not
   the temporary folder it unpacks into, and a Mac app run from macOS's temporary copy of a download records nothing.
+- **Check for Updates and early builds.** An alpha is now told about a newer alpha, or the finished version, which
+  GitHub's "latest release" would have hidden. A finished version is still only told about finished ones. The window
+  says the app doesn't update itself, and its button opens the list of releases.
 - **v1.0, first slice** (not released): projects as ordinary folders, with every take named, dated and never written over;
   choosing the microphone, with a level meter and a warning before a take that's too quiet or clipping; recording with a
   live waveform, kept through a force-close or a full disk; listening back by keyboard; export to WAV, FLAC and constant

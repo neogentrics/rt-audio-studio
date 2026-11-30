@@ -15,6 +15,7 @@
  "updateNone": ["There’s no release of {app} yet.","Todavía no hay ninguna versión publicada de {app}.","Aucune version de {app} n’a encore été publiée.","Von {app} gibt es noch keine Veröffentlichung."],
  "updateCurrent": ["You have the latest version, {version}.","Tienes la última versión, {version}.","Vous avez la dernière version, {version}.","Du hast die neueste Version, {version}."],
  "updateFound": ["Version {version} is available.","La versión {version} está disponible.","La version {version} est disponible.","Version {version} ist verfügbar."],
+ "updateByHand": ["{app} doesn’t update itself. To update, download the new version and install it over this one.","{app} no se actualiza sola. Para actualizarla, descarga la versión nueva e instálala sobre esta.","{app} ne se met pas à jour toute seule. Pour la mettre à jour, téléchargez la nouvelle version et installez-la par-dessus celle-ci.","{app} aktualisiert sich nicht selbst. Lade zum Aktualisieren die neue Version herunter und installiere sie über diese."],
  "updateFailed": ["Couldn’t check for updates.","No se pudo buscar actualizaciones.","Impossible de rechercher des mises à jour.","Die Suche nach Updates ist fehlgeschlagen."],
  "download": ["Open the download page","Abrir la página de descarga","Ouvrir la page de téléchargement","Download-Seite öffnen"]
 }

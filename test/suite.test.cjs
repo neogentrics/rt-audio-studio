@@ -13,7 +13,7 @@ const { clean, Settings, THEMES } = require('../src/core/settings');
 const { COMMANDS, CHOICES, menuTemplate } = require('../src/core/commands');
 const installed = require('../src/core/installed');
 const { parse, readGuides } = require('../src/core/guides');
-const { checkForUpdate } = require('../src/core/update');
+const { checkForUpdate, newer } = require('../src/core/update');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -216,4 +216,21 @@ test('check for updates: no release, up to date, newer, and no answer', async ()
   assert.deepStrictEqual(await checkForUpdate('1.0.0', answer(200, 'v1.2.0')), { state: 'found', version: '1.2.0' });
   assert.strictEqual((await checkForUpdate('1.0.0', answer(500))).state, 'failed');
   assert.strictEqual((await checkForUpdate('1.0.0', async () => { throw new Error('offline'); })).state, 'failed');
+});
+
+test('an early version is told about newer early ones, and a finished one isn’t', async () => {
+  const asked = [];
+  const list = (...releases) => async (url) => { asked.push(url); return { status: 200, ok: true, json: async () => releases }; };
+  const r = (tag, draft = false) => ({ tag_name: tag, draft });
+  assert.deepStrictEqual(await checkForUpdate('0.1.0-alpha.1', list(r('v0.1.0-alpha.1'), r('v0.1.0-alpha.10'), r('v0.1.0-alpha.2'))), { state: 'found', version: '0.1.0-alpha.10' });
+  assert.match(asked.at(-1), /\/releases\?per_page=30$/);
+  assert.strictEqual((await checkForUpdate('0.1.0-alpha.2', list(r('v0.1.0-alpha.2'), r('v0.1.0-alpha.1')))).state, 'current');
+  // A draft isn't out, and the finished 1.0.0 comes after its own alphas.
+  assert.strictEqual((await checkForUpdate('0.1.0-alpha.2', list(r('v0.1.0-alpha.3', true), r('v0.1.0-alpha.2')))).state, 'current');
+  assert.deepStrictEqual(await checkForUpdate('1.0.0-alpha.3', list(r('v1.0.0-alpha.3'), r('v1.0.0'))), { state: 'found', version: '1.0.0' });
+  assert.strictEqual((await checkForUpdate('0.1.0-alpha.1', list())).state, 'none');
+  // A finished version asks only for the latest finished release.
+  await checkForUpdate('1.0.0', async (url) => { asked.push(url); return { status: 404 }; });
+  assert.match(asked.at(-1), /\/releases\/latest$/);
+  assert.deepStrictEqual([newer('1.0.0-beta.1', '1.0.0-alpha.9'), newer('1.0.0-alpha.1', '1.0.0'), newer('1.0.1-alpha.1', '1.0.0'), newer('nonsense', '1.0.0')], [true, false, true, false]);
 });

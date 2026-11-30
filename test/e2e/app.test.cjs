@@ -230,6 +230,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('about').open`, 'About to close');
     await byName('updates');
     await app.until(`document.getElementById('update').open && /no release/.test(document.getElementById('updateText').textContent)`, 'the update answer');
+    assert.match(await app.evaluate(`document.getElementById('update').innerText`), /RT Audio Studio doesn’t update itself\./);
     await app.press('Escape');
     await app.until(`!document.getElementById('update').open`, 'it to close');
   });
