@@ -974,9 +974,11 @@ test('the app: keyboard only, every control named, record, listen, export, bring
         fs.mkdirSync(keep, { recursive: true });
         fs.copyFileSync(file, path.join(keep, 'book.m4b'));
         for (const name of numbered) fs.copyFileSync(path.join(second, name), path.join(keep, name));
-        const lengths = said.map((c, i) => (i + 1 < said.length ? said[i + 1].seconds : full.format.duration) - c.seconds);
+        // The book's length is the app's own: some readers count the encoder's padding at the end, which isn't sound.
+        const total = Number(await app.evaluate(`document.getElementById('audiobookResult').dataset.seconds`));
+        const lengths = said.map((c, i) => (i + 1 < said.length ? said[i + 1].seconds : total) - c.seconds);
         const delay = Number(await app.evaluate(`document.getElementById('audiobookResult').dataset.delay`));
-        fs.writeFileSync(path.join(keep, 'expected.json'), JSON.stringify({ system: process.platform, delay, duration: full.format.duration, chapters: said, lengths }, null, 2));
+        fs.writeFileSync(path.join(keep, 'expected.json'), JSON.stringify({ system: process.platform, delay, duration: total, chapters: said, lengths }, null, 2));
       }
     }
     assert.deepStrictEqual(app.problems, []);

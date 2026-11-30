@@ -29,7 +29,7 @@ function ffprobe(file) {
 }
 
 async function mediainfo(file) {
-  const { default: factory } = await import(createRequire(path.join(READERS, 'package.json')).resolve('mediainfo.js'));
+  const { mediaInfoFactory: factory } = createRequire(path.join(READERS, 'package.json'))('mediainfo.js');
   const info = await factory({ format: 'object' });
   const handle = fs.openSync(file, 'r');
   try {
@@ -39,7 +39,8 @@ async function mediainfo(file) {
     });
     const tracks = result.media.track;
     const general = tracks.find((t) => t['@type'] === 'General');
-    const menu = tracks.find((t) => t['@type'] === 'Menu');
+    // There can be two menus: the chapter track, which it lists without times, and the chapter list, with them.
+    const menu = tracks.find((t) => t['@type'] === 'Menu' && Object.keys(t.extra ?? {}).some((k) => /^_\d\d_/.test(k)));
     // A chapter menu's entries are named after their times, like _00_00_05_500.
     const chapters = Object.entries(menu?.extra ?? {}).filter(([k]) => /^_\d\d_\d\d_\d\d_\d{3}$/.test(k)).map(([k, v]) => {
       const [h, m, s, ms] = k.slice(1).split('_').map(Number);
@@ -63,12 +64,29 @@ async function musicMetadata(file) {
   };
 }
 
+const plainAscii = (s) => [...s].every((c) => c.charCodeAt(0) < 128);
+
+/**
+ * mediainfo.js, as built, garbles letters beyond ASCII in the UTF-16 text of an ID3v2.3 tag. To tell its fault from
+ * ours, FFmpeg writes the same title the same way, and it's read the same way. Only if the reader treats FFmpeg's just
+ * as it treats ours is a difference put down to the reader.
+ */
+async function readerGarblesTheSame(title, got) {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'rtas-control-'));
+  const file = path.join(dir, 'control.mp3');
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(__dirname, '..', 'test', 'fixtures', 'audio', 'tone.mp3'), '-c', 'copy', '-id3v2_version', '3', '-metadata', `title=${title}`, file]);
+  const control = r.status === 0 ? (await mediainfo(file)).title : null;
+  fs.rmSync(dir, { recursive: true, force: true });
+  return control === got;
+}
+
 (async () => {
   const dir = process.argv[2];
   const expected = JSON.parse(fs.readFileSync(path.join(dir, 'expected.json'), 'utf8'));
   const readers = [['ffprobe', ffprobe], ['mediainfo.js', mediainfo], ['music-metadata', musicMetadata]];
   const files = fs.readdirSync(dir).filter((n) => /^\d\d .*\.mp3$/.test(n)).sort();
   let failures = 0;
+  const limits = [];
   const check = (ok, what) => { if (!ok) { failures++; console.log(`  FAIL ${what}`); } };
   console.log(`Made on ${expected.system}: book.m4b and ${files.length} chapter files; encoder delay ${expected.delay} samples`);
   for (const [name, read] of readers) {
@@ -87,7 +105,10 @@ async function musicMetadata(file) {
     let longest = 0;
     for (const [i, file] of files.entries()) {
       const one = await read(path.join(dir, file));
-      check(one.title === expected.chapters[i].title, `${name}: ${file} is titled “${one.title}”, expected “${expected.chapters[i].title}”`);
+      const want = expected.chapters[i].title;
+      if (name === 'mediainfo.js' && one.title !== want && !plainAscii(want) && (await readerGarblesTheSame(want, one.title))) {
+        limits.push(`${file}: shown as “${one.title}”, just as it shows the same title written by FFmpeg`);
+      } else check(one.title === want, `${name}: ${file} is titled “${one.title}”, expected “${want}”`);
       longest = Math.max(longest, Math.abs(one.seconds - expected.lengths[i]));
     }
     // An MP3 is a little longer than its sound: the encoder adds some silence at each end.
@@ -109,6 +130,7 @@ async function musicMetadata(file) {
   console.log(`The voice in each chapter of the .m4b starts this many ms after where the book puts it: ${late.map((ms) => ms.toFixed(1)).join(', ')}`);
   // The voice fades in over its first 10 ms where a chapter was cut, so a few ms late is the fade.
   check(late.every((ms) => ms > -12 && ms < 15), 'the sound in the .m4b is out of place');
-  console.log(failures ? `\n${failures} checks FAILED` : '\nAll checks passed in all three readers.');
+  if (limits.length) console.log(`\nNOT confirmed by mediainfo.js, because of the reader (${limits.length}):\n  ${limits.join('\n  ')}`);
+  console.log(failures ? `\n${failures} checks FAILED` : `\nEvery other check passed${limits.length ? '' : ' in all three readers'}.`);
   process.exitCode = failures ? 1 : 0;
 })().catch((err) => { console.error(err); process.exit(1); });

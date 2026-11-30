@@ -599,7 +599,7 @@
       const r = await window.media.exportAudiobook(options);
       if (!r) { $('audiobookResult').textContent = ''; $('audiobookResult').dataset.state = ''; return; }
       $('audiobookResult').textContent = t('book.audiobookDone', { file: r.file, n: r.chapters.length, length: clock(r.seconds) });
-      Object.assign($('audiobookResult').dataset, { state: 'done', delay: String(r.delay), chapters: JSON.stringify(r.chapters) });
+      Object.assign($('audiobookResult').dataset, { state: 'done', delay: String(r.delay), seconds: String(r.seconds), chapters: JSON.stringify(r.chapters) });
     } catch (err) {
       $('audiobookResult').textContent = t('export.failed', { why: reason(err) });
       $('audiobookResult').dataset.state = 'failed';
