@@ -25,6 +25,10 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
 - **Check for Updates and early builds.** An alpha is now told about a newer alpha, or the finished version, which
   GitHub's "latest release" would have hidden. A finished version is still only told about finished ones. The window
   says the app doesn't update itself, and its button opens the list of releases.
+- **A release workflow**, after RT Markdown Reader's, that only the owner starts. It runs the tests first, builds all
+  three systems, says whether the Windows files are signed, checks and runs each built app, and attaches the files to a
+  GitHub pre-release. It refuses any version that isn't an early one, so nothing can be published while the version is
+  0.0.0. It hasn't been run.
 - **v1.0, first slice** (not released): projects as ordinary folders, with every take named, dated and never written over;
   choosing the microphone, with a level meter and a warning before a take that's too quiet or clipping; recording with a
   live waveform, kept through a force-close or a full disk; listening back by keyboard; export to WAV, FLAC and constant

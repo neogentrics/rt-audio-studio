@@ -1,0 +1,137 @@
+name: Release
+
+# Builds the Windows, macOS and Linux apps and publishes them as a GitHub PRE-release (the alpha, docs/alpha-plan.md),
+# after RT Markdown Reader's release.yml. Either:
+#   - push a tag like v0.1.0-alpha.1, or
+#   - run this workflow manually (Actions → Release → Run workflow); it tags the current commit
+#     as v<version from package.json> and publishes that pre-release.
+# Either way the owner starts it, and package.json already has to say the version being published.
+#
+# There's no automatic update, so no update files are attached: people download the next build by hand.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Stops at once if what's about to be published isn't an early version, or the tag doesn't match it.
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Work out the release tag
+        id: tag
+        shell: bash
+        run: node scripts/release-tag.cjs >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, script: dist:win, files: "release/RTAudioStudio-*-Setup.exe\nrelease/RTAudioStudio-*-Portable.exe" }
+          - { name: macos, os: macos-latest, script: dist:mac, files: 'release/*.dmg' }
+          - { name: linux, os: ubuntu-latest, script: dist:linux, files: "release/*.AppImage\nrelease/*.deb" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      # The tests first: nothing is built for release if one fails.
+      - run: npm test
+      - name: The app's own tests (virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        run: xvfb-run -a npm run test:app
+      - name: The app's own tests
+        if: runner.os != 'Linux'
+        timeout-minutes: 10
+        run: npm run test:app
+
+      - run: npm run ${{ matrix.script }}
+        if: matrix.name != 'windows'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Code signing (Windows): add the certificate as repository secrets and the build is signed with no other change.
+      # WINDOWS_CSC_LINK = the .pfx file, base64-encoded; WINDOWS_CSC_KEY_PASSWORD = its password. Without them the
+      # build is simply unsigned, as the first alpha is (decision 27).
+      # (Only this step gets them: on macOS even an empty CSC_LINK is read as a certificate path.)
+      - run: npm run ${{ matrix.script }}
+        if: matrix.name == 'windows'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+      - name: Report whether the Windows build is signed
+        if: matrix.name == 'windows'
+        shell: powershell
+        run: |
+          foreach ($exe in Get-ChildItem release/RTAudioStudio-*-Setup.exe, release/RTAudioStudio-*-Portable.exe) {
+            $sig = Get-AuthenticodeSignature $exe.FullName
+            Write-Host "Signature status of $($exe.Name): $($sig.Status)"
+            "- Signature status of ``$($exe.Name)``: **$($sig.Status)**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+      # What was built is checked and run before it's attached to anything.
+      - run: node node_modules/electron/install.js
+      - run: npm run check:package
+      - name: The built app records, exports and quits (virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run -a npm run test:packaged
+      - name: The built app records, exports and quits
+        if: runner.os != 'Linux'
+        timeout-minutes: 5
+        run: npm run test:packaged
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub pre-release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: RT Audio Studio ${{ needs.version.outputs.tag }}
+          prerelease: true
+          make_latest: 'false'
+          files: artifacts/*
+          fail_on_unmatched_files: true
+          body: |
+            An early test build for invited testers. It isn't a finished release: things may be broken, and later builds
+            may not open what this one made. Keep a copy of any recording you care about.
+
+            **This build is unsigned**, so your computer will warn you.
+
+            - **Windows:** run the Setup file, or the Portable file, which needs no installing. If SmartScreen appears, choose *More info*, then *Run anyway*.
+            - **Mac:** take `arm64` for Apple silicon, `x64` for an Intel Mac. Drag the app to Applications and open it. When macOS blocks it, on macOS 15 or later go to *System Settings → Privacy & Security* and choose *Open Anyway*. On macOS 14 or earlier, right-click the app and choose *Open*. Allow the microphone when asked.
+            - **Linux:** use the `.deb` if you can (`sudo apt install ./RTAudioStudio-….deb`). The AppImage needs FUSE 2, which Ubuntu 24.04 doesn't install (`sudo apt install libfuse2t64`). On systems that restrict user namespaces, Ubuntu 24.04 among them, the AppImage runs with Chromium's sandbox turned off; the `.deb` keeps it on.
+
+            The app doesn't update itself: download the next build and install it over this one. The `.m4b` audiobook file is made on Windows and Mac only. MP3 export uses LAME (LGPL); see *Open-source notices* in the About window.
+          generate_release_notes: true

@@ -83,3 +83,27 @@ test('uninstalling on Windows removes the installed file, and replacing the app 
   // One file, and nothing else of anyone's.
   assert.strictEqual(script.match(/^\s*(Delete|RMDir)\b/gm).length, 1);
 });
+
+test('the release workflow tests first, publishes only a pre-release, and starts only when the owner starts it', () => {
+  const flow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8').replace(/\r\n/g, '\n');
+  // A pushed tag or a button press: never an ordinary push or a pull request.
+  assert.strictEqual(flow.slice(flow.indexOf('\non:\n'), flow.indexOf('\npermissions:')).trim(), "on:\n  push:\n    tags: ['v*.*.*']\n  workflow_dispatch:");
+  const order = ['run: npm ci', 'run: npm test\n', 'npm run test:app', 'npm run ${{ matrix.script }}', 'Report whether the Windows build is signed', 'npm run check:package', 'npm run test:packaged', 'actions/upload-artifact', 'softprops/action-gh-release'];
+  const at = order.map((step) => flow.indexOf(step));
+  assert.ok(at.every((where, i) => where >= 0 && (!i || where > at[i - 1])), String(at));
+  assert.match(flow, /\n          prerelease: true\n/);
+  assert.match(flow, /\n    needs: \[version, build\]\n/);
+  // Only the publishing job may write to the repository.
+  assert.strictEqual(flow.match(/contents: write/g).length, 1);
+});
+
+test('only an early version can be published, and a pushed tag has to match it', () => {
+  const { releaseTag } = require('../scripts/release-tag.cjs');
+  assert.strictEqual(releaseTag('0.1.0-alpha.1'), 'v0.1.0-alpha.1');
+  assert.strictEqual(releaseTag('0.1.0-alpha.1', { type: 'tag', name: 'v0.1.0-alpha.1' }), 'v0.1.0-alpha.1');
+  // A button press on a branch carries the branch's name, which doesn't matter.
+  assert.strictEqual(releaseTag('0.1.0-alpha.2', { type: 'branch', name: 'main' }), 'v0.1.0-alpha.2');
+  assert.throws(() => releaseTag('0.0.0'), /Only a version like/);
+  assert.throws(() => releaseTag('1.0.0'), /Only a version like/);
+  assert.throws(() => releaseTag('0.1.0-alpha.1', { type: 'tag', name: 'v0.1.0-alpha.2' }), /The tag is/);
+});
