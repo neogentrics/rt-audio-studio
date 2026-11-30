@@ -1,38 +1,86 @@
-name: Bug report
-description: Recording, editing, a check or the app shows something wrong
+name: "Bug report"
+description: "Something broke, doesn't work, or crashed"
+title: "[Bug] "
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Please don't attach unreleased audio, an unpublished manuscript, accounts or logins. Describe what you did, or use a short test recording.
+        Please don't attach unreleased audio, an unpublished manuscript, accounts or logins. Describe what you did, or use a short test recording. Hide anything private in a screenshot first.
   - type: textarea
     id: what
     attributes:
-      label: What happened?
-      description: What did you expect to happen, and what happened instead? Screenshots help a lot.
+      label: "What happened?"
+      description: "What did you see? Tell it in your own words."
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps that cause it
-      description: What you clicked or entered, in order.
-  - type: input
-    id: setup
+      label: "How can it be made to happen again?"
+      description: "The steps, one per line. If it only happens sometimes, say so."
+      placeholder: |
+        1. Open …
+        2. Choose …
+        3. Click …
+  - type: textarea
+    id: expected
     attributes:
-      label: Microphone or interface
-      description: Only if it is about recording or levels.
-      placeholder: "USB microphone, 48 kHz, mono"
+      label: "What did you expect to happen?"
+  - type: textarea
+    id: shots
+    attributes:
+      label: "Screenshots or a screen recording"
+      description: "Drag and drop images or a short video into this box, or click here and paste with Ctrl+V (Cmd+V on a Mac). PNG, JPG, GIF, MP4, MOV, and .log, .txt or .zip files work. Keep each file under 10 MB to be safe."
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Where in the app?"
+      options:
+        - "Recording"
+        - "Editing"
+        - "Checks"
+        - "Export"
+        - "Linked apps"
+        - "Look, themes and settings"
+        - "Installing or updating"
+        - "Something else"
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: "Which build are you using?"
+      options:
+        - "An installed release"
+        - "A pre-release (alpha or beta)"
+        - "Built from source"
+        - "I'm not sure"
+    validations:
+      required: true
   - type: input
     id: version
     attributes:
-      label: App version
-      description: The version in Help, About, or in the name of the file you installed.
+      label: "App version"
+      description: "Help → About, or the version in the name of the file you installed"
+    validations:
+      required: true
   - type: dropdown
     id: os
     attributes:
-      label: Operating system
-      options: [Windows 11, Windows 10, macOS, Linux]
+      label: "Operating system"
+      options:
+        - "Windows 11"
+        - "Windows 10"
+        - "macOS (Apple silicon)"
+        - "macOS (Intel)"
+        - "Linux (AppImage)"
+        - "Linux (.deb)"
+        - "Other"
     validations:
       required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: "Anything else?"
+      description: "Did it start after an update? Does it happen every time?"
