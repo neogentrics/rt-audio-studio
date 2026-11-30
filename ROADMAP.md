@@ -21,6 +21,8 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 **Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…). The next major version, 2.0, is kept for
 a change as big as a new kind of project.
 
+**Nothing has been released.** The numbers above are the plan's names for each step, not versions anyone can download, and the app itself is still version 0.0.0. *Built* in the table means the feature is finished in the code and passes its tests, but there's no installer, no tag and no public build yet. The first public build, an alpha, hasn't been scheduled.
+
 **The order:** 1.0 to 1.2 are shared by books and shows. After that, audiobook and podcast releases take turns (decision 5).
 
 **Every release must:** install on a clean computer with nothing else set up, update from the release before it without
