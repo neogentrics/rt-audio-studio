@@ -8,9 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **Explain it** (not released): a small eye beside most labels and controls. Point at it or `Tab` to it, and a short box
-  says in plain words what the control is and does, written for someone who has never used a recording studio. It goes
-  when you move away or after about eight seconds, and `Esc` closes it without closing the dialog or clearing the
-  selection behind it. On to begin with, and turned off or on in *Preferences* and *View*. In English, Spanish, French
+  says in plain words what the control is and does, written for someone who has never used a recording studio. It
+  stays while you're on it, goes about eight seconds after you've moved away, and `Esc` closes it without closing the
+  dialog or clearing the selection behind it. Once you've gone on to another control with `Tab`, `Esc` also does its
+  usual job there. On to begin with, and turned off or on in *Preferences* and *View*. In English, Spanish, French
   and German; the last three haven't been reviewed by a native speaker. A test fails if a control has no explanation.
   A screen reader gets the words as each eye's description, checked in the app's accessibility tree and not yet with a
   real screen reader.

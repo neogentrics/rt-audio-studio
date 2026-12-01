@@ -5,12 +5,12 @@
 // are explain.<key> in src/words/explain.json. data-explained-by="key" marks a list or group whose controls are covered
 // by that one eye. test/explain.test.cjs and the app's own tests fail for a control that has neither.
 //
-// The box opens when the pointer or the keyboard reaches an eye. It stays while either is on the eye or on the box,
-// goes by itself after eight seconds, and Esc closes it. A screen reader hears the same words as the eye's description.
+// The box opens when the pointer or the keyboard reaches an eye. It stays for as long as either is on the eye or on the
+// box (WCAG 1.4.13), goes by itself eight seconds after both have left, and Esc closes it at once. A screen reader
+// hears the same words as the eye's description.
 (() => {
-  const STAYS = 8000;          // then it goes, wherever the pointer is
+  const STAYS = 8000;          // how long it stays once the pointer and the keyboard have both left
   const OPENS_AFTER = 120;     // so a pointer on its way past opens nothing
-  const CLOSES_AFTER = 300;    // time to move the pointer from the eye onto the box
 
   const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 
@@ -24,8 +24,8 @@
   let shown = null;            // the eye whose box is open
   let overEye = null;          // the eye under the pointer
   let overBox = false;
+  let movedOn = false;         // the keyboard has since gone to another control
   let opening = 0;
-  let closing = 0;
   let expiry = 0;
 
   const text = (eye) => window.t(`explain.${eye.dataset.for}`);
@@ -53,7 +53,6 @@
 
   function hide() {
     clearTimeout(opening);
-    clearTimeout(closing);
     clearTimeout(expiry);
     shown = null;
     overBox = false;
@@ -62,24 +61,31 @@
 
   function show(eye) {
     clearTimeout(opening);
-    clearTimeout(closing);
     if (shown === eye) return;
     hide();
     shown = eye;
+    movedOn = false;
     // Inside an open dialog or pop-up the box has to be part of it: outside, it couldn't be pointed at.
     (eye.closest('dialog, #themePop') ?? document.body).append(box);
     box.textContent = text(eye);
     box.showPopover();
     place();
-    expiry = setTimeout(hide, STAYS);
+    settle();
   }
 
   const stillOn = () => overBox || overEye === shown || document.activeElement === shown;
 
-  /** The pointer has left: close, unless it or the keyboard is still on the eye or the box by then. */
-  function pointerGone() {
-    clearTimeout(closing);
-    closing = setTimeout(() => { if (shown && !stillOn()) hide(); }, CLOSES_AFTER);
+  /** The pointer or the keyboard has come or gone: count down only while neither is on the eye or the box. */
+  function settle() {
+    clearTimeout(expiry);
+    if (shown && !stillOn()) expiry = setTimeout(hide, STAYS);
+  }
+
+  /** Whether the open box lies over any of an element. */
+  function covers(element) {
+    const a = box.getBoundingClientRect();
+    const b = element.getBoundingClientRect();
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   }
 
   function makeEye(host) {
@@ -90,19 +96,18 @@
     eye.innerHTML = EYE;
     eye.addEventListener('pointerenter', () => {
       overEye = eye;
-      clearTimeout(closing);
+      settle();
       clearTimeout(opening);
       opening = setTimeout(() => show(eye), OPENS_AFTER);
     });
     eye.addEventListener('pointerleave', () => {
       if (overEye === eye) overEye = null;
       clearTimeout(opening);
-      pointerGone();
+      settle();
     });
-    eye.addEventListener('focus', () => show(eye));
-    // When the keyboard moves on, the box goes at once: left open a moment, it would take the next Esc for itself.
-    eye.addEventListener('blur', () => { if (shown === eye && !overBox && overEye !== eye) hide(); });
-    // Pressing it shows the words again, for another eight seconds.
+    eye.addEventListener('focus', () => { show(eye); settle(); });
+    eye.addEventListener('blur', settle);
+    // Pressing it shows the words again.
     eye.addEventListener('click', () => { hide(); show(eye); });
     hosts.set(eye, host);
     return eye;
@@ -136,13 +141,28 @@
     if (!on) hide();
   }
 
-  box.addEventListener('pointerenter', () => { overBox = true; clearTimeout(closing); });
-  box.addEventListener('pointerleave', () => { overBox = false; pointerGone(); });
-  // Ahead of everything else, so that Esc closes the box and only the box: not its dialog, and not the selection.
+  box.addEventListener('pointerenter', () => { overBox = true; settle(); });
+  box.addEventListener('pointerleave', () => { overBox = false; settle(); });
+  document.addEventListener('focusin', (e) => {
+    if (!shown) return;
+    movedOn = e.target !== shown;
+    // A box that has been left mustn't hide the control the keyboard has moved to.
+    if (movedOn && covers(e.target)) hide();
+  });
+  // Nor may it outlast what it sits beside: that can be closed or rebuilt, or a dialog can open over it, where the
+  // box couldn't be seen and would still take the next Esc.
+  new MutationObserver((changes) => {
+    if (!shown) return;
+    const over = changes.some((c) => c.attributeName === 'open' && c.target.matches('dialog[open]') && !c.target.contains(shown));
+    if (over || !shown.checkVisibility()) hide();
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'hidden'] });
+  // Ahead of everything else, so that Esc closes the box and only the box: not its dialog, and not the selection. But
+  // a box left behind by a keyboard that has gone on to another control doesn't take that control's Esc: it closes,
+  // and Esc does what it would have done.
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !shown) return;
     // A box whose pop-up has since closed isn't on screen, and Esc is meant for something else.
-    if (!box.checkVisibility()) { hide(); return; }
+    if (!box.checkVisibility() || (movedOn && !stillOn())) { hide(); return; }
     e.preventDefault();
     e.stopImmediatePropagation();
     hide();

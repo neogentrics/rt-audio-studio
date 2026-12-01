@@ -235,7 +235,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('update').open`, 'it to close');
   });
 
-  await t.test('Explain it: eyes by keyboard and pointer, closed by Esc or after eight seconds, and turned off and on', async () => {
+  await t.test('Explain it: eyes by keyboard and pointer, staying while it is on them, closed by Esc or eight seconds after it leaves, and turned off and on', async () => {
     const WORDS = require('../../src/words/explain.json');
     // What the box says, or null while it isn't on screen.
     const box = () => app.evaluate(`(() => { const b = document.getElementById('explainBox'); return b.matches(':popover-open') && b.checkVisibility() ? b.textContent : null; })()`);
@@ -263,9 +263,38 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.strictEqual(await on(), 'mic');
     await app.press('Enter');
     await opens('mic');
-    // Moving on closes it at once.
+    /** The pointer and the keyboard have just left: the box is there for nearly eight seconds more, then goes. */
+    const goesByItself = async () => {
+      await wait(6800);
+      assert.ok(await box(), 'still open just under seven seconds after');
+      await wait(2400);
+      assert.strictEqual(await box(), null, 'gone a little over nine seconds after');
+    };
+    // It stays for as long as the keyboard is on its eye, and goes by itself once the keyboard has moved on.
+    await wait(9200);
+    assert.ok(await box(), 'still open after nine seconds on its eye');
+    await app.evaluate(`document.activeElement.blur(); true`);
+    await goesByItself();
+
+    // Left behind by a keyboard that has gone on to another control, the box doesn't take that control's Esc.
+    const stillThere = () => app.evaluate(`document.getElementById('explainBox').matches(':popover-open')`);
+    await app.tabTo('themeButton');
+    await app.press('Enter');
+    await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
+    await app.evaluate(`document.querySelector('#themePop .eye').focus(); true`);
+    await opens('theme');
+    // The next control lies under the box, so the box gets out of its way.
+    const covered = await app.evaluate(`(() => { const a = document.getElementById('explainBox').getBoundingClientRect(); const next = [...document.querySelectorAll('#themePop button')]; const b = next[next.indexOf(document.activeElement) + 1].getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; })()`);
+    assert.strictEqual(covered, true, 'the box lies over the next control');
     await app.press('Tab');
-    assert.strictEqual(await box(), null);
+    assert.strictEqual(await stillThere(), false, 'it doesn’t hide the control the keyboard is on');
+    await app.evaluate(`document.querySelector('#themePop .eye').focus(); true`);
+    await opens('theme');
+    await app.evaluate(`document.getElementById('themeButton').focus(); true`);
+    assert.ok(await stillThere(), 'it stays after the keyboard has gone on to a control it doesn’t cover');
+    await app.press('Escape');
+    await app.until(`document.getElementById('themePop').hidden`, 'the one Esc to close the pop-up');
+    assert.strictEqual(await stillThere(), false);
 
     // Esc closes the box and nothing else: the selection behind it stays until Esc is pressed again.
     await app.tabTo('play');
@@ -281,28 +310,27 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('Escape');
     await app.until(`Number(document.getElementById('selection').dataset.length) === 0`, 'the selection to clear');
 
-    // It goes by itself after about eight seconds, with the keyboard still on its eye.
-    await app.press('Enter');
-    await opens('setIn');
-    await wait(6800);
-    assert.ok(await box(), 'still open just under seven seconds on');
-    await wait(2400);
-    assert.strictEqual(await box(), null, 'gone a little over nine seconds on');
-    assert.strictEqual(await on(), 'setIn');
-
-    // The pointer: over the eye it opens, it stays while the pointer moves onto the box, and it goes when it leaves.
+    // The pointer: over the eye it opens, it stays for as long as the pointer is on the box, and goes after it leaves.
     await app.evaluate(`document.activeElement.blur(); true`);
     await move(...await centre('.eye[data-for="record"]'));
     await opens('record');
     await move(...await centre('#explainBox'));
-    await wait(900);
+    await wait(9200);
     assert.ok(await box(), 'open while the pointer is on the box');
     await move(1, 1);
-    await app.until(`!document.getElementById('explainBox').matches(':popover-open')`, 'it to close once the pointer has gone', 3);
+    await goesByItself();
+
+    // A box that has been left doesn't wait behind a dialog that opens over it, where it would take the next Esc.
+    const open = () => app.evaluate(`document.getElementById('explainBox').matches(':popover-open')`);
+    await move(...await centre('.eye[data-for="record"]'));
+    await opens('record');
+    await move(1, 1);
+    assert.ok(await open());
 
     // In a dialog the box can still be pointed at, and Esc closes it before it closes the dialog.
     await app.press(',', { ctrl: true });
     await app.until(`document.getElementById('prefs').open`, 'Preferences');
+    await app.until(`!document.getElementById('explainBox').matches(':popover-open')`, 'the box left behind to go', 3);
     await eyeAfter('colorSafe');
     assert.ok(await inside());
     const [x, y] = await centre('#explainBox');
@@ -325,6 +353,11 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.strictEqual(await app.evaluate(`document.getElementById('themePop').hidden`), false);
     await app.press('Escape');
     await app.until(`document.getElementById('themePop').hidden`, 'the pop-up to close');
+    // Closing the pop-up takes its box with it, so that it isn't there when the pop-up opens again.
+    await app.evaluate(`document.getElementById('themeButton').click(); document.querySelector('#themePop .eye').focus(); true`);
+    await opens('theme');
+    await app.evaluate(`document.getElementById('themeButton').click(); true`);
+    await app.until(`!document.getElementById('explainBox').matches(':popover-open')`, 'the box to go with its pop-up', 3);
 
     // In another language the eye and its words follow.
     await app.evaluate(`import('./ui.js').then((m) => m.change({ language: 'es' })).then(() => true)`);

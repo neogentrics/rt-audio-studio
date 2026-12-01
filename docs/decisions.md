@@ -131,3 +131,7 @@ Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so 
 ### 29. 1.0.0 is released unsigned
 
 ✅ **Chosen 1 December 2026:** the owner said to release 1.0.0 while 1.4.0 is being built. It is the alpha's code, unsigned like the alpha and like RT Markdown Reader's builds, so Windows shows a SmartScreen warning and a Mac needs *Open Anyway*. This settles decision 27's question for 1.0.0; signing can still be added later without rebuilding anything, because the workflow signs Windows builds when the certificate is added as a secret. Not yet tried: a real microphone over two hours, and the Mac microphone permission. See [the roadmap](../ROADMAP.md).
+
+### 30. The *Explain it* box doesn't close while you're on it
+
+✅ **Chosen 1 December 2026:** the box's eight seconds start only when the pointer and the keyboard focus have both left it, because WCAG 1.4.13 says words shown on hover or focus must stay until the person moves away or dismisses them; `Esc` still closes it at once.
