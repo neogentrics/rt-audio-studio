@@ -8,7 +8,7 @@ tags: [plan, release]
 
 # The first alpha
 
-**Status: the build is ready, nothing is published.** The owner chose on 30 November 2026 to ship it unsigned (decision 27). All nine things below are built and pass CI on Windows, Mac and Linux. The release workflow refuses to run while the app is version 0.0.0, and no tag exists. It waits for the owner's word, and for a Mac check of the notes below. The roadmap's 1.x numbers are the plan's step names, not versions.
+**Status: the build is ready, nothing is published.** The owner chose on 30 November 2026 to ship it unsigned (decision 27). All nine things below are built and pass CI on Windows, Mac and Linux. The release workflow refuses to run while the app is version 0.0.0, and no tag exists. It waits for the owner's word, and for a Mac check of the notes below. The roadmap's v1.0 to v1.3 are what the alpha holds; none of them has been released as a version.
 
 **Tried by hand so far (30 November 2026):**
 - **Windows 11, the owner's PC:** build, silent install, launch, install over the top (the installed file is kept), and uninstall (the installed file goes, the other apps' files stay). Not yet: SmartScreen from a real download, high-DPI, a real microphone.
@@ -23,7 +23,7 @@ A test build for the owner and a few people he picks, made from what's built by 
 - Does Electron's own audio hold up for two hours on a real microphone ([the recording test](record-test.md)), and does a Mac let an unsigned app use the microphone?
 - Does a real chapter, read by a real voice, clean up and export well, and open in a real audiobook player?
 
-The first stable release is **1.0.0**, once those answers are good. Until then builds are numbered `0.1.0-alpha.1`, `0.1.0-alpha.2` and so on, so the roadmap's step names and the real version numbers stop being confused.
+The first stable release is **1.0.0**, once those answers are good. Until then builds are numbered `0.1.0-alpha.1`, `0.1.0-alpha.2` and so on, so a test build is never taken for a release.
 
 ## What has to exist first
 

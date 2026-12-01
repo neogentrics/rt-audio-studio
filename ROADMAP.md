@@ -18,9 +18,9 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 
 **Legend:** 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
-**Version numbers:** the plan's steps are named v1.0, v1.1, v1.2… (1.9 is followed by 1.10, 1.11…). Those are **step names, not release numbers.** Real builds start as alphas, `0.1.0-alpha.1` and so on, and the first full release is **1.0.0**, once the owner is satisfied with it. The step names after that are for planning only; 2.0 is kept for a change as big as a new kind of project.
+**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. Until the first one, builds are alphas: **`0.1.0-alpha.1`** holds the work of v1.0 to v1.3. The first full release, **1.0.0**, is cut after the alpha has been tried on real machines and the owner is satisfied, and the table will say which of v1.0 to v1.3 it includes.
 
-**Nothing has been released.** The app itself is still version 0.0.0. *Built* in the table means the feature is finished in the code and passes its tests, but there's no tag and no public build yet. The first public build will be the alpha `0.1.0-alpha.1`, unsigned, for the owner and one friend ([alpha plan](docs/alpha-plan.md)). Its installers can be built, and it isn't published.
+**No full release yet.** The app is at `0.1.0-alpha.1`, a GitHub pre-release: unsigned, for the owner and one friend, not announced ([alpha plan](docs/alpha-plan.md)). *Built* in the table means the feature is finished in the code and passes its tests; it's in the alpha, and no version of it has been released.
 
 **The order:** 1.0 to 1.2 are shared by books and shows. After that, audiobook and podcast releases take turns (decision 5).
 
