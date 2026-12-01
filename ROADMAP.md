@@ -18,9 +18,9 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 
 **Legend:** 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
-**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. Until the first one, builds are alphas: **`0.1.0-alpha.1`** holds everything in v1.0. The first full release, **1.0.0**, is cut from the alpha once it's been tried on real machines and the owner is satisfied, and it is all of v1.0: recording, editing, cleaning up and a book in chapters (decision 28). The release after it is **1.4.0**, so there is no 1.1, 1.2 or 1.3. Where an older page says v1.1, v1.2 or v1.3, it means a part of 1.0.0.
+**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. **1.0.0** is out and is all of v1.0: recording, editing, cleaning up and a book in chapters (decision 28). The release after it is **1.4.0**, so there is no 1.1, 1.2 or 1.3. Where an older page says v1.1, v1.2 or v1.3, it means a part of 1.0.0.
 
-**No full release yet.** The app is at `0.1.0-alpha.1`, a [GitHub pre-release](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1): unsigned, for the owner and one friend, not announced ([alpha plan](docs/alpha-plan.md)). *Built* in the table means the feature is finished in the code and passes its tests; it's in the alpha, and no version of it has been released.
+**Version 1.0.0 is released** ([GitHub](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0)), unsigned like the other apps' builds (decision 29). Before it came one alpha, `0.1.0-alpha.1`, with the same code. Not yet tried: a real microphone over a two-hour recording, and the Mac microphone permission. *Built* in the table means finished in the code and tested; *Released* means it has a tag and a page on the Releases list.
 
 **The order:** 1.0 is shared by books and shows. After that, audiobook and podcast releases take turns (decision 5).
 
@@ -30,8 +30,8 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
-| [v1.0](#v10--record-edit-clean-up-and-a-book) | Record, edit, clean up and a book | 🚧 Built, in the alpha; not released |
-| [First alpha](docs/alpha-plan.md) | A test build of everything in v1.0 for the owner and a friend, version `0.1.0-alpha.1` | Out as a pre-release, `0.1.0-alpha.1`; tried on Windows and Linux, Mac untried |
+| [v1.0](#v10--record-edit-clean-up-and-a-book) | Record, edit, clean up and a book | ✅ Released ([1.0.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0)) |
+| [First alpha](docs/alpha-plan.md) | A test build of everything in v1.0 for the owner and a friend, `0.1.0-alpha.1` | ✅ Published as a [pre-release](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1), now replaced by 1.0.0 |
 | [v1.4](#v14--a-show-in-episodes-and-help-on-every-control) | A show in episodes, and help on every control | Planned |
 | [v1.5](#v15--store-checks) | Store checks | Planned |
 | [v1.6](#v16--more-than-one-voice) | More than one voice | Planned |
@@ -69,7 +69,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 ## v1.0 — Record, edit, clean up and a book
 
-🙋 The first release, and what everything after it stands on: record a take, fix it, make it sound better, and put a book together in chapters with its files laid out properly. These are the four steps the plan first called v1.0 to v1.3, and the owner chose to release them together as 1.0.0 (decision 28). The rows run in that order: recording, editing, cleaning up, then the book. Anything marked *Built* is in the code and tested; nothing has been released yet.
+🙋 The first release, and what everything after it stands on: record a take, fix it, make it sound better, and put a book together in chapters with its files laid out properly. These are the four steps the plan first called v1.0 to v1.3, and the owner chose to release them together as 1.0.0 (decision 28). The rows run in that order: recording, editing, cleaning up, then the book. Released as 1.0.0 on 1 December 2026; anything marked *Built* is in the code and tested, and what wasn't tried on real gear says so.
 
 | Feature | Size | Details |
 |---|:-:|---|

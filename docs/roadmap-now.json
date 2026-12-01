@@ -1,7 +1,7 @@
 {
   "now": {
-    "title": "First alpha, 0.1.0-alpha.1, is out: all of v1.0 is built, nothing is released",
-    "note": "The alpha is a pre-release on GitHub for the owner and a friend: unsigned, not announced, with files for Windows, Mac and Linux. It holds everything in v1.0: recording, editing, cleaning up and a book in chapters. No full release yet: 1.0.0 comes once the alpha has been tried on real machines, and the next after it is 1.4.0. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
+    "title": "1.0.0 is out; 1.4.0 is next",
+    "note": "Version 1.0.0 is released: recording that can't lose a word, editing, cleaning up and a book in chapters, for Windows, Mac and Linux. The builds are unsigned, so your computer warns you the first time. Not yet tried on real gear: a real microphone over two hours, and the microphone permission on a Mac. 1.4.0 is being built: help icons on the controls, a fuller tutorial, shows and episodes, smart noise removal, and the shared themes kept up to date. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
     "items": [
       {
         "title": "A whole book, done and tested",

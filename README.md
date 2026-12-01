@@ -5,7 +5,7 @@
 <br>
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/neogentrics/rt-audio-studio/ci.yml?branch=main&style=for-the-badge&label=tests&labelColor=150e22)](https://github.com/neogentrics/rt-audio-studio/actions/workflows/ci.yml)
-[![Latest build](https://img.shields.io/github/v/release/neogentrics/rt-audio-studio?include_prereleases&style=for-the-badge&label=alpha&color=f76707&labelColor=150e22)](https://github.com/neogentrics/rt-audio-studio/releases)
+[![Latest release](https://img.shields.io/github/v/release/neogentrics/rt-audio-studio?style=for-the-badge&label=latest&color=f76707&labelColor=150e22)](https://github.com/neogentrics/rt-audio-studio/releases/latest)
 [![Platforms](https://img.shields.io/badge/windows%20%7C%20macOS%20%7C%20linux-b79cff?style=for-the-badge&labelColor=150e22)](#install)
 [![Price](https://img.shields.io/badge/price-free-f2b417?style=for-the-badge&labelColor=150e22)](LICENSE)
 
@@ -32,19 +32,18 @@ writing his own books.
 
 ### Download
 
-**The first alpha, [`0.1.0-alpha.1`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1), is out.** It's a test build for the owner and a friend, not a finished release, and it
-isn't code-signed, so your computer will warn you. Things may be broken, and the next build may not open what this one made.
-It's a GitHub pre-release, so it's on the [Releases page](https://github.com/neogentrics/rt-audio-studio/releases) and not
-under "latest". The plan for it is in [the alpha plan](docs/alpha-plan.md), and **1.0.0**, the first full release, comes after it has
-been tried on real machines.
+**[Version 1.0.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0) is out**, the first release. It's every part of the app described below, built for Windows, Mac and
+Linux. The builds aren't code-signed yet, so your computer will warn you the first time: see [Install](#install). Not yet
+tried: a real microphone over a two-hour recording, and the microphone permission on a Mac. Until they are, keep a copy of
+any recording you care about. **1.4.0** is next ([what's next](#whats-next)).
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [Installer or portable `.exe`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1) |
+| [Installer or portable `.exe`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0) |
 
 ## What it does
 
-Built and tested, and not yet released:
+In version 1.0.0:
 
 | | |
 |---|---|
@@ -64,7 +63,7 @@ over two hours, haven't been tried yet.*
 
 ## What's next
 
-**1.0.0** is everything under *What it does*, once the alpha has been tried on real machines. **1.4.0** follows it: shows in
+**1.0.0** is everything under *What it does*. **1.4.0** follows it: shows in
 episodes with music under your voice and chapters in the MP3, a small eye icon beside most controls that explains them in
 plain words, a fuller tutorial, an optional smart noise remover, and the suite's shared themes kept up to date. After that come checks against each store's rules, more
 than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
@@ -83,13 +82,13 @@ consent. The order and the tests are in the [roadmap](ROADMAP.md).
 
 ## Install
 
-From the [alpha's page](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1):
+From the [Releases page](https://github.com/neogentrics/rt-audio-studio/releases/latest):
 
 **Windows.** Download `RTAudioStudio-<version>-Setup.exe` (the installer) or `…-Portable.exe` (a single file, no install).
-The alpha isn't code-signed, so Windows SmartScreen may say *"Windows protected your PC"*. Click **More info → Run anyway**.
+The app isn't code-signed, so Windows SmartScreen may say *"Windows protected your PC"*. Click **More info → Run anyway**.
 
 **Mac.** Download `…-mac-arm64.dmg` for Apple silicon (M1 and later) or `…-mac-x64.dmg` for an Intel Mac, and drag the app to
-Applications. The alpha isn't code-signed, so macOS stops it at first. On macOS 15 or later, open it once, then go to
+Applications. The app isn't code-signed, so macOS stops it at first. On macOS 15 or later, open it once, then go to
 **System Settings → Privacy & Security** and choose **Open Anyway**. Before macOS 15, right-click the app and choose **Open**.
 The first time you record, macOS asks to let the app use the microphone.
 
@@ -101,7 +100,7 @@ sudo apt install ./RTAudioStudio-<version>-linux-amd64.deb
 
 The AppImage needs FUSE 2 on Ubuntu 24.04: `sudo apt install libfuse2t64`.
 
-**Updates.** The alpha doesn't update itself. *Help → Check for Updates* tells you when a newer build is out, and you
+**Updates.** The app doesn't update itself yet. *Help → Check for Updates* tells you when a newer build is out, and you
 download it and install it over the old one. Your projects aren't touched.
 
 ## What it runs on
