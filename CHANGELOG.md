@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **16 more themes** (not released), from the suite's shared theme file at `recon-theme` v0.4.0: Cyber, Obsidian, Slate,
+  Plum, Ocean, Azure, Evergreen, Evergreen Soft, Crimson, Scarlet, Solar, Aero, Aero Sky, Blue/Orange and two made for
+  colour blindness. The theme button, *Preferences* and *View → Theme* show them in groups, with a small sample of each
+  one's colours, under names in English, Spanish, French and German. The ten from before look as they did, and a theme
+  you saved stays chosen. Real text over every theme and look measures 4.7:1 or more, on all three systems.
 - **Updates itself** (not released): the installed Windows app (the Setup file) and the Linux AppImage look for a newer
   release shortly after they start and every six hours, download it in the background and offer *Restart to update*; if
   you quit instead, it's installed then. It won't restart while you're recording or a file is being written, and a

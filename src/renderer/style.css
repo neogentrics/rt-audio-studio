@@ -60,6 +60,12 @@ progress { width: 100%; accent-color: var(--accent); }
 .popover { position: absolute; inset-inline-end: 10px; top: 50px; z-index: 5; width: min(380px, 94vw); max-height: 80vh; overflow: auto; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
 .seg button.active { border: 2px solid var(--accent); font-weight: 700; }
+/* The list of themes scrolls by itself, so Look and Typeface stay in sight below it. The room around it is the focus ring's. */
+#themeChoices { display: grid; gap: 4px; max-height: 45vh; overflow-y: auto; margin: -4px; padding: 4px; }
+#themeChoices h3 { margin: 6px 0 0; font-size: .85em; font-weight: 600; }
+/* A theme's own colours stay as they are whatever the window's are: they're a picture of it. */
+.swatch { display: inline-flex; margin-inline-end: 6px; vertical-align: -2px; border: 1px solid var(--rule-strong); border-radius: 3px; overflow: hidden; forced-color-adjust: none; }
+.swatch i { width: 7px; height: 13px; }
 dialog { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); width: min(640px, 94vw); max-height: 86vh; }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog.shortcuts[open] { display: grid; gap: 8px; align-content: start; }
