@@ -5,6 +5,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const { spawn, spawnSync } = require('node:child_process');
 const { toBytes } = require('../../src/core/export');
+const { inWindow } = require('./explained.cjs');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -121,7 +122,7 @@ async function drive(child, port) {
   const type = async (text) => { for (const c of text) await press(c); };
   /** Move to a control with Tab alone. */
   const tabTo = async (id) => {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 450; i++) {
       if (await evaluate(`document.activeElement?.id === ${JSON.stringify(id)}`)) return;
       await press('Tab');
     }
@@ -138,6 +139,7 @@ async function drive(child, port) {
     const bare = await evaluate(`[...document.querySelectorAll('button,select,input,[role=meter],[role=toolbar],progress,canvas,[tabindex]')]
       .filter((e) => !(e.getAttribute('aria-label') || e.labels?.length || (e.tagName === 'BUTTON' && e.textContent.trim()))).map((e) => e.id || e.outerHTML)`);
     assert.deepStrictEqual(bare, [], `${when}: elements without a label`);
+    assert.deepStrictEqual(await evaluate(inWindow), [], `${when}: controls without an explanation`);
   };
   const kill = () => {
     if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);

@@ -41,6 +41,7 @@ function fillChoices() {
     select.value = ui.settings[select.dataset.setting];
   }
   $('colorSafe').checked = ui.settings.colorSafe;
+  $('explainOn').checked = ui.settings.explain;
   for (const input of document.querySelectorAll('[data-brand]')) input.value = ui.settings.brand[input.dataset.brand] || '#3b5bdb';
   $('bodyFont').replaceChildren(option('', t('prefs.themeOwn')), ...FONT_CHOICES.body.map((f) => option(f, f)));
   $('bodyFont').value = ui.settings.brand.bodyFont || '';
@@ -96,6 +97,8 @@ function render(next, first = false) {
   toolbar();
   window.studio.setEffectList(ui.effects);
   window.studio.redraw();
+  window.explain.turn(ui.settings.explain);
+  window.explain.refresh();
 }
 
 async function change(changes) { render(await rt.setSettings(changes)); }
@@ -105,7 +108,7 @@ async function change(changes) { render(await rt.setSettings(changes)); }
 function showThemePop(show) {
   $('themePop').hidden = !show;
   $('themeButton').setAttribute('aria-expanded', String(show));
-  if (show) ($('themePop').querySelector('.active') || $('themePop').querySelector('button')).focus();
+  if (show) ($('themePop').querySelector('.active') || $('themePop').querySelector('.seg button')).focus();
 }
 
 // ---- The command palette ----
@@ -156,6 +159,7 @@ const own = {
   palette() { $('paletteInput').value = ''; chosen = 0; paletteShow(); $('palette').showModal(); $('paletteInput').focus(); },
   preferences: () => openPrefs(),
   colorSafe: () => change({ colorSafe: !ui.settings.colorSafe }),
+  explain: () => change({ explain: !ui.settings.explain }),
 };
 
 const TEXT_BOX = 'input:not([type=checkbox]):not([type=color]), textarea';
@@ -201,6 +205,7 @@ $('customize').addEventListener('click', () => openPrefs('[data-brand="accent"]'
 for (const b of $('tools').children) b.addEventListener('click', () => run(b.dataset.tool));
 for (const select of document.querySelectorAll('#prefs select[data-setting]')) select.addEventListener('change', () => change({ [select.dataset.setting]: select.value }));
 $('colorSafe').addEventListener('change', () => change({ colorSafe: $('colorSafe').checked }));
+$('explainOn').addEventListener('change', () => change({ explain: $('explainOn').checked }));
 for (const input of document.querySelectorAll('[data-brand]')) input.addEventListener('change', () => change({ brand: { ...ui.settings.brand, [input.dataset.brand]: input.value } }));
 $('bodyFont').addEventListener('change', () => change({ brand: { ...ui.settings.brand, bodyFont: $('bodyFont').value } }));
 $('brandReset').addEventListener('click', () => change({ brand: {} }));

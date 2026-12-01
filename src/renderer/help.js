@@ -97,6 +97,7 @@ function panel(text, buttons, title) {
   $('tutorialText').textContent = text;
   $('tutorialButtons').replaceChildren(...buttons.map(([key, onClick, main]) => button(t(key), onClick, { id: `tutorial-${key.split('.')[1]}`, className: main ? 'big-btn' : '' })));
   $('tutorial').hidden = false;
+  window.explain.refresh();
 }
 
 function endTutorial() {
@@ -154,6 +155,7 @@ async function about() {
   $('aboutRights').textContent = t('about.rights', { year: info.year });
   $('aboutCopied').textContent = '';
   $('aboutText').hidden = true;
+  window.explain.refresh();
   if (!$('about').open) $('about').showModal();
   $('copyDetails').focus();
 }

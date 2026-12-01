@@ -235,6 +235,132 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('update').open`, 'it to close');
   });
 
+  await t.test('Explain it: eyes by keyboard and pointer, closed by Esc or after eight seconds, and turned off and on', async () => {
+    const WORDS = require('../../src/words/explain.json');
+    // What the box says, or null while it isn't on screen.
+    const box = () => app.evaluate(`(() => { const b = document.getElementById('explainBox'); return b.matches(':popover-open') && b.checkVisibility() ? b.textContent : null; })()`);
+    const on = () => app.evaluate(`document.activeElement.classList.contains('eye') ? document.activeElement.dataset.for : document.activeElement.id`);
+    const opens = (key, language = 0) => app.until(`(() => { const b = document.getElementById('explainBox'); return b.matches(':popover-open') && b.textContent === ${JSON.stringify(WORDS[key][language])}; })()`, `the explanation of ${key}`, 3);
+    /** From a control, one Tab reaches its eye. */
+    const eyeAfter = async (id) => { await app.tabTo(id); await app.press('Tab'); assert.strictEqual(await on(), id); await opens(id); };
+    const selected = () => app.evaluate(`Number(document.getElementById('selection').dataset.length)`);
+    const move = (x, y) => app.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    const centre = (selector) => app.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    const inside = () => app.evaluate(`(() => { const r = document.getElementById('explainBox').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })()`);
+    await move(1, 1);
+
+    // The keyboard reaches an eye, and its words open. A screen reader gets the same words as the eye's description.
+    await eyeAfter('mic');
+    assert.strictEqual(await app.evaluate(`document.getElementById('explainBox').getAttribute('role')`), 'tooltip');
+    assert.ok(await inside(), 'the box is inside the window');
+    const { nodes } = await app.send('Accessibility.getFullAXTree');
+    const heard = nodes.find((n) => !n.ignored && n.role?.value === 'button' && n.name?.value === 'Explain: Microphone');
+    assert.strictEqual(heard?.description?.value, WORDS.mic[0]);
+
+    // Esc closes it and leaves the keyboard where it was. Pressing the eye opens it again.
+    await app.press('Escape');
+    assert.strictEqual(await box(), null);
+    assert.strictEqual(await on(), 'mic');
+    await app.press('Enter');
+    await opens('mic');
+    // Moving on closes it at once.
+    await app.press('Tab');
+    assert.strictEqual(await box(), null);
+
+    // Esc closes the box and nothing else: the selection behind it stays until Esc is pressed again.
+    await app.tabTo('play');
+    await app.press('Home');
+    await app.press('i');
+    await app.press('End');
+    await app.press('o');
+    await app.until(`Number(document.getElementById('selection').dataset.length) > 0`, 'a selection');
+    await eyeAfter('setIn');
+    await app.press('Escape');
+    assert.strictEqual(await box(), null);
+    assert.ok(await selected() > 0, 'the selection is still there');
+    await app.press('Escape');
+    await app.until(`Number(document.getElementById('selection').dataset.length) === 0`, 'the selection to clear');
+
+    // It goes by itself after about eight seconds, with the keyboard still on its eye.
+    await app.press('Enter');
+    await opens('setIn');
+    await wait(6800);
+    assert.ok(await box(), 'still open just under seven seconds on');
+    await wait(2400);
+    assert.strictEqual(await box(), null, 'gone a little over nine seconds on');
+    assert.strictEqual(await on(), 'setIn');
+
+    // The pointer: over the eye it opens, it stays while the pointer moves onto the box, and it goes when it leaves.
+    await app.evaluate(`document.activeElement.blur(); true`);
+    await move(...await centre('.eye[data-for="record"]'));
+    await opens('record');
+    await move(...await centre('#explainBox'));
+    await wait(900);
+    assert.ok(await box(), 'open while the pointer is on the box');
+    await move(1, 1);
+    await app.until(`!document.getElementById('explainBox').matches(':popover-open')`, 'it to close once the pointer has gone', 3);
+
+    // In a dialog the box can still be pointed at, and Esc closes it before it closes the dialog.
+    await app.press(',', { ctrl: true });
+    await app.until(`document.getElementById('prefs').open`, 'Preferences');
+    await eyeAfter('colorSafe');
+    assert.ok(await inside());
+    const [x, y] = await centre('#explainBox');
+    assert.strictEqual(await app.evaluate(`document.elementFromPoint(${x}, ${y})?.id`), 'explainBox', 'on top, and not shut off by the dialog');
+    await app.press('Escape');
+    assert.strictEqual(await box(), null);
+    await wait(300);
+    assert.strictEqual(await app.evaluate(`document.getElementById('prefs').open`), true, 'the dialog is still open');
+    await app.press('Escape');
+    await app.until(`!document.getElementById('prefs').open`, 'Preferences to close');
+
+    // The theme pop-up goes the same way.
+    await app.tabTo('themeButton');
+    await app.press('Enter');
+    await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
+    await app.evaluate(`document.querySelector('#themePop .eye').focus(); true`);
+    await opens('theme');
+    await app.press('Escape');
+    assert.strictEqual(await box(), null);
+    assert.strictEqual(await app.evaluate(`document.getElementById('themePop').hidden`), false);
+    await app.press('Escape');
+    await app.until(`document.getElementById('themePop').hidden`, 'the pop-up to close');
+
+    // In another language the eye and its words follow.
+    await app.evaluate(`import('./ui.js').then((m) => m.change({ language: 'es' })).then(() => true)`);
+    await app.evaluate(`document.querySelector('.eye[data-for="mic"]').focus(); true`);
+    await opens('mic', 1);
+    assert.strictEqual(await app.evaluate(`document.activeElement.getAttribute('aria-label')`), 'Explicar: Micrófono');
+    await app.evaluate(`document.activeElement.blur(); import('./ui.js').then((m) => m.change({ language: 'en' })).then(() => true)`);
+
+    // Off, by name (as View does it): no eye is left to see, to Tab to or to hear. On again, in Preferences.
+    const showing = () => app.evaluate(`[...document.querySelectorAll('.eye')].filter((e) => e.checkVisibility()).length`);
+    assert.ok(await showing() > 60);
+    await app.press('k', { ctrl: true });
+    await app.until(`document.getElementById('palette').open`, 'the palette');
+    await app.type('explain it icons');
+    await app.press('Enter');
+    await app.until(`document.documentElement.dataset.explain === 'off' && !document.getElementById('palette').open`, 'the eyes to go');
+    assert.strictEqual(await showing(), 0);
+    assert.strictEqual(await box(), null);
+    const quiet = await app.send('Accessibility.getFullAXTree');
+    assert.deepStrictEqual(quiet.nodes.filter((n) => !n.ignored && /^Explain: /.test(n.name?.value ?? '')).length, 0);
+    await app.tabTo('mic');
+    await app.press('Tab');
+    assert.strictEqual(await on(), 'channels');
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'))).explain, false);
+    await app.press(',', { ctrl: true });
+    await app.until(`document.getElementById('prefs').open`, 'Preferences');
+    await app.tabTo('explainOn');
+    await app.press(' ');
+    await app.until(`document.documentElement.dataset.explain === 'on'`, 'the eyes back');
+    await app.press('Escape');
+    await app.press('Escape');
+    await app.until(`!document.getElementById('prefs').open`, 'Preferences to close');
+    assert.ok(await showing() > 60);
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'))).explain, true);
+  });
+
   await t.test('the tutorial, on its practice take, from the keyboard', async () => {
     // Offered the first time the app opened.
     await app.until(`!document.getElementById('tutorial').hidden && !!document.getElementById('tutorial-start')`, 'the offer');
@@ -284,6 +410,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
         await set({ theme, surface, brand });
         const what = `${theme} ${surface}${brand.panel ? ` custom ${brand.panel}` : ''}`;
         await look(what, 'body');
+        await app.evaluate(`document.querySelector('.eye[data-for="record"]').click(); true`);
+        await look(`${what}, an explanation`, '#explainBox');
+        await app.evaluate(`window.explain.hide(); true`);
         await app.evaluate(`document.getElementById('themeButton').click(); true`);
         await look(`${what}, theme pop-up`, '#themePop');
         await app.evaluate(`document.getElementById('customize').click(); true`);

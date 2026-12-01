@@ -9,5 +9,8 @@ Sound is written to disk as you speak. Open the project again and the unfinished
 ## Has recording been proved with real microphones?
 Not yet. The automatic tests use a pretend microphone, and the long test on real equipment is still to be done. Check a short take before you rely on a long one.
 
+## What are the little eye icons?
+Each one explains the control beside it. Point at it or `Tab` to it. You can turn them off in Preferences or the View menu.
+
 ## Where are my recordings?
 In your project's `takes` folder, as ordinary WAV files.

@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="toolbar">
-  <div id="tools" role="toolbar" data-t-label="app.toolbar">
+  <div id="tools" data-explain="toolbar" data-explained-by="toolbar" role="toolbar" data-t-label="app.toolbar">
     <button class="tb-btn" data-tool="newProject" data-t-label="menu.newProject" data-t-title="menu.newProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span data-t="menu.newProject"></span></button>
     <button class="tb-btn" data-tool="openProject" data-t-label="menu.openProject" data-t-title="menu.openProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg><span data-t="menu.openProject"></span></button>
     <button class="tb-btn" data-tool="import" data-t-label="menu.import" data-t-title="menu.import"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4M4 17v4h16v-4"/></svg><span data-t="menu.import"></span></button>
@@ -21,209 +21,209 @@
   </div>
   <h1 translate="no">RT Audio Studio</h1>
   <p id="projectName"></p>
-  <button id="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  <button id="themeButton" data-explain="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
 </header>
 <div id="themePop" class="popover" role="dialog" data-t-label="prefs.themeButton" hidden>
-  <h2 data-t="menu.theme"></h2><div class="seg" data-choice="theme"></div>
-  <h2 data-t="menu.look"></h2><div class="seg" data-choice="surface"></div>
-  <h2 data-t="menu.typeface"></h2><div class="seg" data-choice="font"></div>
-  <button id="customize" data-t="prefs.customize"></button>
+  <h2 data-t="menu.theme" data-explain="theme"></h2><div class="seg" data-choice="theme" data-explained-by="theme"></div>
+  <h2 data-t="menu.look" data-explain="look"></h2><div class="seg" data-choice="surface" data-explained-by="look"></div>
+  <h2 data-t="menu.typeface" data-explain="typeface"></h2><div class="seg" data-choice="font" data-explained-by="typeface"></div>
+  <button id="customize" data-explain="customize" data-t="prefs.customize"></button>
 </div>
 <div class="row actions">
-  <button id="newProject" data-t="menu.newProject"></button>
-  <button id="openProject" data-t="menu.openProject"></button>
+  <button id="newProject" data-explain="newProject" data-t="menu.newProject"></button>
+  <button id="openProject" data-explain="openProject" data-t="menu.openProject"></button>
 </div>
 <p id="notice" role="status" aria-live="polite"></p>
 <aside id="tutorial" aria-labelledby="tutorialTitle" hidden>
-  <h2 id="tutorialTitle"></h2>
+  <h2 id="tutorialTitle" data-explain="tutorial" data-explain-name="tutorial.title"></h2>
   <p id="tutorialText" aria-live="polite"></p>
-  <div id="tutorialButtons" class="row"></div>
+  <div id="tutorialButtons" data-explained-by="tutorial" class="row"></div>
 </aside>
 
 <main id="workspace" hidden>
   <nav class="sidebar" aria-labelledby="takesTitle">
-    <h2 id="chaptersTitle" data-t="chapters.title"></h2>
+    <h2 id="chaptersTitle" data-explain="chapters" data-t="chapters.title"></h2>
     <p id="noChapters" class="small" data-t="chapters.none"></p>
-    <div id="openingCredits"></div>
-    <ol id="chapters" aria-labelledby="chaptersTitle"></ol>
-    <div id="closingCredits"></div>
+    <div id="openingCredits" data-explained-by="chapters"></div>
+    <ol id="chapters" data-explained-by="chapters" aria-labelledby="chaptersTitle"></ol>
+    <div id="closingCredits" data-explained-by="chapters"></div>
     <p id="bookTime" class="small"></p>
-    <button id="newChapter" data-t="chapters.new"></button>
+    <button id="newChapter" data-explain="newChapter" data-t="chapters.new"></button>
     <div id="chapterTools" role="group" data-t-label="chapters.tools" hidden>
-      <label><span data-t="chapters.name"></span> <input id="chapterName" maxlength="120"></label>
-      <button id="renameChapter" data-t="chapters.rename"></button>
-      <button id="chapterUp" aria-keyshortcuts="Alt+ArrowUp" data-t="chapters.up"></button>
-      <button id="chapterDown" aria-keyshortcuts="Alt+ArrowDown" data-t="chapters.down"></button>
-      <button id="addToChapter" data-t="chapters.add"></button>
-      <button id="takeOutOfChapter" data-t="chapters.takeOut"></button>
-      <button id="joinChapter" data-t="chapters.join"></button>
-      <button id="deleteChapter" data-t="chapters.delete"></button>
+      <label><span data-t="chapters.name"></span> <input id="chapterName" data-explain="chapterName" maxlength="120"></label>
+      <button id="renameChapter" data-explain="renameChapter" data-t="chapters.rename"></button>
+      <button id="chapterUp" data-explain="chapterUp" aria-keyshortcuts="Alt+ArrowUp" data-t="chapters.up"></button>
+      <button id="chapterDown" data-explain="chapterDown" aria-keyshortcuts="Alt+ArrowDown" data-t="chapters.down"></button>
+      <button id="addToChapter" data-explain="addToChapter" data-t="chapters.add"></button>
+      <button id="takeOutOfChapter" data-explain="takeOutOfChapter" data-t="chapters.takeOut"></button>
+      <button id="joinChapter" data-explain="joinChapter" data-t="chapters.join"></button>
+      <button id="deleteChapter" data-explain="deleteChapter" data-t="chapters.delete"></button>
       <p class="small" data-t="chapters.recordInto"></p>
     </div>
     <p id="creditsReminder" class="small" role="note" hidden></p>
-    <h2 id="takesTitle" data-t="project.takes"></h2>
-    <ul id="takes"></ul>
+    <h2 id="takesTitle" data-explain="takes" data-t="project.takes"></h2>
+    <ul id="takes" data-explained-by="takes"></ul>
     <p id="noTakes" data-t="project.noTakes"></p>
-    <button id="importAudio" data-t="menu.import"></button>
+    <button id="importAudio" data-explain="importAudio" data-t="menu.import"></button>
   </nav>
 
   <div class="panels">
     <section aria-labelledby="recordTitle">
-      <h2 id="recordTitle" data-t="record.title"></h2>
+      <h2 id="recordTitle" data-explain="recordTitle" data-t="record.title"></h2>
       <div class="row">
-        <label><span data-t="record.microphone"></span> <select id="mic"></select></label>
-        <label><span data-t="record.channels"></span> <select id="channels"><option value="1" data-t="record.mono"></option><option value="2" data-t="record.stereo"></option></select></label>
+        <label><span data-t="record.microphone"></span> <select id="mic" data-explain="mic"></select></label>
+        <label><span data-t="record.channels"></span> <select id="channels" data-explain="channels"><option value="1" data-t="record.mono"></option><option value="2" data-t="record.stereo"></option></select></label>
       </div>
       <div class="row">
-        <div id="meter" role="meter" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" data-t-label="record.meter"><i id="meterFill"></i></div>
+        <div id="meter" data-explain="meter" role="meter" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" data-t-label="record.meter"><i id="meterFill"></i></div>
         <span id="meterText" data-t="record.noSound"></span>
       </div>
       <p id="advice" aria-live="polite"></p>
       <div class="row">
-        <button id="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
-        <button id="recordAnyway" data-t="record.anyway" hidden></button>
+        <button id="record" data-explain="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
+        <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>
         <span id="recordTime"></span>
       </div>
       <div class="row" id="whileRecording" hidden>
-        <button id="markMistake" aria-keyshortcuts="M" data-t="retake.mark"></button>
-        <button id="goBack" aria-keyshortcuts="B" data-t="retake.goBack"></button>
+        <button id="markMistake" data-explain="markMistake" aria-keyshortcuts="M" data-t="retake.mark"></button>
+        <button id="goBack" data-explain="goBack" aria-keyshortcuts="B" data-t="retake.goBack"></button>
       </div>
       <div class="row">
-        <button id="roomRecord" data-t="retake.roomRecord" disabled></button>
+        <button id="roomRecord" data-explain="roomRecord" data-t="retake.roomRecord" disabled></button>
         <span id="roomState" class="small"></span>
       </div>
       <p id="recordWarning" role="alert"></p>
-      <canvas id="liveWave" width="800" height="80" role="img" data-t-label="record.liveWave" hidden></canvas>
+      <canvas id="liveWave" data-explain="liveWave" width="800" height="80" role="img" data-t-label="record.liveWave" hidden></canvas>
     </section>
 
     <section id="listen" aria-labelledby="listenTitle" hidden>
-      <h2 id="listenTitle"></h2>
+      <h2 id="listenTitle" data-explain="listenTitle" data-explain-name="listen.title"></h2>
       <p id="takeFacts"></p>
-      <canvas id="wave" width="800" height="120" tabindex="0" role="slider" data-t-label="listen.positionLabel" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+      <canvas id="wave" data-explain="wave" width="800" height="120" tabindex="0" role="slider" data-t-label="listen.positionLabel" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
       <p id="position"></p>
       <div class="row">
-        <button id="play" class="big-btn" aria-keyshortcuts="Space" data-t="listen.play"></button>
-        <button id="toStart" aria-keyshortcuts="Home" data-t="menu.toStart"></button>
-        <button id="back" aria-keyshortcuts="ArrowLeft" data-t="menu.back"></button>
-        <button id="forward" aria-keyshortcuts="ArrowRight" data-t="menu.forward"></button>
-        <button id="toEnd" aria-keyshortcuts="End" data-t="menu.toEnd"></button>
+        <button id="play" data-explain="play" class="big-btn" aria-keyshortcuts="Space" data-t="listen.play"></button>
+        <button id="toStart" data-explain="toStart" aria-keyshortcuts="Home" data-t="menu.toStart"></button>
+        <button id="back" data-explain="back" aria-keyshortcuts="ArrowLeft" data-t="menu.back"></button>
+        <button id="forward" data-explain="forward" aria-keyshortcuts="ArrowRight" data-t="menu.forward"></button>
+        <button id="toEnd" data-explain="toEnd" aria-keyshortcuts="End" data-t="menu.toEnd"></button>
       </div>
       <div class="row">
-        <form id="jumpForm"><label><span data-t="listen.jumpLabel"></span> <input id="jump" size="9" placeholder="1:23" aria-keyshortcuts="J"></label> <button data-t="listen.jump"></button></form>
-        <button id="zoomIn" aria-keyshortcuts="+" data-t="menu.zoomIn"></button>
-        <button id="zoomOut" aria-keyshortcuts="-" data-t="menu.zoomOut"></button>
-        <button id="zoomAll" aria-keyshortcuts="0" data-t="menu.zoomAll"></button>
-        <label><span data-t="listen.playThrough"></span> <select id="output"></select></label>
+        <form id="jumpForm"><label><span data-t="listen.jumpLabel"></span> <input id="jump" data-explain="jump" size="9" placeholder="1:23" aria-keyshortcuts="J"></label> <button data-t="listen.jump" data-explain="jumpGo"></button></form>
+        <button id="zoomIn" data-explain="zoomIn" aria-keyshortcuts="+" data-t="menu.zoomIn"></button>
+        <button id="zoomOut" data-explain="zoomOut" aria-keyshortcuts="-" data-t="menu.zoomOut"></button>
+        <button id="zoomAll" data-explain="zoomAll" aria-keyshortcuts="0" data-t="menu.zoomAll"></button>
+        <label><span data-t="listen.playThrough"></span> <select id="output" data-explain="output"></select></label>
       </div>
       <div class="row">
-        <button id="markChapter" aria-keyshortcuts="C" data-t="chapters.mark"></button>
-        <button id="splitHere" data-t="chapters.splitHere"></button>
-        <button id="splitAtMarks" data-t="chapters.splitMarks"></button>
+        <button id="markChapter" data-explain="markChapter" aria-keyshortcuts="C" data-t="chapters.mark"></button>
+        <button id="splitHere" data-explain="splitHere" data-t="chapters.splitHere"></button>
+        <button id="splitAtMarks" data-explain="splitAtMarks" data-t="chapters.splitMarks"></button>
       </div>
-      <ul id="chapterStarts" data-t-label="chapters.starts" hidden></ul>
+      <ul id="chapterStarts" data-explained-by="markChapter" data-t-label="chapters.starts" hidden></ul>
     </section>
 
     <section id="editPanel" aria-labelledby="editTitle" hidden>
-      <h2 id="editTitle" data-t="edit.title"></h2>
+      <h2 id="editTitle" data-explain="editTitle" data-t="edit.title"></h2>
       <p id="selection" aria-live="polite"></p>
       <div class="row">
-        <button id="setIn" aria-keyshortcuts="I" data-t="edit.setIn"></button>
-        <button id="setOut" aria-keyshortcuts="O" data-t="edit.setOut"></button>
-        <button id="clearSel" aria-keyshortcuts="Escape" data-t="edit.clearSel"></button>
+        <button id="setIn" data-explain="setIn" aria-keyshortcuts="I" data-t="edit.setIn"></button>
+        <button id="setOut" data-explain="setOut" aria-keyshortcuts="O" data-t="edit.setOut"></button>
+        <button id="clearSel" data-explain="clearSel" aria-keyshortcuts="Escape" data-t="edit.clearSel"></button>
       </div>
       <div class="row">
-        <button id="cutAudio" aria-keyshortcuts="X" data-t="edit.cut"></button>
-        <button id="pasteAudio" aria-keyshortcuts="V" data-t="edit.paste"></button>
-        <button id="deleteSel" aria-keyshortcuts="Delete" data-t="edit.delete"></button>
-        <button id="trimSel" aria-keyshortcuts="T" data-t="edit.trim"></button>
-        <button id="undoEdit" aria-keyshortcuts="Control+Z" data-t="edit.undo"></button>
-        <button id="redoEdit" aria-keyshortcuts="Control+Shift+Z" data-t="edit.redo"></button>
+        <button id="cutAudio" data-explain="cutAudio" aria-keyshortcuts="X" data-t="edit.cut"></button>
+        <button id="pasteAudio" data-explain="pasteAudio" aria-keyshortcuts="V" data-t="edit.paste"></button>
+        <button id="deleteSel" data-explain="deleteSel" aria-keyshortcuts="Delete" data-t="edit.delete"></button>
+        <button id="trimSel" data-explain="trimSel" aria-keyshortcuts="T" data-t="edit.trim"></button>
+        <button id="undoEdit" data-explain="undoEdit" aria-keyshortcuts="Control+Z" data-t="edit.undo"></button>
+        <button id="redoEdit" data-explain="redoEdit" aria-keyshortcuts="Control+Shift+Z" data-t="edit.redo"></button>
       </div>
       <div class="row">
-        <label><span data-t="edit.fadeLength"></span> <input id="fadeMs" type="number" min="1" max="500" step="1" value="10"></label>
-        <button id="fadeAll" data-t="edit.fadeAll"></button>
-        <button id="fadeOne" data-t="edit.fadeOne"></button>
+        <label><span data-t="edit.fadeLength"></span> <input id="fadeMs" data-explain="fadeMs" type="number" min="1" max="500" step="1" value="10"></label>
+        <button id="fadeAll" data-explain="fadeAll" data-t="edit.fadeAll"></button>
+        <button id="fadeOne" data-explain="fadeOne" data-t="edit.fadeOne"></button>
       </div>
       <p id="editCount" class="small"></p>
     </section>
 
     <section id="reviewPanel" aria-labelledby="reviewTitle" hidden>
-      <h2 id="reviewTitle" data-t="retake.title"></h2>
+      <h2 id="reviewTitle" data-explain="reviewTitle" data-t="retake.title"></h2>
       <div class="row">
-        <button id="backSentence" aria-keyshortcuts="B" data-t="retake.backSentence"></button>
-        <button id="retake" aria-keyshortcuts="Shift+R" data-t="retake.retake"></button>
-        <button id="markHere" aria-keyshortcuts="M" data-t="retake.mark"></button>
-        <button id="fillRoom" data-t="retake.fill"></button>
-        <button id="useRoom" data-t="retake.useRoom"></button>
+        <button id="backSentence" data-explain="backSentence" aria-keyshortcuts="B" data-t="retake.backSentence"></button>
+        <button id="retake" data-explain="retake" aria-keyshortcuts="Shift+R" data-t="retake.retake"></button>
+        <button id="markHere" data-explain="markHere" aria-keyshortcuts="M" data-t="retake.mark"></button>
+        <button id="fillRoom" data-explain="fillRoom" data-t="retake.fill"></button>
+        <button id="useRoom" data-explain="useRoom" data-t="retake.useRoom"></button>
       </div>
       <p class="small" data-t="retake.retakeHelp"></p>
-      <h3 id="retakesTitle" data-t="retake.list" hidden></h3>
-      <ul id="retakes" aria-labelledby="retakesTitle"></ul>
-      <h3 id="todoTitle" data-t="retake.todo" hidden></h3>
-      <ul id="todo" aria-labelledby="todoTitle"></ul>
-      <h3 data-t="retake.pauses"></h3>
+      <h3 id="retakesTitle" data-explain="retakes" data-t="retake.list" hidden></h3>
+      <ul id="retakes" data-explained-by="retakes" aria-labelledby="retakesTitle"></ul>
+      <h3 id="todoTitle" data-explain="todo" data-t="retake.todo" hidden></h3>
+      <ul id="todo" data-explained-by="todo" aria-labelledby="todoTitle"></ul>
+      <h3 data-t="retake.pauses" data-explain="pauses"></h3>
       <div class="row">
-        <label><span data-t="retake.longer"></span> <input id="pauseLonger" type="number" min="0.1" max="60" step="0.1" value="1.5"></label>
-        <label><span data-t="retake.below"></span> <input id="pauseBelow" type="number" min="-90" max="-10" step="1" value="-40"></label>
-        <button id="findPauses" data-t="retake.find"></button>
+        <label><span data-t="retake.longer"></span> <input id="pauseLonger" data-explain="pauseLonger" type="number" min="0.1" max="60" step="0.1" value="1.5"></label>
+        <label><span data-t="retake.below"></span> <input id="pauseBelow" data-explain="pauseBelow" type="number" min="-90" max="-10" step="1" value="-40"></label>
+        <button id="findPauses" data-explain="findPauses" data-t="retake.find"></button>
       </div>
       <div class="row">
-        <label><span data-t="retake.setTo"></span> <input id="pauseTo" type="number" min="0.05" max="60" step="0.05" value="0.8"></label>
-        <button id="setAllPauses" data-t="retake.setAll" disabled></button>
+        <label><span data-t="retake.setTo"></span> <input id="pauseTo" data-explain="pauseTo" type="number" min="0.05" max="60" step="0.05" value="0.8"></label>
+        <button id="setAllPauses" data-explain="setAllPauses" data-t="retake.setAll" disabled></button>
       </div>
       <p id="pauseCount" aria-live="polite"></p>
-      <ul id="pauseList" data-t-label="retake.pauses"></ul>
+      <ul id="pauseList" data-explained-by="pauses" data-t-label="retake.pauses"></ul>
     </section>
 
     <section id="fxPanel" aria-labelledby="fxTitle" hidden>
-      <h2 id="fxTitle" data-t="effects.title"></h2>
+      <h2 id="fxTitle" data-explain="fxTitle" data-t="effects.title"></h2>
       <div class="row">
-        <button id="hearBefore" aria-keyshortcuts="A" aria-pressed="false" data-t="effects.hearBefore"></button>
-        <button id="fxClear" data-t="effects.clear"></button>
+        <button id="hearBefore" data-explain="hearBefore" aria-keyshortcuts="A" aria-pressed="false" data-t="effects.hearBefore"></button>
+        <button id="fxClear" data-explain="fxClear" data-t="effects.clear"></button>
       </div>
       <p id="hearing" aria-live="polite"></p>
       <div id="fxList"></div>
-      <div class="row"><button id="levels" data-t="effects.levels"></button> <span id="levelsState" aria-live="polite"></span></div>
-      <table id="readings" hidden>
+      <div class="row"><button id="levels" data-explain="levels" data-t="effects.levels"></button> <span id="levelsState" aria-live="polite"></span></div>
+      <table id="readings" data-explain="readings" hidden>
         <thead><tr><th scope="col" data-t="effects.reading"></th><th scope="col" data-t="effects.without"></th><th scope="col" data-t="effects.with"></th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="small" data-t="effects.note"></p>
-      <h3 data-t="effects.recipes"></h3>
+      <h3 data-t="effects.recipes" data-explain="recipes"></h3>
       <div class="row">
-        <label><span data-t="effects.recipeName"></span> <input id="recipeName" maxlength="60" size="22"></label>
-        <button id="recipeSave" data-t="effects.recipeSave"></button>
+        <label><span data-t="effects.recipeName"></span> <input id="recipeName" data-explain="recipeName" maxlength="60" size="22"></label>
+        <button id="recipeSave" data-explain="recipeSave" data-t="effects.recipeSave"></button>
       </div>
       <div class="row">
-        <label><span data-t="effects.recipeChoose"></span> <select id="recipeList"></select></label>
-        <button id="recipeApply" data-t="effects.recipeApply"></button>
-        <button id="recipeApplyAll" data-t="effects.recipeApplyAll"></button>
-        <button id="recipeDelete" data-t="effects.recipeDelete"></button>
+        <label><span data-t="effects.recipeChoose"></span> <select id="recipeList" data-explain="recipeList"></select></label>
+        <button id="recipeApply" data-explain="recipeApply" data-t="effects.recipeApply"></button>
+        <button id="recipeApplyAll" data-explain="recipeApplyAll" data-t="effects.recipeApplyAll"></button>
+        <button id="recipeDelete" data-explain="recipeDelete" data-t="effects.recipeDelete"></button>
       </div>
       <p id="recipeState" aria-live="polite"></p>
     </section>
 
     <section id="exportPanel" aria-labelledby="exportTitle" hidden>
-      <h2 id="exportTitle" data-t="export.title"></h2>
+      <h2 id="exportTitle" data-explain="exportTitle" data-t="export.title"></h2>
       <div class="row">
-        <label><span data-t="export.format"></span> <select id="format"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3" data-t="export.mp3"></option></select></label>
-        <label id="kbpsLabel"><span data-t="export.kbps"></span> <select id="kbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
-        <label><span data-t="export.rate"></span> <select id="rate"></select></label>
-        <label id="bitsLabel"><span data-t="export.bits"></span> <select id="bits"></select></label>
-        <button id="export" class="big-btn" data-t="export.export"></button>
+        <label><span data-t="export.format"></span> <select id="format" data-explain="format"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3" data-t="export.mp3"></option></select></label>
+        <label id="kbpsLabel"><span data-t="export.kbps"></span> <select id="kbps" data-explain="kbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
+        <label><span data-t="export.rate"></span> <select id="rate" data-explain="rate"></select></label>
+        <label id="bitsLabel"><span data-t="export.bits"></span> <select id="bits" data-explain="bits"></select></label>
+        <button id="export" data-explain="export" class="big-btn" data-t="export.export"></button>
       </div>
-      <progress id="progress" max="1" value="0" data-t-label="export.progress" hidden></progress>
+      <progress id="progress" data-explain="progress" max="1" value="0" data-t-label="export.progress" hidden></progress>
       <p id="exportResult" aria-live="polite"></p>
       <p class="small" data-t="export.credit"></p>
     </section>
     <section id="bookPanel" aria-labelledby="bookTitleHeading" hidden>
-      <h2 id="bookTitleHeading" data-t="book.title"></h2>
+      <h2 id="bookTitleHeading" data-explain="bookPanel" data-t="book.title"></h2>
       <div class="row">
-        <label><span data-t="book.bookTitle"></span> <input id="detail-title" data-detail="title" maxlength="120"></label>
-        <label><span data-t="book.author"></span> <input id="detail-author" data-detail="author" maxlength="120"></label>
-        <label><span data-t="book.narrator"></span> <input id="detail-narrator" data-detail="narrator" maxlength="120"></label>
-        <label><span data-t="book.series"></span> <input id="detail-series" data-detail="series" maxlength="120"></label>
-        <button id="saveDetails" data-t="book.saveDetails"></button>
+        <label><span data-t="book.bookTitle"></span> <input id="detail-title" data-explain="detail-title" data-detail="title" maxlength="120"></label>
+        <label><span data-t="book.author"></span> <input id="detail-author" data-explain="detail-author" data-detail="author" maxlength="120"></label>
+        <label><span data-t="book.narrator"></span> <input id="detail-narrator" data-explain="detail-narrator" data-detail="narrator" maxlength="120"></label>
+        <label><span data-t="book.series"></span> <input id="detail-series" data-explain="detail-series" data-detail="series" maxlength="120"></label>
+        <button id="saveDetails" data-explain="saveDetails" data-t="book.saveDetails"></button>
       </div>
       <p id="detailsState" class="small" aria-live="polite"></p>
       <div id="reminders">
@@ -232,36 +232,36 @@
         <p id="yourDetails"></p>
         <p data-t="book.howCredits"></p>
       </div>
-      <h3 data-t="book.cover"></h3>
+      <h3 data-t="book.cover" data-explain="cover"></h3>
       <div class="row">
-        <button id="coverChoose" data-t="book.coverChoose"></button>
-        <button id="coverRemove" data-t="book.coverRemove"></button>
+        <button id="coverChoose" data-explain="coverChoose" data-t="book.coverChoose"></button>
+        <button id="coverRemove" data-explain="coverRemove" data-t="book.coverRemove"></button>
         <span id="coverState" aria-live="polite"></span>
       </div>
-      <h3 data-t="book.sample"></h3>
+      <h3 data-t="book.sample" data-explain="sample"></h3>
       <p data-t="book.sampleSay"></p>
       <div class="row">
-        <label><span data-t="book.sampleChapter"></span> <select id="sampleChapter"></select></label>
-        <label><span data-t="book.sampleStart"></span> <input id="sampleStart" type="number" min="0" step="1" value="0"></label>
-        <label><span data-t="book.sampleLength"></span> <input id="sampleLength" type="number" min="1" max="300" step="1" value="300"></label>
+        <label><span data-t="book.sampleChapter"></span> <select id="sampleChapter" data-explain="sampleChapter"></select></label>
+        <label><span data-t="book.sampleStart"></span> <input id="sampleStart" data-explain="sampleStart" type="number" min="0" step="1" value="0"></label>
+        <label><span data-t="book.sampleLength"></span> <input id="sampleLength" data-explain="sampleLength" type="number" min="1" max="300" step="1" value="300"></label>
       </div>
-      <h3 data-t="book.files"></h3>
+      <h3 data-t="book.files" data-explain="files"></h3>
       <p data-t="book.roomSay"></p>
       <div class="row">
-        <label><span data-t="export.format"></span> <select id="bookFormat"><option value="mp3" data-t="export.mp3"></option><option value="flac">FLAC</option><option value="wav">WAV</option></select></label>
-        <label id="bookKbpsLabel"><span data-t="export.kbps"></span> <select id="bookKbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
-        <label><span data-t="export.rate"></span> <select id="bookRate"><option value="44100">44100 Hz</option><option value="48000">48000 Hz</option></select></label>
-        <label><span data-t="book.head"></span> <input id="roomHead" type="number" min="0" max="5" step="0.5" value="1"></label>
-        <label><span data-t="book.tail"></span> <input id="roomTail" type="number" min="0" max="5" step="0.5" value="3"></label>
-        <label class="check"><input type="checkbox" id="withSample" checked> <span data-t="book.withSample"></span></label>
-        <button id="exportChapters" class="big-btn" data-t="book.export"></button>
+        <label><span data-t="export.format"></span> <select id="bookFormat" data-explain="bookFormat"><option value="mp3" data-t="export.mp3"></option><option value="flac">FLAC</option><option value="wav">WAV</option></select></label>
+        <label id="bookKbpsLabel"><span data-t="export.kbps"></span> <select id="bookKbps" data-explain="bookKbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
+        <label><span data-t="export.rate"></span> <select id="bookRate" data-explain="bookRate"><option value="44100">44100 Hz</option><option value="48000">48000 Hz</option></select></label>
+        <label><span data-t="book.head"></span> <input id="roomHead" data-explain="roomHead" type="number" min="0" max="5" step="0.5" value="1"></label>
+        <label><span data-t="book.tail"></span> <input id="roomTail" data-explain="roomTail" type="number" min="0" max="5" step="0.5" value="3"></label>
+        <label class="check"><input type="checkbox" id="withSample" data-explain="withSample" checked> <span data-t="book.withSample"></span></label>
+        <button id="exportChapters" data-explain="exportChapters" class="big-btn" data-t="book.export"></button>
       </div>
       <p id="bookResult" aria-live="polite"></p>
-      <h3 data-t="book.audiobook"></h3>
+      <h3 data-t="book.audiobook" data-explain="audiobook"></h3>
       <p data-t="book.audiobookSay"></p>
       <div class="row">
-        <label><span data-t="export.kbps"></span> <select id="m4bKbps"><option>96</option><option selected>128</option><option>160</option><option>192</option></select></label>
-        <button id="exportAudiobook" class="big-btn" data-t="book.audiobookExport" disabled></button>
+        <label><span data-t="export.kbps"></span> <select id="m4bKbps" data-explain="m4bKbps"><option>96</option><option selected>128</option><option>160</option><option>192</option></select></label>
+        <button id="exportAudiobook" data-explain="exportAudiobook" class="big-btn" data-t="book.audiobookExport" disabled></button>
       </div>
       <p id="audiobookWhy" role="note" hidden></p>
       <p id="audiobookResult" aria-live="polite"></p>
@@ -272,43 +272,44 @@
 </main>
 
 <dialog id="palette" class="palette" data-t-label="menu.palette">
-  <input id="paletteInput" class="side-filter" role="combobox" aria-expanded="true" aria-controls="paletteList" autocomplete="off" data-t-label="prefs.paletteHint">
-  <div id="paletteList" role="listbox" data-t-label="menu.palette"></div>
+  <input id="paletteInput" data-explain="palette" class="side-filter" role="combobox" aria-expanded="true" aria-controls="paletteList" autocomplete="off" data-t-label="prefs.paletteHint">
+  <div id="paletteList" data-explained-by="palette" role="listbox" data-t-label="menu.palette"></div>
   <p id="paletteNone" data-t="prefs.noCommand" hidden></p>
 </dialog>
 
 <dialog id="prefs" class="shortcuts" aria-labelledby="prefsTitle">
   <h2 id="prefsTitle" data-t="prefs.title"></h2>
   <h3 data-t="prefs.appearance"></h3>
-  <label><span data-t="menu.theme"></span> <select data-setting="theme"></select></label>
-  <label><span data-t="menu.look"></span> <select data-setting="surface"></select></label>
-  <label><span data-t="menu.typeface"></span> <select data-setting="font"></select></label>
-  <label class="check"><input type="checkbox" id="colorSafe"> <span data-t="menu.colorSafe"></span></label>
+  <label><span data-t="menu.theme"></span> <select data-setting="theme" data-explain="theme"></select></label>
+  <label><span data-t="menu.look"></span> <select data-setting="surface" data-explain="look"></select></label>
+  <label><span data-t="menu.typeface"></span> <select data-setting="font" data-explain="typeface"></select></label>
+  <label class="check"><input type="checkbox" id="colorSafe" data-explain="colorSafe"> <span data-t="menu.colorSafe"></span></label>
+  <label class="check"><input type="checkbox" id="explainOn" data-explain="explainOn"> <span data-t="prefs.explain"></span></label>
   <h3 id="customTitle" data-t="prefs.customTitle"></h3>
   <div class="row">
-    <label><span data-t="prefs.accent"></span> <input type="color" data-brand="accent"></label>
-    <label><span data-t="prefs.panel"></span> <input type="color" data-brand="panel"></label>
-    <label><span data-t="prefs.background"></span> <input type="color" data-brand="background"></label>
-    <label><span data-t="prefs.bodyFont"></span> <select id="bodyFont"></select></label>
-    <button id="brandReset" data-t="prefs.reset"></button>
+    <label><span data-t="prefs.accent"></span> <input type="color" data-brand="accent" data-explain="accent"></label>
+    <label><span data-t="prefs.panel"></span> <input type="color" data-brand="panel" data-explain="panelColour"></label>
+    <label><span data-t="prefs.background"></span> <input type="color" data-brand="background" data-explain="background"></label>
+    <label><span data-t="prefs.bodyFont"></span> <select id="bodyFont" data-explain="bodyFont"></select></label>
+    <button id="brandReset" data-explain="brandReset" data-t="prefs.reset"></button>
   </div>
   <h3 data-t="prefs.language"></h3>
-  <label><span data-t="prefs.language"></span> <select id="language"></select></label>
-  <h3 data-t="prefs.toolbarTitle"></h3>
-  <fieldset><legend data-t="prefs.toolbarShow"></legend><ul id="toolList"></ul></fieldset>
-  <label class="check"><input type="checkbox" id="toolNames"> <span data-t="prefs.toolNames"></span></label>
-  <label class="check"><input type="checkbox" id="toolSmall"> <span data-t="prefs.toolSmall"></span></label>
-  <h3 data-t="prefs.appLink"></h3>
+  <label><span data-t="prefs.language"></span> <select id="language" data-explain="language"></select></label>
+  <h3 data-t="prefs.toolbarTitle" data-explain="toolList"></h3>
+  <fieldset><legend data-t="prefs.toolbarShow"></legend><ul id="toolList" data-explained-by="toolList"></ul></fieldset>
+  <label class="check"><input type="checkbox" id="toolNames" data-explain="toolNames"> <span data-t="prefs.toolNames"></span></label>
+  <label class="check"><input type="checkbox" id="toolSmall" data-explain="toolSmall"> <span data-t="prefs.toolSmall"></span></label>
+  <h3 data-t="prefs.appLink" data-explain="appLink"></h3>
   <p id="appLinkState" data-t="prefs.appLinkOff"></p>
   <form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form>
 </dialog>
 
 <dialog id="help" class="shortcuts" data-t-label="menu.helpCenter">
   <div class="row"><img src="icon.svg" alt="" width="36" height="36"> <h2 data-t="menu.helpCenter"></h2></div>
-  <input id="helpSearch" type="search" class="side-filter" data-t-label="help.search" autocomplete="off">
+  <input id="helpSearch" data-explain="helpSearch" type="search" class="side-filter" data-t-label="help.search" autocomplete="off">
   <div class="helpColumns">
-    <nav id="helpList" data-t-label="help.guides"></nav>
-    <div id="helpPage"></div>
+    <nav id="helpList" data-explained-by="helpSearch" data-t-label="help.guides"></nav>
+    <div id="helpPage" data-explained-by="helpSearch"></div>
   </div>
   <p id="helpNone" data-t="help.none" hidden></p>
   <form method="dialog"><button data-t="prefs.close"></button></form>
@@ -316,26 +317,27 @@
 
 <dialog id="about" class="shortcuts" aria-labelledby="aboutTitle">
   <img src="icon.svg" alt="" width="56" height="56">
-  <h2 id="aboutTitle"></h2>
-  <ul id="aboutLinks"></ul>
+  <h2 id="aboutTitle" data-explain="aboutLinks" data-explain-name="about.links"></h2>
+  <ul id="aboutLinks" data-explained-by="aboutLinks"></ul>
   <p id="aboutDetails" class="small"></p>
-  <div class="row"><button id="copyDetails" data-t="about.copy"></button> <span id="aboutCopied" role="status"></span></div>
+  <div class="row"><button id="copyDetails" data-explain="copyDetails" data-t="about.copy"></button> <span id="aboutCopied" role="status"></span></div>
   <p id="aboutRights" class="small"></p>
-  <div class="row"><button id="license" data-t="about.license"></button><button id="notices" data-t="about.notices"></button></div>
-  <pre id="aboutText" tabindex="0" lang="en" data-t-label="about.license" hidden></pre>
+  <div class="row"><button id="license" data-explain="license" data-t="about.license"></button><button id="notices" data-explain="notices" data-t="about.notices"></button></div>
+  <pre id="aboutText" data-explained-by="license" tabindex="0" lang="en" data-t-label="about.license" hidden></pre>
   <form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form>
 </dialog>
 
 <dialog id="update" class="shortcuts" data-t-label="menu.checkUpdates">
   <p id="updateText"></p>
   <p data-t="about.updateByHand"></p>
-  <div class="row"><button id="download" data-t="about.download" hidden></button><form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form></div>
+  <div class="row"><button id="download" data-explain="download" data-t="about.download" hidden></button><form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form></div>
 </dialog>
 
 <script src="vendor/mediabunny.js"></script>
 <script src="vendor/mp3-encoder.js"></script>
 <script src="vendor/flac-encoder.js"></script>
 <script src="words.js"></script>
+<script src="explain.js"></script>
 <script src="media.js"></script>
 <script src="audio.js"></script>
 <script src="app.js"></script>

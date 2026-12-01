@@ -408,6 +408,7 @@
     if (!facts) return;
     $('listenTitle').textContent = facts.name;
     $('takeFacts').textContent = t('listen.facts', { channels: t(take.channels === 1 ? 'record.mono' : 'record.stereo'), rate: take.sampleRate });
+    window.explain.refresh();
   }
 
   async function seek(frame) {
@@ -752,6 +753,7 @@
       const group = document.createElement('fieldset');
       const legend = document.createElement('legend');
       const on = Object.assign(document.createElement('input'), { type: 'checkbox', id: `fx-${name}` });
+      on.dataset.explain = on.id;
       const title = document.createElement('label');
       title.append(on, Object.assign(document.createElement('span'), { id: `fx-${name}-name` }));
       legend.append(title);
@@ -765,6 +767,7 @@
         else if (spec.length === 4) input = Object.assign(document.createElement('input'), { type: 'number', min: spec[1], max: spec[2], step: spec[3] });
         else { input = document.createElement('select'); input.append(...spec.map((v) => new Option(typeof v === 'string' ? v.toUpperCase() : String(v), String(v)))); }
         input.id = `fx-${name}-${key}`;
+        input.dataset.explain = input.id;
         input.addEventListener('change', () => setEffect(name, true));
         const text = Object.assign(document.createElement('span'), { id: `fx-${name}-${key}-name` });
         if (input.type === 'checkbox') label.append(input, text);
@@ -773,6 +776,19 @@
       }
       return group;
     }));
+    window.explain.attach($('fxList'));
+  }
+
+  /** The effects' words, in the language in use. */
+  function nameEffects() {
+    for (const name of fx.order) {
+      $(`fx-${name}-name`).textContent = t(`effects.${name}`);
+      for (const key of Object.keys(fx.schema[name])) {
+        $(`fx-${name}-${key}-name`).textContent = t(`effects.${key}`);
+        // Each setting's name says which effect it belongs to, for anyone who hears it by itself.
+        control(name, key).setAttribute('aria-label', t('effects.of', { effect: t(`effects.${name}`), setting: t(`effects.${key}`) }));
+      }
+    }
   }
 
   function showEffects() {
@@ -780,15 +796,11 @@
     for (const name of fx.order) {
       const settings = take.effects[name];
       control(name).checked = !!settings;
-      $(`fx-${name}-name`).textContent = t(`effects.${name}`);
       for (const [key, spec] of Object.entries(fx.schema[name])) {
         const input = control(name, key);
         const value = settings ? settings[key] : Array.isArray(spec) ? spec[0] : spec;
         if (input.type === 'checkbox') input.checked = value;
         else input.value = String(value);
-        $(`fx-${name}-${key}-name`).textContent = t(`effects.${key}`);
-        // Each setting's name says which effect it belongs to, for anyone who hears it by itself.
-        input.setAttribute('aria-label', t('effects.of', { effect: t(`effects.${name}`), setting: t(`effects.${key}`) }));
         input.closest('label').hidden = !settings;
       }
     }
@@ -797,6 +809,7 @@
     const hearing = t(hearBefore ? 'effects.hearingBefore' : 'effects.hearingAfter');
     $('hearing').textContent = take.loudnessMissed ? `${hearing} ▲ ${t('effects.missed')}` : hearing;
     $('fxPanel').dataset.on = Object.keys(take.effects).join(' ');
+    window.explain.refresh();
   }
 
   /** Readings belong to the take as it was measured: any change puts them away. */
@@ -1380,6 +1393,7 @@
     start: () => rt.state().then(showProject).catch(fail),
     /** Draw again after the theme or the language has changed. */
     redraw() {
+      if (fx) nameEffects();
       showProject({ project });
       if (!recording) $('record').textContent = t('record.record');
       if (mic && !recording) advise(verdict);

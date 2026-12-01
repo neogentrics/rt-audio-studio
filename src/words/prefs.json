@@ -38,6 +38,7 @@
  "noCommand": ["No command matches.","Ninguna orden coincide.","Aucune commande ne correspond.","Kein passender Befehl."],
  "toolNames": ["Show names beside the icons","Mostrar nombres junto a los iconos","Afficher les noms à côté des icônes","Namen neben den Symbolen zeigen"],
  "toolSmall": ["Smaller toolbar","Barra más pequeña","Barre plus petite","Kleinere Symbolleiste"],
+ "explain": ["Explain it: eye icons that explain each control","Explicaciones: iconos de ojo que explican cada control","Explications : des icônes en forme d’œil pour chaque commande","Erklärungen: Augensymbole, die jedes Bedienelement erklären"],
  "moveUp": ["Move {name} earlier","Mover {name} antes","Déplacer {name} avant","{name} nach vorn"],
  "moveDown": ["Move {name} later","Mover {name} después","Déplacer {name} après","{name} nach hinten"]
 }

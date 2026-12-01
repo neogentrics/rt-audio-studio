@@ -1,4 +1,5 @@
 {
+ "links": ["Links","Enlaces","Liens","Links"],
  "website": ["Website","Sitio web","Site web","Website"],
  "websiteText": ["The app’s page on {site}.","La página de la aplicación en {site}.","La page de l’application sur {site}.","Die Seite der App auf {site}."],
  "whatsNew": ["What’s new in this version","Novedades de esta versión","Nouveautés de cette version","Neu in dieser Version"],

@@ -29,6 +29,7 @@ const FILES = new Map([
   ['/media.js', path.join(RENDERER, 'media.js')],
   ['/mic-worklet.js', path.join(RENDERER, 'mic-worklet.js')],
   ['/words.js', path.join(RENDERER, 'words.js')],
+  ['/explain.js', path.join(RENDERER, 'explain.js')],
   ['/ui.js', path.join(RENDERER, 'ui.js')],
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
@@ -144,6 +145,7 @@ function open() {
       ...COMMANDS.filter(Boolean).map(([id, menu, key, keys]) => ({ id, label: t(key, { version }), group: t(`menu.${menu}`), keys: keys?.replace('CmdOrCtrl', process.platform === 'darwin' ? '⌘' : 'Ctrl') ?? '' })),
       ...CHOICES.map((c) => ({ id: c.id, label: t(c.key), group: t(`menu.${c.group}`), keys: '' })),
       { id: 'colorSafe', label: t('menu.colorSafe'), group: t('menu.view'), keys: '' },
+      { id: 'explain', label: t('menu.explain'), group: t('menu.view'), keys: '' },
     ];
     return { settings: value, version, commands, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english } };
   };

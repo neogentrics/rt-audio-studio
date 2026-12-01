@@ -33,6 +33,7 @@
  "look": ["Look","Acabado","Finition","Oberfläche"],
  "typeface": ["Typeface","Tipo de letra","Police","Schriftart"],
  "colorSafe": ["Colour-safe","Colores aptos para daltonismo","Couleurs adaptées au daltonisme","Farbenblind-sicher"],
+ "explain": ["Explain It Icons","Iconos de explicación","Icônes d’explication","Erklär-Symbole"],
  "helpCenter": ["Help Center","Centro de ayuda","Centre d’aide","Hilfezentrum"],
  "tutorial": ["Tutorial","Tutorial","Tutoriel","Tutorial"],
  "checkUpdates": ["Check for Updates…","Buscar actualizaciones…","Rechercher des mises à jour…","Nach Updates suchen…"],
