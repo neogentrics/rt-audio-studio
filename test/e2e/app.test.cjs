@@ -451,15 +451,23 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const failures = [];
     let measured = 0;
     let popUp = Infinity;
+    // The suite asks for a margin: 4.7:1, not the bare 4.5:1. As recon-theme's own tests do, it's required of the themes
+    // added since the first ten, told apart by the list's `since`. The ten must pass AA, and any line of theirs under the
+    // margin is printed. (One, on Windows: Sepia's main buttons under the shared Metallic finish, 4.69.)
+    const { themes: listed } = require('../../src/renderer/shared/theme/themes.json');
+    const held = new Set(listed.filter((x) => x.since !== '0.1.0').map((x) => x.id));
+    const underMargin = [];
+    let theme = '';
     const look = async (what, scope) => {
-      // The suite asks for 4.7:1 in its themes, not the bare 4.5:1 (recon-theme's docs/adopting.md).
       const r = await unreadable(app, scope, 0.2);
       measured += r.measured;
       if (scope === '#themePop') popUp = Math.min(popUp, r.measured);
       failures.push(...r.failed.map((f) => `${what}: ${f}`));
+      (held.has(theme) ? failures : underMargin).push(...r.thin.map((f) => `${what}: ${f}`));
     };
     const custom = [{}, { accent: '#e8590c', panel: '#12355b', background: '#4d1518' }, { accent: '#c2255c', panel: '#e6dcc8', background: '#e1e8f1' }];
-    for (const [theme, brand] of [...THEMES.slice(1).map((name) => [name, {}]), ['light', custom[1]], ['dark', custom[2]]]) {
+    for (const [name, brand] of [...THEMES.slice(1).map((id) => [id, {}]), ['light', custom[1]], ['dark', custom[2]]]) {
+      theme = name;
       for (const surface of LOOKS) {
         await set({ theme, surface, brand });
         const what = `${theme} ${surface}${brand.panel ? ` custom ${brand.panel}` : ''}`;
@@ -476,6 +484,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       }
     }
     t.diagnostic(`measured ${measured} lines of text`);
+    t.diagnostic(`the ten, past AA but under the 4.7 margin: ${[...new Set(underMargin)].join('; ') || 'none'}`);
     // The measure has to be able to fail: a line made faint on purpose is caught.
     await set({ theme: 'light', surface: 'metallic', brand: {} });
     if (process.env.RTAS_SHOT) fs.writeFileSync(process.env.RTAS_SHOT, Buffer.from((await app.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));

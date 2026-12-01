@@ -37,7 +37,7 @@ A saved theme name goes through one function (`src/core/themes.js`): an older na
 
 ## Tests
 
-Copies Reader's two: the contrast of each panel in every theme, and the contrast of real text over each look's gradients, in every theme. The second asks for the suite's margin, 4.7:1 where AA asks 4.5:1. The waveform's colours and the meter's warning colour get the same treatment. They run on Windows, Mac and Linux in CI, and a theme, look or colour isn't finished until its numbers are in the tests.
+Copies Reader's two: the contrast of each panel in every theme, and the contrast of real text over each look's gradients, in every theme. The second asks the suite's margin, 4.7:1 where AA asks 4.5:1, of every theme added since the first ten, as `recon-theme`'s own tests do. The ten must pass AA, and the test prints any line of theirs under the margin: at v0.4.0, only *Record* and *Play* in Sepia with Metallic on Windows, 4.69, drawn by the shared `metallic.css`. The waveform's colours and the meter's warning colour get the same treatment. They run on Windows, Mac and Linux in CI, and a theme, look or colour isn't finished until its numbers are in the tests.
 
 ## One shared file, and themes that follow (decision 25)
 

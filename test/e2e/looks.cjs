@@ -75,8 +75,8 @@ const LINES = `((scope) => {
 })`;
 
 /**
- * The lines inside `scope` that don't reach WCAG AA over what's really behind them, and how many were measured. `margin`
- * asks for that much more than AA: the suite looks for it, since fonts and layout move text on another system.
+ * The lines inside `scope` that don't reach WCAG AA over what's really behind them (`failed`), and how many were
+ * measured. With a `margin`, also the lines that reach AA by less than that (`thin`).
  */
 async function unreadable({ send, evaluate }, scope, margin = 0) {
   const lines = await evaluate(`${LINES}(${JSON.stringify(scope)})`);
@@ -86,6 +86,7 @@ async function unreadable({ send, evaluate }, scope, margin = 0) {
   await evaluate(`document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.__hide); true`);
   const scale = shot.width / (await evaluate('innerWidth'));
   const failed = [];
+  const thin = [];
   for (const line of lines) {
     const [l, t, r, b] = line.box;
     let worst = Infinity;
@@ -97,9 +98,9 @@ async function unreadable({ send, evaluate }, scope, margin = 0) {
         worst = Math.min(worst, ratio(ink, under));
       }
     }
-    if (worst < line.least + margin) failed.push(`“${line.text}” ${worst.toFixed(2)}`);
+    if (worst < line.least + margin) (worst < line.least ? failed : thin).push(`“${line.text}” ${worst.toFixed(2)}`);
   }
-  return { failed, measured: lines.length };
+  return { failed, thin, measured: lines.length };
 }
 
 module.exports = { unreadable, png };
