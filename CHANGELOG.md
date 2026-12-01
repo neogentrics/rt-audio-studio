@@ -6,7 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-Step zero: proving the hard parts before anything is built on them. Nothing has been released.
+## [0.1.0-alpha.1] - 2026-11-30
+
+The first alpha: a test build of v1.0 to v1.3 (record, edit, clean up, a book in chapters), unsigned, for the owner and a friend. It's a GitHub pre-release and isn't announced. Step zero, the proof of the hard parts, comes first below.
 
 ### Security
 - **A build tool updated:** `minimatch` 11.0.9 under `electron-builder`, for a denial-of-service advisory
