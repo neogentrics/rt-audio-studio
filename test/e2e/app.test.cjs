@@ -429,7 +429,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   await t.test('real text over every look in every theme meets WCAG AA', async () => {
     await app.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 1300, deviceScaleFactor: 1, mobile: false });
-    const set = (changes) => app.evaluate(`import('./ui.js').then((m) => m.change(${JSON.stringify(changes)})).then(() => new Promise((r) => setTimeout(r, 60))).then(() => true)`);
+    // An explanation left open by the keyboard lies over the page, and would be measured as part of it. Its own words
+    // are measured on their own, below.
+    const set = (changes) => app.evaluate(`import('./ui.js').then((m) => m.change(${JSON.stringify(changes)})).then(() => { window.explain.hide(); return new Promise((r) => setTimeout(r, 60)); }).then(() => true)`);
     const failures = [];
     let measured = 0;
     const look = async (what, scope) => {
