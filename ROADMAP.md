@@ -106,7 +106,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 ## v1.4 — A show in episodes, and help on every control
 
-🙋 The first podcast release, and the first one after 1.0.0 (there is no 1.1, 1.2 or 1.3): an episode with your show's sound around it, the optional smart noise removal that moved here from the first release, and help on every control for someone who has never used a recording studio.
+🙋 The first podcast release, and the first one after 1.0.0 (there is no 1.1, 1.2 or 1.3): an episode with your show's sound around it, the optional smart noise removal that moved here from the first release, an app that updates itself, and help on every control for someone who has never used a recording studio.
 
 | Feature | Size | Details |
 |---|:-:|---|
@@ -119,6 +119,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | 🙋 A fuller tutorial | M | The tutorial in 1.0.0 teaches recording on a practice take. This one carries on through editing, cleaning up, chapters and the finished files, on a practice book, and can be replayed from *Help → Tutorial*. |
 | 🙋 Themes kept in step | S | The app uses the suite's shared theme files from 1.0.0 (decision 25). In 1.4.0 it moves to the newest tag of that shared file, and from then on a change to it, such as a new theme or look from RT Markdown Reader, comes in as a patch release (1.4.1 and so on) by running the theme sync, with the lock and the contrast tests checking it. |
 | 🛡️ Smart noise removal | M | An optional download for rooms that need more: a neural noise remover running on your computer. The app says how big it is and what licence it has first. |
+| 🙋 Updates itself | M | The installed app checks for new versions, downloads them in the background and offers *Restart to update*, as RT Markdown Reader does. It works on Windows and Linux (the AppImage). On a Mac it stays *Check for Updates…* with a link to the download, because macOS only lets a signed app replace itself; and the Linux `.deb` stays by hand too. 1.0.0 can't do this, so whoever has 1.0.0 installs 1.4.0 once by hand, and every release after it arrives by itself. The release workflow attaches the update files. |
 
 **Test:** an episode made from a template plays in two podcast apps with its chapters, and passes a separate loudness tool. Every labelled control has its explanation, in all four languages, reachable and closable by keyboard.
 
