@@ -1,15 +1,15 @@
 {
   "now": {
-    "title": "First alpha, 0.1.0-alpha.1: v1.0 to v1.3 are built, none is released",
-    "note": "No full release yet. The alpha is a pre-release for the owner and a friend, unsigned and not announced; it holds the work of v1.0 to v1.3. The first full release will be 1.0.0, once the alpha has been tried on real machines. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
+    "title": "First alpha, 0.1.0-alpha.1: all of v1.0 is built, nothing is released",
+    "note": "No full release yet. The alpha is a pre-release for the owner and a friend, unsigned and not announced; it holds everything in v1.0: recording, editing, cleaning up and a book in chapters. The first full release will be 1.0.0, once the alpha has been tried on real machines, and the next after it is 1.4.0. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
     "items": [
       {
         "title": "A whole book, done and tested",
         "text": "A cover and tags in every file, one .m4b with chapters on Windows and Mac, opening and closing credits, a retail sample, numbered chapter files with room tone and tags, chapters in order with their own takes, edits and effects, moved by drag or keyboard, running times, marked chapter starts, splitting and joining, and recipes on every chapter."
       },
       {
-        "title": "v1.2",
-        "text": "Built apart from smart noise removal. Tested on made-up sound; how the effects sound on your voice and room hasn't been judged."
+        "title": "Clean up",
+        "text": "Built apart from smart noise removal, which moves later. Tested on made-up sound; how the effects sound on your voice and room hasn't been judged."
       },
       {
         "title": "Your gear, when it suits",

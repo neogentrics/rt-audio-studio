@@ -18,11 +18,11 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 
 **Legend:** 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
-**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. Until the first one, builds are alphas: **`0.1.0-alpha.1`** holds the work of v1.0 to v1.3. The first full release, **1.0.0**, is cut after the alpha has been tried on real machines and the owner is satisfied, and the table will say which of v1.0 to v1.3 it includes.
+**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. Until the first one, builds are alphas: **`0.1.0-alpha.1`** holds everything in v1.0. The first full release, **1.0.0**, is cut from the alpha once it's been tried on real machines and the owner is satisfied, and it is all of v1.0: recording, editing, cleaning up and a book in chapters (decision 28). The release after it is **1.4.0**, so there is no 1.1, 1.2 or 1.3. Where an older page says v1.1, v1.2 or v1.3, it means a part of 1.0.0.
 
 **No full release yet.** The app is at `0.1.0-alpha.1`, a GitHub pre-release: unsigned, for the owner and one friend, not announced ([alpha plan](docs/alpha-plan.md)). *Built* in the table means the feature is finished in the code and passes its tests; it's in the alpha, and no version of it has been released.
 
-**The order:** 1.0 to 1.2 are shared by books and shows. After that, audiobook and podcast releases take turns (decision 5).
+**The order:** 1.0 is shared by books and shows. After that, audiobook and podcast releases take turns (decision 5).
 
 **Every release must:** install on a clean computer with nothing else set up, update from the release before it without
 losing anything, and pass its automated tests on Windows, Mac and Linux.
@@ -30,12 +30,9 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
-| [v1.0](#v10--record) | Record | 🚧 Both slices built, not released |
-| [v1.1](#v11--edit) | Edit | 🚧 Built, not released |
-| [v1.2](#v12--clean-up) | Clean up | 🚧 Built apart from smart noise removal, not released |
-| [v1.3](#v13--a-book-in-chapters) | A book in chapters | 🚧 Built, not released |
-| [First alpha](docs/alpha-plan.md) | A test build of v1.0 to v1.3 for the owner and a friend, version `0.1.0-alpha.1` | Built and tried on Windows and Linux; not published, Mac untried |
-| [v1.4](#v14--a-show-in-episodes) | A show in episodes | Planned |
+| [v1.0](#v10--record-edit-clean-up-and-a-book) | Record, edit, clean up and a book | 🚧 Built, in the alpha; not released |
+| [First alpha](docs/alpha-plan.md) | A test build of everything in v1.0 for the owner and a friend, version `0.1.0-alpha.1` | Built and tried on Windows and Linux; not published, Mac untried |
+| [v1.4](#v14--a-show-in-episodes-and-help-on-every-control) | A show in episodes, and help on every control | Planned |
 | [v1.5](#v15--store-checks) | Store checks | Planned |
 | [v1.6](#v16--more-than-one-voice) | More than one voice | Planned |
 | [v1.7](#v17--the-page) | The page | Planned |
@@ -70,9 +67,9 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** a written result for each one, with the numbers. A failed test changes the plan, and the owner hears about it before 1.0 starts.
 
-## v1.0 — Record
+## v1.0 — Record, edit, clean up and a book
 
-🙋 Record a take and get a file out. Useful for a book chapter or a whole episode from day one.
+🙋 The first release, and what everything after it stands on: record a take, fix it, make it sound better, and put a book together in chapters with its files laid out properly. These are the four steps the plan first called v1.0 to v1.3, and the owner chose to release them together as 1.0.0 (decision 28). The rows run in that order: recording, editing, cleaning up, then the book. Anything marked *Built* is in the code and tested; nothing has been released yet.
 
 | Feature | Size | Details |
 |---|:-:|---|
@@ -87,45 +84,18 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | 🙋 Checked for access and languages | M | Every button has a name, every theme with every look passes WCAG AA contrast (panels, and real text over each look's gradients), Windows high contrast works, and everything can be done from the keyboard, all checked by tests. The app's words live in one table per feature, with Spanish, French and German and right-to-left layouts, and product names marked so they aren't translated. **Built.** CI checks control names, real text over every look in every theme, the main jobs by keyboard, the four word tables and a mirrored layout. **Still open:** Windows high contrast is only checked by emulating forced colours, not on a real high-contrast theme, and no native speaker has reviewed the Spanish, French or German. |
 | App Link: off until you turn it on | S | The suite's linking rules, as in v1.7. **Off, and tested:** nothing listens and no endpoint is published. There's no switch to turn it on yet, because this version has nothing to send or receive. |
 | 🙋 Installed file | S | On first run and after each update, the app writes `installed/rt-audio-studio.json` (id, name, version, launch path and App Link version) in the App Link folder, and removes it when it's uninstalled. This is what lets the other apps find it. **Written** by an installed copy. **Removed** by the Windows uninstaller, and kept when a newer installer replaces the app. Nothing runs when a Mac app, an AppImage or a `.deb` is removed, so there the file stays and doesn't count, because nothing is at its launch path. Tested on CI's computers on all three systems; the check on the owner's Windows PC is still to be reported. |
-
-**Test:** record two hours and force the app to close during it. It reopens with everything but the last second. Fill the disk during a take and nothing recorded so far is lost. The menu, contrast and button-name checks run in the tests on all three systems, and the File menu stays within the suite's cap of 20 items.
-
-## v1.1 — Edit
-
-🙋 Fix a take without touching the recording.
-
-| Feature | Size | Details |
-|---|:-:|---|
 | ✅ 🙋 Cuts that change nothing | L | Cut, delete, move and trim as a list of edits on top of the recording. Undo goes back as far as the project does, even after closing it. **Done** and tested. The list is plain JSON in the project's `edits` folder. Cut then paste moves audio. |
 | ✅ Retakes | M | Stop at a mistake, go back a sentence, and carry on. The new take drops in, and the old one stays one click away. **Done** and tested with made-up sound. `B` while recording goes back and carries on. Sentences are found by the quiet between them, which hasn't been tried on real reading. |
 | ✅ Mark as you go | S | One key marks a mistake while you're recording, so you don't stop reading. The marks become a to-do list afterwards. **Done** and tested: `M` marks, the mark is saved at once, and afterwards it's on a to-do list. |
 | ✅ Fades and joins | S | Every cut gets a tiny fade so it can't click, and you can change it. **Done** and tested: 10 ms to start with, from 1 to 500 ms, for every cut or one of them. |
 | ✅ Room tone | M | Record the sound of your empty room once, and use it to fill any gap, so silence never drops to nothing. **Done** and tested with made-up sound: gaps, covered noises and, if you choose, every cut fade into it. Not yet tried with a real room. |
 | ✅ Pauses | S | Find long pauses and set them to a length you choose, one at a time or all together. **Done** and tested with made-up sound, one at a time or all together. Making a pause longer needs room tone. |
-
-**Test:** make 200 edits on a long take, close and reopen, undo them all, and the file matches the original bit for bit.
-
-## v1.2 — Clean up
-
-🙋 Sound better, in ways that can always be undone. All of this is ordinary sound processing with no AI, so it's in the app with nothing to download.
-
-| Feature | Size | Details |
-|---|:-:|---|
 | ✅ 🙋 Noise reduction | L | Learns your room from its own room tone and removes it gently. Hear before and after at any moment. **Done**, ordinary signal processing, written here. Tested on made-up noise only: 12 dB asked took the room down 12.0 dB, beside 9.7 dB for FFmpeg's `afftdn` at the settings tried. Not yet heard on a real room. |
 | ✅ 🙋 Hum, clicks and pops | M | Takes out mains hum, mouth clicks and the thump of a P or B. **Done**, written here, and tested on made-up faults only. Hum removal matches FFmpeg's filters. On made-up clicks it did far better than FFmpeg's `adeclick` at its defaults. The P and B part has nothing to compare with. |
 | ✅ 🙋 Tone and evenness | M | A simple EQ, a compressor, softer S sounds, and a limiter, in that order. **Done**, written here, and tested on made-up sound only. The EQ matches FFmpeg's filter formulas, FFmpeg reads the limiter's peaks as under the ceiling, and the compressor settles within 0.31 dB of FFmpeg's. The de-esser has nothing to compare with. |
 | ✅ 🙋 Loudness | M | Bring a whole chapter or episode to a target level. Peaks stay under the limit, and the reading shows RMS and LUFS. **Done** and tested on made-up sound: FFmpeg reads the same LUFS and RMS as the app, to two decimals, and every true peak under the limit. The app says when a target can't be reached. The reading also shows the highest sample and the quietest half second; true peak is held but not shown. |
-| ✅ Recipes | S | Save your settings as a recipe and use them on every chapter, so a whole book sounds the same. **Done** and tested. Recipes are plain JSON in the project. Since v1.3's chapter list, *every chapter* means the takes in the chapters. |
+| ✅ Recipes | S | Save your settings as a recipe and use them on every chapter, so a whole book sounds the same. **Done** and tested. Recipes are plain JSON in the project. Since the chapter list, *every chapter* means the takes in the chapters. |
 | 🛡️ Smart noise removal | M | An optional download for rooms that need more: a neural noise remover running on your computer. The app says how big it is and what licence it has first. |
-
-**Test:** the same chapter, cleaned and exported, comes out identical twice. Removing every effect gives back the original. **Passed** on made-up sound, on all three systems.
-
-## v1.3 — A book in chapters
-
-🙋 The first audiobook release: a book made of chapters, with its files laid out properly.
-
-| Feature | Size | Details |
-|---|:-:|---|
 | ✅ 🙋 Chapter list | M | A book holds chapters, in order, each with its own takes and edits. Drag them, rename them, and see the running time. **Done** and tested. `Alt+Up` and `Alt+Down` move a chapter without a mouse; dragging is tested with simulated drag events. Each take in a chapter keeps its own edits and effects, and recipes now apply to every chapter. |
 | ✅ 🙋 Chapter markers | M | Mark chapter starts inside a long recording, and split or join them. **Done** and tested. Splitting never copies the recording, and joining two untouched parts restores the sound and the undo history exactly. |
 | ✅ Credits and sample | M | Opening and closing credits as their own sections, and a retail sample of five minutes or less. The app reminds you what they have to say. **Done** and tested. The reminders use ACX's wording from the store rules page, with its date, and the app claims nothing about what a store accepts. |
@@ -133,11 +103,11 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | ✅ 🙋 Audiobook file | M | One `.m4b` with chapters, a cover, and title, author and narrator. Windows and Mac only, and on Linux the app says why (decision 7). **Done:** made on Windows and Mac in CI with each system's own AAC encoder, and read back on the dev machine. Linux says why it isn't offered. Not yet tried in a Windows or Mac player. |
 | ✅ Tags and cover | S | Title, author, narrator, series and cover, written into every file. **Done** and tested: written into WAV, FLAC, MP3 and `.m4b`. |
 
-**Test:** a ten-chapter book exported as chapter files and as an `.m4b` opens with the right chapter names and times in three different players. **Passed with three readers, which aren't players:** `ffprobe`, `mediainfo.js` and `music-metadata` read every chapter name and start of the Windows and Mac files, and the chapter files' lengths and titles, except two MP3 titles with letters beyond ASCII that `mediainfo.js` garbles, as it garbles FFmpeg's own. **Windows and Mac players still need a real check.**
+**Test:** **Record:** record two hours and force the app to close during it. It reopens with everything but the last second. Fill the disk during a take and nothing recorded so far is lost. The menu, contrast and button-name checks run in the tests on all three systems, and the File menu stays within the suite's cap of 20 items. **Edit:** make 200 edits on a long take, close and reopen, undo them all, and the file matches the original bit for bit. **Clean up:** the same chapter, cleaned and exported, comes out identical twice. Removing every effect gives back the original. **Passed** on made-up sound, on all three systems. **A book in chapters:** a ten-chapter book exported as chapter files and as an `.m4b` opens with the right chapter names and times in three different players. **Passed with three readers, which aren't players:** `ffprobe`, `mediainfo.js` and `music-metadata` read every chapter name and start of the Windows and Mac files, and the chapter files' lengths and titles, except two MP3 titles with letters beyond ASCII that `mediainfo.js` garbles, as it garbles FFmpeg's own. **Windows and Mac players still need a real check.**
 
-## v1.4 — A show in episodes
+## v1.4 — A show in episodes, and help on every control
 
-🙋 The first podcast release: an episode with your show's sound around it.
+🙋 The first podcast release, and the first one after 1.0.0 (there is no 1.1, 1.2 or 1.3): an episode with your show's sound around it, and help on every control for someone who has never used a recording studio.
 
 | Feature | Size | Details |
 |---|:-:|---|
@@ -146,8 +116,11 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | Episode loudness | S | The level Apple Podcasts asks for, with the true peak limit, for mono or stereo. |
 | 🙋 MP3 chapters and tags | M | Chapters, cover and notes inside the MP3, so they show in podcast players. |
 | Show notes | S | A plain notes page beside each episode, with chapter times you can copy. |
+| 🙋 Explain it: help icons | M | A small eye icon next to most labels and controls. Hover over it, or tab to it, and a short box in plain words says what the control is and what it does. It stays while you're on it, goes away by itself after about eight seconds, and `Esc` closes it. It can be turned off and on in *Preferences* and *View*. The words live in the word tables, so they're in English, Spanish, French and German like the rest, and a test fails if a labelled control has no explanation. |
+| 🙋 A fuller tutorial | M | The tutorial in 1.0.0 teaches recording on a practice take. This one carries on through editing, cleaning up, chapters and the finished files, on a practice book, and can be replayed from *Help → Tutorial*. |
+| 🙋 Themes kept in step | S | The app uses the suite's shared theme files from 1.0.0 (decision 25). In 1.4.0 it moves to the newest tag of that shared file, and from then on a change to it, such as a new theme or look from RT Markdown Reader, comes in as a patch release (1.4.1 and so on) by running the theme sync, with the lock and the contrast tests checking it. |
 
-**Test:** an episode made from a template plays in two podcast apps with its chapters, and passes a separate loudness tool.
+**Test:** an episode made from a template plays in two podcast apps with its chapters, and passes a separate loudness tool. Every labelled control has its explanation, in all four languages, reachable and closable by keyboard.
 
 ## v1.5 — Store checks
 

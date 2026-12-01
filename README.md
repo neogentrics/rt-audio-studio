@@ -63,9 +63,12 @@ over two hours, haven't been tried yet.*
 
 ## What's next
 
-Checks against each store's rules, shows in episodes, more than one voice, transcripts made on your computer, editing by the
-words, names said right with RT Story Tracker's dictionary, natural voices from RT Markdown Reader, and a voice of your own
-made from one person's reading with their spoken consent. The order and the tests are in the [roadmap](ROADMAP.md).
+**1.0.0** is everything under *What it does*, once the alpha has been tried on real machines. **1.4.0** follows it: shows in
+episodes with music under your voice and chapters in the MP3, a small eye icon beside most controls that explains them in
+plain words, a fuller tutorial, and the suite's shared themes kept up to date. After that come checks against each store's rules, more
+than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
+dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
+consent. The order and the tests are in the [roadmap](ROADMAP.md).
 
 ## What it won't do
 

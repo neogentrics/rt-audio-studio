@@ -122,4 +122,8 @@ Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so 
 
 ### 27. The first alpha is unsigned
 
-✅ **Chosen 30 November 2026:** the first alpha (`0.1.0-alpha.1`, a GitHub pre-release made after v1.3) goes out **unsigned**, to the owner and the friend with the Mac only. Windows will show a SmartScreen warning and the Mac needs a right-click, then Open (on macOS 15 or later, System Settings, Privacy & Security, "Open Anyway"). Signing is decided before 1.0.0. Nothing about the alpha is announced or listed. See [the alpha plan](alpha-plan.md).
+✅ **Chosen 30 November 2026:** the first alpha (`0.1.0-alpha.1`, a GitHub pre-release holding everything in v1.0) goes out **unsigned**, to the owner and the friend with the Mac only. Windows will show a SmartScreen warning and the Mac needs a right-click, then Open (on macOS 15 or later, System Settings, Privacy & Security, "Open Anyway"). Signing is decided before 1.0.0. Nothing about the alpha is announced or listed. See [the alpha plan](alpha-plan.md).
+
+### 28. Version 1.0.0 is everything up to the book; the next release is 1.4.0
+
+✅ **Chosen 30 November 2026:** the first full release, **1.0.0**, holds everything the plan first called v1.0, v1.1, v1.2 and v1.3: recording, editing, cleaning up and a book in chapters, as the bare core. There is no 1.1, 1.2 or 1.3. The release after it is **1.4.0**, which keeps the podcast work and adds three things so the step from 1.0.0 is worth it: *Explain it* help icons (a small eye by most controls that explains it in plain words for someone who has never used a studio), a fuller tutorial, and the shared themes kept in step. The suite's theme files and a first tutorial are already in 1.0.0, so 1.4.0 moves to the newest shared tag, and later theme changes from RT Markdown Reader come in as patch releases (1.4.1…). Before that, builds are alphas (`0.1.0-alpha.1`…). See [the roadmap](../ROADMAP.md).

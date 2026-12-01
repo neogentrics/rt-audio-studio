@@ -8,7 +8,7 @@ tags: [plan, release]
 
 # The first alpha
 
-**Status: the build is ready, nothing is published.** The owner chose on 30 November 2026 to ship it unsigned (decision 27). All nine things below are built and pass CI on Windows, Mac and Linux. The release workflow refuses to run while the app is version 0.0.0, and no tag exists. It waits for the owner's word, and for a Mac check of the notes below. The roadmap's v1.0 to v1.3 are what the alpha holds; none of them has been released as a version.
+**Status: the build is ready, nothing is published.** The owner chose on 30 November 2026 to ship it unsigned (decision 27). All nine things below are built and pass CI on Windows, Mac and Linux. The release workflow refuses to run while the app is version 0.0.0, and no tag exists. It waits for the owner's word, and for a Mac check of the notes below. The alpha holds everything in the roadmap's v1.0; none of it has been released as a version.
 
 **Tried by hand so far (30 November 2026):**
 - **Windows 11, the owner's PC:** build, silent install, launch, install over the top (the installed file is kept), and uninstall (the installed file goes, the other apps' files stay). Not yet: SmartScreen from a real download, high-DPI, a real microphone.
@@ -17,7 +17,7 @@ tags: [plan, release]
 
 ## What the alpha is
 
-A test build for the owner and a few people he picks, made from what's built by the end of v1.3: record, edit, clean up, and make a book in chapters. It is a GitHub *pre-release*, not a launch. It isn't listed in the suite's `versions.json`, isn't announced, and doesn't promise anything stays compatible. Its job is to answer the questions the dev machine can't:
+A test build for the owner and a few people he picks, made from what's built by the end of the 1.0 work: record, edit, clean up, and make a book in chapters. It is a GitHub *pre-release*, not a launch. It isn't listed in the suite's `versions.json`, isn't announced, and doesn't promise anything stays compatible. Its job is to answer the questions the dev machine can't:
 
 - Does it install and start on a clean Windows, Mac and Linux computer?
 - Does Electron's own audio hold up for two hours on a real microphone ([the recording test](record-test.md)), and does a Mac let an unsigned app use the microphone?
@@ -29,7 +29,7 @@ The first stable release is **1.0.0**, once those answers are good. Until then b
 
 None of this is built yet. It is the work for the build session, in this order.
 
-1. **v1.3 finished** with CI green on all three systems, and the new icon in (the placeholder one isn't shipped).
+1. **All of v1.0 finished** with CI green on all three systems, and the new icon in (the placeholder one isn't shipped).
 2. **Installers**, copied from RT Markdown Reader's setup and not invented: electron-builder, with a Windows installer and a portable file, a Mac disk image for Apple silicon and Intel, and a Linux AppImage and `.deb`. App id `com.neogentrics.rtaudiostudio`.
 3. **The LAME file stays replaceable.** `node_modules/@mediabunny/mp3-encoder` has to be left unpacked (`asarUnpack`), as [the audio libraries page](design/audio-libraries.md) says. A test opens the packaged app and checks that file is there, on its own, unchanged.
 4. **Microphone permission on the Mac**: the usage text the system shows, and whatever an unsigned build needs. This is what the friend's Mac test checks.
@@ -57,4 +57,4 @@ None of this is built yet. It is the work for the build session, in this order.
 
 ## Not in the alpha
 
-Smart noise removal, anything after v1.3, a store listing, signing (unless the owner says otherwise), automatic updates, and any promise that a store will accept a file the app makes.
+Smart noise removal, anything after v1.0 (the next release is 1.4.0), a store listing, signing (unless the owner says otherwise), automatic updates, and any promise that a store will accept a file the app makes.
