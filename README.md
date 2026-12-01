@@ -5,7 +5,7 @@
 <br>
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/neogentrics/rt-audio-studio/ci.yml?branch=main&style=for-the-badge&label=tests&labelColor=150e22)](https://github.com/neogentrics/rt-audio-studio/actions/workflows/ci.yml)
-[![Status](https://img.shields.io/badge/status-first%20alpha%20coming-f76707?style=for-the-badge&labelColor=150e22)](docs/alpha-plan.md)
+[![Latest build](https://img.shields.io/github/v/release/neogentrics/rt-audio-studio?include_prereleases&style=for-the-badge&label=alpha&color=f76707&labelColor=150e22)](https://github.com/neogentrics/rt-audio-studio/releases)
 [![Platforms](https://img.shields.io/badge/windows%20%7C%20macOS%20%7C%20linux-b79cff?style=for-the-badge&labelColor=150e22)](#install)
 [![Price](https://img.shields.io/badge/price-free-f2b417?style=for-the-badge&labelColor=150e22)](LICENSE)
 
@@ -32,14 +32,15 @@ writing his own books.
 
 ### Download
 
-**There's no download yet.** The first one will be a test build, `0.1.0-alpha.1`, for the owner and a friend, and it won't be
-code-signed. It's built and tested on Windows, Mac and Linux, and it's waiting for the owner to say go. When it's out it
-will be on the [Releases page](https://github.com/neogentrics/rt-audio-studio/releases), marked as a pre-release.
-The full plan for it is in [the alpha plan](docs/alpha-plan.md).
+**The first alpha, [`0.1.0-alpha.1`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1), is out.** It's a test build for the owner and a friend, not a finished release, and it
+isn't code-signed, so your computer will warn you. Things may be broken, and the next build may not open what this one made.
+It's a GitHub pre-release, so it's on the [Releases page](https://github.com/neogentrics/rt-audio-studio/releases) and not
+under "latest". The plan for it is in [the alpha plan](docs/alpha-plan.md), and **1.0.0**, the first full release, comes after it has
+been tried on real machines.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| Installer or portable `.exe` | `.dmg` for Apple silicon or Intel | `AppImage` or `.deb` |
+| [Installer or portable `.exe`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1) |
 
 ## What it does
 
@@ -82,7 +83,7 @@ consent. The order and the tests are in the [roadmap](ROADMAP.md).
 
 ## Install
 
-When the first alpha is out:
+From the [alpha's page](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1):
 
 **Windows.** Download `RTAudioStudio-<version>-Setup.exe` (the installer) or `…-Portable.exe` (a single file, no install).
 The alpha isn't code-signed, so Windows SmartScreen may say *"Windows protected your PC"*. Click **More info → Run anyway**.

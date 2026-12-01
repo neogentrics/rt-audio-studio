@@ -8,7 +8,7 @@ tags: [plan, release]
 
 # The first alpha
 
-**Status: the build is ready, nothing is published.** The owner chose on 30 November 2026 to ship it unsigned (decision 27). All nine things below are built and pass CI on Windows, Mac and Linux. The release workflow refuses to run while the app is version 0.0.0, and no tag exists. It waits for the owner's word, and for a Mac check of the notes below. The alpha holds everything in the roadmap's v1.0; none of it has been released as a version.
+**Status: published on 1 December 2026 as a GitHub pre-release, [`0.1.0-alpha.1`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1).** The owner chose on 30 November 2026 to ship it unsigned (decision 27). All nine things below are built and pass CI on Windows, Mac and Linux. The release workflow built it on all three systems and attached six files. The Mac check below, by the owner's friend, is still to do. The alpha holds everything in the roadmap's v1.0; none of it has been released as a version.
 
 **Tried by hand so far (30 November 2026):**
 - **Windows 11, the owner's PC:** build, silent install, launch, install over the top (the installed file is kept), and uninstall (the installed file goes, the other apps' files stay). Not yet: SmartScreen from a real download, high-DPI, a real microphone.
