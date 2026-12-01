@@ -154,7 +154,10 @@ function makeComputer() {
       if (ours()) note(`still running before uninstalling:\n${ours()}`);
       for (const exe of program()) {
         const dir = path.dirname(exe);
-        spawnSync(path.join(dir, fs.readdirSync(dir).find((f) => /^Uninstall.*\.exe$/.test(f))), ['/S', `_?=${dir}`]);
+        const uninstaller = path.join(dir, fs.readdirSync(dir).find((f) => /^Uninstall.*\.exe$/.test(f)));
+        // _?= makes the uninstaller do its work before it returns. NSIS takes it only unquoted and last, spaces and
+        // all, so the command line is put together here: quoted, it uninstalls in the background and returns at once.
+        spawnSync(uninstaller, ['/S', `_?=${dir}`], { windowsVerbatimArguments: true, argv0: `"${uninstaller}"` });
         assert.ok(!fs.existsSync(exe), 'uninstalling took the program away');
         // Run this way the uninstaller leaves itself and the folder, which Windows can go on holding for a while.
         try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 }); } catch (err) { note(`left behind: ${dir} (${err.code}) holding ${fs.readdirSync(dir).join(', ') || 'nothing'}; running: ${ours() || 'none of this app'}`); }
