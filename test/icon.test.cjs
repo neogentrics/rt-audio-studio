@@ -1,5 +1,5 @@
 'use strict';
-// The app's icon: drawn by hand as SVG, its own shape rather than a tile, and used wherever the app shows itself.
+// The app's icon: drawn by hand as SVG, on the suite's rounded tile in its own colours, and used wherever the app shows itself.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -16,23 +16,27 @@ test('the icon is plain hand-drawn SVG on a 512 grid, and the brand copy is the 
   assert.strictEqual(read('docs/brand/icon.svg'), svg);
   // No text (so no fonts), no pictures and nothing fetched from anywhere.
   assert.doesNotMatch(svg, /<(text|image|use|foreignObject|script|style)\b|font-family|xlink:href|href=|@import|url\((?!#)/i);
-  // No tile behind it: nothing as big as the picture.
-  for (const m of svg.matchAll(/<rect[^>]*width="(\d+)"[^>]*height="(\d+)"/g)) assert.ok(Number(m[1]) < 256, 'no background tile');
+  // The suite's rounded tile: one big square with round corners (RT Markdown Reader's is 480 wide with a radius of 108).
+  assert.match(svg, /<rect x="16" y="16" width="480" height="480" rx="108"/);
 });
 
-test('the window’s PNG is made from it: 512 square, clear at the corners and where a tile would be', () => {
+test('the window’s PNG is made from it: 512 square, clear at the corners, with the tile and the drawing on it', () => {
   const bytes = fs.readFileSync(path.join(ROOT, 'build', 'icon.png'));
   assert.deepStrictEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20), bytes[25]], [512, 512, 6], '512 square, with transparency');
   // The alpha of a pixel, from the PNG's own rows.
   const image = png(bytes);
   assert.strictEqual(image.width, 512);
   const alpha = alphaAt(bytes);
-  for (const [x, y] of [[4, 4], [507, 4], [4, 507], [507, 507], [40, 120], [470, 120], [256, 190]]) assert.strictEqual(alpha(x, y), 0, `clear at ${x}, ${y}`);
-  // The headband, both ear cups and the middle bar are there, and amber.
-  for (const [x, y] of [[256, 66], [60, 374], [452, 374], [256, 374]]) {
-    assert.strictEqual(alpha(x, y), 255, `drawn at ${x}, ${y}`);
+  for (const [x, y] of [[4, 4], [507, 4], [4, 507], [507, 507], [24, 24], [488, 24]]) assert.strictEqual(alpha(x, y), 0, `clear at ${x}, ${y}`);
+  // The tile is there and amber to orange at its top left; the microphone is white; the sound bars are mint.
+  const tile = image.pixel(60, 60);
+  assert.strictEqual(alpha(60, 60), 255, 'tile drawn');
+  assert.ok(tile[0] > 230 && tile[1] > 120 && tile[1] < 200 && tile[2] < 90, `amber tile: ${tile}`);
+  const mic = image.pixel(256, 250);
+  assert.ok(mic[0] > 240 && mic[1] > 225 && mic[2] > 200, `white microphone: ${mic}`);
+  for (const [x, y] of [[84, 260], [428, 260]]) {
     const [r, g, b] = image.pixel(x, y);
-    assert.ok(r > 200 && g > 110 && g < 220 && b < 100, `amber at ${x}, ${y}: ${r} ${g} ${b}`);
+    assert.ok(g > 200 && r < 160 && b > 150, `mint bar at ${x}, ${y}: ${r} ${g} ${b}`);
   }
 });
 
@@ -73,7 +77,7 @@ test('the Windows .ico holds it at every size Windows asks for, up to 256', () =
   assert.deepStrictEqual(sizes, [16, 24, 32, 48, 64, 128, 256]);
 });
 
-test('the window, About, Help and the README all show it', () => {
+test('the window, About, Help and the README’s banner all show it', () => {
   const main = read('src/main/main.js');
   assert.match(main, /icon: ICON/);
   assert.match(main, /app\.dock\??\.setIcon\(ICON\)/);
@@ -83,5 +87,7 @@ test('the window, About, Help and the README all show it', () => {
     const part = html.slice(html.indexOf(`<dialog id="${dialog}"`));
     assert.match(part.slice(0, part.indexOf('</dialog>')), /<img src="icon\.svg" alt=""/, dialog);
   }
-  assert.match(read('README.md'), /docs\/brand\/icon\.svg/);
+  // The README's banner carries it: the banner page draws the same icon file.
+  assert.match(read('README.md'), /docs\/brand\/banner\.png/);
+  assert.match(read('docs/brand/banner.html'), /<img class="icon" src="icon\.svg"/);
 });

@@ -28,7 +28,8 @@
     "dist:win": "node scripts/dist-win.cjs",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
     "dist:linux": "node scripts/dist-linux.cjs",
-    "check:package": "node scripts/check-package.cjs"
+    "check:package": "node scripts/check-package.cjs",
+    "banner": "electron scripts/make-banner.cjs"
   },
   "devDependencies": {
     "@electron/asar": "3.4.1",

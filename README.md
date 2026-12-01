@@ -1,77 +1,138 @@
-# RT Audio Studio
+<div align="center">
 
-<img src="docs/brand/icon.svg" alt="The RT Audio Studio icon: amber headphones with a sound wave between them" width="96">
+<a href="https://github.com/neogentrics/rt-audio-studio/releases"><img src="docs/brand/banner.png" width="100%" alt="RT Audio Studio by the Recon Towers Dev Department. Audiobooks, on your own computer."></a>
 
-Make audiobooks and podcasts on your own computer: record, edit, clean up, mark chapters, check a book against the store's
-rules, make local transcripts and export the finished files. For Windows, Mac and Linux, with no account, no ads and nothing
-else to install.
-
-RT Audio Studio is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his
-own books.
+<br>
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/neogentrics/rt-audio-studio/ci.yml?branch=main&style=for-the-badge&label=tests&labelColor=150e22)](https://github.com/neogentrics/rt-audio-studio/actions/workflows/ci.yml)
-[![Platforms](https://img.shields.io/badge/windows%20%7C%20macOS%20%7C%20linux-b79cff?style=for-the-badge&labelColor=150e22)](#what-it-runs-on)
-[![Status](https://img.shields.io/badge/status-step%20zero-9b1c31?style=for-the-badge&labelColor=150e22)](ROADMAP.md)
+[![Status](https://img.shields.io/badge/status-first%20alpha%20coming-f76707?style=for-the-badge&labelColor=150e22)](docs/alpha-plan.md)
+[![Platforms](https://img.shields.io/badge/windows%20%7C%20macOS%20%7C%20linux-b79cff?style=for-the-badge&labelColor=150e22)](#install)
 [![Price](https://img.shields.io/badge/price-free-f2b417?style=for-the-badge&labelColor=150e22)](LICENSE)
 
-> **Status: v1.0 is being built, and there's nothing to download yet.**
-> Start with the [roadmap](ROADMAP.md).
+**[Download](#download)** &nbsp;·&nbsp; **[What it does](#what-it-does)** &nbsp;·&nbsp; **[What's next](#whats-next)** &nbsp;·&nbsp; **[Roadmap](ROADMAP.md)** &nbsp;·&nbsp; **[What's new](CHANGELOG.md)** &nbsp;·&nbsp; **[Get help](SUPPORT.md)**
 
-![The main window: a take open, with its waveform, the microphone's level and the record button](docs/screenshots/main-window.png)
+</div>
 
-![The Clean up panel: effects, loudness, a table of levels without and with effects, and recipes](docs/screenshots/clean-up.png)
+<br>
 
-*Taken on Linux, with made-up tones and a pretend microphone, from the unreleased app. Windows and Mac draw their own menus, fonts and controls, and haven't been looked at on screen.*
+Record your voice, edit it, clean it up, put it in chapters and make the finished audiobook files, all on your own
+computer. You don't need an account, and nothing is sent anywhere.
 
-## What it will do
+RT Audio Studio is part of the **Recon Towers** suite, built by its Dev Department. It's free. It was inspired by the owner
+writing his own books.
 
-- **Record safely.** Every second goes to disk as it's spoken, so a crash or a pulled cable costs you a moment, not a chapter.
-- **Keep every take.** Your recordings are never changed. Cuts, retakes and cleanup sit on top, and you can undo any of them,
-  even years later.
-- **Edit with the words in front of you.** The script sits beside the sound, so you find a mistake by reading, not by hunting
-  through a waveform.
-- **Clean up.** Room noise, hum, clicks, harsh S sounds and uneven levels, with a before and after you can hear.
-- **Finish a book.** Chapters, opening and closing credits, a retail sample, and the files laid out the way each store wants.
-- **Check it first.** Levels, noise, file format and length against each store's published rules, with the exact place in the
-  chapter that fails.
-- **Finish a show.** Episodes from a template, with your intro, outro and music, MP3 chapters, and guests' files lined up.
-- **Make transcripts on your computer.** Nothing is sent anywhere. Transcripts feed subtitles, show notes and a check of the
-  recording against the script.
-- **Say the names right.** Names and invented words come from RT Story Tracker's dictionary, so a name is taught once.
-- **Work with any narrator.** Your own voice, recordings you already have, a hired narrator's files, the natural voices from
-  RT Markdown Reader, or a voice made from one person's reading with their spoken consent. The app keeps track of which is
-  which, so a machine voice can't reach a store that doesn't allow one.
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/main-window.png" alt="The main window: a take open, with its waveform, the microphone's level and the record button"><br><b>Record.</b> Every second goes to disk as it's spoken, so a crash costs you a moment, not a chapter.</td>
+<td width="50%"><img src="docs/screenshots/clean-up.png" alt="The Clean up panel: effects, loudness, a table of levels without and with effects, and recipes"><br><b>Clean up.</b> Room noise, hum, clicks and uneven levels, with the levels shown without and with each effect.</td>
+</tr>
+</table>
+
+*Taken on Linux with made-up tones and a pretend microphone. Windows and Mac draw their own menus, fonts and controls.*
+
+### Download
+
+**There's no download yet.** The first one will be a test build, `0.1.0-alpha.1`, for the owner and a friend, and it won't be
+code-signed. It's built and tested on Windows, Mac and Linux, and it's waiting for the owner to say go. When it's out it
+will be on the [Releases page](https://github.com/neogentrics/rt-audio-studio/releases), marked as a pre-release.
+The full plan for it is in [the alpha plan](docs/alpha-plan.md).
+
+| Windows | macOS | Linux |
+|---|---|---|
+| Installer or portable `.exe` | `.dmg` for Apple silicon or Intel | `AppImage` or `.deb` |
+
+## What it does
+
+Built and tested, and not yet released:
+
+| | |
+|---|---|
+| **Safe recording** | Every second is written to disk as it's recorded. A crash, a full disk or a killed program keeps everything written before it. Long recordings are split into parts with nothing lost at the joins. |
+| **Every take kept** | Recordings are never written over or changed. Cuts, retakes and effects sit on top and can be undone, even years later. |
+| **Meters you can trust** | Loudness, peak, true peak, RMS and noise floor, checked against a second tool: loudness within 0.03 LU, peak and RMS exact. |
+| **Edit** | Cut, move and put back, with a waveform that stays smooth on very long takes. Retakes are lined up against the take they replace. |
+| **Clean up** | Hum, clicks, harsh S sounds, level and loudness, with a before and after, and recipes you save and reuse. |
+| **A book in chapters** | Chapters in order, each with its own takes, edits and effects. Drag or use the keyboard to move them, split and join them, and see each one's running time. |
+| **The finished files** | A cover and tags in every file. One `.m4b` with chapters on Windows and Mac, MP3 or FLAC everywhere. Opening and closing credits, a retail sample, and numbered chapter files with room tone. |
+| **Real MP3** | LAME 3.100, as a separate file you can replace, at a true constant bit rate. |
+| **Your files, your folder** | A project is a folder of ordinary audio files and plain text. Nothing is locked in. |
+| **Your themes** | The suite's ten themes and three looks, shared with the other Recon Towers apps. |
+
+*Tested on made-up sound and a pretend microphone. How the effects sound on your voice and your room, and a real microphone
+over two hours, haven't been tried yet.*
+
+## What's next
+
+Checks against each store's rules, shows in episodes, more than one voice, transcripts made on your computer, editing by the
+words, names said right with RT Story Tracker's dictionary, natural voices from RT Markdown Reader, and a voice of your own
+made from one person's reading with their spoken consent. The order and the tests are in the [roadmap](ROADMAP.md).
 
 ## What it won't do
 
 - Upload to a store or a podcast host, or sign in to one. It makes the files, and you send them.
 - Host your show or your feed. Your host keeps doing that.
-- Promise that a store will accept a book. Stores also have people listening, and their rules change. Each check shows when
-  its rule was last confirmed.
+- Promise that a store will accept a book. Stores also have people listening, and their rules change.
 - Copy anyone's voice from a recording. A voice of your own needs that person reading their consent into the app.
 - Make music.
-- Need AI. Transcripts and smart noise removal are optional downloads. Writing help and outside voice services are add-ons,
-  off until you turn them on, with your choice of service, including a model on your own computer.
+- Need AI. Transcripts and smart noise removal are optional downloads, and writing help and outside voice services are
+  add-ons, off until you turn them on.
+
+## Install
+
+When the first alpha is out:
+
+**Windows.** Download `RTAudioStudio-<version>-Setup.exe` (the installer) or `…-Portable.exe` (a single file, no install).
+The alpha isn't code-signed, so Windows SmartScreen may say *"Windows protected your PC"*. Click **More info → Run anyway**.
+
+**Mac.** Download `…-mac-arm64.dmg` for Apple silicon (M1 and later) or `…-mac-x64.dmg` for an Intel Mac, and drag the app to
+Applications. The alpha isn't code-signed, so macOS stops it at first. On macOS 15 or later, open it once, then go to
+**System Settings → Privacy & Security** and choose **Open Anyway**. Before macOS 15, right-click the app and choose **Open**.
+The first time you record, macOS asks to let the app use the microphone.
+
+**Linux.** Download `…-linux-x86_64.AppImage`, or the `.deb` for Debian, Ubuntu and related systems:
+
+```bash
+sudo apt install ./RTAudioStudio-<version>-linux-amd64.deb
+```
+
+The AppImage needs FUSE 2 on Ubuntu 24.04: `sudo apt install libfuse2t64`.
+
+**Updates.** The alpha doesn't update itself. *Help → Check for Updates* tells you when a newer build is out, and you
+download it and install it over the old one. Your projects aren't touched.
 
 ## What it runs on
 
-The plan is the same base as RT Markdown Reader and RT Story Tracker: Electron, on Windows 10 or later, macOS 13 or later, and
-64-bit Linux. It works with no internet. Live call-in guests, a late release, are the one feature that needs a connection, and
-that's off unless you start a call.
+Electron, on Windows 10 or later, macOS 13 or later, and 64-bit Linux. It works with no internet.
 
 ## The plan
 
 | Page | What's in it |
 |---|---|
 | [Roadmap](ROADMAP.md) | Every release, what's in it and how it's tested |
+| [Alpha plan](docs/alpha-plan.md) | What the first test build is, and what had to exist before it |
 | [Product plan](docs/product-plan.md) | What the app is for, who it's for, and how it does the job its own way |
 | [Decisions](docs/decisions.md) | What the owner has chosen, and what's waiting for his approval |
+| [Step zero results](docs/step-zero-results.md) | What was proved before building, with the numbers |
+| [Recording test](docs/record-test.md) | The two-hour test on real gear, step by step |
 | [Audio libraries and their licences](docs/design/audio-libraries.md) | Every library checked, what's allowed, and what's refused |
 | [Store and podcast rules](docs/design/store-rules.md) | The published numbers, where they came from, and what's still unconfirmed |
-| [What RT Markdown Reader gives us](docs/design/reuse-from-reader.md) | Its audio code: what's reused as it is, and what has to change |
 | [Projects and recording safety](docs/design/projects-and-recording.md) | How a project is stored, and why a recording can't be lost |
 | [Themes and looks](docs/design/theming.md) | The suite's ten themes and three looks, and how this app follows them |
 | [Working with the suite](docs/design/working-with-the-suite.md) | What this app owns, and what it asks the other apps for |
+
+## Building from source
+
+You need Node 22 or later.
+
+```bash
+npm ci
+npm start        # run the app
+npm test         # the unit tests
+npm run test:app # the tests that open the app
+npm run dist:win # or dist:mac, dist:linux: build the installers into release/
+```
+
+`npm run icon` redraws the icon from `build/icon.svg`, and `npm run banner` redraws the picture at the top of this page.
 
 ## License
 

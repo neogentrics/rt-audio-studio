@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RT Audio Studio banner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html { zoom: .75; }
+  html, body { width: 2560px; height: 840px; overflow: hidden; }
+  body {
+    position: relative; color: #fff; font-family: Georgia, 'Times New Roman', serif;
+    background:
+      radial-gradient(1400px 900px at 8% 10%, #4a2290 0%, rgba(74,34,144,0) 60%),
+      radial-gradient(900px 700px at 100% 0%, #5a1a2a 0%, rgba(90,26,42,0) 65%),
+      radial-gradient(700px 500px at 55% 100%, rgba(242,180,23,.22) 0%, rgba(242,180,23,0) 70%),
+      #09060f;
+  }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.07) 2px, transparent 2px); background-size: 48px 48px; }
+  .eyebrow { position: absolute; left: 130px; top: 92px; display: flex; align-items: center; gap: 26px;
+    font: 500 34px/1 Consolas, 'Courier New', monospace; letter-spacing: .22em; color: #b79cff; }
+  .eyebrow img { width: 64px; height: 64px; object-fit: contain; }
+  .icon { position: absolute; left: 130px; top: 250px; width: 180px; height: 180px; border-radius: 40px;
+    box-shadow: 0 0 0 8px rgba(255,255,255,.05), 0 20px 50px rgba(0,0,0,.5); }
+  h1 { position: absolute; left: 354px; top: 178px; font-weight: 400; font-size: 184px; line-height: .86; letter-spacing: -.02em; }
+  .tag { position: absolute; left: 126px; top: 530px; font-style: italic; font-size: 66px; line-height: 1; color: #f3eefc; }
+  .pills { position: absolute; left: 128px; top: 640px; display: flex; gap: 22px; }
+  .pills span { font: 500 36px/1 Consolas, 'Courier New', monospace; padding: 22px 38px; border: 2px solid rgba(255,255,255,.22);
+    border-radius: 60px; background: rgba(255,255,255,.04); }
+  .shot { position: absolute; left: 1380px; top: 130px; width: 1060px; border-radius: 22px; overflow: hidden;
+    transform: perspective(2400px) rotateY(-14deg) rotateX(4deg) rotateZ(1deg); transform-origin: left center;
+    box-shadow: 0 60px 120px rgba(0,0,0,.7), 0 0 0 2px rgba(255,255,255,.1); }
+  .shot img { display: block; width: 100%; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: linear-gradient(90deg, #4a2290, #7c3aed 35%, #f2b417 70%, #d6336c); }
+</style>
+<div class="dots"></div>
+<div class="eyebrow"><img src="recon-towers.png" alt="">RECON TOWERS DEV DEPARTMENT</div>
+<img class="icon" src="icon.svg" alt="">
+<h1>RT Audio<br>Studio</h1>
+<div class="tag">Audiobooks, on your own computer.</div>
+<div class="pills"><span>Windows</span><span>macOS</span><span>Linux</span><span>Free</span><span>Offline</span></div>
+<div class="shot"><img src="../screenshots/main-window.png" alt=""></div>
+<div class="bar"></div>

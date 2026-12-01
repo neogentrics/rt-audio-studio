@@ -66,7 +66,7 @@ Step zero: proving the hard parts before anything is built on them. Nothing has 
 - **v1.3, cover and audiobook file** (not released): a cover written, with the book's details, into every finished file;
   and one `.m4b` with chapters, cover and tags, made on Windows and Mac with the system's own AAC encoder. Linux says
   why it isn't offered there.
-- **An icon of its own:** amber headphones with a sound wave between them, drawn by hand, in place of the placeholder.
+- **An icon of its own:** a studio microphone with a sound wave either side, on the suite's rounded tile in amber, orange and rose, drawn by hand, in place of the placeholder. A README banner in the same style as the other apps', made by `npm run banner`.
 - Single-key shortcuts such as `R` and `M` now work while a checkbox has the focus.
 - **The plan**: a roadmap from step zero to 1.18, the decisions the owner has made, and design pages for audio libraries and
   their licences, store rules, projects and recording safety, themes, and working with the other apps.
