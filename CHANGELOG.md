@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Step zero: proving the hard parts before anything is built on them. Nothing has been released.
 
+### Security
+- **A build tool updated:** `minimatch` 11.0.9 under `electron-builder`, for a denial-of-service advisory
+  (GHSA-g3hv-75wg-m249). It isn't part of the app.
+
 ### Added
 - **Installers for the first alpha** (not released): `electron-builder`, set up as in RT Markdown Reader: a Windows
   installer and a portable file, Mac disk images for Apple silicon and Intel, and a Linux AppImage and `.deb`. The MP3

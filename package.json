@@ -121,5 +121,9 @@
     },
     "publish": null,
     "afterPack": "scripts/after-pack.cjs"
+  },
+  "overrides": {
+    "minimatch@^9.0.3": "11.0.9",
+    "minimatch@^10.2.5": "11.0.9"
   }
 }
