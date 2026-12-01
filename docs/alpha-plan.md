@@ -8,7 +8,12 @@ tags: [plan, release]
 
 # The first alpha
 
-**Status: approved, to be built after v1.3 and the new icon.** The owner chose on 30 November 2026 to ship it unsigned (decision 27). Nothing has been released. The app is version 0.0.0, and the roadmap's 1.x numbers are the plan's step names, not versions.
+**Status: the build is ready, nothing is published.** The owner chose on 30 November 2026 to ship it unsigned (decision 27). All nine things below are built and pass CI on Windows, Mac and Linux. The release workflow refuses to run while the app is version 0.0.0, and no tag exists. It waits for the owner's word, and for a Mac check of the notes below. The roadmap's 1.x numbers are the plan's step names, not versions.
+
+**Tried by hand so far (30 November 2026):**
+- **Windows 11, the owner's PC:** build, silent install, launch, install over the top (the installed file is kept), and uninstall (the installed file goes, the other apps' files stay). Not yet: SmartScreen from a real download, high-DPI, a real microphone.
+- **Linux, the dev machine (Ubuntu 24.04):** the `.deb` installs, opens, records on the pretend microphone and exports a 192 kbps MP3. The AppImage needs FUSE 2, which that machine lacks, so it was run unpacked with Chromium's sandbox off; the release notes should say this.
+- **Mac:** nothing yet. Needs the friend.
 
 ## What the alpha is
 
@@ -38,7 +43,7 @@ None of this is built yet. It is the work for the build session, in this order.
 
 | Question | Recommendation |
 |---|---|
-| **Sign the alpha?** A Windows certificate and an Apple Developer account cost money each year. Unsigned, Windows shows a SmartScreen warning ("More info", then "Run anyway") and a Mac needs a right-click, then Open. | **Chosen: unsigned (decision 27).** Ship the alpha unsigned, to people who are told about it, and decide on signing before 1.0.0. Reader's workflow already signs Windows builds when the certificate is added as a secret, so nothing has to be rebuilt later. |
+| **Sign the alpha?** A Windows certificate and an Apple Developer account cost money each year. Unsigned, Windows shows a SmartScreen warning ("More info", then "Run anyway") and a Mac blocks it at first: on macOS 15 or later, open it once, then System Settings, Privacy & Security, "Open Anyway" (before macOS 15, right-click, then Open). | **Chosen: unsigned (decision 27).** Ship the alpha unsigned, to people who are told about it, and decide on signing before 1.0.0. Reader's workflow already signs Windows builds when the certificate is added as a secret, so nothing has to be rebuilt later. |
 | **Version name.** | `0.1.0-alpha.1`, as above. |
 | **Who gets it?** | Only the owner and the friend with the Mac, with the link sent by him. Not listed on the website yet. |
 | **Public mention.** | None. The repo is public (decision 21), so the pre-release will be visible there, but nothing links to it. |

@@ -34,7 +34,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.1](#v11--edit) | Edit | 🚧 Built, not released |
 | [v1.2](#v12--clean-up) | Clean up | 🚧 Built apart from smart noise removal, not released |
 | [v1.3](#v13--a-book-in-chapters) | A book in chapters | 🚧 Built, not released |
-| [First alpha](docs/alpha-plan.md) | A test build of v1.0 to v1.3 for the owner and a friend, version `0.1.0-alpha.1` | Planned, after v1.3 |
+| [First alpha](docs/alpha-plan.md) | A test build of v1.0 to v1.3 for the owner and a friend, version `0.1.0-alpha.1` | Built and tried on Windows and Linux; not published, Mac untried |
 | [v1.4](#v14--a-show-in-episodes) | A show in episodes | Planned |
 | [v1.5](#v15--store-checks) | Store checks | Planned |
 | [v1.6](#v16--more-than-one-voice) | More than one voice | Planned |

@@ -122,4 +122,4 @@ Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so 
 
 ### 27. The first alpha is unsigned
 
-✅ **Chosen 30 November 2026:** the first alpha (`0.1.0-alpha.1`, a GitHub pre-release made after v1.3) goes out **unsigned**, to the owner and the friend with the Mac only. Windows will show a SmartScreen warning and the Mac needs a right-click, then Open. Signing is decided before 1.0.0. Nothing about the alpha is announced or listed. See [the alpha plan](alpha-plan.md).
+✅ **Chosen 30 November 2026:** the first alpha (`0.1.0-alpha.1`, a GitHub pre-release made after v1.3) goes out **unsigned**, to the owner and the friend with the Mac only. Windows will show a SmartScreen warning and the Mac needs a right-click, then Open (on macOS 15 or later, System Settings, Privacy & Security, "Open Anyway"). Signing is decided before 1.0.0. Nothing about the alpha is announced or listed. See [the alpha plan](alpha-plan.md).
