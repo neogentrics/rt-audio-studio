@@ -143,13 +143,21 @@ function makeComputer() {
     assert.deepStrictEqual(await inMain(`(() => { const { app } = require('electron'); return [app.isPackaged, app.getVersion()]; })()`), [true, OLD]);
     return { app, inMain, child, leave: () => main.close() };
   };
-  const remove = () => {
+  /** On Windows: every process of this app, its installers included, with where it runs from. */
+  const ours = () => spawnSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -match 'RT Audio Studio|RTAudioStudio|rt-audio-studio-updater' } | ForEach-Object { "$($_.ProcessId) $($_.ExecutablePath)" }`], { encoding: 'utf8' }).stdout.trim();
+  /** Put the computer back as it was. Anything worth knowing is said through `note`. */
+  const remove = async (note) => {
     stopAll();
     if (windows) {
+      // An installer can still be finishing after it has replaced the program.
+      for (let i = 0; i < 60 && ours(); i++) await wait(1000);
+      if (ours()) note(`still running before uninstalling:\n${ours()}`);
       for (const exe of program()) {
         const dir = path.dirname(exe);
         spawnSync(path.join(dir, fs.readdirSync(dir).find((f) => /^Uninstall.*\.exe$/.test(f))), ['/S', `_?=${dir}`]);
-        fs.rmSync(dir, { recursive: true, force: true });
+        assert.ok(!fs.existsSync(exe), 'uninstalling took the program away');
+        // Run this way the uninstaller leaves itself and the folder, which Windows can go on holding for a while.
+        try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 }); } catch (err) { note(`left behind: ${dir} (${err.code}) holding ${fs.readdirSync(dir).join(', ') || 'nothing'}; running: ${ours() || 'none of this app'}`); }
       }
     }
     fs.rmSync(temp, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
@@ -172,9 +180,13 @@ test('a built copy updates itself from a release on this computer', { skip, time
   const computer = makeComputer();
   let open = null;
   t.after(async () => {
-    if (open && open.child.exitCode === null) await open.app.kill();
-    computer.remove();
-    await server.close();
+    // Whatever goes wrong while tidying, the server closes: left open, it would keep the test from ever ending.
+    try {
+      if (open && open.child.exitCode === null) await open.app.kill();
+      await computer.remove((text) => t.diagnostic(text));
+    } finally {
+      await server.close();
+    }
   });
   const installers = () => server.requests.filter((r) => r.name === path.basename(built('new')));
 
