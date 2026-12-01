@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
+The first release. It is the first alpha, `0.1.0-alpha.1`, with nothing added: recording that can't lose a word, editing,
+cleaning up, and a book in chapters. The builds are unsigned (decision 29). A real microphone over two hours, and the
+microphone permission on a Mac, haven't been tried yet.
+
 ## [0.1.0-alpha.1] - 2026-11-30
 
 The first alpha: a test build of v1.0 to v1.3 (record, edit, clean up, a book in chapters), unsigned, for the owner and a friend. It's a GitHub pre-release and isn't announced. Step zero, the proof of the hard parts, comes first below.

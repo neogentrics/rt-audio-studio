@@ -1,10 +1,10 @@
 name: Release
 
-# Builds the Windows, macOS and Linux apps and publishes them as a GitHub PRE-release (the alpha, docs/alpha-plan.md),
-# after RT Markdown Reader's release.yml. Either:
+# Builds the Windows, macOS and Linux apps and publishes them on GitHub: a version with an early part (0.1.0-alpha.1) as a
+# pre-release, a finished one (1.0.0) as the latest release. After RT Markdown Reader's release.yml. Either:
 #   - push a tag like v0.1.0-alpha.1, or
-#   - run this workflow manually (Actions → Release → Run workflow); it tags the current commit
-#     as v<version from package.json> and publishes that pre-release.
+#   - run this workflow manually (Actions → Release → Run workflow); it tags the commit it was run on
+#     as v<version from package.json> and publishes that release.
 # Either way the owner starts it, and package.json already has to say the version being published.
 #
 # There's no automatic update, so no update files are attached: people download the next build by hand.
@@ -17,12 +17,13 @@ permissions:
   contents: read
 
 jobs:
-  # Stops at once if what's about to be published isn't an early version, or the tag doesn't match it.
+  # Stops at once if package.json doesn't hold a real version (0.0.0 isn't one), or the tag doesn't match it.
   version:
     name: Check the version
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.tag.outputs.name }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
       - name: Work out the release tag
@@ -67,7 +68,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       # Code signing (Windows): add the certificate as repository secrets and the build is signed with no other change.
       # WINDOWS_CSC_LINK = the .pfx file, base64-encoded; WINDOWS_CSC_KEY_PASSWORD = its password. Without them the
-      # build is simply unsigned, as the first alpha is (decision 27).
+      # build is simply unsigned, as the alpha and 1.0.0 are (decisions 27 and 29).
       # (Only this step gets them: on macOS even an empty CSC_LINK is read as a certificate path.)
       - run: npm run ${{ matrix.script }}
         if: matrix.name == 'windows'
@@ -104,7 +105,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish GitHub pre-release
+    name: Publish on GitHub
     needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
@@ -114,25 +115,45 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+      - name: Write the release notes
+        shell: bash
+        env:
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            cat > release-notes.md <<'NOTES'
+          An early test build for invited testers. It isn't a finished release: things may be broken, and later builds
+          may not open what this one made. Keep a copy of any recording you care about.
+
+          NOTES
+          else
+            cat > release-notes.md <<'NOTES'
+          RT Audio Studio 1.0.0, the first release: record with nothing lost, edit without touching the recording, clean up the
+          sound, and put a book together in chapters with its files laid out properly. See the [README](https://github.com/neogentrics/rt-audio-studio#readme) and the [roadmap](https://github.com/neogentrics/rt-audio-studio/blob/main/ROADMAP.md).
+
+          **Not yet tried:** a real microphone over a two-hour recording, and the microphone permission on a Mac. Both are
+          open items in the roadmap. Keep a copy of any recording you care about until they are.
+
+          NOTES
+          fi
+          cat >> release-notes.md <<'NOTES'
+          **These builds are unsigned**, so your computer will warn you.
+
+          - **Windows:** run the Setup file, or the Portable file, which needs no installing. If SmartScreen appears, choose *More info*, then *Run anyway*.
+          - **Mac:** take `arm64` for Apple silicon, `x64` for an Intel Mac. Drag the app to Applications and open it. When macOS blocks it, on macOS 15 or later go to *System Settings → Privacy & Security* and choose *Open Anyway*. On macOS 14 or earlier, right-click the app and choose *Open*. Allow the microphone when asked.
+          - **Linux:** use the `.deb` if you can (`sudo apt install ./RTAudioStudio-….deb`). On systems that restrict user namespaces, Ubuntu 24.04 among them, the AppImage runs with Chromium's sandbox turned off; the `.deb` keeps it on.
+          - **AppImage needs FUSE 2 (libfuse2) on Ubuntu 24.04**, which doesn't install it: `sudo apt install libfuse2t64`.
+
+          The app doesn't update itself: download the next build and install it over this one. The `.m4b` audiobook file is made on Windows and Mac only. MP3 export uses LAME (LGPL); see *Open-source notices* in the About window.
+          NOTES
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: RT Audio Studio ${{ needs.version.outputs.tag }}
-          prerelease: true
-          make_latest: 'false'
+          prerelease: ${{ needs.version.outputs.prerelease }}
+          make_latest: ${{ needs.version.outputs.prerelease == 'true' && 'false' || 'true' }}
           files: artifacts/*
           fail_on_unmatched_files: true
-          body: |
-            An early test build for invited testers. It isn't a finished release: things may be broken, and later builds
-            may not open what this one made. Keep a copy of any recording you care about.
-
-            **This build is unsigned**, so your computer will warn you.
-
-            - **Windows:** run the Setup file, or the Portable file, which needs no installing. If SmartScreen appears, choose *More info*, then *Run anyway*.
-            - **Mac:** take `arm64` for Apple silicon, `x64` for an Intel Mac. Drag the app to Applications and open it. When macOS blocks it, on macOS 15 or later go to *System Settings → Privacy & Security* and choose *Open Anyway*. On macOS 14 or earlier, right-click the app and choose *Open*. Allow the microphone when asked.
-            - **Linux:** use the `.deb` if you can (`sudo apt install ./RTAudioStudio-….deb`). On systems that restrict user namespaces, Ubuntu 24.04 among them, the AppImage runs with Chromium's sandbox turned off; the `.deb` keeps it on.
-            - **AppImage needs FUSE 2 (libfuse2) on Ubuntu 24.04**, which doesn't install it: `sudo apt install libfuse2t64`.
-
-            The app doesn't update itself: download the next build and install it over this one. The `.m4b` audiobook file is made on Windows and Mac only. MP3 export uses LAME (LGPL); see *Open-source notices* in the About window.
+          body_path: release-notes.md
           generate_release_notes: true
