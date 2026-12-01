@@ -95,7 +95,6 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | ✅ 🙋 Tone and evenness | M | A simple EQ, a compressor, softer S sounds, and a limiter, in that order. **Done**, written here, and tested on made-up sound only. The EQ matches FFmpeg's filter formulas, FFmpeg reads the limiter's peaks as under the ceiling, and the compressor settles within 0.31 dB of FFmpeg's. The de-esser has nothing to compare with. |
 | ✅ 🙋 Loudness | M | Bring a whole chapter or episode to a target level. Peaks stay under the limit, and the reading shows RMS and LUFS. **Done** and tested on made-up sound: FFmpeg reads the same LUFS and RMS as the app, to two decimals, and every true peak under the limit. The app says when a target can't be reached. The reading also shows the highest sample and the quietest half second; true peak is held but not shown. |
 | ✅ Recipes | S | Save your settings as a recipe and use them on every chapter, so a whole book sounds the same. **Done** and tested. Recipes are plain JSON in the project. Since the chapter list, *every chapter* means the takes in the chapters. |
-| 🛡️ Smart noise removal | M | An optional download for rooms that need more: a neural noise remover running on your computer. The app says how big it is and what licence it has first. |
 | ✅ 🙋 Chapter list | M | A book holds chapters, in order, each with its own takes and edits. Drag them, rename them, and see the running time. **Done** and tested. `Alt+Up` and `Alt+Down` move a chapter without a mouse; dragging is tested with simulated drag events. Each take in a chapter keeps its own edits and effects, and recipes now apply to every chapter. |
 | ✅ 🙋 Chapter markers | M | Mark chapter starts inside a long recording, and split or join them. **Done** and tested. Splitting never copies the recording, and joining two untouched parts restores the sound and the undo history exactly. |
 | ✅ Credits and sample | M | Opening and closing credits as their own sections, and a retail sample of five minutes or less. The app reminds you what they have to say. **Done** and tested. The reminders use ACX's wording from the store rules page, with its date, and the app claims nothing about what a store accepts. |
@@ -107,7 +106,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 ## v1.4 — A show in episodes, and help on every control
 
-🙋 The first podcast release, and the first one after 1.0.0 (there is no 1.1, 1.2 or 1.3): an episode with your show's sound around it, and help on every control for someone who has never used a recording studio.
+🙋 The first podcast release, and the first one after 1.0.0 (there is no 1.1, 1.2 or 1.3): an episode with your show's sound around it, the optional smart noise removal that moved here from the first release, and help on every control for someone who has never used a recording studio.
 
 | Feature | Size | Details |
 |---|:-:|---|
@@ -119,6 +118,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | 🙋 Explain it: help icons | M | A small eye icon next to most labels and controls. Hover over it, or tab to it, and a short box in plain words says what the control is and what it does. It stays while you're on it, goes away by itself after about eight seconds, and `Esc` closes it. It can be turned off and on in *Preferences* and *View*. The words live in the word tables, so they're in English, Spanish, French and German like the rest, and a test fails if a labelled control has no explanation. |
 | 🙋 A fuller tutorial | M | The tutorial in 1.0.0 teaches recording on a practice take. This one carries on through editing, cleaning up, chapters and the finished files, on a practice book, and can be replayed from *Help → Tutorial*. |
 | 🙋 Themes kept in step | S | The app uses the suite's shared theme files from 1.0.0 (decision 25). In 1.4.0 it moves to the newest tag of that shared file, and from then on a change to it, such as a new theme or look from RT Markdown Reader, comes in as a patch release (1.4.1 and so on) by running the theme sync, with the lock and the contrast tests checking it. |
+| 🛡️ Smart noise removal | M | An optional download for rooms that need more: a neural noise remover running on your computer. The app says how big it is and what licence it has first. |
 
 **Test:** an episode made from a template plays in two podcast apps with its chapters, and passes a separate loudness tool. Every labelled control has its explanation, in all four languages, reachable and closable by keyboard.
 
