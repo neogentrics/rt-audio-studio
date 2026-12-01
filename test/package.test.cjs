@@ -47,9 +47,20 @@ test('a Mac says why it wants the microphone, and an unsigned build gets the ad-
   assert.deepStrictEqual([build.mac.identity, build.mac.hardenedRuntime], ['-', false]);
 });
 
-test('there’s no automatic update, so no update files are made', () => {
-  assert.strictEqual(build.publish, null);
-  assert.ok(!pkg.dependencies['electron-updater']);
+test('the builds write the files the updater reads, under the same names for every version', () => {
+  assert.deepStrictEqual(build.publish, [{ provider: 'github', owner: 'neogentrics', repo: 'rt-audio-studio', releaseType: 'release' }]);
+  // Otherwise an early version would write alpha.yml and not latest.yml.
+  assert.strictEqual(build.detectUpdateChannel, false);
+  assert.strictEqual(pkg.dependencies['electron-updater'], '6.8.11');
+  // Only js-yaml's command-line tool uses argparse, and the app never runs that.
+  assert.ok(build.files.includes('!node_modules/argparse/**'));
+});
+
+test('the release attaches the update files', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+  const row = (name) => new RegExp(`name: ${name},.*files: (.*) \\}`).exec(workflow)[1];
+  for (const file of ['release/RTAudioStudio-*-Setup.exe.blockmap', 'release/latest.yml']) assert.ok(row('windows').includes(file), file);
+  assert.ok(row('linux').includes('release/latest-linux.yml'));
 });
 
 test('the package check knows the GPL from the LGPL', () => {

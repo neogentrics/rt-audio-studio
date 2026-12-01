@@ -4,11 +4,12 @@ const { contextBridge, ipcRenderer } = require('electron');
 const calls = ['state', 'newProject', 'openProject', 'micAccess', 'monitor', 'recStart', 'recStop', 'takeOpen', 'takeView', 'takeRead', 'takeEdit', 'takeStep', 'takeReadings', 'chapters', 'coverPick', 'coverRemove', 'm4bStart', 'm4bNext', 'm4bFrame', 'm4bFinish', 'm4bAbort', 'bookExportStart', 'bookExportItem', 'bookExportEnd', 'recipes', 'recipeSave', 'recipeDelete', 'recipeApply', 'takeRetake', 'takeSentence', 'takePauses', 'takeMark', 'recMark',
   'exportStart', 'exportNext', 'exportWrite', 'exportSize', 'exportRead', 'exportMeasure', 'exportLevels', 'exportAgain', 'exportFinish', 'exportAbort',
   'importPick', 'importRead', 'importBegin', 'importChunk', 'importEnd', 'ui', 'setSettings',
-  'practice', 'guides', 'aboutInfo', 'copyDetails', 'openLink', 'document', 'checkUpdates'];
+  'practice', 'guides', 'aboutInfo', 'copyDetails', 'openLink', 'document', 'checkUpdates', 'updateStatus', 'installUpdate'];
 
 const rt = Object.fromEntries(calls.map((name) => [name, (...args) => ipcRenderer.invoke(`rt:${name}`, ...args)]));
 rt.recChunk = (samples) => ipcRenderer.send('rt:recChunk', samples);
 rt.onRecStatus = (cb) => ipcRenderer.on('rt:recStatus', (_e, status) => cb(status));
 rt.onProgress = (cb) => ipcRenderer.on('rt:progress', (_e, fraction) => cb(fraction));
 rt.onCommand = (cb) => ipcRenderer.on('rt:command', (_e, id) => cb(id));
+rt.onUpdate = (cb) => ipcRenderer.on('rt:update', (_e, status) => cb(status));
 contextBridge.exposeInMainWorld('rt', rt);

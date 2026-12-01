@@ -196,7 +196,30 @@ Checked 30 November 2026, by building the Linux packages on the dev machine and 
 - **The Windows installer** holds NSIS (zlib/libpng, with LZMA under the Common Public License) and plug-ins, two of them LGPL and each its own DLL: StdUtils and nsis7z. They run only while installing. Nothing found in it is GPL.
 - **Electron's notices** go with every build: electron-builder keeps `LICENSE.electron.txt` and `LICENSES.chromium.html`, and on a Mac moves them inside the app.
 - **The MP3 encoder's folder ships as published.** electron-builder leaves it outside the archive, but drops its README, which says how to rebuild LAME, and rewrites its `package.json`. `scripts/after-pack.cjs` copies the folder again, whole.
-- **Checked on every build in CI.** `scripts/check-package.cjs` compares every file of that folder with the published one, allows only MIT and MPL-2.0 packages inside the app, looks for files carrying the GPL, and fails on any program or library that Electron's own download doesn't have. On Linux it also opens the AppImage and the `.deb`. A build with electron-builder's default AppImage libraries fails it, naming all six. It doesn't look inside the Windows installer's own plug-ins.
+- **Checked on every build in CI.** `scripts/check-package.cjs` compares every file of that folder with the published one, allows only MIT, ISC, BlueOak-1.0.0 and MPL-2.0 packages inside the app (the last four came with the updater; see below), looks for files carrying the GPL, and fails on any program or library that Electron's own download doesn't have. On Linux it also opens the AppImage and the `.deb`. A build with electron-builder's default AppImage libraries fails it, naming all six. It doesn't look inside the Windows installer's own plug-ins.
 - **`@electron/asar` 3.4.1** (MIT), which electron-builder already brings, is named as a development dependency because the check reads the archive with it.
-- **No `elevate.exe`.** electron-builder adds this helper, which only its updater runs, to the Windows installer and the portable file. The check on Windows found it. `scripts/dist-win.cjs` turns that step off, because the portable file has no setting for it. Its licence wasn't looked into, since it isn't shipped.
+- **No `elevate.exe`.** electron-builder adds this helper, which only its updater runs, to the Windows installer and the portable file. The check on Windows found it. `scripts/dist-win.cjs` turns that step off, because the portable file has no setting for it. The app now has the updater, and still doesn't need it: it runs the helper only for an installer that must be started as an administrator (`nsis.perMachine`, which is off) or that Windows won't start. Updating a copy installed for everyone, the installer asks Windows for administrator rights itself. **Not tried on a real computer:** an update of an install for everyone. Its licence wasn't looked into, since it isn't shipped.
+
+## The updater
+
+Checked 1 December 2026, by reading each package's licence file and searching every file in them for the GPL. **No GPL or AGPL.** `electron-updater` 6.8.11 (the version RT Markdown Reader has) is the only new dependency, and these come into the app with it:
+
+| Package | Version | Licence |
+|---|---|---|
+| `electron-updater` | 6.8.11 | MIT |
+| `builder-util-runtime` | 9.7.0 | MIT |
+| `debug`, `ms` | 4.4.3, 2.1.3 | MIT |
+| `fs-extra`, `jsonfile`, `universalify` | 10.1.0, 6.2.1, 2.0.1 | MIT |
+| `js-yaml` | 4.3.2 | MIT |
+| `lazy-val` (no licence file; its `package.json` says MIT) | 1.0.5 | MIT |
+| `lodash.escaperegexp`, `lodash.isequal` | 4.1.2, 4.5.0 | MIT |
+| `tiny-typed-emitter` | 2.1.0 | MIT |
+| `semver` | 7.7.4 | ISC |
+| `graceful-fs` | 4.2.12 | BlueOak-1.0.0 |
+| `sax` | 1.6.1 | BlueOak-1.0.0 |
+
+- ISC and BlueOak-1.0.0 are permissive, like MIT, so `scripts/check-package.cjs` allows them.
+- **`argparse` 2.0.1 is left out of the app.** `js-yaml` lists it, but only its command-line tool uses it, and the app never runs that. Its licence is Python's (PSF), whose text tells the history of Python and the GPL; it isn't GPL. `package.json` leaves its folder out of every build.
+- **What a check sends.** `electron-updater` sends with each check a random ID that it makes and keeps on the computer (`x-user-staging-id`, for rolling a release out to some people first). The app sends the same blank ID from every copy instead, and the update test checks what reaches the server.
+- **What proves a download.** Each download is checked against the checksum in the release's `latest.yml`. The builds are unsigned, so there's no signature to check as well: whoever can publish a release in this repository can put a new version on people's computers. Signing would add that check.
 

@@ -92,22 +92,28 @@ const CHOICES = [
   ...FONTS.map((v) => ({ id: `font:${v}`, group: 'typeface', key: `prefs.${v}`, change: { font: v } })),
 ];
 
+/** Once an update is waiting, Check for Updates becomes Restart to update, as in RT Markdown Reader. */
+function withUpdate(command, update, t) {
+  if (command[0] !== 'checkUpdates' || update?.state !== 'ready') return command;
+  return ['restartUpdate', command[1], 'about.restartVersion', undefined, t('about.restartVersion', { version: update.version })];
+}
+
 /**
  * The menu bar, as a template for Electron's Menu. `t` gives the words, `run(id)` runs a command, and `mac` adds the
  * menus a Mac expects.
  */
-function menuTemplate({ t, run, settings, version, mac = false }) {
+function menuTemplate({ t, run, settings, version, update = null, mac = false }) {
   const items = (menu) => {
     const out = [];
     let gap = false;
     for (const c of COMMANDS) {
       if (!c) { gap = out.length > 0; continue; }
-      const [id, where, key, accelerator] = c;
+      const [id, where, key, accelerator, label] = withUpdate(c, update, t);
       if (where !== menu) continue;
       if (gap) out.push({ type: 'separator' });
       gap = false;
       // The window acts on the keys itself. Here they're only shown.
-      out.push({ id, label: t(key, { version }), ...(accelerator ? { accelerator, registerAccelerator: false } : {}), click: () => run(id) });
+      out.push({ id, label: label ?? t(key, { version }), ...(accelerator ? { accelerator, registerAccelerator: false } : {}), click: () => run(id) });
     }
     return out;
   };
@@ -134,4 +140,4 @@ function menuTemplate({ t, run, settings, version, mac = false }) {
   ];
 }
 
-module.exports = { COMMANDS, CHOICES, menuTemplate };
+module.exports = { COMMANDS, CHOICES, menuTemplate, withUpdate };

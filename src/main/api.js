@@ -818,6 +818,8 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
 
   return {
     calls,
+    /** What mustn't be cut off by a restart: 'recording', 'busy' with a file, or null. */
+    busy: () => (recording ? 'recording' : exporting || importing || audiobook || batch ? 'busy' : null),
     recChunk(samples) {
       if (!recording) return;
       const { session: s } = recording;

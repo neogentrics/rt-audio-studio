@@ -24,7 +24,8 @@ async function main() {
       fs.mkdirSync(path.join(copy, 'lib', arch));
     }
     const cli = require.resolve('electron-builder/cli.js');
-    const r = spawnSync(process.execPath, [cli, '--linux', 'AppImage', 'deb', '--publish', 'never'], { stdio: 'inherit', env: { ...process.env, APPIMAGE_TOOLS_PATH: copy } });
+    // Anything more, such as --config, goes on to electron-builder (scripts/build-update-test.cjs).
+    const r = spawnSync(process.execPath, [cli, '--linux', 'AppImage', 'deb', '--publish', 'never', ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, APPIMAGE_TOOLS_PATH: copy } });
     process.exitCode = r.status ?? 1;
   } finally {
     fs.rmSync(copy, { recursive: true, force: true });

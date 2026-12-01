@@ -63,7 +63,7 @@ jobs:
     name: Package (${{ matrix.os }})
     needs: test
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -113,6 +113,17 @@ jobs:
         run: npm run test:packaged
       # The installed file (App Link's list of what's on this computer), with each system's own way of removing an app.
       # These use the runner's real folders: it's thrown away afterwards.
+      # The app updating itself, from a web server on the runner that stands in for a GitHub release: this version and a
+      # made-up later one are built for it. On Windows it installs the app, so this comes before the install checks below
+      # and takes the app away again. A Mac copy doesn't update itself.
+      - name: The installed app updates itself, from a release on this computer (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 20
+        run: npm run test:update
+      - name: The AppImage updates itself, from a release on this computer (virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 20
+        run: xvfb-run -a npm run test:update
       - name: Windows, installed and uninstalled again - the installed file goes, and an upgrade keeps it
         if: runner.os == 'Windows'
         timeout-minutes: 10

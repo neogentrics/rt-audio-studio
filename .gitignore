@@ -2,6 +2,7 @@ node_modules/
 ci-artifacts/
 dist/
 release/
+release-update/
 *.log
 .DS_Store
 Thumbs.db

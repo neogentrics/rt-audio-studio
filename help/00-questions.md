@@ -1,7 +1,15 @@
 # Common questions
 
 ## Does anything leave my computer?
-No. Recording, playing back, exporting and bringing audio in all happen on your computer. The one thing that uses the network is **Check for Updates…**, and only when you choose it. The app doesn't update itself: to update, download the new version and install it over this one.
+No. Recording, playing back, exporting and bringing audio in all happen on your computer. The network is used only to find new versions of the app, and nothing about you or your recordings is sent. New versions are kept on GitHub, which sees your internet address, as any website you download from does.
+
+## How do I get a new version?
+It depends on how you got the app.
+
+- **Installed on Windows with the Setup file, or the Linux AppImage:** it updates itself. It looks shortly after it starts and every six hours, and downloads a new version while you work. Then it offers **Restart to update**. If you quit instead, the new version is installed then. It won't restart while you're recording or a file is being written.
+- **The Windows Portable file, the Linux `.deb`, or a Mac:** choose **Help → Check for Updates…**. If there's a new version, download it and install it over this one.
+
+Your projects and recordings stay as they are. Version 1.0.0 can't update itself, so coming from it you install the next version by hand once.
 
 ## What happens if the app or computer stops while I'm recording?
 Sound is written to disk as you speak. Open the project again and the unfinished take is repaired and listed as *recovered*. After a forced close you can lose up to the last second. A power cut also depends on your disk.

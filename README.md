@@ -100,8 +100,10 @@ sudo apt install ./RTAudioStudio-<version>-linux-amd64.deb
 
 The AppImage needs FUSE 2 on Ubuntu 24.04: `sudo apt install libfuse2t64`.
 
-**Updates.** The app doesn't update itself yet. *Help → Check for Updates* tells you when a newer build is out, and you
-download it and install it over the old one. Your projects aren't touched.
+**Updates.** 1.0.0 doesn't update itself: *Help → Check for Updates* tells you when a newer build is out, and you
+download it and install it over the old one. Your projects aren't touched. From 1.4.0, which isn't released yet, the
+Windows Setup install and the Linux AppImage download new versions by themselves and offer *Restart to update*. The
+Portable file, the `.deb` and the Mac app stay as they are now. Coming from 1.0.0, you install 1.4.0 by hand once.
 
 ## What it runs on
 

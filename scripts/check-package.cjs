@@ -4,7 +4,8 @@
 //  - the MP3 encoder, which holds LAME (LGPL), is outside the app's archive, and every file of it is as published;
 //  - nothing GPL is inside: no program file that Electron's own download doesn't have, no package under a licence that
 //    isn't on the list, and no file that carries the GPL;
-//  - the licence, the notices, and Electron's and Chromium's notices are there.
+//  - the licence, the notices, and Electron's and Chromium's notices are there;
+//  - the files the updater reads match what was built (scripts/check-update-files.cjs).
 //
 // It looks in every unpacked app under the folder and, on Linux, also inside the AppImage and the .deb.
 const fs = require('node:fs');
@@ -13,11 +14,12 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const asar = require('@electron/asar');
 const { ENCODER } = require('./after-pack.cjs');
+const { checkUpdateFiles } = require('./check-update-files.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const NAME = require('../package.json').build.productName;
-/** The only licences a package inside the app may have. LGPL is allowed only in the encoder, as its own folder. */
-const LICENCES = new Set(['MIT', 'MPL-2.0']);
+/** The only licences a package inside the app may have: all permissive but MPL-2.0, whose files stay unchanged. LGPL is allowed only in the encoder, as its own folder. */
+const LICENCES = new Set(['MIT', 'MPL-2.0', 'ISC', 'BlueOak-1.0.0']);
 
 /** Every file under a folder, as paths from it. Links aren't followed. */
 function files(dir, from = dir) {
@@ -158,6 +160,11 @@ function main(release = path.join(ROOT, 'release')) {
       for (const p of r.problems) console.log(`  - ${p}`);
       failed += r.problems.length;
     }
+    const resources = appsIn(release).map((dir) => path.join(dir, dir.endsWith('.app') ? 'Contents/Resources' : 'resources'));
+    const updates = checkUpdateFiles(release, resources);
+    console.log(`update files: ${process.platform === 'darwin' ? 'none are used on a Mac' : updates.length ? 'PROBLEMS' : 'OK'}`);
+    for (const p of updates) console.log(`  - ${p}`);
+    failed += updates.length;
     return failed ? 1 : 0;
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });

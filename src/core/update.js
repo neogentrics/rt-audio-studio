@@ -1,6 +1,7 @@
 'use strict';
-// Check for Updates (v1.0): asks GitHub which releases there are, only when the person chooses it. It sends nothing
-// about them or their work. The app doesn't update itself: it says so, and offers the download page.
+// Check for Updates (v1.0): asks GitHub which releases there are, and sends nothing about the person or their work. A copy
+// that can't replace itself asks only when the person chooses it, and offers the download page. The copies that update
+// themselves are src/main/updater.js, which shares the rules here.
 //
 // A finished version is only told about finished releases. An early one, such as an alpha, is told about newer early
 // ones too: GitHub's "latest release" leaves pre-releases out, so those builds ask for the list.
@@ -32,21 +33,27 @@ function newer(a, b) {
   return false;
 }
 
+/** Is this an early version, such as 1.4.0-alpha.1? */
+const early = (version) => !!parse(version)?.early;
+
+/** May a copy at `current` be updated to `next`? Only to a later one, and a finished version never to an early one. */
+const offered = (current, next) => newer(next, current) && (early(current) || !early(next));
+
 /** { state: 'none' (no release yet) | 'current' | 'found' | 'failed', version } */
 async function checkForUpdate(version, fetch) {
-  const early = !!parse(version)?.early;
+  const list = early(version);
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases${early ? '?per_page=30' : '/latest'}`, {
+    const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases${list ? '?per_page=30' : '/latest'}`, {
       headers: { accept: 'application/vnd.github+json', 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(15000),
     });
     if (res.status === 404) return { state: 'none', version };
     if (!res.ok) return { state: 'failed', version };
     const body = await res.json();
-    if (early) {
+    if (list) {
       if (!Array.isArray(body)) return { state: 'failed', version };
       if (!body.length) return { state: 'none', version };
     }
-    const tags = (early ? body.filter((r) => !r.draft) : [body]).map((r) => String(r.tag_name || '')).filter(parse);
+    const tags = (list ? body.filter((r) => !r.draft) : [body]).map((r) => String(r.tag_name || '')).filter(parse);
     if (!tags.length) return { state: 'failed', version };
     const latest = tags.reduce((best, tag) => (newer(tag, best) ? tag : best));
     return newer(latest, version) ? { state: 'found', version: latest.replace(/^v/, '') } : { state: 'current', version };
@@ -55,4 +62,4 @@ async function checkForUpdate(version, fetch) {
   }
 }
 
-module.exports = { checkForUpdate, newer, RELEASES_PAGE, REPOSITORY };
+module.exports = { checkForUpdate, newer, early, offered, RELEASES_PAGE, REPOSITORY };

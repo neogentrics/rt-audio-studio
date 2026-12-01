@@ -34,6 +34,7 @@
   <button id="openProject" data-explain="openProject" data-t="menu.openProject"></button>
 </div>
 <p id="notice" role="status" aria-live="polite"></p>
+<div id="updateBar" class="update-bar" hidden><p id="updateBarText" role="status"></p><button id="updateBarRestart" data-explain="restartUpdate" data-t="about.restart"></button></div>
 <aside id="tutorial" aria-labelledby="tutorialTitle" hidden>
   <h2 id="tutorialTitle" data-explain="tutorial" data-explain-name="tutorial.title"></h2>
   <p id="tutorialText" aria-live="polite"></p>
@@ -328,9 +329,9 @@
 </dialog>
 
 <dialog id="update" class="shortcuts" data-t-label="menu.checkUpdates">
-  <p id="updateText"></p>
-  <p data-t="about.updateByHand"></p>
-  <div class="row"><button id="download" data-explain="download" data-t="about.download" hidden></button><form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form></div>
+  <p id="updateText" role="status"></p>
+  <p id="updateHow"></p>
+  <div class="row"><button id="updateRestart" data-explain="restartUpdate" data-t="about.restart" hidden></button><button id="download" data-explain="download" data-t="about.download" hidden></button><form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form></div>
 </dialog>
 
 <script src="vendor/mediabunny.js"></script>

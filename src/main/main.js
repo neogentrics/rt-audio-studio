@@ -7,10 +7,11 @@ const os = require('node:os');
 const { readGuides } = require('../core/guides');
 const installed = require('../core/installed');
 const { checkForUpdate, RELEASES_PAGE, REPOSITORY } = require('../core/update');
+const { createUpdater, canSelfUpdate } = require('./updater');
 const api = require('./api');
 const words = require('../core/words');
 const { Settings } = require('../core/settings');
-const { COMMANDS, CHOICES, menuTemplate } = require('../core/commands');
+const { COMMANDS, CHOICES, menuTemplate, withUpdate } = require('../core/commands');
 const effects = require('../core/effects');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -52,6 +53,7 @@ const testDir = !app.isPackaged && process.env.RTAS_TEST_DIALOGS;
 const fakeAudio = () => app.commandLine.hasSwitch('use-fake-device-for-media-stream');
 
 let win = null;
+let updater = null;
 
 function chooser() {
   return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
@@ -140,9 +142,10 @@ function open() {
     const flat = words.flatten(tables, lang);
     const t = (key, values = {}) => (flat[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
     const version = app.getVersion();
-    Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ t, run, settings: value, version, mac: process.platform === 'darwin' })));
+    const update = updater?.status() ?? null;
+    Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ t, run, settings: value, version, update, mac: process.platform === 'darwin' })));
     const commands = [
-      ...COMMANDS.filter(Boolean).map(([id, menu, key, keys]) => ({ id, label: t(key, { version }), group: t(`menu.${menu}`), keys: keys?.replace('CmdOrCtrl', process.platform === 'darwin' ? '⌘' : 'Ctrl') ?? '' })),
+      ...COMMANDS.filter(Boolean).map((command) => withUpdate(command, update, t)).map(([id, menu, key, keys, label]) => ({ id, label: label ?? t(key, { version }), group: t(`menu.${menu}`), keys: keys?.replace('CmdOrCtrl', process.platform === 'darwin' ? '⌘' : 'Ctrl') ?? '' })),
       ...CHOICES.map((c) => ({ id: c.id, label: t(c.key), group: t(`menu.${c.group}`), keys: '' })),
       { id: 'colorSafe', label: t('menu.colorSafe'), group: t('menu.view'), keys: '' },
       { id: 'explain', label: t('menu.explain'), group: t('menu.view'), keys: '' },
@@ -170,8 +173,22 @@ function open() {
   // The window names a link, never an address.
   ipcMain.handle('rt:openLink', trusted((which) => { if (Object.hasOwn(LINKS, which)) return shell.openExternal(LINKS[which]); return null; }));
   ipcMain.handle('rt:document', trusted((which) => (Object.hasOwn(DOCUMENTS, which) ? api.disk.readFile(path.join(ROOT, DOCUMENTS[which])).toString('utf8') : '')));
-  // Under test, GitHub isn't asked: the answer is the one for an app with no release.
-  ipcMain.handle('rt:checkUpdates', trusted(() => checkForUpdate(app.getVersion(), testDir ? async () => ({ status: 404 }) : fetch)));
+  const selfUpdates = canSelfUpdate({ platform: process.platform, env: process.env, packaged: app.isPackaged });
+  updater = createUpdater({
+    version: app.getVersion(),
+    engine: selfUpdates ? require('electron-updater').autoUpdater : null,
+    // Under test, GitHub isn't asked: the answer is the one for an app with no release.
+    ask: () => checkForUpdate(app.getVersion(), testDir ? async () => ({ status: 404 }) : fetch),
+    busy: () => service.busy(),
+    onStatus: (status) => {
+      ui();   // the menus change with it
+      if (win && !win.isDestroyed()) win.webContents.send('rt:update', status);
+    },
+  });
+  ipcMain.handle('rt:checkUpdates', trusted(() => updater.check()));
+  ipcMain.handle('rt:updateStatus', trusted(() => updater.status()));
+  // The new version starts while this one is still closing, so this one stops claiming to be the only one running.
+  ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
   ipcMain.handle('rt:setSettings', trusted((changes) => { settings.set(changes); return ui(); }));
 
   win = new BrowserWindow({
@@ -192,6 +209,7 @@ function open() {
   win.webContents.on('render-process-gone', () => service.shutDown());
   app.on('before-quit', () => service.shutDown());
   win.loadURL(`${ORIGIN}/index.html`);
+  updater.start();
   if (process.env.RTAS_SMOKE) win.webContents.once('did-finish-load', () => { console.log('rtas: window loaded'); app.quit(); });
 }
 

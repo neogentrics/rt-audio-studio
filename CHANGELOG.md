@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Updates itself** (not released): the installed Windows app (the Setup file) and the Linux AppImage look for a newer
+  release shortly after they start and every six hours, download it in the background and offer *Restart to update*; if
+  you quit instead, it's installed then. It won't restart while you're recording or a file is being written, and a
+  finished version is never updated to a pre-release. The Portable file, the `.deb` and a Mac stay with *Check for
+  Updates* and a download link. Every check sends the same blank ID from every copy, not the random one the updating
+  library would keep on your computer. Tested against a release served from the test computer, not yet against a real
+  GitHub release. 1.0.0 can't update itself, so coming from it the next version is installed by hand once.
 - **Explain it** (not released): a small eye beside most labels and controls. Point at it or `Tab` to it, and a short box
   says in plain words what the control is and does, written for someone who has never used a recording studio. It
   stays while you're on it, goes about eight seconds after you've moved away, and `Esc` closes it without closing the

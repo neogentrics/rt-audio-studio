@@ -29,7 +29,8 @@
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
     "dist:linux": "node scripts/dist-linux.cjs",
     "check:package": "node scripts/check-package.cjs",
-    "banner": "electron scripts/make-banner.cjs"
+    "banner": "electron scripts/make-banner.cjs",
+    "test:update": "node scripts/build-update-test.cjs && node --require ./test/tidy.cjs --test \"test/update/*.test.cjs\""
   },
   "devDependencies": {
     "@electron/asar": "3.4.1",
@@ -41,6 +42,7 @@
   "dependencies": {
     "@mediabunny/flac-encoder": "1.66.5",
     "@mediabunny/mp3-encoder": "1.66.5",
+    "electron-updater": "6.8.11",
     "mediabunny": "1.66.5"
   },
   "build": {
@@ -63,7 +65,8 @@
       "build/icon.svg",
       "package.json",
       "LICENSE",
-      "THIRD_PARTY_NOTICES.md"
+      "THIRD_PARTY_NOTICES.md",
+      "!node_modules/argparse/**"
     ],
     "win": {
       "icon": "build/icon.ico",
@@ -120,8 +123,16 @@
       "artifactName": "RTAudioStudio-${version}-linux-${arch}.${ext}",
       "packageCategory": "sound"
     },
-    "publish": null,
-    "afterPack": "scripts/after-pack.cjs"
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "neogentrics",
+        "repo": "rt-audio-studio",
+        "releaseType": "release"
+      }
+    ],
+    "afterPack": "scripts/after-pack.cjs",
+    "detectUpdateChannel": false
   },
   "overrides": {
     "minimatch@^9.0.3": "11.0.9",

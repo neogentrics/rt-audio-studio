@@ -45,6 +45,8 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   };
   const env = {
     ...process.env, ...moved,
+    // A built copy that updates itself would ask GitHub a few seconds after starting. Updating is test/update/.
+    RTAS_NO_UPDATES: '1',
     // The source tree's test switches, which a built app has to ignore.
     RTAS_TEST_DIALOGS: path.join(temp, 'ignored'), RTAS_LINK_DIR: path.join(temp, 'ignored-link'), RTAS_INSTALLED_LAUNCH: path.join(temp, 'ignored-launch'),
   };

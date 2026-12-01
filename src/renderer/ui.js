@@ -99,6 +99,7 @@ function render(next, first = false) {
   window.studio.redraw();
   window.explain.turn(ui.settings.explain);
   window.explain.refresh();
+  document.dispatchEvent(new Event('rt:words'));
 }
 
 async function change(changes) { render(await rt.setSettings(changes)); }

@@ -168,15 +168,58 @@ for (const which of ['license', 'notices']) {
   });
 }
 
+let answer = null;                  // what the last Check for Updates said
+let waiting = { state: 'idle' };    // the update this copy is fetching or has ready
+
+const UPDATE_WORDS = { none: 'about.updateNone', current: 'about.updateCurrent', found: 'about.updateFound', failed: 'about.updateFailed', downloading: 'about.updateDownloading', ready: 'about.updateReady', 'download-failed': 'about.updateDownloadFailed' };
+
+/** The strip under the toolbar once an update is ready, and the Check for Updates window if it's open. */
+function showUpdate() {
+  const ready = waiting.state === 'ready';
+  $('updateBar').hidden = !ready;
+  $('updateBarText').textContent = ready ? t('about.updateReady', { version: waiting.version }) : '';
+  if (!answer) return;
+  // While the window is open, a download that finishes or fails changes what it says.
+  const now = answer.selfUpdates && waiting.state !== 'idle' ? { ...answer, ...waiting } : answer;
+  $('updateText').textContent = t(UPDATE_WORDS[now.state], { version: now.version });
+  $('updateHow').textContent = t(now.selfUpdates ? 'about.updateAuto' : 'about.updateByHand');
+  // A copy that updates itself, offered a download or told nothing, couldn't do it this time: that line would mislead.
+  $('updateHow').hidden = now.selfUpdates && ['found', 'failed', 'none'].includes(now.state);
+  $('updateRestart').hidden = now.state !== 'ready';
+  $('download').hidden = !['found', 'download-failed'].includes(now.state);
+}
+
 async function checkUpdates() {
-  const r = await rt.checkUpdates();
-  const key = { none: 'about.updateNone', current: 'about.updateCurrent', found: 'about.updateFound', failed: 'about.updateFailed' }[r.state];
-  $('updateText').textContent = t(key, { version: r.version });
-  $('download').hidden = r.state !== 'found';
+  answer = await rt.checkUpdates();
+  if (answer.selfUpdates) waiting = await rt.updateStatus();
+  showUpdate();
   if (!$('update').open) $('update').showModal();
 }
-$('download').addEventListener('click', () => rt.openLink('download'));
 
-addCommands({ helpCenter, tutorial: startTutorial, about, checkUpdates });
+let refusal = 0;
+async function restartUpdate() {
+  const r = await rt.installUpdate();
+  if (r.done || !r.why) return;
+  const why = t(r.why === 'recording' ? 'about.restartRecording' : 'about.restartBusy');
+  if ($('update').open) $('updateText').textContent = why;
+  else $('updateBarText').textContent = why;
+  // Then it says the update is ready again: the reason may well be over by then.
+  clearTimeout(refusal);
+  refusal = setTimeout(showUpdate, 8000);
+}
+
+$('download').addEventListener('click', () => rt.openLink('download'));
+for (const id of ['updateRestart', 'updateBarRestart']) $(id).addEventListener('click', restartUpdate);
+rt.onUpdate((status) => {
+  const changed = (status.state === 'ready') !== (waiting.state === 'ready');
+  waiting = status;
+  showUpdate();
+  // The command list says Restart to update while one is waiting.
+  if (changed) change({});
+});
+rt.updateStatus().then((status) => { waiting = status; showUpdate(); });
+document.addEventListener('rt:words', showUpdate);
+
+addCommands({ helpCenter, tutorial: startTutorial, about, checkUpdates, restartUpdate });
 offerTutorial();
 document.documentElement.dataset.help = 'ready';
