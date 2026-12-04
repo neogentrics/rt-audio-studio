@@ -78,9 +78,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # On a pull request electron-builder signs nothing unless told to, which leaves a Mac app with a broken seal. The
+      # Mac builds are signed ad hoc, with no certificate (build.mac.identity), and this job is given no secrets: there's
+      # nothing for a pull request to reach. If a certificate is ever added to this file, think about this again.
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          CSC_FOR_PULL_REQUEST: 'true'
       # Both Mac builds: the ad-hoc signature holds, the microphone text is there, and so are Electron's notices.
       - name: The Mac apps are sealed, say why they want the microphone, and carry the notices
         if: runner.os == 'macOS'
