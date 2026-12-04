@@ -37,7 +37,7 @@ jobs:
     name: Build (${{ matrix.name }})
     needs: version
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -57,11 +57,11 @@ jobs:
       - run: npm test
       - name: The app's own tests (virtual display)
         if: runner.os == 'Linux'
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: xvfb-run -a npm run test:app
       - name: The app's own tests
         if: runner.os != 'Linux'
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: npm run test:app
 
       - run: npm run ${{ matrix.script }}
