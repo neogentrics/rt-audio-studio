@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Security
+- **Two build tools updated** (not released): `tar` 7.5.24 to 8.1.5, which `electron-builder` and `node-gyp` use, for the
+  advisories on it, and `minimatch` 11.0.9 to 11.0.10. Neither is part of the app. The Linux packages, the package check
+  and the packaged-app test pass with them, and the three systems' builds are checked on every push.
+
 ### Added
 - **Smart noise removal** (not released), an optional download: *Get smart noise removal…* in the Clean up panel says what
   it is (RNNoise, a small neural noise remover from Xiph.Org), how big it is (about 153 KB), its licence (BSD-3-Clause)
