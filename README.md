@@ -56,7 +56,7 @@ In version 1.0.0:
 | **The finished files** | A cover and tags in every file. One `.m4b` with chapters on Windows and Mac, MP3 or FLAC everywhere. Opening and closing credits, a retail sample, and numbered chapter files with room tone. |
 | **Real MP3** | LAME 3.100, as a separate file you can replace, at a true constant bit rate. |
 | **Your files, your folder** | A project is a folder of ordinary audio files and plain text. Nothing is locked in. |
-| **Your themes** | The suite's ten themes and three looks, shared with the other Recon Towers apps. |
+| **Your themes** | The suite's themes and three looks, shared with the other Recon Towers apps: ten in 1.0.0, and 26 from 1.4.0, which isn't released yet. |
 
 *Tested on made-up sound and a pretend microphone. How the effects sound on your voice and your room, and a real microphone
 over two hours, haven't been tried yet.*
@@ -122,7 +122,7 @@ Electron, on Windows 10 or later, macOS 13 or later, and 64-bit Linux. It works 
 | [Audio libraries and their licences](docs/design/audio-libraries.md) | Every library checked, what's allowed, and what's refused |
 | [Store and podcast rules](docs/design/store-rules.md) | The published numbers, where they came from, and what's still unconfirmed |
 | [Projects and recording safety](docs/design/projects-and-recording.md) | How a project is stored, and why a recording can't be lost |
-| [Themes and looks](docs/design/theming.md) | The suite's ten themes and three looks, and how this app follows them |
+| [Themes and looks](docs/design/theming.md) | The suite's themes and three looks, and how this app follows them |
 | [Working with the suite](docs/design/working-with-the-suite.md) | What this app owns, and what it asks the other apps for |
 
 ## Building from source

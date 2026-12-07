@@ -1,7 +1,8 @@
 'use strict';
 // Every command, once. The menus, the command palette (Ctrl+K) and the toolbar are all made from this list, so a
 // command added here can be run by name.
-const { THEMES, LOOKS, FONTS } = require('./settings');
+const { LOOKS, FONTS } = require('./settings');
+const { list, AUTO } = require('./themes');
 const { ORDER } = require('./effects');
 
 // [id, menu, words key, keys shown beside it]. null ends a group.
@@ -94,12 +95,25 @@ const COMMANDS = [
   ['about', 'help', 'menu.about'],
 ];
 
-/** The settings that can also be chosen from View and by name: { id, group, words key, change }. */
+/**
+ * The settings that can also be chosen from View and by name: { id, group, words key, change }. A theme also carries
+ * the name the shared list gives it, for one the word tables don't have yet, and the group it's listed in.
+ */
 const CHOICES = [
-  ...THEMES.map((v) => ({ id: `theme:${v}`, group: 'theme', key: `prefs.${v === 'system' ? 'auto' : v}`, change: { theme: v } })),
+  { id: `theme:${AUTO}`, group: 'theme', key: 'prefs.auto', change: { theme: AUTO } },
+  ...list.themes.map((theme) => ({ id: `theme:${theme.id}`, group: 'theme', key: `prefs.theme.${theme.id}`, name: theme.label, themeGroup: theme.group, change: { theme: theme.id } })),
   ...LOOKS.map((v) => ({ id: `surface:${v}`, group: 'look', key: `prefs.${v}`, change: { surface: v } })),
   ...FONTS.map((v) => ({ id: `font:${v}`, group: 'typeface', key: `prefs.${v}`, change: { font: v } })),
 ];
+
+/** Words for something from the shared list: the app's own, in the person's language, or else the list's name. */
+function named(t, key, name) {
+  const said = t(key);
+  return name !== undefined && said === key ? name : said;
+}
+
+/** The themes' groups, in the list's order, with their names. */
+const themeGroups = (t) => list.groups.map((g) => ({ id: g.id, label: named(t, `prefs.group.${g.id}`, g.label) }));
 
 /** Once an update is waiting, Check for Updates becomes Restart to update, as in RT Markdown Reader. */
 function withUpdate(command, update, t) {
@@ -126,19 +140,27 @@ function menuTemplate({ t, run, settings, version, update = null, mac = false })
     }
     return out;
   };
-  const choices = (group) => ({
-    label: t(`menu.${group}`),
-    submenu: CHOICES.filter((c) => c.group === group).map((c) => {
-      const [name, value] = Object.entries(c.change)[0];
-      return { id: c.id, label: t(c.key), type: 'radio', checked: settings[name] === value, click: () => run(c.id) };
-    }),
+  const choice = (c, type = 'radio') => {
+    const [name, value] = Object.entries(c.change)[0];
+    return { id: c.id, label: named(t, c.key, c.name), type, checked: settings[name] === value, click: () => run(c.id) };
+  };
+  const choices = (group) => ({ label: t(`menu.${group}`), submenu: CHOICES.filter((c) => c.group === group).map((c) => choice(c)) });
+  // Auto, then a menu for each group. Ticks, not radio buttons: Electron ticks the first of any run of radio buttons that
+  // has none, which would show a theme chosen in every group.
+  const themes = () => ({
+    label: t('menu.theme'),
+    submenu: [
+      choice(CHOICES.find((c) => c.group === 'theme' && !c.themeGroup), 'checkbox'),
+      { type: 'separator' },
+      ...themeGroups(t).map((g) => ({ label: g.label, submenu: CHOICES.filter((c) => c.themeGroup === g.id).map((c) => choice(c, 'checkbox')) })).filter((g) => g.submenu.length),
+    ],
   });
   const role = (name) => ({ role: name, label: t(`menu.${name}`) });
   return [
     ...(mac ? [{ role: 'appMenu' }] : []),
     { id: 'file', label: t('menu.file'), submenu: [...items('file'), ...(mac ? [] : [{ type: 'separator' }, role('quit')])] },
     { id: 'edit', label: t('menu.edit'), submenu: [...items('edit'), { type: 'separator' }, role('cut'), role('copy'), role('paste'), role('selectAll')] },
-    { id: 'view', label: t('menu.view'), submenu: [...items('view'), { type: 'separator' }, choices('theme'), choices('look'), choices('typeface'),
+    { id: 'view', label: t('menu.view'), submenu: [...items('view'), { type: 'separator' }, themes(), choices('look'), choices('typeface'),
       { id: 'colorSafe', label: t('menu.colorSafe'), type: 'checkbox', checked: settings.colorSafe, click: () => run('colorSafe') },
       { id: 'explain', label: t('menu.explain'), type: 'checkbox', checked: settings.explain, click: () => run('explain') }] },
     { id: 'take', label: t('menu.take'), submenu: items('take') },
@@ -150,4 +172,4 @@ function menuTemplate({ t, run, settings, version, update = null, mac = false })
   ];
 }
 
-module.exports = { COMMANDS, CHOICES, menuTemplate, withUpdate };
+module.exports = { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups };

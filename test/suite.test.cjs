@@ -10,7 +10,8 @@ const { pathToFileURL } = require('node:url');
 const { Disk } = require('../src/core/disk');
 const words = require('../src/core/words');
 const { clean, Settings, THEMES } = require('../src/core/settings');
-const { COMMANDS, CHOICES, menuTemplate } = require('../src/core/commands');
+const { COMMANDS, CHOICES, menuTemplate, named } = require('../src/core/commands');
+const { list: themeList, resolveTheme } = require('../src/core/themes');
 const installed = require('../src/core/installed');
 const { parse, readGuides } = require('../src/core/guides');
 const { checkForUpdate, newer } = require('../src/core/update');
@@ -53,7 +54,8 @@ test('every word the window and menus ask for exists', () => {
     if (!fs.existsSync(path.join(ROOT, 'src', 'renderer', file))) continue;
     for (const m of read(`src/renderer/${file}`).matchAll(/'((?:app|menu|project|record|listen|edit|retake|effects|chapters|book|export|prefs|help|tutorial|about|show|episode)\.[a-zA-Z]\w*)'/g)) asked.add(m[1]);
   }
-  for (const c of [...COMMANDS.filter(Boolean).map((c) => c[2]), ...CHOICES.map((c) => c.key)]) asked.add(c);
+  // A theme with no words of the app's own shows the list's name, so its key needn't be there.
+  for (const c of [...COMMANDS.filter(Boolean).map((c) => c[2]), ...CHOICES.filter((c) => !c.name).map((c) => c.key)]) asked.add(c);
   for (const state of ['unchecked', 'quiet', 'clipping', 'ok']) asked.add(`record.${state}`);
   for (const part of ['Listen', 'Edit', 'Clean', 'Chapters', 'Finish', 'Record']) asked.add(`tutorial.part${part}`);
   for (const stage of ['encoding', 'measuring', 'again']) asked.add(`export.${stage}`);
@@ -102,11 +104,55 @@ test('settings keep only values the app knows, and survive a restart', () => {
   assert.strictEqual(words.pickLanguage('system', 'ja'), 'en');
 });
 
-test('the shared theme here is the copy theme.lock describes, with all ten themes', async () => {
+test('the shared theme here is the copy theme.lock describes, with every theme in its list', async () => {
   const { verify } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'theme-sync.mjs')));
   assert.deepStrictEqual(verify(ROOT), []);
   const css = read('src/renderer/shared/theme/theme.css');
   for (const theme of THEMES.slice(1)) assert.ok(css.includes(`:root[data-theme="${theme}"]`), theme);
+});
+
+test('a saved theme name is carried over, and one nobody knows becomes Auto', () => {
+  // The ten this app has saved since 1.0.0 stay as they are, and so does Auto.
+  for (const saved of ['system', 'light', 'sepia', 'dark', 'mist', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.strictEqual(resolveTheme(saved), saved);
+  assert.strictEqual(resolveTheme('auto'), 'system');
+  // Every older name the list knows.
+  for (const theme of themeList.themes) for (const older of theme.aliases) assert.strictEqual(resolveTheme(older), theme.id, older);
+  assert.strictEqual(resolveTheme('blueOrange'), 'blue-orange');
+  for (const unknown of ['nothing', '', undefined, null, 7, 'constructor']) assert.strictEqual(resolveTheme(unknown), 'system', String(unknown));
+  // An app's own rename comes before the list.
+  assert.strictEqual(resolveTheme('night', themeList, { night: 'dark' }), 'dark');
+  // What's carried over is saved, once, and a file that needs nothing is left alone.
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-')), 'settings.json');
+  fs.writeFileSync(file, JSON.stringify({ theme: 'blueOrange', language: 'fr' }));
+  assert.strictEqual(new Settings(new Disk(), file).value.theme, 'blue-orange');
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepStrictEqual([saved.theme, saved.language], ['blue-orange', 'fr']);
+  const before = fs.statSync(file).ino;
+  new Settings(new Disk(), file);
+  assert.strictEqual(fs.statSync(file).ino, before, 'left alone');
+});
+
+test('every theme in the list is offered, in its group, by name and in the View menu', () => {
+  const menu = menuTemplate({ t: (k) => english[k] ?? k, run: () => {}, settings: clean({ theme: themeList.themes.at(-1).id }), version: '1' });
+  const themes = menu.find((m) => m.id === 'view').submenu.find((i) => i.label === 'Theme').submenu;
+  const items = themes.flatMap((i) => i.submenu ?? [i]).filter((i) => i.id);
+  assert.deepStrictEqual(items.map((i) => i.id), CHOICES.filter((c) => c.group === 'theme').map((c) => c.id));
+  assert.deepStrictEqual(items.map((i) => i.id).slice(1).sort(), themeList.themes.map((x) => `theme:${x.id}`).sort());
+  assert.deepStrictEqual(themes.filter((i) => i.submenu).map((i) => i.label), themeList.groups.map((g) => g.label));
+  // One tick, on the theme that's chosen, wherever it is.
+  assert.deepStrictEqual(items.filter((i) => i.checked).map((i) => i.id), [`theme:${themeList.themes.at(-1).id}`]);
+  assert.ok(items.every((i) => i.type === 'checkbox'));
+  // A theme a later release adds, which the word tables don't have, shows the list's own name.
+  assert.strictEqual(named((k) => k, 'prefs.theme.newer', 'Newer'), 'Newer');
+  assert.strictEqual(named(() => 'Nuevo', 'prefs.theme.newer', 'Newer'), 'Nuevo');
+});
+
+test('the themes there were at 0.4.0 have names in all four languages, and no name is for a theme that isn’t there', () => {
+  const rows = Object.keys(tables.prefs);
+  const [themes, groups] = [themeList.themes, themeList.groups];
+  for (const theme of themes.filter((x) => ['0.1.0', '0.4.0'].includes(x.since))) assert.strictEqual(english[`prefs.theme.${theme.id}`], theme.label, theme.id);
+  for (const key of rows.filter((k) => k.startsWith('theme.'))) assert.ok(themes.some((x) => `theme.${x.id}` === key), key);
+  for (const key of rows.filter((k) => k.startsWith('group.'))) assert.ok(groups.some((x) => `group.${x.id}` === key), key);
 });
 
 test('every theme: text and the waveform’s colours pass contrast on the page', () => {
@@ -124,7 +170,8 @@ test('every theme: text and the waveform’s colours pass contrast on the page',
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const ratio = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-  const dark = new Set(['dark', 'forest', 'dusk', 'contrast']);
+  // Each theme's tone, as the list gives it and the app sets it: the dark ones take the dark colours for changes.
+  const dark = new Set(themeList.themes.filter((x) => x.tone === 'dark').map((x) => x.id));
   const failures = [];
   for (const theme of THEMES.slice(1)) {
     for (const safe of [false, true]) {

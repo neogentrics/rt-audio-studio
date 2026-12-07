@@ -29,7 +29,7 @@ async function launch(dialogs, profile, mic) {
   return drive(child, port);
 }
 
-test('the app: keyboard only, every control named, record, listen, export, bring in, force-close and reopen', { timeout: 420000 }, async (t) => {
+test('the app: keyboard only, every control named, record, listen, export, bring in, force-close and reopen', { timeout: 720000 }, async (t) => {
   const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-app-'));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
   const dir = path.join(dialogs, 'Test.rtaudio');
@@ -190,6 +190,21 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('Enter');
     await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
     await app.namesAll('the theme pop-up');
+    // A theme is chosen in the pop-up, from each of the shared list's groups after the first: it's set with the list's
+    // own tone, and the keyboard stays on it.
+    const themes = require('../../src/renderer/shared/theme/themes.json');
+    for (const group of themes.groups.slice(1)) {
+      const theme = themes.themes.find((x) => x.group === group.id);
+      await app.evaluate(`document.querySelector('#themeChoices [data-value="${theme.id}"]').focus(); true`);
+      await app.press('Enter');
+      await app.until(`document.documentElement.dataset.theme === '${theme.id}' && document.activeElement.dataset.value === '${theme.id}'`, `the theme ${theme.id}`);
+      assert.strictEqual(await app.evaluate(`document.documentElement.dataset.tone`), theme.tone, theme.id);
+    }
+    // Look and Typeface stay in sight below the list, which scrolls by itself.
+    assert.strictEqual(await app.evaluate(`(() => { const p = document.getElementById('themePop').getBoundingClientRect(); const b = document.getElementById('customize').getBoundingClientRect(); return b.bottom <= p.bottom && b.bottom <= innerHeight; })()`), true);
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#prefs select[data-setting="theme"] optgroup')].map((g) => g.label)`), themes.groups.map((g) => g.label));
+    await app.evaluate(`document.querySelector('#themeChoices [data-value="forest"]').click(); true`);
+    await app.until(`document.documentElement.dataset.theme === 'forest'`, 'the theme back');
     await app.press('Escape');
     await app.until(`document.getElementById('themePop').hidden && document.activeElement.id === 'themeButton'`, 'the pop-up to close');
     await app.press(',', { ctrl: true });
@@ -560,19 +575,31 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   });
 
   await t.test('real text over every look in every theme meets WCAG AA', async () => {
-    await app.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 1300, deviceScaleFactor: 1, mobile: false });
+    // Tall enough for the whole list of themes, so that every name in the pop-up is on show to be measured.
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 1800, deviceScaleFactor: 1, mobile: false });
     // An explanation left open by the keyboard lies over the page, and would be measured as part of it. Its own words
     // are measured on their own, below.
     const set = (changes) => app.evaluate(`import('./ui.js').then((m) => m.change(${JSON.stringify(changes)})).then(() => { window.explain.hide(); return new Promise((r) => setTimeout(r, 60)); }).then(() => true)`);
     const failures = [];
     let measured = 0;
+    let popUp = Infinity;
+    // The suite asks for a margin: 4.7:1, not the bare 4.5:1. As recon-theme's own tests do, it's required of the themes
+    // added since the first ten, told apart by the list's `since`. The ten must pass AA, and any line of theirs under the
+    // margin is printed. (One, on Windows: Sepia's main buttons under the shared Metallic finish, 4.69.)
+    const { themes: listed } = require('../../src/renderer/shared/theme/themes.json');
+    const held = new Set(listed.filter((x) => x.since !== '0.1.0').map((x) => x.id));
+    const underMargin = [];
+    let theme = '';
     const look = async (what, scope) => {
-      const r = await unreadable(app, scope);
+      const r = await unreadable(app, scope, 0.2);
       measured += r.measured;
+      if (scope === '#themePop') popUp = Math.min(popUp, r.measured);
       failures.push(...r.failed.map((f) => `${what}: ${f}`));
+      (held.has(theme) ? failures : underMargin).push(...r.thin.map((f) => `${what}: ${f}`));
     };
     const custom = [{}, { accent: '#e8590c', panel: '#12355b', background: '#4d1518' }, { accent: '#c2255c', panel: '#e6dcc8', background: '#e1e8f1' }];
-    for (const [theme, brand] of [...THEMES.slice(1).map((name) => [name, {}]), ['light', custom[1]], ['dark', custom[2]]]) {
+    for (const [name, brand] of [...THEMES.slice(1).map((id) => [id, {}]), ['light', custom[1]], ['dark', custom[2]]]) {
+      theme = name;
       for (const surface of LOOKS) {
         await set({ theme, surface, brand });
         const what = `${theme} ${surface}${brand.panel ? ` custom ${brand.panel}` : ''}`;
@@ -581,6 +608,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
         await look(`${what}, an explanation`, '#explainBox');
         await app.evaluate(`window.explain.hide(); true`);
         await app.evaluate(`document.getElementById('themeButton').click(); true`);
+        assert.strictEqual(await app.evaluate(`(() => { const list = document.getElementById('themeChoices'); return list.scrollHeight - list.clientHeight; })()`), 0, `${what}: the whole list of themes is on show`);
         await look(`${what}, theme pop-up`, '#themePop');
         await app.evaluate(`document.getElementById('customize').click(); true`);
         await look(`${what}, Preferences`, '#prefs');
@@ -588,6 +616,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       }
     }
     t.diagnostic(`measured ${measured} lines of text`);
+    t.diagnostic(`the ten, past AA but under the 4.7 margin: ${[...new Set(underMargin)].join('; ') || 'none'}`);
     // The measure has to be able to fail: a line made faint on purpose is caught.
     await set({ theme: 'light', surface: 'metallic', brand: {} });
     if (process.env.RTAS_SHOT) fs.writeFileSync(process.env.RTAS_SHOT, Buffer.from((await app.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
@@ -595,7 +624,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.match((await unreadable(app, 'body')).failed.join(), /Hz/);
     await app.evaluate(`document.getElementById('takeFacts').style.color = ''; true`);
     assert.deepStrictEqual(failures.slice(0, 40), []);
-    assert.ok(measured > 1500);
+    assert.ok(measured > 5000);
+    assert.ok(popUp > THEMES.length, `every theme's name was measured in the pop-up: ${popUp} lines`);
 
     // The looks stay flat for High Contrast and for the system's forced colours.
     const finish = () => app.evaluate(`getComputedStyle(document.querySelector('.toolbar')).backgroundImage + getComputedStyle(document.querySelector('.big-btn')).boxShadow`);

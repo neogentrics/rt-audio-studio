@@ -11,7 +11,8 @@ const { createUpdater, canSelfUpdate } = require('./updater');
 const api = require('./api');
 const words = require('../core/words');
 const { Settings } = require('../core/settings');
-const { COMMANDS, CHOICES, menuTemplate, withUpdate } = require('../core/commands');
+const { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups } = require('../core/commands');
+const { list: themeList } = require('../core/themes');
 const effects = require('../core/effects');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -158,11 +159,12 @@ function open() {
     Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ t, run, settings: value, version, update, mac: process.platform === 'darwin' })));
     const commands = [
       ...COMMANDS.filter(Boolean).map((command) => withUpdate(command, update, t)).map(([id, menu, key, keys, label]) => ({ id, label: label ?? t(key, { version }), group: t(`menu.${menu}`), keys: keys?.replace('CmdOrCtrl', process.platform === 'darwin' ? '⌘' : 'Ctrl') ?? '' })),
-      ...CHOICES.map((c) => ({ id: c.id, label: t(c.key), group: t(`menu.${c.group}`), keys: '' })),
+      ...CHOICES.map((c) => ({ id: c.id, label: named(t, c.key, c.name), group: t(`menu.${c.group}`), keys: '' })),
       { id: 'colorSafe', label: t('menu.colorSafe'), group: t('menu.view'), keys: '' },
       { id: 'explain', label: t('menu.explain'), group: t('menu.view'), keys: '' },
     ];
-    return { settings: value, version, commands, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english } };
+    const themes = { groups: themeGroups(t), themes: themeList.themes.map(({ id, group, tone, swatch }) => ({ id, group, tone, swatch })) };
+    return { settings: value, version, commands, themes, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english } };
   };
   const trusted = (handler) => (event, ...args) => {
     if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed');
