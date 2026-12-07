@@ -53,7 +53,10 @@ test('ffprobe, a different tool, reads the same chapters, with their titles', { 
   const out = ffprobe(file);
   assert.deepStrictEqual(out.chapters.map((c) => [c.tags.title, Number(c.start_time), Number(c.end_time)]),
     CHAPTERS.map((c) => [c.title, c.start, c.end]));
-  assert.deepStrictEqual([out.format.tags.title, out.format.tags.album, out.format.tags.artist, out.format.tags.genre, out.format.tags.comment], ['Episode 9', 'Our Show', 'Sam Host', 'Podcast', 'Notes — ü']);
+  assert.deepStrictEqual([out.format.tags.title, out.format.tags.album, out.format.tags.artist, out.format.tags.genre], ['Episode 9', 'Our Show', 'Sam Host', 'Podcast']);
+  // Newer FFmpeg versions name a comment by its language too (`comment-eng`), so any tag that starts with "comment" will do.
+  const comments = Object.entries(out.format.tags).filter(([key]) => key.startsWith('comment')).map(([, value]) => value);
+  assert.deepStrictEqual(comments, ['Notes — ü'], JSON.stringify(out.format.tags));
   // The tone still decodes cleanly end to end: the tag didn't touch the sound.
   const decode = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'null', '-'], { encoding: 'utf8' });
   assert.strictEqual(decode.stderr.trim(), '');
