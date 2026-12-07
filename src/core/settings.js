@@ -1,7 +1,9 @@
 'use strict';
 // The person's settings (v1.0): one small JSON file, replaced in one step. Anything that isn't a value the app knows
 // is put back to its default, so a damaged or hand-edited file can't break the app.
-const THEMES = ['system', 'light', 'sepia', 'dark', 'mist', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast'];
+const { list, resolveTheme, AUTO } = require('./themes');
+
+const THEMES = [AUTO, ...list.themes.map((theme) => theme.id)];
 const LOOKS = ['solid', 'metallic', 'glass'];
 const FONTS = ['sans', 'serif', 'mono'];
 const TOOLS = ['newProject', 'openProject', 'import', 'record', 'play', 'export', 'helpCenter'];
@@ -23,7 +25,7 @@ function clean(raw) {
     if (name) brand.bodyFont = name;
   }
   return {
-    theme: one(s.theme, THEMES, DEFAULTS.theme),
+    theme: resolveTheme(s.theme),
     surface: one(s.surface, LOOKS, DEFAULTS.surface),
     font: one(s.font, FONTS, DEFAULTS.font),
     colorSafe: s.colorSafe === true,
@@ -48,12 +50,18 @@ class Settings {
     let raw = null;
     try { raw = JSON.parse(disk.readFile(file).toString('utf8')); } catch { /* the first run, or unreadable */ }
     this.value = clean(raw);
+    // A theme saved under an older name is kept under the one it has now.
+    if (raw?.theme !== undefined && raw.theme !== this.value.theme) this.save();
   }
 
   set(changes) {
     this.value = clean({ ...this.value, ...changes });
-    try { this.disk.writeFileAtomic(this.file, `${JSON.stringify(this.value, null, 2)}\n`); } catch { /* kept until the app closes */ }
+    this.save();
     return this.value;
+  }
+
+  save() {
+    try { this.disk.writeFileAtomic(this.file, `${JSON.stringify(this.value, null, 2)}\n`); } catch { /* kept until the app closes */ }
   }
 }
 

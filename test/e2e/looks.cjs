@@ -54,8 +54,16 @@ const LINES = `((scope) => {
     const style = getComputedStyle(el);
     const range = document.createRange();
     range.selectNodeContents(node);
+    // Nor is any line a box has scrolled out of sight, or part of the way out. What's at its middle can then be the box's
+    // own parent, which the check below would take for the line itself.
+    const boxes = [];
+    for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+      const flow = getComputedStyle(up);
+      if (flow.overflowX !== 'visible' || flow.overflowY !== 'visible') boxes.push(up.getBoundingClientRect());
+    }
     for (const r of range.getClientRects()) {
       if (r.width < 3 || r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
+      if (boxes.some((b) => r.top < b.top - 1 || r.bottom > b.bottom + 1)) continue;
       // Text scrolled out of a box, or lying under a pop-up or dialog, isn't on show.
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       if (!top || !(el.contains(top) || top.contains(el))) continue;
@@ -66,8 +74,11 @@ const LINES = `((scope) => {
   return out;
 })`;
 
-/** The lines inside `scope` that don't reach WCAG AA over what's really behind them, and how many were measured. */
-async function unreadable({ send, evaluate }, scope) {
+/**
+ * The lines inside `scope` that don't reach WCAG AA over what's really behind them (`failed`), and how many were
+ * measured. With a `margin`, also the lines that reach AA by less than that (`thin`).
+ */
+async function unreadable({ send, evaluate }, scope, margin = 0) {
   const lines = await evaluate(`${LINES}(${JSON.stringify(scope)})`);
   await evaluate(`(() => { const s = new CSSStyleSheet(); s.replaceSync('*, *::before, *::after, *::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; }');
     window.__hide = s; document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))); })()`);
@@ -75,6 +86,7 @@ async function unreadable({ send, evaluate }, scope) {
   await evaluate(`document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.__hide); true`);
   const scale = shot.width / (await evaluate('innerWidth'));
   const failed = [];
+  const thin = [];
   for (const line of lines) {
     const [l, t, r, b] = line.box;
     let worst = Infinity;
@@ -86,9 +98,9 @@ async function unreadable({ send, evaluate }, scope) {
         worst = Math.min(worst, ratio(ink, under));
       }
     }
-    if (worst < line.least) failed.push(`“${line.text}” ${worst.toFixed(2)}`);
+    if (worst < line.least + margin) (worst < line.least ? failed : thin).push(`“${line.text}” ${worst.toFixed(2)}`);
   }
-  return { failed, measured: lines.length };
+  return { failed, thin, measured: lines.length };
 }
 
 module.exports = { unreadable, png };

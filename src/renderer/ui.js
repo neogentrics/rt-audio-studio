@@ -4,7 +4,6 @@ import { appCss, FONT_CHOICES } from './shared/theme/brand.js';
 const $ = (id) => document.getElementById(id);
 const rt = window.rt;
 const t = window.t;
-const DARK = new Set(['dark', 'forest', 'dusk', 'contrast']);
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 // Customize Theme's colours go in as a constructed stylesheet: the security policy allows no inline styles.
 const custom = new CSSStyleSheet();
@@ -14,8 +13,10 @@ let ui = null;
 
 function applyTheme() {
   const s = ui.settings;
+  // Auto is the suite's Night or Paper, as the computer is set. Every other theme, and each one's tone, is the list's.
   const theme = s.theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : s.theme;
-  Object.assign(document.documentElement.dataset, { theme, tone: DARK.has(theme) ? 'dark' : 'light', surface: s.surface, colors: s.colorSafe ? 'safe' : 'normal', font: s.font });
+  const tone = ui.themes.themes.find((x) => x.id === theme)?.tone ?? 'light';
+  Object.assign(document.documentElement.dataset, { theme, tone, surface: s.surface, colors: s.colorSafe ? 'safe' : 'normal', font: s.font });
   const font = s.brand.bodyFont ? `:root body { font-family: "${s.brand.bodyFont}", var(--font-sans); }` : '';
   custom.replaceSync(`${appCss(s.brand)}\n${font}`);
 }
@@ -23,21 +24,71 @@ function applyTheme() {
 const option = (value, label) => new Option(label, value);
 const valuesFor = (setting) => ui.commands.filter((c) => c.id.startsWith(`${setting}:`)).map((c) => [c.id.slice(setting.length + 1), c.label]);
 
+/** One button of the theme pop-up. `home` stays in the page when the buttons are made again, so the focus can go back. */
+function choiceButton(home, setting, value, label) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.dataset.value = value;
+  b.classList.toggle('active', ui.settings[setting] === value);
+  b.setAttribute('aria-pressed', String(ui.settings[setting] === value));
+  b.addEventListener('click', async () => { await change({ [setting]: value }); home.querySelector(`[data-value="${value}"]`).focus(); });
+  return b;
+}
+
+/** Three of a theme's colours, as a small picture beside its name. */
+function swatch(colours) {
+  const out = document.createElement('span');
+  out.className = 'swatch';
+  out.setAttribute('aria-hidden', 'true');
+  out.append(...[colours.desk, colours.page, colours.accent].map((colour) => {
+    const part = document.createElement('i');
+    part.style.background = colour;
+    return part;
+  }));
+  return out;
+}
+
+/** A theme list, in the list's groups: Auto first, then each group under its name. */
+function themeGroupsOf(make) {
+  const labels = new Map(valuesFor('theme'));
+  return [
+    { auto: make('system', labels.get('system')) },
+    ...ui.themes.groups.map((g) => ({ group: g, items: ui.themes.themes.filter((x) => x.group === g.id).map((x) => make(x.id, labels.get(x.id), x)) })).filter((g) => g.items.length),
+  ];
+}
+
+function fillThemes() {
+  const home = $('themeChoices');
+  const row = (buttons) => { const div = document.createElement('div'); div.className = 'seg'; div.append(...buttons); return div; };
+  home.replaceChildren(...themeGroupsOf((value, label, theme) => {
+    const b = choiceButton(home, 'theme', value, label);
+    if (theme) b.prepend(swatch(theme.swatch));
+    return b;
+  }).flatMap((part) => {
+    if (part.auto) return [row([part.auto])];
+    const heading = Object.assign(document.createElement('h3'), { id: `themes-${part.group.id}`, textContent: part.group.label });
+    const buttons = row(part.items);
+    buttons.setAttribute('role', 'group');
+    buttons.setAttribute('aria-labelledby', heading.id);
+    return [heading, buttons];
+  }));
+}
+
 function fillChoices() {
-  for (const box of document.querySelectorAll('#themePop .seg')) {
+  fillThemes();
+  for (const box of document.querySelectorAll('#themePop .seg[data-choice]')) {
     const setting = box.dataset.choice;
-    box.replaceChildren(...valuesFor(setting).map(([value, label]) => {
-      const b = document.createElement('button');
-      b.textContent = label;
-      b.dataset.value = value;
-      b.classList.toggle('active', ui.settings[setting] === value);
-      b.setAttribute('aria-pressed', String(ui.settings[setting] === value));
-      b.addEventListener('click', async () => { await change({ [setting]: value }); box.querySelector(`[data-value="${value}"]`).focus(); });
-      return b;
-    }));
+    box.replaceChildren(...valuesFor(setting).map(([value, label]) => choiceButton(box, setting, value, label)));
   }
   for (const select of document.querySelectorAll('#prefs select[data-setting]')) {
-    select.replaceChildren(...valuesFor(select.dataset.setting).map(([v, label]) => option(v, label)));
+    if (select.dataset.setting === 'theme') {
+      select.replaceChildren(...themeGroupsOf((value, label) => option(value, label)).map((part) => {
+        if (part.auto) return part.auto;
+        const group = Object.assign(document.createElement('optgroup'), { label: part.group.label });
+        group.append(...part.items);
+        return group;
+      }));
+    } else select.replaceChildren(...valuesFor(select.dataset.setting).map(([v, label]) => option(v, label)));
     select.value = ui.settings[select.dataset.setting];
   }
   $('colorSafe').checked = ui.settings.colorSafe;

@@ -63,6 +63,14 @@ test('the release attaches the update files', () => {
   assert.ok(row('linux').includes('release/latest-linux.yml'));
 });
 
+test('a pull request’s builds are signed like any other, and CI’s are given no secrets', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  // Without this electron-builder skips signing on a pull request, and the Mac app’s seal is broken.
+  assert.match(workflow, /CSC_FOR_PULL_REQUEST: 'true'/);
+  // Which is safe only while there’s no certificate or other secret here for a pull request to reach.
+  assert.doesNotMatch(workflow, /secrets\./);
+});
+
 test('the package check knows the GPL from the LGPL', () => {
   const { carriesGpl } = require('../scripts/check-package.cjs');
   assert.ok(carriesGpl('                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n'));
