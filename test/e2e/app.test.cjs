@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
+const { spawnSync } = require('node:child_process');
 const { Disk } = require('../../src/core/disk');
 const { Project } = require('../../src/core/project');
 const { TakeReader } = require('../../src/core/take-reader');
@@ -519,6 +520,24 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.until(`document.getElementById('${state}').textContent.startsWith('${word}: ${word}') && !document.getElementById('${button}').disabled`, `the ${word.toLowerCase()}`);
     }
     await app.namesAll('the show');
+    // Music under speech, set on the show: half a second of the intro's music under the first words.
+    assert.strictEqual(await app.evaluate(`document.getElementById('showMusicOn').checked`), false, 'off to begin with');
+    assert.strictEqual(await app.evaluate(`document.getElementById('showMusicOverlap').disabled`), true, 'the numbers wait for it to be on');
+    await app.tabTo('showMusicOn');
+    await app.press(' ');
+    await app.until(`document.getElementById('showMusicState').textContent === 'Music settings saved.' && !document.getElementById('showMusicOverlap').disabled`, 'the music turned on');
+    await app.tabTo('showMusicOverlap');
+    await app.evaluate(`document.getElementById('showMusicOverlap').value = ''; true`);
+    await app.type('0.5');
+    await app.press('Tab');
+    await app.until(`document.getElementById('showMusicOverlap').value === '0.5' && document.getElementById('showMusicState').textContent === 'Music settings saved.'`, 'the overlap set');
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'show.json'), 'utf8')).music, { on: true, overlap: 0.5, levelDb: -18, fade: 2 });
+    await app.tabTo('showMusicLevel');
+    await app.evaluate(`document.getElementById('showMusicLevel').value = ''; document.getElementById('showMusicState').textContent = ''; true`);
+    await app.type('-99');
+    await app.press('Tab');
+    await app.until(`document.getElementById('showMusicState').textContent.includes('outside') && document.getElementById('showMusicLevel').value === '-18'`, 'a level that can’t be is refused and the kept one comes back');
+    await app.namesAll('the show with music settings');
     // A different intro replaces the first, and the first stays in the list of takes.
     pick('tone.flac');
     await app.tabTo('introChoose');
@@ -536,6 +555,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.strictEqual(await app.evaluate(`document.getElementById('detail-title').value`), 'Episode');
     assert.strictEqual(await app.evaluate(`document.getElementById('episodeLevel').value`), 'mono', 'mono recordings are offered the mono level');
     assert.strictEqual(await app.evaluate(`document.getElementById('exportEpisode').disabled`), true, 'nothing to export yet');
+    assert.deepStrictEqual(await app.evaluate(`['On', 'Overlap', 'Level', 'Fade'].map((n) => { const e = document.getElementById('episodeMusic' + n); return n === 'On' ? e.checked : e.value; })`), [true, '0.5', '-18', '2'], 'the show’s music settings came with the episode');
 
     // Two chapters, each with a recording.
     for (const [n, file] of [[1, 'tone.wav'], [2, 'tone.mp3']]) {
@@ -578,6 +598,48 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(Math.abs(lufs + 19) <= 0.5, `${lufs} LUFS against -19`);
     assert.ok(peak <= -0.9, `true peak ${peak} dB`);
     assert.strictEqual(fs.readFileSync(path.join(dialogs, 'export - Show notes.txt'), 'utf8'), notes, 'the show notes file is the page that was shown');
+    // 0.5 s of the music is under the voice at each end, so the episode is a second shorter than the plain 4.04 s.
+    assert.ok(Math.abs(samples.length / 44100 - 3.04) < 0.01, `${samples.length / 44100} s long`);
+    // A separate loudness tool, where FFmpeg is installed, reads the same file: the app's meter and FFmpeg's agree.
+    const ebu = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', path.join(dialogs, 'export.wav'), '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
+    if (ebu.status === 0) {
+      const summary = ebu.stderr.slice(ebu.stderr.lastIndexOf('Summary:'));
+      const other = Number(/I:\s+(-?[\d.]+) LUFS/.exec(summary)?.[1]);
+      const otherPeak = Number(/Peak:\s+(-?[\d.]+) dBFS/.exec(summary)?.[1]);
+      t.diagnostic(`FFmpeg's ebur128 reads that file as ${other} LUFS, true peak ${otherPeak} dBFS`);
+      assert.ok(Math.abs(other - lufs) <= 0.3, `FFmpeg ${other} LUFS against the app's ${lufs.toFixed(2)}`);
+      assert.ok(otherPeak <= -0.9, `FFmpeg true peak ${otherPeak} dBFS`);
+    } else assert.ok(!process.env.RTAS_REQUIRE_FFPROBE, 'FFmpeg is required here and is not installed');
+
+    // The same episode as MP3, made inside the window: the chapters, the notes and the show's name are inside it.
+    await app.tabTo('episodeFormat');
+    await app.type('m');
+    await app.until(`document.getElementById('episodeFormat').value === 'mp3'`, 'MP3');
+    await app.tabTo('exportEpisode');
+    await app.press('Enter');
+    await app.until(`['done', 'failed'].includes(document.getElementById('episodeResult').dataset.state) && !document.getElementById('exportEpisode').disabled`, 'the episode MP3', 120);
+    assert.strictEqual(await app.evaluate(`document.getElementById('episodeResult').dataset.state`), 'done', await app.evaluate(`document.getElementById('episodeResult').textContent`));
+    const mp3 = path.join(dialogs, 'export.mp3');
+    const read = await (await import('music-metadata')).parseFile(mp3, { duration: true });
+    const frames = read.native['ID3v2.3'];
+    const chapters = frames.filter((f) => f.id === 'CHAP').map((f) => [f.value.info.startTime, f.value.info.endTime]);
+    t.diagnostic(`the episode MP3: ${read.format.duration.toFixed(2)} s, chapters ${JSON.stringify(chapters)} (made-up tones)`);
+    assert.strictEqual(chapters.length, 4);
+    const near = (got, want) => assert.ok(Math.abs(got - want) <= 40, `${got} ms against ${want} ms`);
+    [[0, 500], [500, 1500], [1500, 2540], [2540, 3040]].forEach(([from, to], i) => { near(chapters[i][0], from); near(chapters[i][1], to); });
+    assert.ok(Math.abs(read.format.duration - 3.04) < 0.1, 'the chapters run to the end of the sound');
+    assert.deepStrictEqual(frames.find((f) => f.id === 'CTOC').value.childElementIds, ['chp0', 'chp1', 'chp2', 'chp3']);
+    assert.deepStrictEqual([read.common.title, read.common.album, read.common.genres?.[0]], ['Episode', 'Show', 'Podcast']);
+    assert.strictEqual(frames.find((f) => f.id === 'COMM').value.text, 'Two tones.');
+    assert.ok(!read.common.picture?.length, 'this show has no cover to carry');
+    // FFmpeg's ffprobe is a different reader again: the same times, with the titles.
+    const probe = spawnSync('ffprobe', ['-v', 'error', '-show_chapters', '-of', 'json', mp3], { encoding: 'utf8' });
+    if (probe.status === 0) {
+      const found = JSON.parse(probe.stdout).chapters;
+      assert.deepStrictEqual(found.map((c) => c.tags.title), ['Intro', 'Chapter 1', 'Chapter 2', 'Outro']);
+      found.forEach((c, i) => { near(Number(c.start_time) * 1000, chapters[i][0]); near(Number(c.end_time) * 1000, chapters[i][1]); });
+      t.diagnostic('ffprobe read the same four chapters');
+    } else assert.ok(!process.env.RTAS_REQUIRE_FFPROBE, 'ffprobe is required here and is not installed');
     // The show was never changed by any of it.
     const showData = JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'project.json'), 'utf8'));
     assert.strictEqual(showData.takes.length, 3, 'the show has its two intros and its outro, and nothing of the episode');

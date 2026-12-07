@@ -13,8 +13,7 @@ Nothing yet.
 The first podcast release, and the first after 1.0.0 (there is no 1.1, 1.2 or 1.3): a show kept in episodes, each made
 at one level with show notes, help on every control, a fuller tutorial, smart noise removal as an optional download, an app
 that updates itself, and the suite's themes at their newest. It was tested on made-up sound and a pretend microphone. A
-real microphone over two hours, and the microphone permission on a Mac, haven't been tried yet. *Music under speech* and
-*chapters and tags inside the MP3* are not in it.
+real microphone over two hours, and the microphone permission on a Mac, haven't been tried yet.
 
 ### Security
 - **Two build tools updated**: `tar` 7.5.24 to 8.1.5, which `electron-builder` and `node-gyp` use, for the
@@ -39,7 +38,18 @@ real microphone over two hours, and the microphone permission on a Mac, haven't 
   and peaks under the limit, in mono and stereo. Not tried in a podcast app.
 - **Show notes**: a plain page with the title, the show, your words about the episode, and every chapter with
   the time it starts in the finished file, with *Copy the chapter times* and *Copy the show notes*. The page is also saved
-  beside the exported episode. Chapter times aren't written into the MP3 itself yet.
+  beside the exported episode.
+- **Music under speech**: the intro's music can carry on under your first words and the outro's music start
+  under your last, turned down by itself. *Fade the music under the voice* is set on the show, so each new episode starts
+  with it, and can be changed in an episode: how many seconds under the voice, how quiet the music is there, and how long
+  the fade takes. Only the music is turned down. It's off until you turn it on, and the chapter times follow your voice.
+  Tested with made-up tones: the music reaches the set level under the voice, the voice is unchanged, and the whole
+  episode is still brought to its level. How real music sounds under a real voice hasn't been judged.
+- **Chapters, cover and notes inside the MP3**: an episode exported as MP3 carries its chapters (name, start
+  and end), the cover, the show as the album, *Podcast* as the kind, and your notes as a comment, written as ID3v2
+  chapter frames, so podcast apps that read chapters show them. WAV and FLAC files carry the title and tags but not the
+  chapters. Read back with two programs we didn't write, a library (music-metadata) and FFmpeg's `ffprobe`; not tried in a
+  podcast app. An MP3 holds up to 255 chapters.
 - **A fuller tutorial**: the tour now has 14 steps instead of 5, on a practice book of three takes of made-up
   sound. It carries on from listening through editing (mark a loud burst, cut it out, undo it), cleaning up (hum
   removal, hearing it with and without, measuring the levels), chapters (make one and put a take in it) and the finished

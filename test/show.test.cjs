@@ -86,7 +86,7 @@ test('a new episode starts with the show’s intro, outro, room tone, recipes, c
   // It is its own project, and says where it came from.
   const reopened = Project.open(disk, dir);
   assert.strictEqual(reopened.data.name, 'Episode 1');
-  assert.deepStrictEqual(show.kindOf(disk, dir), { kind: 'episode', data: { recipe: 'My voice', show: 'Our Show', notes: '' } });
+  assert.deepStrictEqual(show.kindOf(disk, dir), { kind: 'episode', data: { recipe: 'My voice', show: 'Our Show', notes: '', music: { on: false, overlap: 5, levelDb: -18, fade: 2 } } });
   const book = Book.load(disk, reopened);
   assert.deepStrictEqual(book.chapters, []);
   assert.deepStrictEqual(book.section('opening').clips.map((k) => k.take), [s.intro.id]);
@@ -155,7 +155,8 @@ async function makeEpisode(channels = 1) {
 
 test('the chapter times are where the chapters are in the finished file, and the notes list them', async () => {
   const { ep, book } = await makeEpisode();
-  const times = episode.timeline(book, { opening: 'Intro', closing: 'Outro' });
+  const { times, total } = episode.timeline(book, { opening: 'Intro', closing: 'Outro' });
+  assert.strictEqual(total, 12);
   assert.deepStrictEqual(times.map((c) => [c.name, c.start]), [['Intro', 0], ['Why we started', 2], ['The numbers', 7], ['Outro', 11]]);
   const joined = await episode.episodeReader(disk, ep, book);
   assert.strictEqual(joined.frames, 12 * RATE);

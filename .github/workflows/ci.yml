@@ -29,6 +29,23 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # FFmpeg's ffprobe and ffmpeg are only a second opinion in the tests: they read the chapters and the loudness of the
+      # files the app makes, as readers we didn't write. Nothing of FFmpeg goes into the app. They must be there on
+      # Linux; on the other two the tests use them if they could be installed, and say so if not.
+      - name: A second reader for the tests (FFmpeg's ffprobe)
+        shell: bash
+        timeout-minutes: 10
+        continue-on-error: ${{ runner.os != 'Linux' }}
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            case "$RUNNER_OS" in
+              Linux) sudo apt-get update && sudo apt-get install -y ffmpeg ;;
+              macOS) brew install ffmpeg ;;
+              Windows) choco install ffmpeg -y --no-progress ;;
+            esac
+          fi
+          ffprobe -version | head -1
+          if [ "$RUNNER_OS" = Linux ]; then echo "RTAS_REQUIRE_FFPROBE=1" >> "$GITHUB_ENV"; fi
       - run: npm test
       - name: The app records, exports and recovers (pretend microphone, virtual display)
         if: runner.os == 'Linux'

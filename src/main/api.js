@@ -13,7 +13,7 @@ const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const { Book } = require('../core/book');
 const { sectionReader, sampleReader, chapterFiles, safeName } = require('../core/assemble');
-const { tagFile } = require('../core/tags');
+const { tagFile, MAX_CHAPTERS: MAX_MP3_CHAPTERS } = require('../core/tags');
 const { readCover } = require('../core/cover');
 const { M4bWriter, MAX_CHAPTERS } = require('../core/m4b');
 const M4B_KBPS = [96, 128, 160, 192];
@@ -22,6 +22,7 @@ const { measure, InputCheck, LevelTotal } = require('../core/levels');
 const practiceBook = require('../core/practice');
 const shows = require('../core/show');
 const episodes = require('../core/episode');
+const music = require('../core/music');
 const smart = require('../core/denoise');
 
 const disk = new Disk();
@@ -107,6 +108,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
         name: project.data.name,
         kind: marker.kind,
         recipe: marker.data?.recipe ?? null,
+        music: marker.data?.music ?? null,
         showName: marker.kind === 'episode' ? marker.data.show : null,
         notes: marker.kind === 'episode' ? marker.data.notes : '',
         channels,
@@ -360,8 +362,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
     const { kind, data } = shows.kindOf(disk, p.dir);
     if (kind !== 'episode') throw new Error('Only an episode has show notes');
     const book = Book.load(disk, p);
-    const times = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) });
-    const total = book.sections.reduce((n, c) => n + c.clips.reduce((m, k) => m + book.seconds(k.id), 0), 0);
+    const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, data.music);
     return { text: episodes.showNotes({ title: book.details.title, show: data.show, notes: data.notes, times, total, heading: String(words.chapters) }), times: episodes.chapterTimes(times, total), total };
   }
 
@@ -422,6 +423,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       const p = needProject();
       if (recipe) recipes.find(disk, p, recipe);
       shows.setRecipe(disk, p, recipe || null);
+      return state();
+    },
+    /** The intro and outro music under the voice: for a show, which its new episodes start with, or for one episode. */
+    musicSet(raw) {
+      idle();
+      shows.setMusic(disk, needProject(), music.checked(raw));
       return state();
     },
     episodeNotes(text) {
@@ -687,18 +694,22 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       if (!first) throw new Error('The episode has no chapters yet');
       const rate = checkFormat({ format, bits, kbps }, sampleRate || book.takeOf(first.id).sampleRate);
       const details = book.details;
+      if (format === 'mp3' && episodes.sectionsOf(book).length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
       const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: path.join(p.dir, 'exports') });
       if (!file) return null;
       idle();
       checkDestination(p, file);
-      const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f) });
       const show = shows.kindOf(disk, p.dir).data;
+      const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music });
       const after = () => {
         const notes = notesFor(words);
         const stem = path.join(path.dirname(file), `${path.basename(file, path.extname(file))} - ${safeName(String(words.notesFile))}.txt`);
         disk.writeFileAtomic(stem, notes.text);
       };
-      return startFile(reader, file, { format, rate, bits }, { ...details, album: show.show || details.title, title: details.title }, after);
+      // MP3 carries the chapters, the cover and the notes inside it. A chapter ends where the next one starts, and the last at the end.
+      const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, show.music);
+      const chapters = times.map((c, i) => ({ title: c.name, start: c.start, end: times[i + 1]?.start ?? total }));
+            return startFile(reader, file, { format, rate, bits }, { ...details, album: show.show || details.title, title: details.title, genre: 'Podcast', notes: show.notes, chapters }, after);
     },
 
     /**

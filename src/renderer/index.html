@@ -294,6 +294,15 @@
       </div>
       <div class="row"><label><span data-t="show.recipe"></span> <select id="showRecipe" data-explain="showRecipe"></select></label></div>
       <p class="small" data-t="show.recipeSay"></p>
+      <h3 data-t="show.musicTitle" data-explain="musicTitle"></h3>
+      <p class="small" data-t="show.musicSay"></p>
+      <div class="row">
+        <label><input type="checkbox" id="showMusicOn" data-explain="musicOn"> <span data-t="show.musicOn"></span></label>
+        <label><span data-t="show.musicOverlap"></span> <input type="number" id="showMusicOverlap" data-explain="musicOverlap" min="0" max="30" step="0.5" value="5"></label>
+        <label><span data-t="show.musicLevel"></span> <input type="number" id="showMusicLevel" data-explain="musicLevel" min="-40" max="-6" step="1" value="-18"></label>
+        <label><span data-t="show.musicFade"></span> <input type="number" id="showMusicFade" data-explain="musicFade" min="0.5" max="10" step="0.5" value="2"></label>
+        <span id="showMusicState" class="small" aria-live="polite"></span>
+      </div>
     </section>
     <section id="episodePanel" aria-labelledby="episodeTitle" hidden>
       <h2 id="episodeTitle" data-explain="episodeTitle" data-t="episode.title"></h2>
@@ -301,6 +310,15 @@
       <div><label for="episodeNotes" data-t="episode.notes"></label></div>
       <textarea id="episodeNotes" data-explain="episodeNotes" data-explain-name="episode.notes" rows="5" cols="70" maxlength="20000"></textarea>
       <div class="row"><button id="saveNotes" data-explain="saveNotes" data-t="episode.saveNotes"></button> <span id="notesState" class="small" aria-live="polite"></span></div>
+      <h3 data-t="show.musicTitle" data-explain="musicTitle"></h3>
+      <p class="small" data-t="show.musicSay"></p>
+      <div class="row">
+        <label><input type="checkbox" id="episodeMusicOn" data-explain="musicOn"> <span data-t="show.musicOn"></span></label>
+        <label><span data-t="show.musicOverlap"></span> <input type="number" id="episodeMusicOverlap" data-explain="musicOverlap" min="0" max="30" step="0.5" value="5"></label>
+        <label><span data-t="show.musicLevel"></span> <input type="number" id="episodeMusicLevel" data-explain="musicLevel" min="-40" max="-6" step="1" value="-18"></label>
+        <label><span data-t="show.musicFade"></span> <input type="number" id="episodeMusicFade" data-explain="musicFade" min="0.5" max="10" step="0.5" value="2"></label>
+        <span id="episodeMusicState" class="small" aria-live="polite"></span>
+      </div>
       <h3 data-t="episode.file" data-explain="episodeFile"></h3>
       <div class="row">
         <label><span data-t="episode.level"></span> <select id="episodeLevel" data-explain="episodeLevel"><option value="apple" data-t="episode.levelApple"></option><option value="mono" data-t="episode.levelMono"></option></select></label>

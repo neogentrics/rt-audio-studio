@@ -7,6 +7,7 @@ const path = require('node:path');
 const { Project } = require('./project');
 const { Book } = require('./book');
 const { EditList } = require('./edits');
+const music = require('./music');
 
 const SHOW = 'show.json';
 const EPISODE = 'episode.json';
@@ -24,7 +25,7 @@ function kindOf(disk, dir) {
     let data;
     try { data = JSON.parse(disk.readFile(where).toString('utf8')); } catch { throw unreadable(file); }
     if (data?.format !== FORMAT) throw unreadable(file);
-    return { kind, data: { recipe: typeof data.recipe === 'string' ? data.recipe : null, show: tidy(data.show, 120), notes: tidy(data.notes, NOTES_LIMIT) } };
+    return { kind, data: { recipe: typeof data.recipe === 'string' ? data.recipe : null, show: tidy(data.show, 120), notes: tidy(data.notes, NOTES_LIMIT), music: music.settings(data.music) } };
   }
   return { kind: null, data: null };
 }
@@ -44,6 +45,13 @@ function setRecipe(disk, project, recipe) {
   const { kind, data } = kindOf(disk, project.dir);
   if (kind !== 'show') throw new Error('Only a show has a recipe for its episodes');
   write(disk, project.dir, SHOW, { ...data, recipe: recipe || null });
+}
+
+/** Music under speech, for a show (its new episodes start with it) or for one episode. */
+function setMusic(disk, project, settings) {
+  const { kind, data } = kindOf(disk, project.dir);
+  if (!kind) throw new Error('Only a show or an episode has music settings');
+  write(disk, project.dir, kind === 'show' ? SHOW : EPISODE, { ...data, music: music.checked(settings) });
 }
 
 function setNotes(disk, project, notes) {
@@ -96,7 +104,7 @@ async function newEpisode(disk, showDir, episodeDir) {
       data.details = { ...book.details, title: episode.data.name };
       if (cover && disk.exists(path.join(episode.dir, cover.file))) data.cover = { ...cover };
     });
-    write(disk, episode.dir, EPISODE, { show: show.data.name, recipe: found.data.recipe, notes: '' });
+    write(disk, episode.dir, EPISODE, { show: show.data.name, recipe: found.data.recipe, notes: '', music: found.data.music });
   } catch (err) {
     disk.removeFolder(episodeDir);
     throw err;
@@ -104,4 +112,4 @@ async function newEpisode(disk, showDir, episodeDir) {
   return episode;
 }
 
-module.exports = { kindOf, makeShow, setRecipe, setNotes, newEpisode, SHOW, EPISODE, NOTES_LIMIT };
+module.exports = { kindOf, makeShow, setRecipe, setMusic, setNotes, newEpisode, SHOW, EPISODE, NOTES_LIMIT };

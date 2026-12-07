@@ -241,3 +241,11 @@ Checked 1 December 2026, by reading each package's licence file and searching ev
 - **What a check sends.** `electron-updater` sends with each check a random ID that it makes and keeps on the computer (`x-user-staging-id`, for rolling a release out to some people first). The app sends the same blank ID from every copy instead, and the update test checks what reaches the server.
 - **What proves a download.** Each download is checked against the checksum in the release's `latest.yml`. The builds are unsigned, so there's no signature to check as well: whoever can publish a release in this repository can put a new version on people's computers. Signing would add that check.
 
+## MP3 chapters and tags (v1.4)
+
+Checked 8 December 2026. **No new library.** The chapters in an MP3 are written by `src/core/tags.js` from the published *ID3v2 chapter frame addendum*: a `CTOC` table of contents (top-level and ordered, naming its children in one byte, so at most 255 of them) and one `CHAP` frame for each chapter, with its start and end in milliseconds, the byte offsets left as "not used" and its title as a `TIT2` frame inside. They sit in the same ID3v2.3 tag as the title, album, author, cover (`APIC`), genre and a `COMM` comment that carries the episode's notes. The sound is copied as it is.
+
+They are read back by two programs we didn't write, both only in the tests: **music-metadata** (MIT, already a development dependency) everywhere, and **FFmpeg's `ffprobe` and `ffmpeg`** (FFmpeg is LGPL or GPL, depending on how it was built), which the tests call as a separate program and which is never in the app, never linked and never shipped. CI installs it on all three systems; the tests require it on Linux and use it elsewhere if it is there. It also measures the loudness of the exported episode as a second opinion on the app's meter.
+
+Music-metadata found a real mistake the first time it read them: a table of contents with more than 255 chapters wrote its count wrongly, so a longer list is refused up front now. A podcast app hasn't read one yet.
+

@@ -1193,8 +1193,9 @@
     for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters']) $(id).disabled = on || (id === 'record' && !mic);
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
-    if (project?.kind === 'episode') episodeChoices();
+    if (project?.kind === 'episode') { episodeChoices(); showMusic('episode'); }
     if (project?.kind === 'show') {
+      showMusic('show');
       for (const [which, id] of [['opening', 'intro'], ['closing', 'outro']]) {
         $(`${id}Choose`).disabled = on || recording;
         $(`${id}Remove`).disabled = on || !project.credits[which]?.clips.length;
@@ -1275,6 +1276,7 @@
         $(`${id}Remove`).disabled = !clip || busy;
         $(`${id}Choose`).disabled = busy || recording;
       }
+      showMusic('show');
       rt.recipes().then(({ recipes: names }) => {
         const chosen = names.includes(project.recipe) ? project.recipe : '';
         $('showRecipe').replaceChildren(new Option(t('show.recipeNone'), ''), ...names.map((n) => new Option(n, n)));
@@ -1291,8 +1293,37 @@
         $('episodeResult').textContent = '';
         $('episodeResult').dataset.state = '';
       }
+      showMusic('episode');
       episodeChoices();
       refreshNotes().catch(fail);
+    }
+  }
+
+  /** Music under speech, in the show's panel or the episode's. The boxes show what's kept, unless one is being typed in. */
+  function showMusic(pre) {
+    const m = project.music;
+    if (!m) return;
+    const boxes = { On: 'on', Overlap: 'overlap', Level: 'levelDb', Fade: 'fade' };
+    for (const [id, key] of Object.entries(boxes)) {
+      const el = $(`${pre}Music${id}`);
+      if (document.activeElement === el) continue;
+      if (key === 'on') el.checked = m.on; else el.value = String(m[key]);
+      if (key !== 'on') el.disabled = busy || !m.on;
+    }
+    $(`${pre}MusicOn`).disabled = busy;
+  }
+
+  async function saveMusic(pre) {
+    if (!project || busy || recording) return;
+    const value = (id) => Number($(`${pre}Music${id}`).value);
+    const state = $(`${pre}MusicState`);
+    try {
+      showProject(await rt.musicSet({ on: $(`${pre}MusicOn`).checked, overlap: value('Overlap'), levelDb: value('Level'), fade: value('Fade') }));
+      state.textContent = t('show.musicSaved');
+      if (project.kind === 'episode') refreshNotes().catch(fail);
+    } catch (err) {
+      state.textContent = reason(err);
+      showMusic(pre);
     }
   }
 
@@ -1459,6 +1490,9 @@
   $('outroChoose').addEventListener('click', () => chooseCredit('closing'));
   $('introRemove').addEventListener('click', () => removeCredit('opening'));
   $('outroRemove').addEventListener('click', () => removeCredit('closing'));
+  for (const pre of ['show', 'episode']) {
+    for (const id of ['On', 'Overlap', 'Level', 'Fade']) $(`${pre}Music${id}`).addEventListener('change', () => saveMusic(pre));
+  }
   $('showRecipe').addEventListener('change', () => rt.showSet({ recipe: $('showRecipe').value }).then(showProject).catch(fail));
   $('saveNotes').addEventListener('click', () => saveNotes());
   $('episodeNotes').addEventListener('change', () => saveNotes());

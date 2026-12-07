@@ -4,6 +4,7 @@
 // come from the same list, so the times in the notes are where the chapters are in the file.
 const { JoinedReader, sectionReader } = require('./assemble');
 const { ProcessedReader, solveGain } = require('./effects');
+const music = require('./music');
 
 /**
  * The levels offered. Apple Podcasts asks for about -16 LUFS, give or take 1, with peaks no higher than -1 dB, and says
@@ -31,8 +32,11 @@ function sectionsOf(book) {
   return sections;
 }
 
-/** The sound of the whole episode before its own level is set, with each recording's edits and effects. */
-async function episodeReader(disk, project, book, { gainFor } = {}) {
+/**
+ * The sound of the whole episode before its own level is set, with each recording's edits and effects. With `under` on,
+ * the intro's music runs on under the first words and the outro's music starts under the last (see music.js).
+ */
+async function episodeReader(disk, project, book, { gainFor, under } = {}) {
   const parts = [];
   try {
     for (const section of sectionsOf(book)) {
@@ -43,7 +47,12 @@ async function episodeReader(disk, project, book, { gainFor } = {}) {
       }
       parts.push(part);
     }
-    return new JoinedReader(parts);
+    const settings = music.settings(under);
+    if (!settings.on || !settings.overlap) return new JoinedReader(parts);
+    const sections = sectionsOf(book);
+    const pick = (kind) => { const i = sections.findIndex((s) => s.kind === kind); return i < 0 ? null : parts[i]; };
+    const voice = new JoinedReader(parts.filter((_, i) => sections[i].kind === 'chapter'));
+    return music.underVoice({ opening: pick('opening'), voice, closing: pick('closing') }, settings);
   } catch (err) {
     for (const p of parts) p.close();
     throw err;
@@ -54,9 +63,9 @@ async function episodeReader(disk, project, book, { gainFor } = {}) {
  * The episode ready to be written: joined, then brought to `level` as a whole, with the peaks held at the ceiling.
  * Returns the reader and what was done to the level.
  */
-async function leveledEpisode(disk, project, book, level, { gainFor, onProgress } = {}) {
+async function leveledEpisode(disk, project, book, level, { gainFor, onProgress, under } = {}) {
   const effects = loudnessFor(level);
-  const joined = await episodeReader(disk, project, book, { gainFor });
+  const joined = await episodeReader(disk, project, book, { gainFor, under });
   try {
     const solved = await solveGain(joined, effects, { onProgress });
     return { reader: new ProcessedReader(joined, effects, solved.gainDb), solved, level: LEVELS[level] };
@@ -66,14 +75,33 @@ async function leveledEpisode(disk, project, book, level, { gainFor, onProgress 
   }
 }
 
-/** Each section's name and where it starts in the file, in seconds. `names` says what to call the intro and outro. */
-function timeline(book, names) {
-  let at = 0;
-  return sectionsOf(book).map((s) => {
-    const start = at;
-    at += book.section(s.id).clips.reduce((n, k) => n + book.seconds(k.id), 0);
+/** The seconds of the intro, of the chapters together, and of the outro. */
+function lengths(book) {
+  const seconds = (id) => book.section(id).clips.reduce((n, k) => n + book.seconds(k.id), 0);
+  return {
+    intro: seconds('opening'),
+    voice: book.chapters.reduce((n, c) => n + seconds(c.id), 0),
+    outro: seconds('closing'),
+  };
+}
+
+/**
+ * Each section's name and where it starts in the file, in seconds, and how long the file is. A chapter starts where its
+ * voice does, so with music under the voice the first chapter starts before the intro's music ends, and the outro starts
+ * where the last chapter's voice ends.
+ */
+function timeline(book, names, under) {
+  const place = music.layout(lengths(book), under);
+  let at = place.voiceStart;
+  const times = sectionsOf(book).map((s) => {
+    let start;
+    if (s.kind === 'opening') start = 0;
+    else if (s.kind === 'closing') start = place.voiceEnd;
+    else start = at;
+    if (s.kind === 'chapter') at += book.section(s.id).clips.reduce((n, k) => n + book.seconds(k.id), 0);
     return { id: s.id, name: s.kind === 'chapter' ? s.name : names[s.kind], start };
   });
+  return { times, total: place.total };
 }
 
 /** 1:05 or, once the episode is an hour or more, 1:01:05. */
@@ -104,4 +132,4 @@ function showNotes({ title, show, notes, times, total, heading }) {
   return `${lines.join('\n')}\n`;
 }
 
-module.exports = { LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, timeline, clock, chapterTimes, showNotes };
+module.exports = { LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, lengths, timeline, clock, chapterTimes, showNotes };

@@ -7,12 +7,13 @@
 // as the narrator, and also under its own name.
 
 const GENRE = 'Audiobook';
+const MAX_CHAPTERS = 255;
 const SOFTWARE = 'RT Audio Studio';
 
 /** The fields a file gets, from the book's details and the file's own. Empty ones are left out. */
-function fields({ title, album, author, narrator, series, track, tracks }) {
+function fields({ title, album, author, narrator, series, track, tracks, genre, notes, chapters }) {
   const text = (v) => String(v ?? '').trim();
-  return { title: text(title), album: text(album), author: text(author), narrator: text(narrator), series: text(series), track, tracks };
+  return { title: text(title), album: text(album), author: text(author), narrator: text(narrator), series: text(series), track, tracks, genre: text(genre) || GENRE, notes: text(notes), chapters: chapters ?? [] };
 }
 
 // ---- ID3v2.3 ----
@@ -26,6 +27,27 @@ function frame(id, body) {
 }
 const textFrame = (id, value) => frame(id, Buffer.concat([Buffer.from([1]), utf16(value)]));
 const userFrame = (name, value) => frame('TXXX', Buffer.concat([Buffer.from([1]), utf16(name), Buffer.from([0, 0]), utf16(value)]));
+/** A comment: language, an empty short description, then the text. Players show it as the episode's notes. */
+const commentFrame = (value) => frame('COMM', Buffer.concat([Buffer.from([1]), Buffer.from('eng', 'latin1'), utf16(''), Buffer.from([0, 0]), utf16(value)]));
+
+/**
+ * Chapters, as the ID3v2 chapter addendum lays them out: one CHAP frame for each, with its start and end in
+ * milliseconds and its title, and a table of contents frame that lists them in order. The byte offsets are left at
+ * "not used" (all ones), as the addendum says for a time-based file.
+ */
+function chapterFrames(chapters) {
+  // The table of contents counts its entries in one byte.
+  if (chapters.length > MAX_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
+  const ms = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(Math.max(0, Math.min(0xfffffffe, Math.round(n)))); return b; };
+  const ids = chapters.map((_, i) => `chp${i}`);
+  const toc = frame('CTOC', Buffer.concat([Buffer.from('toc\0', 'latin1'), Buffer.from([0x03, ids.length]), ...ids.map((id) => Buffer.from(`${id}\0`, 'latin1'))]));
+  const each = chapters.map((c, i) => frame('CHAP', Buffer.concat([
+    Buffer.from(`${ids[i]}\0`, 'latin1'), ms(c.start * 1000), ms(Math.max(c.end, c.start) * 1000), Buffer.alloc(8, 0xff),
+    textFrame('TIT2', String(c.title ?? '').trim() || String(i + 1)),
+  ])));
+  return [toc, ...each];
+}
+
 function pictureFrame({ mime, data }) {
   // Text in Latin-1, then picture type 3, the front cover, with no description.
   return frame('APIC', Buffer.concat([Buffer.from([0]), Buffer.from(`${mime}\0`, 'latin1'), Buffer.from([3, 0]), data]));
@@ -41,11 +63,13 @@ function id3(input, cover = null) {
   add('TPE2', f.author);
   add('TCOM', f.narrator);
   if (f.track) add('TRCK', f.tracks ? `${f.track}/${f.tracks}` : String(f.track));
-  add('TCON', GENRE);
+  add('TCON', f.genre);
   add('TSSE', SOFTWARE);
+  if (f.notes) frames.push(commentFrame(f.notes));
   if (f.narrator) frames.push(userFrame('NARRATOR', f.narrator));
   if (f.series) frames.push(userFrame('SERIES', f.series));
   if (cover) frames.push(pictureFrame(cover));
+  if (f.chapters.length) frames.push(...chapterFrames(f.chapters));
   const body = Buffer.concat(frames);
   const head = Buffer.alloc(10);
   head.write('ID3', 0, 'ascii');
@@ -59,7 +83,7 @@ function id3(input, cover = null) {
 function vorbisComment(input) {
   const f = fields(input);
   const list = [['TITLE', f.title], ['ALBUM', f.album], ['ARTIST', f.author], ['ALBUMARTIST', f.author], ['COMPOSER', f.narrator],
-    ['NARRATOR', f.narrator], ['SERIES', f.series], ['TRACKNUMBER', f.track ? String(f.track) : ''], ['TRACKTOTAL', f.tracks ? String(f.tracks) : ''], ['GENRE', GENRE]]
+    ['NARRATOR', f.narrator], ['SERIES', f.series], ['TRACKNUMBER', f.track ? String(f.track) : ''], ['TRACKTOTAL', f.tracks ? String(f.tracks) : ''], ['GENRE', f.genre]]
     .filter(([, v]) => v).map(([k, v]) => Buffer.from(`${k}=${v}`, 'utf8'));
   const sized = (b) => { const n = Buffer.alloc(4); n.writeUInt32LE(b.length); return Buffer.concat([n, b]); };
   const count = Buffer.alloc(4);
@@ -108,7 +132,7 @@ function riffChunk(id, body) {
 
 function wavTags(input, cover) {
   const f = fields(input);
-  const info = [['INAM', f.title], ['IPRD', f.album], ['IART', f.author], ['ICMT', f.narrator ? `Narrator: ${f.narrator}` : ''], ['ITRK', f.track ? String(f.track) : ''], ['IGNR', GENRE], ['ISFT', SOFTWARE]]
+  const info = [['INAM', f.title], ['IPRD', f.album], ['IART', f.author], ['ICMT', f.narrator ? `Narrator: ${f.narrator}` : ''], ['ITRK', f.track ? String(f.track) : ''], ['IGNR', f.genre], ['ISFT', SOFTWARE]]
     .filter(([, v]) => v).map(([id, v]) => riffChunk(id, Buffer.from(`${v}\0`, 'utf8')));
   return Buffer.concat([riffChunk('LIST', Buffer.concat([Buffer.from('INFO'), ...info])), riffChunk('id3 ', id3(input, cover))]);
 }
@@ -154,4 +178,4 @@ function tagFile(disk, file, format, input, cover = null) {
   }
 }
 
-module.exports = { tagFile, id3, vorbisComment, wavTags, GENRE };
+module.exports = { tagFile, id3, vorbisComment, wavTags, GENRE, MAX_CHAPTERS };

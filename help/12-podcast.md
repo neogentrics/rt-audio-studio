@@ -8,9 +8,19 @@ For a podcast. A **show** keeps what every episode shares, and a new **episode**
 - **Choose the intro…** and **Choose the outro…** pick audio files, such as your music. They are copied, never changed, and they take the place of the intro or outro there was. The old one stays in the list of takes.
 - **Recipe for new recordings** is one of the recipes you saved under *Clean up*. Every new recording in an episode of this show gets it, as long as it can. Noise reduction needs room tone.
 - The cover and the title, author, narrator and series are under **The book**, as for any project.
+- **Music under speech** is under *The show*, and in each episode too. See below.
 
 ## Make an episode
 **New episode from show…** asks for the show's folder, then for a name for the episode. The episode is a new project that starts with a copy of the show's intro, outro, room tone, recipes, cover and details, and the episode's name as its title. It has no chapters yet. Make them as you would for a book: **New chapter**, then record or bring in audio. The show itself is never changed.
+
+## Music under speech
+Normally the intro plays, then your voice, then the outro, each on its own. Turn on **Fade the music under the voice** and the intro's music carries on under your first words, and the outro's music starts under your last, turned down by itself. Only the music is turned down. Your voice is never changed.
+
+- **Seconds under the voice** is how long the music runs under the voice at each end. It can't be longer than the music, and the two ends together can't use up more than half of what's spoken, so it is shortened to fit.
+- **Music level under the voice (dB)** is how quiet the music is while someone speaks. A bigger minus is quieter. −18 is a good start.
+- **Fade length (seconds)** is how long the music takes to go down under your voice, and to fade out at the end of the intro or come up after your last words.
+
+Set it on the show and every new episode starts with it, then change it in an episode if that one needs something else. It's off until you turn it on. The overlap makes the episode shorter by the time it shares, and the chapter times follow your voice: the first chapter starts where your first words do, and the outro where your last words end. It's tested with made-up tones. How a real piece of music sounds under a real voice is for your ears to judge.
 
 ## The episode as one file
 **The episode** has what you need to publish it:
@@ -25,4 +35,7 @@ An MP3 is encoded after its level is set, and the app checks it afterwards and e
 ## Show notes
 **The show notes page** is plain text: the title, the show, what you wrote, and each chapter with the time it starts in the finished file. The times are where the chapters really are in the exported file. **Copy the chapter times** copies just those lines, one to a line, for a podcast host. **Copy the show notes** copies the whole page. Exporting the episode also saves the page beside the file, named like it, ending *- Show notes.txt*.
 
-Chapter times don't go inside the MP3 yet, so podcast apps won't show chapters on their own.
+## Chapters, cover and notes inside the MP3
+An MP3 made with **Export the episode** carries more than the sound. Inside it are the chapters (each with its name and where it starts and ends), the cover, the show's name as the album, the title, the author, *Podcast* as the kind, and what you wrote about the episode as a comment. Podcast apps that read chapters show them. Chapters are the same ones as in the show notes, with the same times.
+
+A WAV or FLAC file doesn't carry the chapters, only the title and the other tags, so use the show notes page for those. An MP3 holds up to 255 chapters; an episode with more says so before it starts. The chapters were checked with two programs that read MP3 chapters (a library, and FFmpeg's `ffprobe`), not yet in a podcast app.
