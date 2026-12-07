@@ -1,7 +1,7 @@
 {
   "now": {
     "title": "1.0.0 is out; 1.4.0 is next",
-    "note": "Version 1.0.0 is released: recording that can't lose a word, editing, cleaning up and a book in chapters, for Windows, Mac and Linux. The builds are unsigned, so your computer warns you the first time. Not yet tried on real gear: a real microphone over two hours, and the microphone permission on a Mac. 1.4.0 is being built. Built so far, not released: Explain it, the help icons on the controls, a fuller tutorial, shows and episodes with the episode's level and show notes, updating itself (the Windows installed app and the Linux AppImage), and the suite’s themes at their newest, 26 of them. Still to come: smart noise removal, music under speech, and chapters and tags inside the MP3. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
+    "note": "Version 1.0.0 is released: recording that can't lose a word, editing, cleaning up and a book in chapters, for Windows, Mac and Linux. The builds are unsigned, so your computer warns you the first time. Not yet tried on real gear: a real microphone over two hours, and the microphone permission on a Mac. 1.4.0 is being built. Built so far, not released: Explain it, the help icons on the controls, a fuller tutorial, shows and episodes with the episode's level and show notes, smart noise removal as an optional download, updating itself (the Windows installed app and the Linux AppImage), and the suite’s themes at their newest, 26 of them. Still to come: music under speech, and chapters and tags inside the MP3. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
     "items": [
       {
         "title": "A whole book, done and tested",
@@ -9,7 +9,7 @@
       },
       {
         "title": "Clean up",
-        "text": "Built apart from smart noise removal, which moves later. Tested on made-up sound; how the effects sound on your voice and room hasn't been judged."
+        "text": "Smart noise removal is an optional download, built and not released. Tested on made-up sound; how the effects sound on your voice and room hasn't been judged."
       },
       {
         "title": "Your gear, when it suits",

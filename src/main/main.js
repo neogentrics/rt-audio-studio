@@ -14,6 +14,7 @@ const { Settings } = require('../core/settings');
 const { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups } = require('../core/commands');
 const { list: themeList } = require('../core/themes');
 const effects = require('../core/effects');
+const smartEngine = require('../core/denoise');
 
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer');
@@ -129,10 +130,18 @@ function open() {
   // The app uploads nothing and needs no network, so every request to the network is refused.
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_d, callback) => callback({ cancel: true }));
 
+  smartEngine.setFolder(path.join(app.getPath('userData'), 'engines'));
   const service = api.create({
     choose: chooser(),
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
     practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
+    // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.
+    // Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy is.
+    fetchFile: async (url) => {
+      const res = await fetch(!app.isPackaged && process.env.RTAS_ENGINE_URL ? process.env.RTAS_ENGINE_URL : url, { headers: { 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(120000) });
+      if (!res.ok) throw new Error(`The download answered ${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
+    },
     keepAwake: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); },
   });
   for (const [name, handler] of Object.entries(service.calls)) {

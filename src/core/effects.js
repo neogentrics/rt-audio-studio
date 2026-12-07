@@ -11,6 +11,7 @@ const EFFECTS = {
   clicks: { sensitivity: [5, 1, 10, 1] },
   plosives: { amountDb: [12, 3, 24, 1] },
   noise: { amountDb: [12, 3, 24, 1] },        // and `src`, the take of room tone it learned the room from
+  denoise: { strength: [100, 10, 100, 5] },   // smart noise removal, a download (denoise.js): how much of the cleaned sound, in percent
   eq: { highpass: true, low: [0, -12, 12, 0.5], mid: [0, -12, 12, 0.5], midHz: [2500, 200, 8000, 50], high: [0, -12, 12, 0.5] },
   compressor: { thresholdDb: [-18, -60, 0, 1], ratio: [2.5, 1, 20, 0.5], attackMs: [10, 1, 200, 1], releaseMs: [150, 10, 2000, 10], makeupDb: [0, 0, 24, 0.5] },
   deesser: { thresholdDb: [-30, -60, 0, 1], amountDb: [6, 1, 18, 1], hz: [5500, 3000, 10000, 100] },

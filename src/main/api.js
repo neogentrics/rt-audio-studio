@@ -22,6 +22,7 @@ const { measure, InputCheck, LevelTotal } = require('../core/levels');
 const practiceBook = require('../core/practice');
 const shows = require('../core/show');
 const episodes = require('../core/episode');
+const smart = require('../core/denoise');
 
 const disk = new Disk();
 const AUDIO = ['wav', 'flac', 'mp3', 'm4a'];
@@ -38,7 +39,7 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, platform = process.platform }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = process.platform }) {
   // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
   const audiobooks = platform === 'win32' || platform === 'darwin';
   let project = null;
@@ -378,6 +379,17 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
       return state();
     },
     openProject: () => switchProject('open'),
+    /** Smart noise removal: whether it's here, fetched from its one address after the window has said what it is, and taken off again. */
+    smartStatus: () => smart.status(),
+    async smartGet() {
+      idle();
+      return smart.install(fetchFile);
+    },
+    smartRemove() {
+      idle();
+      gains.clear();
+      return smart.uninstall();
+    },
     /** A new show: a project that new episodes are made from. */
     async showNew() {
       idle();

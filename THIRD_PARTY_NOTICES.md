@@ -18,6 +18,55 @@ RT Audio Studio includes the software below. Each part keeps its own licence. Th
 
 Electron's own licence (`LICENSE.electron.txt`) and Chromium's, with FFmpeg's (`LICENSES.chromium.html`), come with every installed copy.
 
+## Optional download: smart noise removal
+
+The app doesn't contain this. If you choose *Get smart noise removal* in the Clean up panel, it fetches one file, checks it, and keeps it on your computer. The licences are given here because the file comes to you on this app's behalf.
+
+| Part | Version | Licence | Source |
+|---|---|---|---|
+| RNNoise | as built in the file below | BSD-3-Clause (below) | [github.com/xiph/rnnoise](https://github.com/xiph/rnnoise) |
+| rnnoise-wasm, the WebAssembly build of RNNoise, by Shiguredo Inc. | 2022.2.0 | Apache-2.0 | [github.com/shiguredo/rnnoise-wasm](https://github.com/shiguredo/rnnoise-wasm) |
+| `@sapphi-red/web-noise-suppressor`, the npm package the file is taken from (`dist/rnnoise.wasm`) | 0.4.2 | MIT, Copyright (c) 2022 sapphi-red | [github.com/sapphi-red/web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor) |
+
+RNNoise's licence, from its `COPYING` file:
+
+```
+Copyright (c) 2007-2017, 2024 Jean-Marc Valin
+Copyright (c) 2023 Amazon
+Copyright (c) 2017, Mozilla
+Copyright (c) 2005-2017, Xiph.Org Foundation
+Copyright (c) 2003-2004, Mark Borgerding
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of the Xiph.Org Foundation nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+The Apache-2.0 licence of rnnoise-wasm is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0). The MIT licence of the npm package is in its own `LICENSE` file.
+
 ## The installers
 
 These start or install the app. None of the app is built from them.

@@ -51,7 +51,7 @@ In version 1.0.0:
 | **Every take kept** | Recordings are never written over or changed. Cuts, retakes and effects sit on top and can be undone, even years later. |
 | **Meters you can trust** | Loudness, peak, true peak, RMS and noise floor, checked against a second tool: loudness within 0.03 LU, peak and RMS exact. |
 | **Edit** | Cut, move and put back, with a waveform that stays smooth on very long takes. Retakes are lined up against the take they replace. |
-| **Clean up** | Hum, clicks, harsh S sounds, level and loudness, with a before and after, and recipes you save and reuse. |
+| **Clean up** | Hum, clicks, harsh S sounds, level and loudness, with a before and after, and recipes you save and reuse. An optional download adds smart noise removal. |
 | **A book in chapters** | Chapters in order, each with its own takes, edits and effects. Drag or use the keyboard to move them, split and join them, and see each one's running time. |
 | **The finished files** | A cover and tags in every file. One `.m4b` with chapters on Windows and Mac, MP3 or FLAC everywhere. Opening and closing credits, a retail sample, and numbered chapter files with room tone. |
 | **Real MP3** | LAME 3.100, as a separate file you can replace, at a true constant bit rate. |
@@ -107,7 +107,7 @@ Portable file, the `.deb` and the Mac app stay as they are now. Coming from 1.0.
 
 ## What it runs on
 
-Electron, on Windows 10 or later, macOS 13 or later, and 64-bit Linux. It works with no internet.
+Electron, on Windows 10 or later, macOS 13 or later, and 64-bit Linux. It works with no internet, apart from the optional downloads and checks for a new version.
 
 ## The plan
 

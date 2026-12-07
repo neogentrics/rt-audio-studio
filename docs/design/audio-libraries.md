@@ -38,8 +38,8 @@ be replaced, listed in the notices, and never bundled into the app's code. GPL a
 | Part | Licence | For | Note |
 |---|---|---|---|
 | Supertonic 3 voices | BigScience OpenRAIL-M | Natural voices | **Not open source. It has use restrictions.** Attachment A item (e) forbids putting machine-made content anywhere without saying clearly that it's machine-made. Item (g) forbids impersonating someone. Paragraph 5 says we must require our users to follow these. Downloaded after the person agrees, never bundled |
-| DeepFilterNet | MIT or Apache-2.0 | Smart noise removal | First choice. Check the weights' licence again before pinning a version |
-| RNNoise | BSD-3-Clause | Smart noise removal, smaller and quicker | Works at 48 kHz only. WebAssembly builds: `@shiguredo/rnnoise-wasm` (Apache-2.0), `@sapphi-red/web-noise-suppressor` (MIT) |
+| RNNoise | BSD-3-Clause | Smart noise removal | **In the app since v1.4, as an optional download.** See *v1.4: smart noise removal* below |
+| DeepFilterNet3 | MIT or Apache-2.0 | Smart noise removal, better but much bigger | Not built. Held for a later release: see *v1.4: smart noise removal* below |
 | Silero VAD | MIT | Finding speech in long files, for transcripts | `@ricky0123/vad-web` (ISC) is a ready wrapper |
 
 ## Checked in step zero
@@ -90,6 +90,23 @@ Checked 30 November 2026, before any code, as decision 7 asks.
 - **`music-metadata` 13.0.3** (MIT) is a development dependency, only to read the tags back in tests. Checked 30 November 2026 with all it brings: MIT, and `ieee754` BSD-3-Clause. `mediainfo.js` 0.3.9 (BSD-2-Clause) is used the same way by `scripts/check-book.cjs`, installed outside the repo.
 - **The `.m4b` file** is written by our own small MP4 writer (`src/core/m4b.js`), from the published ISO base media format and QuickTime layouts. Mediabunny writes MP4 but not chapters.
 - **Checked with the real encoders (30 November 2026):** CI's Windows and Mac machines each made a ten-chapter book with opening credits. The Mac's encoder put 2112 samples before the sound and Windows' put none; the app measures this each time and the file tells players to skip it. Decoded by FFmpeg, speech in all 11 chapters of both starts 2.5 to 3.7 ms after its expected place, inside the 10 ms fade. Three readers agreed on the chapters (`node scripts/check-book.cjs`). `mediainfo.js` 0.3.9 can't show letters beyond ASCII in ID3v2.3's UTF-16 text, from FFmpeg or from us.
+
+## v1.4: smart noise removal
+
+Looked at on 7 December 2026. The candidates, their licences, sizes and where each downloads from. **No GPL or AGPL** among them. The licences of RNNoise and the packages around it were read from their own licence files; the figures and licences for DeepFilterNet3, GTCRN and Meta's Denoiser are from their GitHub pages and package listings, and were **not downloaded or checked against the files**, because none was chosen. Check them again before choosing any of them.
+
+| Candidate | Licence | Size | Downloads from | Result |
+|---|---|---|---|---|
+| **RNNoise** (Xiph.Org, Jean-Marc Valin, Mozilla, Amazon), as WebAssembly | BSD-3-Clause; the WebAssembly build is by Shiguredo (Apache-2.0) and packed by sapphi-red (MIT) | **152,656 bytes** | `cdn.jsdelivr.net`, which serves the npm package `@sapphi-red/web-noise-suppressor` 0.4.2 (`dist/rnnoise.wasm`) | **Chosen.** Small, clean licence, runs with no extra runtime, and the model is part of the file |
+| DeepFilterNet3 (Hendrik Schröter) | MIT or Apache-2.0 for the code. Its weights come with the same repository; confirm that against the files before pinning | About 8 MB of ONNX models, but it also needs ONNX Runtime (MIT; `onnxruntime-web` about 10 MB, `onnxruntime-node` about 294 MB across the three systems) and our own code for the Fourier transforms and the filtering around the model | The project's GitHub repository (`Rikorose/DeepFilterNet`, `models/DeepFilterNet3_onnx.tar.gz`) | Better sound than RNNoise, but a runtime that size and a rewrite of its signal processing are a release of their own. **Held for later.** |
+| GTCRN | MIT | 196,884 bytes as WebAssembly in the same sapphi-red package | The same address | It works at 16 kHz, so it can't keep a voice's top end. Wrong for a finished podcast or book |
+| Meta's *Denoiser* | CC BY-NC 4.0: non-commercial | Large | GitHub | **Refused.** A non-commercial licence |
+
+**What is pinned.** The app downloads exactly `https://cdn.jsdelivr.net/npm/@sapphi-red/web-noise-suppressor@0.4.2/dist/rnnoise.wasm`, and keeps it only if it is 152,656 bytes with SHA-256 `8b60a2ab88fdae2d1a9f940249d0eb072f28ba8e796f7304347b4e07839c8853`. The check runs again every time it is used, so a changed file is never run. The app asks first, saying what it is, its size, its licence and the host. The request carries nothing of the person's. The licences are in `THIRD_PARTY_NOTICES.md`. A copy of the file is in `test/fixtures` so the tests run with no internet; it isn't part of the app.
+
+**How it is used.** RNNoise takes 48 kHz sound, 480 samples at a time, one voice at a time. `src/core/denoise.js` gives each channel its own, changes other sample rates to 48 kHz and back with the app's own resampler, and drops RNNoise's first 480 samples of delay so the result is the same length as the sound that went in and lines up with it to within four samples (under 0.1 ms, a little different with the pitch). A *strength* setting mixes the cleaned sound with the original. It runs after the app's own noise reduction and before the tone controls.
+
+**Tried only on made-up sound.** On a voice-like tone that comes and goes over steady white noise it took the noise between the tones from −29 dB to −57 dB and left the tones where they were. That says the plumbing works. It says nothing about how it sounds on a real voice or room, and RNNoise is known to make some voices sound a little thin.
 
 ## Whisper models
 

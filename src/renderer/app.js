@@ -23,6 +23,7 @@
   let pauses = [];               // the long pauses last found
   let hearBefore = false;        // listening to the take as it was before its effects
   let fx = null;                 // the effects there are: { order, schema }
+  let smart = null;              // smart noise removal: { name, licence, bytes, host, installed }, and `asking` while the person is being asked
   let chapterId = null;          // the selected chapter: new recordings go into it
 
   const say = (text) => { $('notice').textContent = text; };
@@ -805,12 +806,66 @@
         input.closest('label').hidden = !settings;
       }
     }
+    if (smart) control('denoise').disabled = !smart.installed && !take.effects.denoise;
     $('fxClear').disabled = !Object.keys(take.effects).length;
     $('hearBefore').setAttribute('aria-pressed', String(hearBefore));
     const hearing = t(hearBefore ? 'effects.hearingBefore' : 'effects.hearingAfter');
     $('hearing').textContent = take.loudnessMissed ? `${hearing} ▲ ${t('effects.missed')}` : hearing;
     $('fxPanel').dataset.on = Object.keys(take.effects).join(' ');
     window.explain.refresh();
+  }
+
+  // ---- Smart noise removal: a download, said first ----
+
+  /** Show what smart noise removal is, whether it's here, and the buttons that fit. */
+  function showSmart() {
+    if (!smart) return;
+    const size = `${Math.round(smart.bytes / 1000)} KB`;
+    $('smartAbout').textContent = t('effects.smartAbout', { name: smart.name, size, licence: smart.licence, host: smart.host });
+    $('smartYes').textContent = t('effects.smartYes', { size });
+    if (!smart.busy) $('smartState').textContent = t(smart.installed ? 'effects.smartHere' : smart.asking ? 'effects.smartAsking' : 'effects.smartNot');
+    $('smartGet').hidden = smart.installed || smart.asking || smart.busy;
+    $('smartYes').hidden = !smart.asking || smart.busy;
+    $('smartNo').hidden = !smart.asking || smart.busy;
+    $('smartRemove').hidden = !smart.installed;
+    if (take) control('denoise').disabled = !smart.installed && !take.effects.denoise;
+    window.explain?.refresh();
+  }
+
+  async function loadSmart() {
+    smart = { ...(await rt.smartStatus()), asking: false, busy: false };
+    showSmart();
+  }
+
+  const askSmart = (asking) => {
+    smart.asking = asking;
+    showSmart();
+    $(asking ? 'smartYes' : 'smartGet').focus();
+  };
+
+  async function getSmart() {
+    smart.busy = true;
+    $('smartState').textContent = t('effects.smartWorking');
+    showSmart();
+    try {
+      Object.assign(smart, await rt.smartGet(), { asking: false });
+      say(t('effects.smartDone'));
+    } catch (err) {
+      fail(err);
+      smart.asking = false;
+    }
+    smart.busy = false;
+    showSmart();
+    $(smart.installed ? 'smartRemove' : 'smartGet').focus();
+  }
+
+  async function removeSmart() {
+    try {
+      Object.assign(smart, await rt.smartRemove(), { asking: false });
+      say(t('effects.smartRemoved'));
+    } catch (err) { fail(err); }
+    showSmart();
+    $(smart.installed ? 'smartRemove' : 'smartGet').focus();
   }
 
   /** Readings belong to the take as it was measured: any change puts them away. */
@@ -866,6 +921,13 @@
     showEffects();               // also puts the controls back if the change couldn't be made
   }
   function setEffect(name, on) {
+    // Smart noise removal can be switched on only once it's here: otherwise the person is shown where to get it.
+    if (on && name === 'denoise' && smart && !smart.installed) {
+      say(t('effects.smartNot'));
+      $('smartGet').focus();
+      showEffects();
+      return null;
+    }
     const effects = { ...take.effects };
     if (on) effects[name] = readEffect(name);
     else delete effects[name];
@@ -1539,6 +1601,10 @@
     recipeDelete: () => { if (take) { $('recipeDelete').focus(); deleteRecipe(); } },
     fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
+  $('smartGet').addEventListener('click', () => askSmart(true));
+  $('smartNo').addEventListener('click', () => askSmart(false));
+  $('smartYes').addEventListener('click', getSmart);
+  $('smartRemove').addEventListener('click', removeSmart);
 
   window.studio = {
     commands,
@@ -1548,11 +1614,13 @@
       fx = list;
       for (const name of fx.order) commands[`fx_${name}`] = () => { if (take) setEffect(name, !take.effects[name]); };
       buildEffects();
+      loadSmart().catch(fail);
     },
     start: () => rt.state().then(showProject).catch(fail),
     /** Draw again after the theme or the language has changed. */
     redraw() {
       if (fx) nameEffects();
+      showSmart();
       showProject({ project });
       if (!recording) $('record').textContent = t('record.record');
       if (mic && !recording) advise(verdict);

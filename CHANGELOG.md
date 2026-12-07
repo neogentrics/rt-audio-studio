@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Smart noise removal** (not released), an optional download: *Get smart noise removal…* in the Clean up panel says what
+  it is (RNNoise, a small neural noise remover from Xiph.Org), how big it is (about 153 KB), its licence (BSD-3-Clause)
+  and where it comes from, and downloads nothing until you press *Download*. The file is checked against a fixed size and
+  sum before it is kept, and each time it is used, and runs on your computer. Then *Smart noise removal* is an effect
+  with a *strength*, after the app's own noise reduction. Tested on made-up sound only: noise between tones came down by
+  about 28 dB and the tones stayed. How it sounds on a real voice and room hasn't been judged. It is the only time the
+  app asks the internet for anything but a new version of itself.
 - **Shows and episodes** (not released): *Podcast → New show…* makes a project that keeps your intro, outro, cover, details,
   room tone and recipes, and *New episode from show…* starts a new project with all of that in place and no chapters, and
   never changes the show. A show can name a recipe that each new recording in its episodes gets. The intro and outro are

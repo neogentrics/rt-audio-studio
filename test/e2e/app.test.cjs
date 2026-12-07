@@ -11,6 +11,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const http = require('node:http');
 const { Disk } = require('../../src/core/disk');
 const { Project } = require('../../src/core/project');
 const { TakeReader } = require('../../src/core/take-reader');
@@ -22,9 +23,12 @@ const { wait, micSound, pretendAudio, start, DEVTOOLS, drive, mp3Frames } = requ
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'audio');
 
+/** Where this test serves smart noise removal's download from, so that no copy of the app, however often it is restarted, goes to the internet. */
+let engineUrl = null;
+
 /** The app run from its source, with the test's own answers to the file dialogs. */
 async function launch(dialogs, profile, mic) {
-  const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
+  const env = { ...process.env, ...(engineUrl ? { RTAS_ENGINE_URL: engineUrl } : {}), RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
   const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(mic)], env, [DEVTOOLS]);
   return drive(child, port);
 }
@@ -34,6 +38,19 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
   const dir = path.join(dialogs, 'Test.rtaudio');
   const disk = new Disk();
+  // Smart noise removal's one download is served from here, so no test goes to the internet: the first answer is a
+  // damaged copy, which the app must refuse, and every one after it is the real file.
+  const engine = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'rnnoise-0.4.2.wasm'));
+  const asked = [];
+  const server = http.createServer((req, res) => {
+    asked.push(req.url);
+    const bytes = Buffer.from(engine);
+    if (asked.length === 1) bytes[2000] ^= 1;
+    res.end(bytes);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  engineUrl = `http://127.0.0.1:${server.address().port}/rnnoise.wasm`;
   let app = await launch(dialogs, profile, micSound(path.join(dialogs, 'normal.wav'), -9));
   t.after(() => app.kill());
 
@@ -924,6 +941,93 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.tabTo('fx-eq');
     await app.press(' ');
     await on('eq');
+    assert.deepStrictEqual(app.problems, []);
+  });
+
+  await t.test('smart noise removal: said first, fetched after a yes, a wrong file refused, then used, switched off and removed', async () => {
+    await app.evaluate(`document.querySelector('#takes button').focus(); true`);
+    await app.press('Enter');
+    await app.until(`!document.getElementById('fxPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1' && !document.body.dataset.editing`, 'the first take');
+    const on = (list) => app.until(`document.getElementById('fxPanel').dataset.on === '${list}' && !document.body.dataset.editing`, `the effects “${list}”`);
+    const engines = path.join(profile, 'engines');
+    const text = (id) => app.evaluate(`document.getElementById('${id}').textContent`);
+    const shown = (id) => app.evaluate(`!document.getElementById('${id}').hidden`);
+    const baseline = (await exportAs('wav')).bytes;           // as the last test left it: only the tone effect on
+
+    // It says what it is first, and nothing has been asked for.
+    const about = await text('smartAbout');
+    assert.match(about, /RNNoise/);
+    assert.match(about, /153 KB/);
+    assert.match(about, /BSD-3-Clause/);
+    assert.match(about, /cdn\.jsdelivr\.net/);
+    assert.match(about, /Nothing of yours is sent/);
+    assert.strictEqual(await text('smartState'), 'It isn’t on this computer yet.');
+    assert.strictEqual(await app.evaluate(`document.getElementById('fx-denoise').disabled`), true, 'it can’t be switched on before it is here');
+    assert.deepStrictEqual(asked, [], 'nothing downloaded yet');
+    await app.namesAll('smart noise removal, before it is here');
+
+    // A press of Get only asks; “Not now” leaves it as it was.
+    await app.tabTo('smartGet');
+    await app.press('Enter');
+    assert.strictEqual(await app.evaluate('document.activeElement.id'), 'smartYes');
+    assert.match(await text('smartYes'), /^Download \(153 KB\)$/);
+    assert.strictEqual(await text('smartState'), 'Download it now?');
+    await app.namesAll('asked whether to download');
+    await app.tabTo('smartNo');
+    await app.press('Enter');
+    assert.deepStrictEqual([await shown('smartGet'), await shown('smartYes')], [true, false]);
+    assert.deepStrictEqual(asked, [], 'still nothing downloaded');
+
+    // A yes fetches the file. The first copy served is damaged, so it's refused and nothing is kept.
+    await app.tabTo('smartGet');
+    await app.press('Enter');
+    await app.press('Enter');
+    await app.until(`/wasn’t the file it should be/.test(document.getElementById('notice').textContent)`, 'the damaged file refused');
+    assert.strictEqual(asked.length, 1);
+    assert.ok(!fs.existsSync(engines) || fs.readdirSync(engines).length === 0, 'and none of it kept');
+    assert.strictEqual(await text('smartState'), 'It isn’t on this computer yet.');
+
+    // The second time it is the real file.
+    await app.tabTo('smartGet');
+    await app.press('Enter');
+    await app.press('Enter');
+    await app.until(`!document.getElementById('smartRemove').hidden`, 'smart noise removal here', 30);
+    assert.strictEqual(asked.length, 2);
+    assert.deepStrictEqual(fs.readdirSync(engines), ['rnnoise-0.4.2.wasm']);
+    assert.strictEqual(await app.evaluate('document.activeElement.id'), 'smartRemove');
+    assert.match(await text('smartState'), /here and ready/);
+    assert.strictEqual(await app.evaluate(`document.getElementById('fx-denoise').disabled`), false);
+    await app.namesAll('smart noise removal here');
+
+    // Used on a take: the file is as long as before, different, and the same every time.
+    await app.tabTo('fx-denoise');
+    await app.press(' ');
+    await on('denoise eq');
+    const first = (await exportAs('wav')).bytes;
+    const second = (await exportAs('wav')).bytes;
+    assert.strictEqual(first.length, baseline.length, 'as long as it was');
+    assert.ok(!first.equals(baseline), 'and different');
+    assert.ok(first.equals(second), 'the same file twice, byte for byte');
+    await app.namesAll('with smart noise removal on');
+    await app.tabTo('fx-denoise');
+    await app.press(' ');
+    await on('eq');
+    assert.ok((await exportAs('wav')).bytes.equals(baseline), 'switched off, the file is as it was');
+
+    // Taken off again: it can't be switched on until it is fetched again.
+    await app.tabTo('smartRemove');
+    await app.press('Enter');
+    assert.deepStrictEqual(fs.readdirSync(engines), []);
+    assert.deepStrictEqual([await shown('smartGet'), await shown('smartRemove')], [true, false]);
+    assert.strictEqual(await app.evaluate(`document.getElementById('fx-denoise').disabled`), true);
+    // And from the palette, switching it on says where to get it instead of failing.
+    await app.press('k', { ctrl: true });
+    await app.until(`document.getElementById('palette').open`, 'the palette');
+    await app.type('smart noise');
+    await app.press('Enter');
+    await app.until(`document.getElementById('notice').textContent === 'It isn’t on this computer yet.'`, 'told where to get it');
+    assert.strictEqual(await app.evaluate('document.activeElement.id'), 'smartGet');
+    assert.strictEqual(await app.evaluate(`document.getElementById('fxPanel').dataset.on`), 'eq');
     assert.deepStrictEqual(app.problems, []);
   });
 
