@@ -452,6 +452,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await at(13);
     await wait(800);
     await at(13);
+    await app.until(`document.getElementById('exportResult').dataset.state === 'done' && !document.getElementById('exportChapters').disabled`, 'the take’s file', 90);
     await app.tabTo('exportChapters');
     await app.press('Enter');
     await at(14);
