@@ -475,7 +475,8 @@
       }
       $(`${c}Credits`).replaceChildren(...parts);
     }
-    showBook(hasBook);
+    showBook(hasBook || !!project.kind);
+    showPodcast();
     $('noChapters').hidden = list.length > 0;
     $('bookTime').textContent = list.length ? t('chapters.total', { time: clock(list.reduce((n, c) => n + c.seconds, 0)) }) : '';
     $('chapters').replaceChildren(...list.map((chapter, index) => {
@@ -1130,6 +1131,13 @@
     for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters']) $(id).disabled = on || (id === 'record' && !mic);
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
+    if (project?.kind === 'episode') episodeChoices();
+    if (project?.kind === 'show') {
+      for (const [which, id] of [['opening', 'intro'], ['closing', 'outro']]) {
+        $(`${id}Choose`).disabled = on || recording;
+        $(`${id}Remove`).disabled = on || !project.credits[which]?.clips.length;
+      }
+    }
   }
 
   async function doExport() {
@@ -1179,6 +1187,139 @@
       say(t('project.importFailed', { why: reason(err) }));
     } finally {
       setBusy(false);
+    }
+  }
+
+  // ---- Shows and episodes ----
+
+  let notesTimes = '';
+  let notesFull = '';
+  const podcastWords = () => ({ intro: t('episode.intro'), outro: t('episode.outro'), chapters: t('episode.chapters'), notesFile: t('episode.notesFile') });
+  const creditWords = (which) => t(`show.${which === 'opening' ? 'intro' : 'outro'}`);
+
+  /** What each panel shows, for a show or an episode. Everything else in the window is as it is for any project. */
+  function showPodcast() {
+    const kind = project?.kind;
+    $('showPanel').hidden = kind !== 'show';
+    $('episodePanel').hidden = kind !== 'episode';
+    if (kind === 'show') {
+      for (const which of ['opening', 'closing']) {
+        const id = which === 'opening' ? 'intro' : 'outro';
+        const clip = project.credits[which]?.clips[0];
+        const section = project.credits[which];
+        $(`${id}State`).textContent = clip
+          ? t('show.creditIs', { what: creditWords(which), name: clip.name, time: clock(section.seconds) })
+          : t('show.creditNone', { what: creditWords(which) });
+        $(`${id}Remove`).disabled = !clip || busy;
+        $(`${id}Choose`).disabled = busy || recording;
+      }
+      rt.recipes().then(({ recipes: names }) => {
+        const chosen = names.includes(project.recipe) ? project.recipe : '';
+        $('showRecipe').replaceChildren(new Option(t('show.recipeNone'), ''), ...names.map((n) => new Option(n, n)));
+        $('showRecipe').value = chosen;
+      }).catch(fail);
+    }
+    if (kind === 'episode') {
+      $('episodeFrom').textContent = t('episode.from', { show: project.showName });
+      if (document.activeElement !== $('episodeNotes')) $('episodeNotes').value = project.notes;
+      // Mono recordings are offered the mono level to begin with, once for each episode opened.
+      if ($('episodeLevel').dataset.for !== project.dir) {
+        $('episodeLevel').dataset.for = project.dir;
+        $('episodeLevel').value = project.channels === 1 ? 'mono' : 'apple';
+        $('episodeResult').textContent = '';
+        $('episodeResult').dataset.state = '';
+      }
+      episodeChoices();
+      refreshNotes().catch(fail);
+    }
+  }
+
+  function episodeChoices() {
+    $('episodeKbpsLabel').hidden = $('episodeFormat').value !== 'mp3';
+    $('exportEpisode').disabled = busy || recording || !project?.chapters.length;
+  }
+
+  /** The show notes as they would be saved now, so what is shown is what will be written. */
+  async function refreshNotes() {
+    let ok = true;
+    try {
+      const r = await rt.episodeNotesText(podcastWords());
+      notesFull = r.text;
+      notesTimes = r.times;
+    } catch {
+      ok = false;
+      notesFull = '';
+      notesTimes = '';
+    }
+    $('showNotesText').value = notesFull;
+    $('notesNone').hidden = ok;
+    for (const id of ['copyTimes', 'copyNotes']) $(id).disabled = !ok;
+  }
+
+  async function saveNotes() {
+    try {
+      showProject(await rt.episodeNotes($('episodeNotes').value));
+      $('notesState').textContent = t('episode.notesSaved');
+    } catch (err) { fail(err); }
+  }
+
+  async function copyText(text) {
+    if (!text) return;
+    await rt.copyText(text);
+    $('copyState').textContent = t('episode.copied');
+  }
+
+  async function chooseCredit(which) {
+    if (busy || recording || project?.kind !== 'show') return;
+    const old = project.credits[which]?.clips.map((c) => c.id) ?? [];
+    setBusy(true);
+    try {
+      let name = '';
+      const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); }, which);
+      if (r) {
+        let latest = r;
+        // The one there was goes out of the show, and stays in the list of takes, since nothing is ever deleted.
+        for (const clip of old) latest = await rt.chapters('takeOut', { clip });
+        showProject(latest);
+        say(t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
+      }
+    } catch (err) {
+      say(t('project.importFailed', { why: reason(err) }));
+    } finally {
+      setBusy(false);
+      $(which === 'opening' ? 'introChoose' : 'outroChoose').focus();
+    }
+  }
+
+  async function removeCredit(which) {
+    if (busy || recording || project?.kind !== 'show') return;
+    let latest = null;
+    try {
+      for (const clip of project.credits[which]?.clips ?? []) latest = await rt.chapters('takeOut', { clip: clip.id });
+      if (latest) { showProject(latest); say(t('show.creditOut', { what: creditWords(which) })); }
+    } catch (err) { fail(err); }
+    $(which === 'opening' ? 'introChoose' : 'outroChoose').focus();
+  }
+
+  async function exportEpisode() {
+    if (!project || project.kind !== 'episode' || busy || recording || editing || !project.chapters.length) return;
+    player?.pause();
+    setBusy(true);
+    $('episodeResult').dataset.state = 'working';
+    try {
+      const format = $('episodeFormat').value;
+      const options = { format, kbps: Number($('episodeKbps').value), sampleRate: Number($('episodeRate').value), bits: 24, level: $('episodeLevel').value, words: podcastWords() };
+      $('episodeResult').textContent = t('export.measuring');
+      const r = await window.media.exportEpisode(options, (stage) => { $('episodeResult').textContent = t(`export.${stage}`); });
+      if (!r) { $('episodeResult').textContent = ''; $('episodeResult').dataset.state = ''; return; }
+      $('episodeResult').textContent = t('episode.saved', { file: r.file });
+      $('episodeResult').dataset.state = 'done';
+    } catch (err) {
+      $('episodeResult').textContent = t('export.failed', { why: reason(err) });
+      $('episodeResult').dataset.state = 'failed';
+    } finally {
+      setBusy(false);
+      $('exportEpisode').focus();
     }
   }
 
@@ -1252,6 +1393,17 @@
   for (const id of ['sampleChapter', 'sampleStart', 'sampleLength']) $(id).addEventListener('change', saveSample);
   $('bookFormat').addEventListener('change', bookChoices);
   $('exportChapters').addEventListener('click', () => exportChapters());
+  $('introChoose').addEventListener('click', () => chooseCredit('opening'));
+  $('outroChoose').addEventListener('click', () => chooseCredit('closing'));
+  $('introRemove').addEventListener('click', () => removeCredit('opening'));
+  $('outroRemove').addEventListener('click', () => removeCredit('closing'));
+  $('showRecipe').addEventListener('change', () => rt.showSet({ recipe: $('showRecipe').value }).then(showProject).catch(fail));
+  $('saveNotes').addEventListener('click', () => saveNotes());
+  $('episodeNotes').addEventListener('change', () => saveNotes());
+  $('episodeFormat').addEventListener('change', episodeChoices);
+  $('exportEpisode').addEventListener('click', () => exportEpisode());
+  $('copyTimes').addEventListener('click', () => copyText(notesTimes));
+  $('copyNotes').addEventListener('click', () => copyText(notesFull));
   $('coverChoose').addEventListener('click', () => changeCover(true));
   $('coverRemove').addEventListener('click', () => changeCover(false));
   $('exportAudiobook').addEventListener('click', () => exportAudiobook());
@@ -1278,7 +1430,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey || !project) return;
     const tag = e.target.tagName;
     const box = e.target.type === 'checkbox';
-    if ((tag === 'INPUT' && !box) || tag === 'SELECT') return;     // these use the keys themselves
+    if ((tag === 'INPUT' && !box) || tag === 'SELECT' || tag === 'TEXTAREA') return;     // these use the keys themselves
     const key = e.key.toLowerCase();
     if (key === 'r') {
       e.preventDefault();
@@ -1371,6 +1523,13 @@
     splitHere: () => { if (take) split('split', { at: player.position() }); },
     splitAtMarks: () => split('splitAtStarts', {}),
     bookDetails: () => { if (project && !$('bookPanel').hidden) $('detail-title').focus(); },
+    newShow: () => switchProject(rt.showNew).catch(fail),
+    newEpisode: () => switchProject(rt.episodeNew).catch(fail),
+    introChoose: () => chooseCredit('opening'),
+    outroChoose: () => chooseCredit('closing'),
+    exportEpisode: () => exportEpisode(),
+    copyTimes: () => copyText(notesTimes),
+    copyNotes: () => copyText(notesFull),
     exportChapters: () => exportChapters(),
     chooseCover: () => { if (project && !$('bookPanel').hidden) changeCover(true); },
     exportAudiobook: () => exportAudiobook(),

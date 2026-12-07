@@ -62,12 +62,24 @@ function chooser() {
       if (kind === 'import' || kind === 'cover') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
       if (kind === 'folder') return testDir;
+      if (kind === 'newShow' || kind === 'show') return path.join(testDir, 'Show.rtshow');
+      if (kind === 'newEpisode') return path.join(testDir, 'Episode.rtaudio');
       return path.join(testDir, 'Test.rtaudio');
     }
     if (kind === 'new') {
       const r = await dialog.showSaveDialog(win, { title: 'New project', buttonLabel: 'Create', defaultPath: path.join(app.getPath('documents'), 'My project.rtaudio') });
       if (r.canceled) return null;
       return r.filePath.endsWith('.rtaudio') ? r.filePath : `${r.filePath}.rtaudio`;
+    }
+    if (kind === 'newShow' || kind === 'newEpisode') {
+      const [ext, title, start] = kind === 'newShow' ? ['.rtshow', 'New show', 'My show'] : ['.rtaudio', 'New episode', 'Episode 1'];
+      const r = await dialog.showSaveDialog(win, { title, buttonLabel: 'Create', defaultPath: path.join(app.getPath('documents'), `${start}${ext}`) });
+      if (r.canceled) return null;
+      return r.filePath.endsWith(ext) ? r.filePath : `${r.filePath}${ext}`;
+    }
+    if (kind === 'show') {
+      const r = await dialog.showOpenDialog(win, { title: 'Choose a show', defaultPath: app.getPath('documents'), properties: ['openDirectory'] });
+      return r.canceled ? null : r.filePaths[0];
     }
     if (kind === 'export') {
       const r = await dialog.showSaveDialog(win, { title: 'Export a finished file', defaultPath: path.join(folder, `${name}.${extensions[0]}`), filters: [{ name: extensions[0].toUpperCase(), extensions }] });
@@ -170,6 +182,7 @@ function open() {
   ipcMain.handle('rt:guides', trusted(() => readGuides(api.disk, path.join(ROOT, 'help'))));
   ipcMain.handle('rt:aboutInfo', trusted(() => ({ name: 'RT Audio Studio', version: app.getVersion(), details: details(), year: new Date().getFullYear() })));
   ipcMain.handle('rt:copyDetails', trusted(() => clipboard.writeText(details())));
+  ipcMain.handle('rt:copyText', trusted((text) => clipboard.writeText(String(text).slice(0, 100000))));
   // The window names a link, never an address.
   ipcMain.handle('rt:openLink', trusted((which) => { if (Object.hasOwn(LINKS, which)) return shell.openExternal(LINKS[which]); return null; }));
   ipcMain.handle('rt:document', trusted((which) => (Object.hasOwn(DOCUMENTS, which) ? api.disk.readFile(path.join(ROOT, DOCUMENTS[which])).toString('utf8') : '')));

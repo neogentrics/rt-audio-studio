@@ -7,6 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Shows and episodes** (not released): *Podcast → New show…* makes a project that keeps your intro, outro, cover, details,
+  room tone and recipes, and *New episode from show…* starts a new project with all of that in place and no chapters, and
+  never changes the show. A show can name a recipe that each new recording in its episodes gets. The intro and outro are
+  copied, never changed.
+- **Episode loudness** (not released): *Export the episode* joins the intro, the chapters and the outro into one MP3, FLAC or
+  WAV and sets the level of the whole thing: Apple Podcasts' −16 LUFS with peaks under −1 dB, or −19 LUFS for mono, which
+  is the usual custom and not Apple's rule. Tested on made-up tones with the app's own meter: within 0.5 LU of the target
+  and peaks under the limit, in mono and stereo. Not tried in a podcast app.
+- **Show notes** (not released): a plain page with the title, the show, your words about the episode, and every chapter with
+  the time it starts in the finished file, with *Copy the chapter times* and *Copy the show notes*. The page is also saved
+  beside the exported episode. Chapter times aren't written into the MP3 itself yet.
 - **A fuller tutorial** (not released): the tour now has 14 steps instead of 5, on a practice book of three takes of made-up
   sound. It carries on from listening through editing (mark a loud burst, cut it out, undo it), cleaning up (hum
   removal, hearing it with and without, measuring the levels), chapters (make one and put a take in it) and the finished

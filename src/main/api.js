@@ -20,6 +20,8 @@ const M4B_KBPS = [96, 128, 160, 192];
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
 const practiceBook = require('../core/practice');
+const shows = require('../core/show');
+const episodes = require('../core/episode');
 
 const disk = new Disk();
 const AUDIO = ['wav', 'flac', 'mp3', 'm4a'];
@@ -94,9 +96,19 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
       return { id: chapter.id, name: chapter.name, clips, seconds: clips.reduce((n, c) => n + c.seconds, 0) };
     })()]));
     const chapters = (book?.chapters ?? []).map((c) => shown.get(c.id));
+    let marker = { kind: null, data: null };
+    try { marker = shows.kindOf(disk, project.dir); } catch (err) { bookProblem ??= err.message; }
+    const firstClip = sections.flatMap((c) => c.clips)[0];
+    let channels = null;
+    try { channels = firstClip ? book.takeOf(firstClip.id).channels : null; } catch { /* then no level is suggested */ }
     return {
       project: {
         name: project.data.name,
+        kind: marker.kind,
+        recipe: marker.data?.recipe ?? null,
+        showName: marker.kind === 'episode' ? marker.data.show : null,
+        notes: marker.kind === 'episode' ? marker.data.notes : '',
+        channels,
         dir: project.dir,
         synced: syncedFolder(project.dir),
         roomTone: !!project.data.roomTone,
@@ -161,6 +173,7 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
       if (done.peaks) finishedPeaks.set(done.take.id, { peaks: done.peaks, cache: done.cache });
       const seconds = done.frames / done.take.sampleRate;
       if (chapter && done.frames && done.take.source === 'recorded') intoChapter(chapter, done.take.id);
+      if (done.frames && done.take.source === 'recorded') applyShowRecipe(done.take);
       if (done.take.source === 'roomtone' && seconds >= 1) {
         project.data.roomTone = done.take.id;
         try { project.save(); } catch { /* chosen until the project is closed */ }
@@ -299,19 +312,20 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
   }
 
   /** Begin one finished file from a reader. A WAV is written here; the others are encoded in the window. */
-  async function startFile(reader, file, { format, rate, bits }, tags) {
+  async function startFile(reader, file, { format, rate, bits }, tags, after = null) {
     if (format === 'wav') {
       exporting = { reader };
       try {
         const cover = coverOf(Book.load(disk, project));
         const report = await exportWav(disk, reader, file, { sampleRate: rate, bits, onProgress: (f) => send('rt:progress', f) });
         tagFile(disk, file, 'wav', tags, cover);
+        after?.();
         return { done: true, file, ...report };
       } finally {
         endExport();
       }
     }
-    exporting = { reader, file, format, tags, sampleRate: rate, gain: 1, original: null, out: null };
+    exporting = { reader, file, format, tags, after, sampleRate: rate, gain: 1, original: null, out: null };
     try { newExport(); } catch (err) { endExport(); throw err; }
     return { done: false, file, sampleRate: rate, channels: reader.channels, frames: exporting.stream.frames };
   }
@@ -321,6 +335,33 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
     exporting.out?.abort();
     exporting.reader.close();
     exporting = null;
+  }
+
+  /** An episode's recipe goes on each recording of its own. What can't take it, such as noise reduction without room tone, is left as it was. */
+  function applyShowRecipe(take) {
+    try {
+      const { kind, data } = shows.kindOf(disk, project.dir);
+      if (kind === 'episode' && data.recipe) recipes.applyToTake(disk, project, take, recipes.find(disk, project, data.recipe));
+    } catch (err) { console.error(err.message); }
+  }
+
+  function nameCredit(take, which) {
+    const label = which === 'opening' ? 'Intro' : 'Outro';
+    let name = label;
+    for (let n = 2; project.data.takes.some((t) => t !== take && t.name === name); n++) name = `${label} (${n})`;
+    take.name = name;
+    try { project.save(); } catch { /* the name is only for the list */ }
+  }
+
+  /** The show notes and chapter times for the open episode, as they will be in the finished file. */
+  function notesFor(words) {
+    const p = needProject();
+    const { kind, data } = shows.kindOf(disk, p.dir);
+    if (kind !== 'episode') throw new Error('Only an episode has show notes');
+    const book = Book.load(disk, p);
+    const times = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) });
+    const total = book.sections.reduce((n, c) => n + c.clips.reduce((m, k) => m + book.seconds(k.id), 0), 0);
+    return { text: episodes.showNotes({ title: book.details.title, show: data.show, notes: data.notes, times, total, heading: String(words.chapters) }), times: episodes.chapterTimes(times, total), total };
   }
 
   const calls = {
@@ -337,6 +378,47 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
       return state();
     },
     openProject: () => switchProject('open'),
+    /** A new show: a project that new episodes are made from. */
+    async showNew() {
+      idle();
+      const dir = await choose('newShow');
+      if (!dir) return null;
+      idle();
+      const next = Project.create(disk, dir, { name: path.basename(dir).replace(/\.rtshow$/i, '') });
+      try { shows.makeShow(disk, next); } catch (err) { disk.removeFolder(dir); throw err; }
+      closeProject();
+      project = next;
+      return { ...state(), recovered: [] };
+    },
+    /** A new episode: choose a show, then a name for the episode, which is a new project with the show's things in it. */
+    async episodeNew() {
+      idle();
+      const from = await choose('show');
+      if (!from) return null;
+      idle();
+      const dir = await choose('newEpisode');
+      if (!dir) return null;
+      idle();
+      const next = await shows.newEpisode(disk, from, dir);
+      closeProject();
+      project = next;
+      return { ...state(), recovered: [] };
+    },
+    /** The recipe a show gives its episodes: one of its own, or none. */
+    showSet({ recipe }) {
+      idle();
+      const p = needProject();
+      if (recipe) recipes.find(disk, p, recipe);
+      shows.setRecipe(disk, p, recipe || null);
+      return state();
+    },
+    episodeNotes(text) {
+      idle();
+      shows.setNotes(disk, needProject(), String(text));
+      return state();
+    },
+    /** The show notes as they'd be saved, and the chapter times alone. `words` are the app's own words in the person's language. */
+    episodeNotesText: (words) => notesFor(words),
 
     /** A piece of sound heard while not recording: for the meter and the check before a take. */
     monitor(samples, sound) {
@@ -580,6 +662,34 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
     },
 
     /**
+     * The whole episode as one file: intro, chapters and outro, brought to a level as a whole. The show notes are saved
+     * beside it, named for it. Returns the same as exportStart, and the window carries on the same way.
+     */
+    async episodeExportStart({ format, sampleRate, bits, kbps, level, words }) {
+      idle();
+      const p = needProject();
+      if (shows.kindOf(disk, p.dir).kind !== 'episode') throw new Error('Only an episode is exported as one file');
+      const book = Book.load(disk, p);
+      episodes.loudnessFor(level);
+      const first = book.sections.flatMap((c) => c.clips)[0];
+      if (!first) throw new Error('The episode has no chapters yet');
+      const rate = checkFormat({ format, bits, kbps }, sampleRate || book.takeOf(first.id).sampleRate);
+      const details = book.details;
+      const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: path.join(p.dir, 'exports') });
+      if (!file) return null;
+      idle();
+      checkDestination(p, file);
+      const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f) });
+      const show = shows.kindOf(disk, p.dir).data;
+      const after = () => {
+        const notes = notesFor(words);
+        const stem = path.join(path.dirname(file), `${path.basename(file, path.extname(file))} - ${safeName(String(words.notesFile))}.txt`);
+        disk.writeFileAtomic(stem, notes.text);
+      };
+      return startFile(reader, file, { format, rate, bits }, { ...details, album: show.show || details.title, title: details.title }, after);
+    },
+
+    /**
      * A folder of numbered files, one for each section of the book, with room tone at each end, and the retail sample if
      * asked for. Returns the plan: the window then asks for one file at a time.
      */
@@ -745,11 +855,12 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
       newExport();
     },
     exportFinish() {
-      const { file, format, tags } = exporting;
+      const { file, format, tags, after } = exporting;
       exporting.out.finish();
       exporting.out = null;
       endExport();
       tagFile(disk, file, format, tags, coverOf(Book.load(disk, project)));
+      after?.();
     },
     exportAbort: endExport,
 
@@ -793,6 +904,9 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
         else for (const part of result.parts) disk.remove(part);
         project.finishTake(job.take, whole ? result : { parts: [], frames: 0 });
         if (whole && chapter) intoChapter(chapter, job.take.id);
+        // The intro and outro of a show are named so, and the show's recipe isn't put on them.
+        if (whole && (chapter === 'opening' || chapter === 'closing')) nameCredit(job.take, chapter);
+        else if (whole) applyShowRecipe(job.take);
         if (result.stopped) throw new Error(result.stopped.message);
       }
       return { takeId, ...state() };

@@ -37,5 +37,8 @@
  "helpCenter": ["Help Center","Centro de ayuda","Centre d’aide","Hilfezentrum"],
  "tutorial": ["Tutorial","Tutorial","Tutoriel","Tutorial"],
  "checkUpdates": ["Check for Updates…","Buscar actualizaciones…","Rechercher des mises à jour…","Nach Updates suchen…"],
- "about": ["About {app} {version}","Acerca de {app} {version}","À propos de {app} {version}","Über {app} {version}"]
+ "about": ["About {app} {version}","Acerca de {app} {version}","À propos de {app} {version}","Über {app} {version}"],
+ "show": ["Podcast","Pódcast","Podcast","Podcast"],
+ "newShow": ["New show…","Programa nuevo…","Nouvelle émission…","Neue Sendung…"],
+ "newEpisode": ["New episode from show…","Episodio nuevo desde un programa…","Nouvel épisode d’une émission…","Neue Folge aus einer Sendung…"]
 }

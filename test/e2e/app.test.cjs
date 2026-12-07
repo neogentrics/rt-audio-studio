@@ -468,6 +468,96 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
   });
 
+  await t.test('a show with an intro and an outro, an episode made from it, its show notes, and the one file at its level', async () => {
+    const byName = async (name) => {
+      await app.press('k', { ctrl: true });
+      await app.until(`document.getElementById('palette').open`, 'the palette');
+      await app.type(name);
+      await app.press('Enter');
+    };
+    const pick = (file) => fs.writeFileSync(path.join(dialogs, 'pick.txt'), path.join(FIXTURES, file));
+    await byName('new show');
+    await app.until(`document.getElementById('projectName').textContent === 'Show' && !document.getElementById('showPanel').hidden`, 'the show');
+    assert.ok(fs.existsSync(path.join(dialogs, 'Show.rtshow', 'show.json')));
+    for (const [button, state, word] of [['introChoose', 'introState', 'Intro'], ['outroChoose', 'outroState', 'Outro']]) {
+      pick('tone.wav');
+      await app.tabTo(button);
+      await app.press('Enter');
+      await app.until(`document.getElementById('${state}').textContent.startsWith('${word}: ${word}') && !document.getElementById('${button}').disabled`, `the ${word.toLowerCase()}`);
+    }
+    await app.namesAll('the show');
+    // A different intro replaces the first, and the first stays in the list of takes.
+    pick('tone.flac');
+    await app.tabTo('introChoose');
+    await app.press('Enter');
+    await app.until(`document.getElementById('introState').textContent.startsWith('Intro: Intro (2)') && !document.getElementById('introChoose').disabled`, 'the new intro');
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#takes button').length`), 1, 'the first intro is a loose take again');
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#openingCredits .clip').length`), 1);
+
+    // An episode from it: its own project, with the show's intro and outro in place.
+    await byName('new episode');
+    await app.until(`document.getElementById('projectName').textContent === 'Episode' && !document.getElementById('episodePanel').hidden`, 'the episode');
+    assert.ok((await app.evaluate(`document.querySelectorAll('#openingCredits .clip').length === 1 && document.querySelectorAll('#closingCredits .clip').length === 1`)), 'the intro and outro came with it');
+    assert.strictEqual(await app.evaluate(`document.getElementById('showPanel').hidden`), true);
+    assert.match(await app.evaluate(`document.getElementById('episodeFrom').textContent`), /An episode of Show\./);
+    assert.strictEqual(await app.evaluate(`document.getElementById('detail-title').value`), 'Episode');
+    assert.strictEqual(await app.evaluate(`document.getElementById('episodeLevel').value`), 'mono', 'mono recordings are offered the mono level');
+    assert.strictEqual(await app.evaluate(`document.getElementById('exportEpisode').disabled`), true, 'nothing to export yet');
+
+    // Two chapters, each with a recording.
+    for (const [n, file] of [[1, 'tone.wav'], [2, 'tone.mp3']]) {
+      await app.tabTo('newChapter');
+      await app.press('Enter');
+      await app.until(`document.querySelectorAll('#chapters > li').length === ${n}`, `chapter ${n}`);
+      pick(file);
+      await app.tabTo('importAudio');
+      await app.press('Enter');
+      await app.until(`document.querySelectorAll('#chapters > li [data-id]').length === ${n} && !document.getElementById('importAudio').disabled`, `a recording in chapter ${n}`);
+    }
+    await app.until(`!document.getElementById('exportEpisode').disabled && document.getElementById('showNotesText').value.includes('Chapter 2')`, 'the show notes');
+    // The show notes, with what was written about the episode.
+    await app.tabTo('episodeNotes');
+    await app.type('Two tones.');
+    await app.press('Tab');
+    await app.until(`document.getElementById('notesState').textContent === 'Notes saved.' && document.getElementById('showNotesText').value.includes('Two tones.')`, 'the notes saved');
+    const notes = await app.evaluate(`document.getElementById('showNotesText').value`);
+    assert.match(notes, /^Episode\nShow\n\nTwo tones\.\n\nChapters\n00:00 Intro\n/, notes);
+    assert.match(notes, /\n00:0\d Chapter 1\n00:0\d Chapter 2\n00:0\d Outro\n$/, notes);
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Episode.rtaudio', 'episode.json'), 'utf8')).notes, 'Two tones.');
+    await app.tabTo('copyTimes');
+    await app.press('Enter');
+    await app.until(`document.getElementById('copyState').textContent === 'Copied.'`, 'the times copied');
+    await app.namesAll('the episode');
+
+    // The one file, as WAV so it can be measured: at the mono level, with the show notes beside it.
+    await app.tabTo('episodeFormat');
+    await app.type('w');
+    await app.until(`document.getElementById('episodeFormat').value === 'wav'`, 'WAV');
+    await app.tabTo('exportEpisode');
+    await app.press('Enter');
+    await app.until(`['done', 'failed'].includes(document.getElementById('episodeResult').dataset.state) && !document.getElementById('exportEpisode').disabled`, 'the episode file', 120);
+    assert.strictEqual(await app.evaluate(`document.getElementById('episodeResult').dataset.state`), 'done', await app.evaluate(`document.getElementById('episodeResult').textContent`));
+    const bytes = fs.readFileSync(path.join(dialogs, 'export.wav'));
+    const samples = Float32Array.from({ length: bytes.readUInt32LE(40) / 3 }, (_, i) => bytes.readIntLE(44 + i * 3, 3) / 8388608);
+    const lufs = meters.loudness([samples], 44100);
+    const peak = meters.truePeak([samples]);
+    t.diagnostic(`the episode file: ${(samples.length / 44100).toFixed(2)} s, ${lufs.toFixed(2)} LUFS, true peak ${peak.toFixed(2)} dB (made-up tones)`);
+    assert.ok(Math.abs(lufs + 19) <= 0.5, `${lufs} LUFS against -19`);
+    assert.ok(peak <= -0.9, `true peak ${peak} dB`);
+    assert.strictEqual(fs.readFileSync(path.join(dialogs, 'export - Show notes.txt'), 'utf8'), notes, 'the show notes file is the page that was shown');
+    // The show was never changed by any of it.
+    const showData = JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'project.json'), 'utf8'));
+    assert.strictEqual(showData.takes.length, 3, 'the show has its two intros and its outro, and nothing of the episode');
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'chapters.json'), 'utf8')).chapters, []);
+
+    // Back to the test's own project.
+    await app.tabTo('openProject');
+    await app.press('Enter');
+    await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
+    await app.evaluate(`document.querySelector('#takes button').click(); true`);
+    await app.until(`!document.getElementById('listen').hidden`, 'a take');
+  });
+
   await t.test('real text over every look in every theme meets WCAG AA', async () => {
     await app.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 1300, deviceScaleFactor: 1, mobile: false });
     // An explanation left open by the keyboard lies over the page, and would be measured as part of it. Its own words

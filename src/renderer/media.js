@@ -77,6 +77,11 @@
     return finishFile(await window.rt.exportStart(id, options), options, onStage);
   }
 
+  /** An episode as one file, brought to a level as a whole, with its show notes saved beside it. */
+  async function exportEpisode(options, onStage) {
+    return finishFile(await window.rt.episodeExportStart(options), options, onStage);
+  }
+
   /** A book's files, one after another. Returns the plan, with what each MP3 measured. */
   async function exportBook(options, onFile, onStage) {
     const plan = await window.rt.bookExportStart(options);
@@ -241,5 +246,5 @@
     }
   }
 
-  window.media = { exportTake, exportBook, exportAudiobook, aacOffered, importAudio };
+  window.media = { exportTake, exportEpisode, exportBook, exportAudiobook, aacOffered, importAudio };
 })();
