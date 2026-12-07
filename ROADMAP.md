@@ -32,7 +32,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
 | [v1.0](#v10--record-edit-clean-up-and-a-book) | Record, edit, clean up and a book | ✅ Released ([1.0.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0)) |
 | [First alpha](docs/alpha-plan.md) | A test build of everything in v1.0 for the owner and a friend, `0.1.0-alpha.1` | ✅ Published as a [pre-release](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1), now replaced by 1.0.0 |
-| [v1.4](#v14--a-show-in-episodes-and-help-on-every-control) | A show in episodes, and help on every control | 🚧 Being built: *Explain it*, *Updates itself*, *Themes kept in step*, *A fuller tutorial*, *Shows and episodes*, *Episode loudness*, *Show notes* and *Smart noise removal* are built; not released |
+| [v1.4](#v14--a-show-in-episodes-and-help-on-every-control) | A show in episodes, and help on every control | 🚧 Version 1.4.0 is prepared and not released: *Explain it*, *Updates itself*, *Themes kept in step*, *A fuller tutorial*, *Shows and episodes*, *Episode loudness*, *Show notes* and *Smart noise removal* are built and tested. *Music under speech* and *MP3 chapters and tags* are not built and are not in 1.4.0 unless the owner holds the release for them |
 | [v1.5](#v15--store-checks) | Store checks | Planned |
 | [v1.6](#v16--more-than-one-voice) | More than one voice | Planned |
 | [v1.7](#v17--the-page) | The page | Planned |

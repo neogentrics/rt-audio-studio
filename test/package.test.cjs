@@ -129,3 +129,25 @@ test('only a real version can be published, an early one as a pre-release, and a
   assert.throws(() => releaseTag('1.0.0-snapshot'), /Only a version like/);
   assert.throws(() => releaseTag('0.1.0-alpha.1', { type: 'tag', name: 'v0.1.0-alpha.2' }), /The tag is/);
 });
+
+test('a finished release is described in its own words, from the changelog, and no version is called the first by the workflow', () => {
+  const { releaseHead, opening } = require('../scripts/release-notes.cjs');
+  const flow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+  // No version number or "first release" is written into the workflow: the words come from scripts/release-notes.cjs.
+  assert.doesNotMatch(flow, /RT Audio Studio \d+\.\d+\.\d+/);
+  assert.doesNotMatch(flow, /the first release/i);
+  assert.match(flow, /node scripts\/release-notes\.cjs > release-notes\.md/);
+  const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  const sample = '# Changelog\n\n## [Unreleased]\n\n### Added\n- Later.\n\n## [2.0.0] - 2027-01-01\n\nA big one,\nover two lines.\n\n### Added\n- A thing.\n\n## [1.0.0] - 2026-12-01\n\nThe first release.\n';
+  assert.strictEqual(opening(sample, '2.0.0'), 'A big one, over two lines.');
+  assert.strictEqual(opening(sample, '1.0.0'), 'The first release.');
+  assert.strictEqual(opening(sample, '[Unreleased]'), '', 'and a version with no section has no words');
+  assert.match(releaseHead('2.0.0', sample), /^RT Audio Studio 2\.0\.0\. A big one, over two lines\.\n\nEverything in this version is in the \[changelog\]\(https:\/\/github\.com\/neogentrics\/rt-audio-studio\/blob\/v2\.0\.0\/CHANGELOG\.md\)/);
+  assert.match(releaseHead('3.0.0', sample), /^RT Audio Studio 3\.0\.0\.\n/, 'named, and given nobody else’s words');
+  // Each version in the real changelog gets its own, and only 1.0.0 is the first.
+  assert.match(releaseHead('1.0.0', changelog), /The first release/);
+  const version = require('../package.json').version;
+  const mine = releaseHead(version, changelog);
+  assert.ok(mine.startsWith(`RT Audio Studio ${version}`));
+  if (version !== '1.0.0') assert.doesNotMatch(mine, /The first release/);
+});

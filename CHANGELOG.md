@@ -6,52 +6,62 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [1.4.0] - Unreleased
+
+The first podcast release, and the first after 1.0.0 (there is no 1.1, 1.2 or 1.3): a show kept in episodes, each made
+at one level with show notes, help on every control, a fuller tutorial, smart noise removal as an optional download, an app
+that updates itself, and the suite's themes at their newest. It was tested on made-up sound and a pretend microphone. A
+real microphone over two hours, and the microphone permission on a Mac, haven't been tried yet. *Music under speech* and
+*chapters and tags inside the MP3* are not in it.
+
 ### Security
-- **Two build tools updated** (not released): `tar` 7.5.24 to 8.1.5, which `electron-builder` and `node-gyp` use, for the
+- **Two build tools updated**: `tar` 7.5.24 to 8.1.5, which `electron-builder` and `node-gyp` use, for the
   advisories on it, and `minimatch` 11.0.9 to 11.0.10. Neither is part of the app. The Linux packages, the package check
   and the packaged-app test pass with them, and the three systems' builds are checked on every push.
 
 ### Added
-- **Smart noise removal** (not released), an optional download: *Get smart noise removal…* in the Clean up panel says what
+- **Smart noise removal**, an optional download: *Get smart noise removal…* in the Clean up panel says what
   it is (RNNoise, a small neural noise remover from Xiph.Org), how big it is (about 153 KB), its licence (BSD-3-Clause)
   and where it comes from, and downloads nothing until you press *Download*. The file is checked against a fixed size and
   sum before it is kept, and each time it is used, and runs on your computer. Then *Smart noise removal* is an effect
   with a *strength*, after the app's own noise reduction. Tested on made-up sound only: noise between tones came down by
   about 28 dB and the tones stayed. How it sounds on a real voice and room hasn't been judged. It is the only time the
   app asks the internet for anything but a new version of itself.
-- **Shows and episodes** (not released): *Podcast → New show…* makes a project that keeps your intro, outro, cover, details,
+- **Shows and episodes**: *Podcast → New show…* makes a project that keeps your intro, outro, cover, details,
   room tone and recipes, and *New episode from show…* starts a new project with all of that in place and no chapters, and
   never changes the show. A show can name a recipe that each new recording in its episodes gets. The intro and outro are
   copied, never changed.
-- **Episode loudness** (not released): *Export the episode* joins the intro, the chapters and the outro into one MP3, FLAC or
+- **Episode loudness**: *Export the episode* joins the intro, the chapters and the outro into one MP3, FLAC or
   WAV and sets the level of the whole thing: Apple Podcasts' −16 LUFS with peaks under −1 dB, or −19 LUFS for mono, which
   is the usual custom and not Apple's rule. Tested on made-up tones with the app's own meter: within 0.5 LU of the target
   and peaks under the limit, in mono and stereo. Not tried in a podcast app.
-- **Show notes** (not released): a plain page with the title, the show, your words about the episode, and every chapter with
+- **Show notes**: a plain page with the title, the show, your words about the episode, and every chapter with
   the time it starts in the finished file, with *Copy the chapter times* and *Copy the show notes*. The page is also saved
   beside the exported episode. Chapter times aren't written into the MP3 itself yet.
-- **A fuller tutorial** (not released): the tour now has 14 steps instead of 5, on a practice book of three takes of made-up
+- **A fuller tutorial**: the tour now has 14 steps instead of 5, on a practice book of three takes of made-up
   sound. It carries on from listening through editing (mark a loud burst, cut it out, undo it), cleaning up (hum
   removal, hearing it with and without, measuring the levels), chapters (make one and put a take in it) and the finished
   files (one take, then the book's files), and ends on recording your own take. It moves on as you do each thing, and
   *Help → Tutorial* makes the practice book new each time it starts from the beginning. Tested by keyboard on all
   three systems; the sound is made up, so it teaches the controls and says nothing about your voice or room.
 - **Jump** (`J`) now leaves the keyboard on the waveform, so `I`, `O`, `Space` and the arrow keys work straight away.
-- **16 more themes** (not released), from the suite's shared theme file at `recon-theme` v0.4.0: Cyber, Obsidian, Slate,
+- **16 more themes**, from the suite's shared theme file at `recon-theme` v0.4.0: Cyber, Obsidian, Slate,
   Plum, Ocean, Azure, Evergreen, Evergreen Soft, Crimson, Scarlet, Solar, Aero, Aero Sky, Blue/Orange and two made for
   colour blindness. The theme button, *Preferences* and *View → Theme* show them in groups, with a small sample of each
   one's colours, under names in English, Spanish, French and German. The ten from before look as they did, and a theme
   you saved stays chosen. On all three systems, real text over every theme and look passes WCAG AA (4.5:1), and over
   the 16 new themes it measures 4.7:1 or more. One of the ten falls just short of 4.7: on Windows, *Record* and *Play*
   in Sepia with Metallic measure 4.69, as they did in 1.0.0.
-- **Updates itself** (not released): the installed Windows app (the Setup file) and the Linux AppImage look for a newer
+- **Updates itself**: the installed Windows app (the Setup file) and the Linux AppImage look for a newer
   release shortly after they start and every six hours, download it in the background and offer *Restart to update*; if
   you quit instead, it's installed then. It won't restart while you're recording or a file is being written, and a
   finished version is never updated to a pre-release. The Portable file, the `.deb` and a Mac stay with *Check for
   Updates* and a download link. Every check sends the same blank ID from every copy, not the random one the updating
   library would keep on your computer. Tested against a release served from the test computer, not yet against a real
   GitHub release. 1.0.0 can't update itself, so coming from it the next version is installed by hand once.
-- **Explain it** (not released): a small eye beside most labels and controls. Point at it or `Tab` to it, and a short box
+- **Explain it**: a small eye beside most labels and controls. Point at it or `Tab` to it, and a short box
   says in plain words what the control is and does, written for someone who has never used a recording studio. It
   stays while you're on it, goes about eight seconds after you've moved away, and `Esc` closes it without closing the
   dialog or clearing the selection behind it. Once you've gone on to another control with `Tab`, `Esc` also does its

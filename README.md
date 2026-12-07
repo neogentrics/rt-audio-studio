@@ -51,7 +51,7 @@ In version 1.0.0:
 | **Every take kept** | Recordings are never written over or changed. Cuts, retakes and effects sit on top and can be undone, even years later. |
 | **Meters you can trust** | Loudness, peak, true peak, RMS and noise floor, checked against a second tool: loudness within 0.03 LU, peak and RMS exact. |
 | **Edit** | Cut, move and put back, with a waveform that stays smooth on very long takes. Retakes are lined up against the take they replace. |
-| **Clean up** | Hum, clicks, harsh S sounds, level and loudness, with a before and after, and recipes you save and reuse. An optional download adds smart noise removal. |
+| **Clean up** | Hum, clicks, harsh S sounds, level and loudness, with a before and after, and recipes you save and reuse. |
 | **A book in chapters** | Chapters in order, each with its own takes, edits and effects. Drag or use the keyboard to move them, split and join them, and see each one's running time. |
 | **The finished files** | A cover and tags in every file. One `.m4b` with chapters on Windows and Mac, MP3 or FLAC everywhere. Opening and closing credits, a retail sample, and numbered chapter files with room tone. |
 | **Real MP3** | LAME 3.100, as a separate file you can replace, at a true constant bit rate. |
@@ -61,11 +61,27 @@ In version 1.0.0:
 *Tested on made-up sound and a pretend microphone. How the effects sound on your voice and your room, and a real microphone
 over two hours, haven't been tried yet.*
 
+### Built for 1.4.0, not released yet
+
+Everything here is in the code and its tests, and none of it is in a release until the owner publishes 1.4.0.
+
+| | |
+|---|---|
+| **Shows and episodes** | A show keeps your intro, outro, cover, details, room tone and recipes. A new episode starts with all of it in place. |
+| **One level for the whole episode** | The intro, the chapters and the outro are set to Apple Podcasts' −16 LUFS (or −19 for mono, the usual custom) with peaks under −1 dB, and written as one file. |
+| **Show notes** | A plain page with every chapter and the time it starts in the finished file, saved beside the episode and ready to copy. |
+| **Smart noise removal** | An optional download for rooms that need more: RNNoise, BSD-3-Clause, about 153 KB. The app says what it is first, downloads only when you say, and checks the file. |
+| **Help on every control** | A small eye icon beside most controls says in plain words what it does, in all four languages. |
+| **A fuller tutorial** | Fourteen steps on a practice book, from listening through editing, cleaning up and chapters to the finished files. |
+| **Updates itself** | The installed Windows app and the Linux AppImage download new versions and offer *Restart to update*. |
+| **26 themes** | The suite's shared themes at their newest. |
+
+Not in it: music under your voice, and chapters and tags inside the MP3.
+
 ## What's next
 
-**1.0.0** is everything under *What it does*. **1.4.0** follows it: shows in
-episodes with music under your voice and chapters in the MP3, a small eye icon beside most controls that explains them in
-plain words, a fuller tutorial, an optional smart noise remover, and the suite's shared themes kept up to date. After that come checks against each store's rules, more
+**1.0.0** is everything under *What it does*. **1.4.0** follows it and is built as listed above, but not released. Music under your
+voice and chapters inside the MP3 are still planned and aren't in it. After that come checks against each store's rules, more
 than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).
