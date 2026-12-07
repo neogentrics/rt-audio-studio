@@ -55,6 +55,7 @@ test('every word the window and menus ask for exists', () => {
   }
   for (const c of [...COMMANDS.filter(Boolean).map((c) => c[2]), ...CHOICES.map((c) => c.key)]) asked.add(c);
   for (const state of ['unchecked', 'quiet', 'clipping', 'ok']) asked.add(`record.${state}`);
+  for (const part of ['Listen', 'Edit', 'Clean', 'Chapters', 'Finish', 'Record']) asked.add(`tutorial.part${part}`);
   for (const stage of ['encoding', 'measuring', 'again']) asked.add(`export.${stage}`);
   for (const [name, settings] of Object.entries(require('../src/core/effects').EFFECTS)) {
     asked.add(`effects.${name}`);

@@ -71,5 +71,6 @@
  "m4bShort": ["The encoder gave back less sound than it was given","El codificador devolvió menos sonido del que recibió","L’encodeur a rendu moins de son qu’il n’en a reçu","Der Encoder hat weniger Ton geliefert, als er bekam"],
  "m4bOrder": ["The chapters are out of order","Los capítulos están desordenados","Les chapitres sont dans le désordre","Die Kapitel sind in falscher Reihenfolge"],
  "m4bChannels": ["The audiobook file needs every recording in mono, or every one in stereo","El archivo de audiolibro necesita todas las grabaciones en mono o todas en estéreo","Le fichier de livre audio exige tous les enregistrements en mono, ou tous en stéréo","Die Hörbuchdatei braucht alle Aufnahmen in Mono oder alle in Stereo"],
- "noAac": ["This computer’s AAC encoder isn’t available","El codificador AAC de este equipo no está disponible","L’encodeur AAC de cet ordinateur n’est pas disponible","Der AAC-Encoder dieses Computers ist nicht verfügbar"]
+ "noAac": ["This computer’s AAC encoder isn’t available","El codificador AAC de este equipo no está disponible","L’encodeur AAC de cet ordinateur n’est pas disponible","Der AAC-Encoder dieses Computers ist nicht verfügbar"],
+ "practiceOther": ["The practice folder has something else in it, so it was left alone.","La carpeta de práctica contiene otra cosa, así que no se ha tocado.","Le dossier d’essai contient autre chose, il n’a donc pas été touché.","Im Übungsordner liegt etwas anderes, deshalb blieb er unberührt."]
 }

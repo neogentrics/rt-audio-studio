@@ -1,7 +1,7 @@
 {
   "now": {
     "title": "1.0.0 is out; 1.4.0 is next",
-    "note": "Version 1.0.0 is released: recording that can't lose a word, editing, cleaning up and a book in chapters, for Windows, Mac and Linux. The builds are unsigned, so your computer warns you the first time. Not yet tried on real gear: a real microphone over two hours, and the microphone permission on a Mac. 1.4.0 is being built. Built so far, not released: Explain it, the help icons on the controls, and updating itself (the Windows installed app and the Linux AppImage). Still to come: a fuller tutorial, the shared themes brought up to date, smart noise removal, and shows and episodes. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
+    "note": "Version 1.0.0 is released: recording that can't lose a word, editing, cleaning up and a book in chapters, for Windows, Mac and Linux. The builds are unsigned, so your computer warns you the first time. Not yet tried on real gear: a real microphone over two hours, and the microphone permission on a Mac. 1.4.0 is being built. Built so far, not released: Explain it, the help icons on the controls, a fuller tutorial, and updating itself (the Windows installed app and the Linux AppImage). Still to come: the shared themes brought up to date, smart noise removal, and shows and episodes. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
     "items": [
       {
         "title": "A whole book, done and tested",

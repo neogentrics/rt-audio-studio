@@ -1206,7 +1206,7 @@
     e.preventDefault();
     const seconds = parseTime($('jump').value);
     if (seconds === null) say(t('listen.badTime'));
-    else if (take) seek(seconds * take.sampleRate);
+    else if (take) { seek(seconds * take.sampleRate); $('wave').focus(); }      // so the keys, I and O among them, work from there
   });
   // A click moves the playhead, and a drag selects.
   let drag = null;

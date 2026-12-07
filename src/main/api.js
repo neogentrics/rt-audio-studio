@@ -19,6 +19,7 @@ const { M4bWriter, MAX_CHAPTERS } = require('../core/m4b');
 const M4B_KBPS = [96, 128, 160, 192];
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
 const { measure, InputCheck, LevelTotal } = require('../core/levels');
+const practiceBook = require('../core/practice');
 
 const disk = new Disk();
 const AUDIO = ['wav', 'flac', 'mp3', 'm4a'];
@@ -33,27 +34,6 @@ function checkSound({ sampleRate, channels }) {
 function floats(samples, channels) {
   if (!(samples instanceof Float32Array) || samples.length % channels) throw new Error('Not whole frames of sound');
   return samples;
-}
-
-/** The tutorial's practice project: one take of made-up tones, kept in the app's own folder. */
-function practiceProject(dir) {
-  if (disk.exists(path.join(dir, 'project.json'))) {
-    const found = Project.open(disk, dir);
-    if (found.data.takes.length) return found;
-  }
-  const project = disk.exists(dir) && disk.list(dir).length ? Project.open(disk, dir) : Project.create(disk, dir, { name: 'Practice' });
-  const rate = 48000;
-  const take = project.addTake({ sampleRate: rate, channels: 1, source: 'recorded' });
-  const writer = new TakeWriter({ disk, dir: project.takesDir, name: take.base, sampleRate: rate, channels: 1 });
-  // Twenty seconds: a new note every two, each fading in and out.
-  const sound = Float32Array.from({ length: rate * 20 }, (_, i) => {
-    const t = i / rate;
-    const hz = 220 * 2 ** ([0, 4, 7, 12, 7][Math.floor(t / 2) % 5] / 12);
-    return 0.3 * Math.sin(2 * Math.PI * hz * t) * Math.sin((Math.PI * (t % 2)) / 2) ** 0.5;
-  });
-  writer.write(sound);
-  project.finishTake(take, writer.close());
-  return project;
 }
 
 function create({ choose, send, keepAwake, practiceDir, platform = process.platform }) {
@@ -346,10 +326,13 @@ function create({ choose, send, keepAwake, practiceDir, platform = process.platf
   const calls = {
     state,
     newProject: () => switchProject('new'),
-    practice() {
+    /** The tutorial's practice book. `keep` carries on with the one that's there, as when the tutorial is resumed. */
+    practice({ keep = false } = {}) {
       idle();
-      const next = practiceProject(practiceDir);
-      closeProject();
+      const open = project?.dir === practiceDir;
+      if (open) closeProject();                // its folder is about to be made new
+      const next = (keep && practiceBook.open(disk, practiceDir)) || practiceBook.build(disk, practiceDir);
+      if (!open) closeProject();
       project = next;
       return state();
     },

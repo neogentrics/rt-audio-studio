@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **A fuller tutorial** (not released): the tour now has 14 steps instead of 5, on a practice book of three takes of made-up
+  sound. It carries on from listening through editing (mark a loud burst, cut it out, undo it), cleaning up (hum
+  removal, hearing it with and without, measuring the levels), chapters (make one and put a take in it) and the finished
+  files (one take, then the book's files), and ends on recording your own take. It moves on as you do each thing, and
+  *Help → Tutorial* makes the practice book new each time it starts from the beginning. Tested by keyboard on all
+  three systems; the sound is made up, so it teaches the controls and says nothing about your voice or room.
+- **Jump** (`J`) now leaves the keyboard on the waveform, so `I`, `O`, `Space` and the arrow keys work straight away.
 - **Updates itself** (not released): the installed Windows app (the Setup file) and the Linux AppImage look for a newer
   release shortly after they start and every six hours, download it in the background and offer *Restart to update*; if
   you quit instead, it's installed then. It won't restart while you're recording or a file is being written, and a

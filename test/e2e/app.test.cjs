@@ -399,9 +399,11 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('tutorial').hidden && !!document.getElementById('tutorial-start')`, 'the offer');
     await app.tabTo('tutorial-start');
     await app.press('Enter');
-    const at = (n) => app.until(`/Step ${n} of 5/.test(document.getElementById('tutorialTitle').textContent)`, `step ${n}`);
+    const at = (n) => app.until(`/Step ${n} of 14/.test(document.getElementById('tutorialTitle').textContent)`, `step ${n}`);
     await at(1);
     await app.namesAll('the tutorial');
+    assert.match(await app.evaluate(`document.getElementById('tutorialTitle').textContent`), /Tutorial, Listening: Step 1 of 14/);
+    // Listening.
     await app.tabTo('play');
     await app.press('Enter');
     await at(2);
@@ -409,12 +411,51 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await at(3);
     await app.press('+');
     await at(4);
-    // It waits for an export of this take, whatever was exported earlier.
-    await wait(800);
+    // Editing: the burst in the first take, marked from the keyboard, cut out, and brought back.
+    const jump = async (seconds) => { await app.press('j'); await app.evaluate(`document.getElementById('jump').value = ''; true`); await app.type(String(seconds)); await app.press('Enter'); };
+    assert.match(await app.evaluate(`document.getElementById('tutorialTitle').textContent`), /Tutorial, Editing: Step 4 of 14/);
+    await jump(12);
+    await app.press('i');
+    await wait(600);
     await at(4);
-    await app.tabTo('tutorial-next');
-    await app.press('Enter');
+    await jump(13);
+    await app.press('o');
     await at(5);
+    await app.press('Delete');
+    await at(6);
+    await app.press('z', { ctrl: true });
+    await at(7);
+    // Cleaning up: it goes on when the effect is on, when the take has been heard without it, and when it is measured.
+    assert.match(await app.evaluate(`document.getElementById('tutorialTitle').textContent`), /Tutorial, Cleaning up: Step 7 of 14/);
+    await app.tabTo('fx-hum');
+    await app.press(' ');
+    await at(8);
+    await app.evaluate(`document.getElementById('wave').focus(); true`);
+    await app.press('a');
+    await at(9);
+    await app.tabTo('levels');
+    await app.press('Enter');
+    await at(10);
+    // Chapters: a chapter, and the open take in it.
+    await app.tabTo('newChapter');
+    await app.press('Enter');
+    await at(11);
+    await app.until(`!document.getElementById('addToChapter').disabled`, 'the take can go in the chapter');
+    await app.tabTo('addToChapter');
+    await app.press('Enter');
+    await at(12);
+    // Finished files: a file of this take, then the book's files. Both wait for a real export, whatever was exported earlier.
+    await wait(800);
+    await at(12);
+    await app.tabTo('export');
+    await app.press('Enter');
+    await at(13);
+    await wait(800);
+    await at(13);
+    await app.tabTo('exportChapters');
+    await app.press('Enter');
+    await at(14);
+    await app.until(`document.getElementById('bookResult').dataset.state === 'done' && !document.getElementById('openProject').disabled`, 'the practice book’s files', 90);
     await app.tabTo('tutorial-finish');
     await app.press('Enter');
     await app.until(`document.getElementById('tutorial').hidden`, 'the end');

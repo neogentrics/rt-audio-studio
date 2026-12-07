@@ -79,13 +79,24 @@ $('helpSearch').addEventListener('input', () => {
 
 // ---- The tutorial ----
 
-// Each step moves on when what it asks for has been done. Next moves on all the same.
+// Each step moves on when what it asks for has been done. Next moves on all the same. `part` names the stretch of the
+// tour it belongs to. `enter` puts away anything left over from before, which would make the step look done already.
+const edits = () => Number($('editCount').dataset.edits ?? 0);
 const STEPS = [
-  { key: 'tutorial.play', done: () => $('play').dataset.playing === 'true' },
-  { key: 'tutorial.skipStep', done: () => Number($('position').dataset.at) >= 5 },
-  { key: 'tutorial.zoom', done: () => Number($('wave').dataset.span) < Number($('position').dataset.total) - 0.5 },
-  { key: 'tutorial.export', done: () => ['working', 'done'].includes($('exportResult').dataset.state) },
-  { key: 'tutorial.record', done: () => false },
+  { part: 'partListen', key: 'tutorial.play', done: () => $('play').dataset.playing === 'true' },
+  { part: 'partListen', key: 'tutorial.skipStep', done: () => Number($('position').dataset.at) >= 5 },
+  { part: 'partListen', key: 'tutorial.zoom', done: () => Number($('wave').dataset.span) < Number($('position').dataset.total) - 0.5 },
+  { part: 'partEdit', key: 'tutorial.select', done: () => Number($('selection').dataset.length) > 0 },
+  { part: 'partEdit', key: 'tutorial.cut', done: () => edits() >= 1 },
+  { part: 'partEdit', key: 'tutorial.undo', done: () => !$('redoEdit').disabled },
+  { part: 'partClean', key: 'tutorial.hum', done: () => $('fxPanel').dataset.on.split(' ').includes('hum') },
+  { part: 'partClean', key: 'tutorial.hear', done: () => $('hearBefore').getAttribute('aria-pressed') === 'true' },
+  { part: 'partClean', key: 'tutorial.levels', done: () => !$('readings').hidden },
+  { part: 'partChapters', key: 'tutorial.newChapter', done: () => $('chapters').children.length > 0 },
+  { part: 'partChapters', key: 'tutorial.addTake', done: () => !!$('chapters').querySelector('[data-id]') },
+  { part: 'partFinish', key: 'tutorial.export', done: () => ['working', 'done'].includes($('exportResult').dataset.state) },
+  { part: 'partFinish', key: 'tutorial.book', enter: () => { delete $('bookResult').dataset.state; }, done: () => ['working', 'done'].includes($('bookResult').dataset.state) },
+  { part: 'partRecord', key: 'tutorial.record', done: () => false },
 ];
 let step = null;                    // the step on show, or null
 let watching = null;
@@ -108,18 +119,19 @@ function endTutorial() {
 
 function showStep(n) {
   step = n;
+  STEPS[n].enter?.();
   const last = n === STEPS.length - 1;
   panel(t(STEPS[n].key), last
     ? [['tutorial.finish', async () => { endTutorial(); await save({ done: true, step: 0 }); }, true]]
     : [['tutorial.next', () => go(n + 1), true], ['tutorial.later', endTutorial]],
-  `${t('tutorial.title')}: ${t('tutorial.step', { n: n + 1, total: STEPS.length })}`);
+  `${t('tutorial.title')}, ${t(`tutorial.${STEPS[n].part}`)}: ${t('tutorial.step', { n: n + 1, total: STEPS.length })}`);
 }
 async function go(n) { showStep(n); await save({ step: n }); }
 
 async function startTutorial() {
   const from = settings().tutorial.done ? 0 : settings().tutorial.step;
   try {
-    await window.studio.show(await rt.practice());
+    await window.studio.show(await rt.practice({ keep: from > 0 }));
   } catch (err) {
     $('notice').textContent = t.message(String(err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
     return;
