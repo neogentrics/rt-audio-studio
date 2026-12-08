@@ -27,6 +27,8 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 **Every release must:** install on a clean computer with nothing else set up, update from the release before it without
 losing anything, and pass its automated tests on Windows, Mac and Linux.
 
+**In the next update, whatever its number:** the shared themes at `recon-theme` v0.5.0, with buttons that stand apart in every theme and look and *Crystal* as a fourth look (the owner's rule, 8 December 2026: no release goes out without it). Its `buttons.css` is linked after the app's own styles and the looks, and the app's own button names are checked against it. The same build takes the shared update notice from `recon-core` v0.2.0. Neither is started yet.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
