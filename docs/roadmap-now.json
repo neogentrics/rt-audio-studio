@@ -1,7 +1,7 @@
 {
   "now": {
-    "title": "1.0.0 is out; 1.4.0 is next",
-    "note": "Version 1.0.0 is released: recording that can't lose a word, editing, cleaning up and a book in chapters, for Windows, Mac and Linux. The builds are unsigned, so your computer warns you the first time. Not yet tried on real gear: a real microphone over two hours, and the microphone permission on a Mac. 1.4.0 is being built. Built so far, not released: Explain it, the help icons on the controls, a fuller tutorial, shows and episodes with the episode's level and show notes, smart noise removal as an optional download, music under speech, chapters inside the MP3, updating itself (the Windows installed app and the Linux AppImage), and the suite’s themes at their newest, 26 of them. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
+    "title": "1.4.0 is out; 1.5.0 is next",
+    "note": "Version 1.4.0 is released for Windows, Mac and Linux: shows and episodes with one level and show notes, music under speech, chapters inside the MP3, smart noise removal as an optional download, help icons on the controls, a fuller tutorial, updating itself (the Windows installed app and the Linux AppImage) and 26 themes. The builds are unsigned, so your computer warns you the first time. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
     "items": [
       {
         "title": "A whole book, done and tested",
@@ -9,17 +9,17 @@
       },
       {
         "title": "Clean up",
-        "text": "Smart noise removal is an optional download, built and not released. Tested on made-up sound; how the effects sound on your voice and room hasn't been judged."
+        "text": "Smart noise removal is an optional download. It has only been tried on made-up sound, so listen to it on your own voice before relying on it."
       },
       {
         "title": "Your gear, when it suits",
-        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). An audiobook file tried in the Windows and Mac players you use. A real Windows machine to check how the app looks and behaves."
+        "text": "The two-hour recording test on your own microphone (steps are in docs/record-test.md). An audiobook file tried in the Windows and Mac players you use. A real Windows machine to check how the app looks and behaves. An episode's MP3 chapters in two podcast apps, and an update arriving from the next release."
       }
     ]
   },
   "waiting": {
     "title": "The recording test, whenever it suits",
-    "text": "Two hours on your own microphone, on each system. The repo stays public (decided). The Mac microphone test waits for a 1.0 build and your friend's Mac, and you'll be reminded then."
+    "text": "Two hours on your own microphone, on each system. The repo stays public (decided). The Mac microphone test waits for your friend's Mac."
   },
   "questions": [
     {

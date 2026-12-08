@@ -23,27 +23,35 @@ writing his own books.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/main-window.png" alt="The main window: a take open, with its waveform, the microphone's level and the record button"><br><b>Record.</b> Every second goes to disk as it's spoken, so a crash costs you a moment, not a chapter.</td>
-<td width="50%"><img src="docs/screenshots/clean-up.png" alt="The Clean up panel: effects, loudness, a table of levels without and with effects, and recipes"><br><b>Clean up.</b> Room noise, hum, clicks and uneven levels, with the levels shown without and with each effect.</td>
+<td width="50%"><img src="docs/screenshots/main-window.png" alt="The main window in the Obsidian theme: a take open with its waveform, the microphone level and the record button"><br><b>Record.</b> Every second goes to disk as it's spoken, so a crash costs you a moment, not a chapter.</td>
+<td width="50%"><img src="docs/screenshots/clean-up.png" alt="The Clean up panel: smart noise removal offered as a download, tone, compressor and loudness settings"><br><b>Clean up.</b> Room noise, hum, clicks and uneven levels, with smart noise removal as an optional download.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/episode.png" alt="An episode of a made-up show: its notes, music under speech, the level, and the show notes with chapter times"><br><b>Episodes.</b> Your show's intro and outro in place, one level for the whole episode, and show notes with chapter times.</td>
+<td width="50%"><img src="docs/screenshots/explain-it.png" alt="A small eye beside the Level control, with a box saying in plain words what the control does"><br><b>Explain it.</b> A small eye beside the controls says in plain words what each one does.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/themes.png" alt="The theme list open in the Plum theme, with the suite's themes in groups, three looks and three typefaces"><br><b>Themes.</b> 26 themes shared with the other Recon Towers apps, with three looks.</td>
+<td width="50%"></td>
 </tr>
 </table>
 
-*Taken on Linux with made-up tones and a pretend microphone. Windows and Mac draw their own menus, fonts and controls.*
+*Version 1.4.0, taken on Windows with made-up sound, names and a pretend microphone. Windows, Mac and Linux draw their own menus, fonts and controls.*
 
 ### Download
 
-**[Version 1.0.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0) is out**, the first release. It's every part of the app described below, built for Windows, Mac and
-Linux. The builds aren't code-signed yet, so your computer will warn you the first time: see [Install](#install). Not yet
-tried: a real microphone over a two-hour recording, and the microphone permission on a Mac. Until they are, keep a copy of
-any recording you care about. **1.4.0** is next ([what's next](#whats-next)).
+**[Version 1.4.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0) is out**, built for Windows, Mac and Linux. The builds aren't code-signed yet, so your computer
+will warn you the first time: see [Install](#install). Not yet tried: a real microphone over a two-hour recording, the
+microphone permission on a Mac, smart noise removal on a real voice, and an update from one release to the next on your own
+computer. Until they are, keep a copy of any recording you care about.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [Installer or portable `.exe`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0) |
+| [Installer or portable `.exe`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0) |
 
 ## What it does
 
-In version 1.0.0:
+In version 1.4.0:
 
 | | |
 |---|---|
@@ -56,17 +64,6 @@ In version 1.0.0:
 | **The finished files** | A cover and tags in every file. One `.m4b` with chapters on Windows and Mac, MP3 or FLAC everywhere. Opening and closing credits, a retail sample, and numbered chapter files with room tone. |
 | **Real MP3** | LAME 3.100, as a separate file you can replace, at a true constant bit rate. |
 | **Your files, your folder** | A project is a folder of ordinary audio files and plain text. Nothing is locked in. |
-| **Your themes** | The suite's themes and three looks, shared with the other Recon Towers apps: ten in 1.0.0, and 26 from 1.4.0, which isn't released yet. |
-
-*Tested on made-up sound and a pretend microphone. How the effects sound on your voice and your room, and a real microphone
-over two hours, haven't been tried yet.*
-
-### Built for 1.4.0, not released yet
-
-Everything here is in the code and its tests, and none of it is in a release until the owner publishes 1.4.0.
-
-| | |
-|---|---|
 | **Shows and episodes** | A show keeps your intro, outro, cover, details, room tone and recipes. A new episode starts with all of it in place. |
 | **One level for the whole episode** | The intro, the chapters and the outro are set to Apple Podcasts' −16 LUFS (or −19 for mono, the usual custom) with peaks under −1 dB, and written as one file. |
 | **Show notes** | A plain page with every chapter and the time it starts in the finished file, saved beside the episode and ready to copy. |
@@ -76,11 +73,14 @@ Everything here is in the code and its tests, and none of it is in a release unt
 | **Help on every control** | A small eye icon beside most controls says in plain words what it does, in all four languages. |
 | **A fuller tutorial** | Fourteen steps on a practice book, from listening through editing, cleaning up and chapters to the finished files. |
 | **Updates itself** | The installed Windows app and the Linux AppImage download new versions and offer *Restart to update*. |
-| **26 themes** | The suite's shared themes at their newest. |
+| **Your themes** | The suite's 26 themes and three looks, shared with the other Recon Towers apps. |
+
+*Tested on made-up sound and a pretend microphone. How the effects sound on your voice and your room, and a real microphone
+over two hours, haven't been tried yet.*
 
 ## What's next
 
-**1.0.0** is everything under *What it does*. **1.4.0** follows it and is built as listed above, but not released. After that come checks against each store's rules, more
+**1.4.0** is everything under *What it does*. After it come checks against each store's rules, more
 than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).
@@ -115,10 +115,10 @@ sudo apt install ./RTAudioStudio-<version>-linux-amd64.deb
 
 The AppImage needs FUSE 2 on Ubuntu 24.04: `sudo apt install libfuse2t64`.
 
-**Updates.** 1.0.0 doesn't update itself: *Help → Check for Updates* tells you when a newer build is out, and you
-download it and install it over the old one. Your projects aren't touched. From 1.4.0, which isn't released yet, the
-Windows Setup install and the Linux AppImage download new versions by themselves and offer *Restart to update*. The
-Portable file, the `.deb` and the Mac app stay as they are now. Coming from 1.0.0, you install 1.4.0 by hand once.
+**Updates.** From 1.4.0, the Windows Setup install and the Linux AppImage download new versions by themselves and offer
+*Restart to update*. The Portable file, the `.deb` and the Mac app don't: *Help → Check for Updates* tells you when a newer
+build is out, and you install it over the old one. Coming from 1.0.0, you install 1.4.0 by hand once. Your projects aren't
+touched.
 
 ## What it runs on
 
