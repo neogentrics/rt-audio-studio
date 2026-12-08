@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Nothing yet.
 
-## [1.4.0] - Unreleased
+## [1.4.0] - 2026-12-07
 
 The first podcast release, and the first after 1.0.0 (there is no 1.1, 1.2 or 1.3): a show kept in episodes, each made
 at one level with show notes, help on every control, a fuller tutorial, smart noise removal as an optional download, an app
