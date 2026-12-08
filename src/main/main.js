@@ -14,6 +14,7 @@ const { Settings } = require('../core/settings');
 const { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups } = require('../core/commands');
 const { list: themeList } = require('../core/themes');
 const effects = require('../core/effects');
+const smartEngine = require('../core/denoise');
 
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer');
@@ -63,12 +64,24 @@ function chooser() {
       if (kind === 'import' || kind === 'cover') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
       if (kind === 'folder') return testDir;
+      if (kind === 'newShow' || kind === 'show') return path.join(testDir, 'Show.rtshow');
+      if (kind === 'newEpisode') return path.join(testDir, 'Episode.rtaudio');
       return path.join(testDir, 'Test.rtaudio');
     }
     if (kind === 'new') {
       const r = await dialog.showSaveDialog(win, { title: 'New project', buttonLabel: 'Create', defaultPath: path.join(app.getPath('documents'), 'My project.rtaudio') });
       if (r.canceled) return null;
       return r.filePath.endsWith('.rtaudio') ? r.filePath : `${r.filePath}.rtaudio`;
+    }
+    if (kind === 'newShow' || kind === 'newEpisode') {
+      const [ext, title, start] = kind === 'newShow' ? ['.rtshow', 'New show', 'My show'] : ['.rtaudio', 'New episode', 'Episode 1'];
+      const r = await dialog.showSaveDialog(win, { title, buttonLabel: 'Create', defaultPath: path.join(app.getPath('documents'), `${start}${ext}`) });
+      if (r.canceled) return null;
+      return r.filePath.endsWith(ext) ? r.filePath : `${r.filePath}${ext}`;
+    }
+    if (kind === 'show') {
+      const r = await dialog.showOpenDialog(win, { title: 'Choose a show', defaultPath: app.getPath('documents'), properties: ['openDirectory'] });
+      return r.canceled ? null : r.filePaths[0];
     }
     if (kind === 'export') {
       const r = await dialog.showSaveDialog(win, { title: 'Export a finished file', defaultPath: path.join(folder, `${name}.${extensions[0]}`), filters: [{ name: extensions[0].toUpperCase(), extensions }] });
@@ -117,10 +130,18 @@ function open() {
   // The app uploads nothing and needs no network, so every request to the network is refused.
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_d, callback) => callback({ cancel: true }));
 
+  smartEngine.setFolder(path.join(app.getPath('userData'), 'engines'));
   const service = api.create({
     choose: chooser(),
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
     practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
+    // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.
+    // Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy is.
+    fetchFile: async (url) => {
+      const res = await fetch(!app.isPackaged && process.env.RTAS_ENGINE_URL ? process.env.RTAS_ENGINE_URL : url, { headers: { 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(120000) });
+      if (!res.ok) throw new Error(`The download answered ${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
+    },
     keepAwake: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); },
   });
   for (const [name, handler] of Object.entries(service.calls)) {
@@ -172,6 +193,7 @@ function open() {
   ipcMain.handle('rt:guides', trusted(() => readGuides(api.disk, path.join(ROOT, 'help'))));
   ipcMain.handle('rt:aboutInfo', trusted(() => ({ name: 'RT Audio Studio', version: app.getVersion(), details: details(), year: new Date().getFullYear() })));
   ipcMain.handle('rt:copyDetails', trusted(() => clipboard.writeText(details())));
+  ipcMain.handle('rt:copyText', trusted((text) => clipboard.writeText(String(text).slice(0, 100000))));
   // The window names a link, never an address.
   ipcMain.handle('rt:openLink', trusted((which) => { if (Object.hasOwn(LINKS, which)) return shell.openExternal(LINKS[which]); return null; }));
   ipcMain.handle('rt:document', trusted((which) => (Object.hasOwn(DOCUMENTS, which) ? api.disk.readFile(path.join(ROOT, DOCUMENTS[which])).toString('utf8') : '')));

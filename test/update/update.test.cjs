@@ -99,8 +99,16 @@ function makeComputer() {
     const programs = path.join(process.env.LOCALAPPDATA, 'Programs');
     return fs.readdirSync(programs).map((dir) => path.join(programs, dir, `${NAME}.exe`)).filter((f) => fs.existsSync(f));
   };
-  const installOld = () => {
+  /** Stop every copy and wait until none is left: the Windows installer gives up (exit code 2) on a program that is still closing. */
+  const stopAndWait = () => {
     stopAll();
+    const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+    for (let waited = 0; running().length && waited < 30000; waited += 250) sleep(250);
+    sleep(1000);                   // and a moment for the system to let go of the files
+    assert.deepStrictEqual(running(), [], 'every copy stopped');
+  };
+  const installOld = () => {
+    stopAndWait();
     if (windows) assert.strictEqual(spawnSync(built('old'), ['/S'], { stdio: 'inherit' }).status, 0, 'the old version installed');
     else {
       for (const f of fs.readdirSync(apps)) fs.rmSync(path.join(apps, f));

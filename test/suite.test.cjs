@@ -52,11 +52,12 @@ test('every word the window and menus ask for exists', () => {
   for (const m of html.matchAll(/data-t(?:-label|-title)?="([\w.]+)"/g)) asked.add(m[1]);
   for (const file of ['app.js', 'ui.js', 'help.js']) {
     if (!fs.existsSync(path.join(ROOT, 'src', 'renderer', file))) continue;
-    for (const m of read(`src/renderer/${file}`).matchAll(/'((?:app|menu|project|record|listen|edit|retake|effects|chapters|book|export|prefs|help|tutorial|about)\.[a-zA-Z]\w*)'/g)) asked.add(m[1]);
+    for (const m of read(`src/renderer/${file}`).matchAll(/'((?:app|menu|project|record|listen|edit|retake|effects|chapters|book|export|prefs|help|tutorial|about|show|episode)\.[a-zA-Z]\w*)'/g)) asked.add(m[1]);
   }
   // A theme with no words of the app's own shows the list's name, so its key needn't be there.
   for (const c of [...COMMANDS.filter(Boolean).map((c) => c[2]), ...CHOICES.filter((c) => !c.name).map((c) => c.key)]) asked.add(c);
   for (const state of ['unchecked', 'quiet', 'clipping', 'ok']) asked.add(`record.${state}`);
+  for (const part of ['Listen', 'Edit', 'Clean', 'Chapters', 'Finish', 'Record']) asked.add(`tutorial.part${part}`);
   for (const stage of ['encoding', 'measuring', 'again']) asked.add(`export.${stage}`);
   for (const [name, settings] of Object.entries(require('../src/core/effects').EFFECTS)) {
     asked.add(`effects.${name}`);
@@ -85,7 +86,7 @@ test('every message the app itself can show has its translations', () => {
 
 test('menus: short, Help in the suite’s order, and every command can be run by name', () => {
   const menu = menuTemplate({ t: (k, v = {}) => english[k].replace('{version}', v.version), run: () => {}, settings: clean({}), version: '9.9.9' });
-  assert.deepStrictEqual(menu.map((m) => m.label), ['File', 'Edit', 'View', 'Take', 'Clean up', 'Book', 'Help']);
+  assert.deepStrictEqual(menu.map((m) => m.label), ['File', 'Edit', 'View', 'Take', 'Clean up', 'Book', 'Podcast', 'Help']);
   const labels = (id) => menu.find((m) => m.id === id).submenu.filter((i) => i.type !== 'separator').map((i) => i.label);
   assert.ok(labels('file').length <= 20, 'the suite’s cap on File');
   assert.deepStrictEqual(labels('help'), ['Help Center', 'Tutorial', 'Check for Updates…', 'About RT Audio Studio 9.9.9']);

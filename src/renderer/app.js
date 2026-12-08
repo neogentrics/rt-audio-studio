@@ -23,6 +23,7 @@
   let pauses = [];               // the long pauses last found
   let hearBefore = false;        // listening to the take as it was before its effects
   let fx = null;                 // the effects there are: { order, schema }
+  let smart = null;              // smart noise removal: { name, licence, bytes, host, installed }, and `asking` while the person is being asked
   let chapterId = null;          // the selected chapter: new recordings go into it
 
   const say = (text) => { $('notice').textContent = text; };
@@ -475,7 +476,8 @@
       }
       $(`${c}Credits`).replaceChildren(...parts);
     }
-    showBook(hasBook);
+    showBook(hasBook || !!project.kind);
+    showPodcast();
     $('noChapters').hidden = list.length > 0;
     $('bookTime').textContent = list.length ? t('chapters.total', { time: clock(list.reduce((n, c) => n + c.seconds, 0)) }) : '';
     $('chapters').replaceChildren(...list.map((chapter, index) => {
@@ -804,12 +806,66 @@
         input.closest('label').hidden = !settings;
       }
     }
+    if (smart) control('denoise').disabled = !smart.installed && !take.effects.denoise;
     $('fxClear').disabled = !Object.keys(take.effects).length;
     $('hearBefore').setAttribute('aria-pressed', String(hearBefore));
     const hearing = t(hearBefore ? 'effects.hearingBefore' : 'effects.hearingAfter');
     $('hearing').textContent = take.loudnessMissed ? `${hearing} ▲ ${t('effects.missed')}` : hearing;
     $('fxPanel').dataset.on = Object.keys(take.effects).join(' ');
     window.explain.refresh();
+  }
+
+  // ---- Smart noise removal: a download, said first ----
+
+  /** Show what smart noise removal is, whether it's here, and the buttons that fit. */
+  function showSmart() {
+    if (!smart) return;
+    const size = `${Math.round(smart.bytes / 1000)} KB`;
+    $('smartAbout').textContent = t('effects.smartAbout', { name: smart.name, size, licence: smart.licence, host: smart.host });
+    $('smartYes').textContent = t('effects.smartYes', { size });
+    if (!smart.busy) $('smartState').textContent = t(smart.installed ? 'effects.smartHere' : smart.asking ? 'effects.smartAsking' : 'effects.smartNot');
+    $('smartGet').hidden = smart.installed || smart.asking || smart.busy;
+    $('smartYes').hidden = !smart.asking || smart.busy;
+    $('smartNo').hidden = !smart.asking || smart.busy;
+    $('smartRemove').hidden = !smart.installed;
+    if (take) control('denoise').disabled = !smart.installed && !take.effects.denoise;
+    window.explain?.refresh();
+  }
+
+  async function loadSmart() {
+    smart = { ...(await rt.smartStatus()), asking: false, busy: false };
+    showSmart();
+  }
+
+  const askSmart = (asking) => {
+    smart.asking = asking;
+    showSmart();
+    $(asking ? 'smartYes' : 'smartGet').focus();
+  };
+
+  async function getSmart() {
+    smart.busy = true;
+    $('smartState').textContent = t('effects.smartWorking');
+    showSmart();
+    try {
+      Object.assign(smart, await rt.smartGet(), { asking: false });
+      say(t('effects.smartDone'));
+    } catch (err) {
+      fail(err);
+      smart.asking = false;
+    }
+    smart.busy = false;
+    showSmart();
+    $(smart.installed ? 'smartRemove' : 'smartGet').focus();
+  }
+
+  async function removeSmart() {
+    try {
+      Object.assign(smart, await rt.smartRemove(), { asking: false });
+      say(t('effects.smartRemoved'));
+    } catch (err) { fail(err); }
+    showSmart();
+    $(smart.installed ? 'smartRemove' : 'smartGet').focus();
   }
 
   /** Readings belong to the take as it was measured: any change puts them away. */
@@ -865,6 +921,13 @@
     showEffects();               // also puts the controls back if the change couldn't be made
   }
   function setEffect(name, on) {
+    // Smart noise removal can be switched on only once it's here: otherwise the person is shown where to get it.
+    if (on && name === 'denoise' && smart && !smart.installed) {
+      say(t('effects.smartNot'));
+      $('smartGet').focus();
+      showEffects();
+      return null;
+    }
     const effects = { ...take.effects };
     if (on) effects[name] = readEffect(name);
     else delete effects[name];
@@ -1130,6 +1193,14 @@
     for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters']) $(id).disabled = on || (id === 'record' && !mic);
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
+    if (project?.kind === 'episode') { episodeChoices(); showMusic('episode'); }
+    if (project?.kind === 'show') {
+      showMusic('show');
+      for (const [which, id] of [['opening', 'intro'], ['closing', 'outro']]) {
+        $(`${id}Choose`).disabled = on || recording;
+        $(`${id}Remove`).disabled = on || !project.credits[which]?.clips.length;
+      }
+    }
   }
 
   async function doExport() {
@@ -1182,6 +1253,169 @@
     }
   }
 
+  // ---- Shows and episodes ----
+
+  let notesTimes = '';
+  let notesFull = '';
+  const podcastWords = () => ({ intro: t('episode.intro'), outro: t('episode.outro'), chapters: t('episode.chapters'), notesFile: t('episode.notesFile') });
+  const creditWords = (which) => t(`show.${which === 'opening' ? 'intro' : 'outro'}`);
+
+  /** What each panel shows, for a show or an episode. Everything else in the window is as it is for any project. */
+  function showPodcast() {
+    const kind = project?.kind;
+    $('showPanel').hidden = kind !== 'show';
+    $('episodePanel').hidden = kind !== 'episode';
+    if (kind === 'show') {
+      for (const which of ['opening', 'closing']) {
+        const id = which === 'opening' ? 'intro' : 'outro';
+        const clip = project.credits[which]?.clips[0];
+        const section = project.credits[which];
+        $(`${id}State`).textContent = clip
+          ? t('show.creditIs', { what: creditWords(which), name: clip.name, time: clock(section.seconds) })
+          : t('show.creditNone', { what: creditWords(which) });
+        $(`${id}Remove`).disabled = !clip || busy;
+        $(`${id}Choose`).disabled = busy || recording;
+      }
+      showMusic('show');
+      rt.recipes().then(({ recipes: names }) => {
+        const chosen = names.includes(project.recipe) ? project.recipe : '';
+        $('showRecipe').replaceChildren(new Option(t('show.recipeNone'), ''), ...names.map((n) => new Option(n, n)));
+        $('showRecipe').value = chosen;
+      }).catch(fail);
+    }
+    if (kind === 'episode') {
+      $('episodeFrom').textContent = t('episode.from', { show: project.showName });
+      if (document.activeElement !== $('episodeNotes')) $('episodeNotes').value = project.notes;
+      // Mono recordings are offered the mono level to begin with, once for each episode opened.
+      if ($('episodeLevel').dataset.for !== project.dir) {
+        $('episodeLevel').dataset.for = project.dir;
+        $('episodeLevel').value = project.channels === 1 ? 'mono' : 'apple';
+        $('episodeResult').textContent = '';
+        $('episodeResult').dataset.state = '';
+      }
+      showMusic('episode');
+      episodeChoices();
+      refreshNotes().catch(fail);
+    }
+  }
+
+  /** Music under speech, in the show's panel or the episode's. The boxes show what's kept, unless one is being typed in. */
+  function showMusic(pre) {
+    const m = project.music;
+    if (!m) return;
+    const boxes = { On: 'on', Overlap: 'overlap', Level: 'levelDb', Fade: 'fade' };
+    for (const [id, key] of Object.entries(boxes)) {
+      const el = $(`${pre}Music${id}`);
+      if (document.activeElement === el) continue;
+      if (key === 'on') el.checked = m.on; else el.value = String(m[key]);
+      if (key !== 'on') el.disabled = busy || !m.on;
+    }
+    $(`${pre}MusicOn`).disabled = busy;
+  }
+
+  async function saveMusic(pre) {
+    if (!project || busy || recording) return;
+    const value = (id) => Number($(`${pre}Music${id}`).value);
+    const state = $(`${pre}MusicState`);
+    try {
+      showProject(await rt.musicSet({ on: $(`${pre}MusicOn`).checked, overlap: value('Overlap'), levelDb: value('Level'), fade: value('Fade') }));
+      state.textContent = t('show.musicSaved');
+      if (project.kind === 'episode') refreshNotes().catch(fail);
+    } catch (err) {
+      state.textContent = reason(err);
+      showMusic(pre);
+    }
+  }
+
+  function episodeChoices() {
+    $('episodeKbpsLabel').hidden = $('episodeFormat').value !== 'mp3';
+    $('exportEpisode').disabled = busy || recording || !project?.chapters.length;
+  }
+
+  /** The show notes as they would be saved now, so what is shown is what will be written. */
+  async function refreshNotes() {
+    let ok = true;
+    try {
+      const r = await rt.episodeNotesText(podcastWords());
+      notesFull = r.text;
+      notesTimes = r.times;
+    } catch {
+      ok = false;
+      notesFull = '';
+      notesTimes = '';
+    }
+    $('showNotesText').value = notesFull;
+    $('notesNone').hidden = ok;
+    for (const id of ['copyTimes', 'copyNotes']) $(id).disabled = !ok;
+  }
+
+  async function saveNotes() {
+    try {
+      showProject(await rt.episodeNotes($('episodeNotes').value));
+      $('notesState').textContent = t('episode.notesSaved');
+    } catch (err) { fail(err); }
+  }
+
+  async function copyText(text) {
+    if (!text) return;
+    await rt.copyText(text);
+    $('copyState').textContent = t('episode.copied');
+  }
+
+  async function chooseCredit(which) {
+    if (busy || recording || project?.kind !== 'show') return;
+    const old = project.credits[which]?.clips.map((c) => c.id) ?? [];
+    setBusy(true);
+    try {
+      let name = '';
+      const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); }, which);
+      if (r) {
+        let latest = r;
+        // The one there was goes out of the show, and stays in the list of takes, since nothing is ever deleted.
+        for (const clip of old) latest = await rt.chapters('takeOut', { clip });
+        showProject(latest);
+        say(t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
+      }
+    } catch (err) {
+      say(t('project.importFailed', { why: reason(err) }));
+    } finally {
+      setBusy(false);
+      $(which === 'opening' ? 'introChoose' : 'outroChoose').focus();
+    }
+  }
+
+  async function removeCredit(which) {
+    if (busy || recording || project?.kind !== 'show') return;
+    let latest = null;
+    try {
+      for (const clip of project.credits[which]?.clips ?? []) latest = await rt.chapters('takeOut', { clip: clip.id });
+      if (latest) { showProject(latest); say(t('show.creditOut', { what: creditWords(which) })); }
+    } catch (err) { fail(err); }
+    $(which === 'opening' ? 'introChoose' : 'outroChoose').focus();
+  }
+
+  async function exportEpisode() {
+    if (!project || project.kind !== 'episode' || busy || recording || editing || !project.chapters.length) return;
+    player?.pause();
+    setBusy(true);
+    $('episodeResult').dataset.state = 'working';
+    try {
+      const format = $('episodeFormat').value;
+      const options = { format, kbps: Number($('episodeKbps').value), sampleRate: Number($('episodeRate').value), bits: 24, level: $('episodeLevel').value, words: podcastWords() };
+      $('episodeResult').textContent = t('export.measuring');
+      const r = await window.media.exportEpisode(options, (stage) => { $('episodeResult').textContent = t(`export.${stage}`); });
+      if (!r) { $('episodeResult').textContent = ''; $('episodeResult').dataset.state = ''; return; }
+      $('episodeResult').textContent = t('episode.saved', { file: r.file });
+      $('episodeResult').dataset.state = 'done';
+    } catch (err) {
+      $('episodeResult').textContent = t('export.failed', { why: reason(err) });
+      $('episodeResult').dataset.state = 'failed';
+    } finally {
+      setBusy(false);
+      $('exportEpisode').focus();
+    }
+  }
+
   // ---- Buttons and keys ----
 
   $('newProject').addEventListener('click', () => switchProject(rt.newProject).catch(fail));
@@ -1206,7 +1440,7 @@
     e.preventDefault();
     const seconds = parseTime($('jump').value);
     if (seconds === null) say(t('listen.badTime'));
-    else if (take) seek(seconds * take.sampleRate);
+    else if (take) { seek(seconds * take.sampleRate); $('wave').focus(); }      // so the keys, I and O among them, work from there
   });
   // A click moves the playhead, and a drag selects.
   let drag = null;
@@ -1252,6 +1486,20 @@
   for (const id of ['sampleChapter', 'sampleStart', 'sampleLength']) $(id).addEventListener('change', saveSample);
   $('bookFormat').addEventListener('change', bookChoices);
   $('exportChapters').addEventListener('click', () => exportChapters());
+  $('introChoose').addEventListener('click', () => chooseCredit('opening'));
+  $('outroChoose').addEventListener('click', () => chooseCredit('closing'));
+  $('introRemove').addEventListener('click', () => removeCredit('opening'));
+  $('outroRemove').addEventListener('click', () => removeCredit('closing'));
+  for (const pre of ['show', 'episode']) {
+    for (const id of ['On', 'Overlap', 'Level', 'Fade']) $(`${pre}Music${id}`).addEventListener('change', () => saveMusic(pre));
+  }
+  $('showRecipe').addEventListener('change', () => rt.showSet({ recipe: $('showRecipe').value }).then(showProject).catch(fail));
+  $('saveNotes').addEventListener('click', () => saveNotes());
+  $('episodeNotes').addEventListener('change', () => saveNotes());
+  $('episodeFormat').addEventListener('change', episodeChoices);
+  $('exportEpisode').addEventListener('click', () => exportEpisode());
+  $('copyTimes').addEventListener('click', () => copyText(notesTimes));
+  $('copyNotes').addEventListener('click', () => copyText(notesFull));
   $('coverChoose').addEventListener('click', () => changeCover(true));
   $('coverRemove').addEventListener('click', () => changeCover(false));
   $('exportAudiobook').addEventListener('click', () => exportAudiobook());
@@ -1278,7 +1526,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey || !project) return;
     const tag = e.target.tagName;
     const box = e.target.type === 'checkbox';
-    if ((tag === 'INPUT' && !box) || tag === 'SELECT') return;     // these use the keys themselves
+    if ((tag === 'INPUT' && !box) || tag === 'SELECT' || tag === 'TEXTAREA') return;     // these use the keys themselves
     const key = e.key.toLowerCase();
     if (key === 'r') {
       e.preventDefault();
@@ -1371,6 +1619,13 @@
     splitHere: () => { if (take) split('split', { at: player.position() }); },
     splitAtMarks: () => split('splitAtStarts', {}),
     bookDetails: () => { if (project && !$('bookPanel').hidden) $('detail-title').focus(); },
+    newShow: () => switchProject(rt.showNew).catch(fail),
+    newEpisode: () => switchProject(rt.episodeNew).catch(fail),
+    introChoose: () => chooseCredit('opening'),
+    outroChoose: () => chooseCredit('closing'),
+    exportEpisode: () => exportEpisode(),
+    copyTimes: () => copyText(notesTimes),
+    copyNotes: () => copyText(notesFull),
     exportChapters: () => exportChapters(),
     chooseCover: () => { if (project && !$('bookPanel').hidden) changeCover(true); },
     exportAudiobook: () => exportAudiobook(),
@@ -1380,6 +1635,10 @@
     recipeDelete: () => { if (take) { $('recipeDelete').focus(); deleteRecipe(); } },
     fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
+  $('smartGet').addEventListener('click', () => askSmart(true));
+  $('smartNo').addEventListener('click', () => askSmart(false));
+  $('smartYes').addEventListener('click', getSmart);
+  $('smartRemove').addEventListener('click', removeSmart);
 
   window.studio = {
     commands,
@@ -1389,11 +1648,13 @@
       fx = list;
       for (const name of fx.order) commands[`fx_${name}`] = () => { if (take) setEffect(name, !take.effects[name]); };
       buildEffects();
+      loadSmart().catch(fail);
     },
     start: () => rt.state().then(showProject).catch(fail),
     /** Draw again after the theme or the language has changed. */
     redraw() {
       if (fx) nameEffects();
+      showSmart();
       showProject({ project });
       if (!recording) $('record').textContent = t('record.record');
       if (mic && !recording) advise(verdict);

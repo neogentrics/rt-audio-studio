@@ -11,6 +11,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const http = require('node:http');
+const { spawnSync } = require('node:child_process');
 const { Disk } = require('../../src/core/disk');
 const { Project } = require('../../src/core/project');
 const { TakeReader } = require('../../src/core/take-reader');
@@ -22,9 +24,12 @@ const { wait, micSound, pretendAudio, start, DEVTOOLS, drive, mp3Frames } = requ
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'audio');
 
+/** Where this test serves smart noise removal's download from, so that no copy of the app, however often it is restarted, goes to the internet. */
+let engineUrl = null;
+
 /** The app run from its source, with the test's own answers to the file dialogs. */
 async function launch(dialogs, profile, mic) {
-  const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
+  const env = { ...process.env, ...(engineUrl ? { RTAS_ENGINE_URL: engineUrl } : {}), RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
   const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(mic)], env, [DEVTOOLS]);
   return drive(child, port);
 }
@@ -34,6 +39,19 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
   const dir = path.join(dialogs, 'Test.rtaudio');
   const disk = new Disk();
+  // Smart noise removal's one download is served from here, so no test goes to the internet: the first answer is a
+  // damaged copy, which the app must refuse, and every one after it is the real file.
+  const engine = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'rnnoise-0.4.2.wasm'));
+  const asked = [];
+  const server = http.createServer((req, res) => {
+    asked.push(req.url);
+    const bytes = Buffer.from(engine);
+    if (asked.length === 1) bytes[2000] ^= 1;
+    res.end(bytes);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  engineUrl = `http://127.0.0.1:${server.address().port}/rnnoise.wasm`;
   let app = await launch(dialogs, profile, micSound(path.join(dialogs, 'normal.wav'), -9));
   t.after(() => app.kill());
 
@@ -414,9 +432,11 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('tutorial').hidden && !!document.getElementById('tutorial-start')`, 'the offer');
     await app.tabTo('tutorial-start');
     await app.press('Enter');
-    const at = (n) => app.until(`/Step ${n} of 5/.test(document.getElementById('tutorialTitle').textContent)`, `step ${n}`);
+    const at = (n) => app.until(`/Step ${n} of 14/.test(document.getElementById('tutorialTitle').textContent)`, `step ${n}`);
     await at(1);
     await app.namesAll('the tutorial');
+    assert.match(await app.evaluate(`document.getElementById('tutorialTitle').textContent`), /Tutorial, Listening: Step 1 of 14/);
+    // Listening.
     await app.tabTo('play');
     await app.press('Enter');
     await at(2);
@@ -424,16 +444,207 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await at(3);
     await app.press('+');
     await at(4);
-    // It waits for an export of this take, whatever was exported earlier.
-    await wait(800);
+    // Editing: the burst in the first take, marked from the keyboard, cut out, and brought back.
+    const jump = async (seconds) => { await app.press('j'); await app.evaluate(`document.getElementById('jump').value = ''; true`); await app.type(String(seconds)); await app.press('Enter'); };
+    assert.match(await app.evaluate(`document.getElementById('tutorialTitle').textContent`), /Tutorial, Editing: Step 4 of 14/);
+    await jump(12);
+    await app.press('i');
+    await wait(600);
     await at(4);
-    await app.tabTo('tutorial-next');
-    await app.press('Enter');
+    await jump(13);
+    await app.press('o');
     await at(5);
+    await app.press('Delete');
+    await at(6);
+    await app.press('z', { ctrl: true });
+    await at(7);
+    // Cleaning up: it goes on when the effect is on, when the take has been heard without it, and when it is measured.
+    assert.match(await app.evaluate(`document.getElementById('tutorialTitle').textContent`), /Tutorial, Cleaning up: Step 7 of 14/);
+    await app.tabTo('fx-hum');
+    await app.press(' ');
+    await at(8);
+    await app.evaluate(`document.getElementById('wave').focus(); true`);
+    await app.press('a');
+    await at(9);
+    await app.tabTo('levels');
+    await app.press('Enter');
+    await at(10);
+    // Chapters: a chapter, and the open take in it.
+    await app.tabTo('newChapter');
+    await app.press('Enter');
+    await at(11);
+    await app.until(`!document.getElementById('addToChapter').disabled`, 'the take can go in the chapter');
+    await app.tabTo('addToChapter');
+    await app.press('Enter');
+    await at(12);
+    // Finished files: a file of this take, then the book's files. Both wait for a real export, whatever was exported earlier.
+    await wait(800);
+    await at(12);
+    await app.tabTo('export');
+    await app.press('Enter');
+    await at(13);
+    await wait(800);
+    await at(13);
+    await app.until(`document.getElementById('exportResult').dataset.state === 'done' && !document.getElementById('exportChapters').disabled`, 'the take’s file', 90);
+    await app.tabTo('exportChapters');
+    await app.press('Enter');
+    await at(14);
+    await app.until(`document.getElementById('bookResult').dataset.state === 'done' && !document.getElementById('openProject').disabled`, 'the practice book’s files', 90);
     await app.tabTo('tutorial-finish');
     await app.press('Enter');
     await app.until(`document.getElementById('tutorial').hidden`, 'the end');
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'))).tutorial.done, true);
+    // Back to the test's own project.
+    await app.tabTo('openProject');
+    await app.press('Enter');
+    await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
+    await app.evaluate(`document.querySelector('#takes button').click(); true`);
+    await app.until(`!document.getElementById('listen').hidden`, 'a take');
+  });
+
+  await t.test('a show with an intro and an outro, an episode made from it, its show notes, and the one file at its level', async () => {
+    const byName = async (name) => {
+      await app.press('k', { ctrl: true });
+      await app.until(`document.getElementById('palette').open`, 'the palette');
+      await app.type(name);
+      await app.press('Enter');
+    };
+    const pick = (file) => fs.writeFileSync(path.join(dialogs, 'pick.txt'), path.join(FIXTURES, file));
+    await byName('new show');
+    await app.until(`document.getElementById('projectName').textContent === 'Show' && !document.getElementById('showPanel').hidden`, 'the show');
+    assert.ok(fs.existsSync(path.join(dialogs, 'Show.rtshow', 'show.json')));
+    for (const [button, state, word] of [['introChoose', 'introState', 'Intro'], ['outroChoose', 'outroState', 'Outro']]) {
+      pick('tone.wav');
+      await app.tabTo(button);
+      await app.press('Enter');
+      await app.until(`document.getElementById('${state}').textContent.startsWith('${word}: ${word}') && !document.getElementById('${button}').disabled`, `the ${word.toLowerCase()}`);
+    }
+    await app.namesAll('the show');
+    // Music under speech, set on the show: half a second of the intro's music under the first words.
+    assert.strictEqual(await app.evaluate(`document.getElementById('showMusicOn').checked`), false, 'off to begin with');
+    assert.strictEqual(await app.evaluate(`document.getElementById('showMusicOverlap').disabled`), true, 'the numbers wait for it to be on');
+    await app.tabTo('showMusicOn');
+    await app.press(' ');
+    await app.until(`document.getElementById('showMusicState').textContent === 'Music settings saved.' && !document.getElementById('showMusicOverlap').disabled`, 'the music turned on');
+    await app.tabTo('showMusicOverlap');
+    await app.evaluate(`document.getElementById('showMusicOverlap').value = ''; true`);
+    await app.type('0.5');
+    await app.press('Tab');
+    await app.until(`document.getElementById('showMusicOverlap').value === '0.5' && document.getElementById('showMusicState').textContent === 'Music settings saved.'`, 'the overlap set');
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'show.json'), 'utf8')).music, { on: true, overlap: 0.5, levelDb: -18, fade: 2 });
+    await app.tabTo('showMusicLevel');
+    await app.evaluate(`document.getElementById('showMusicLevel').value = ''; document.getElementById('showMusicState').textContent = ''; true`);
+    await app.type('-99');
+    await app.press('Tab');
+    await app.until(`document.getElementById('showMusicState').textContent.includes('outside') && document.getElementById('showMusicLevel').value === '-18'`, 'a level that can’t be is refused and the kept one comes back');
+    await app.namesAll('the show with music settings');
+    // A different intro replaces the first, and the first stays in the list of takes.
+    pick('tone.flac');
+    await app.tabTo('introChoose');
+    await app.press('Enter');
+    await app.until(`document.getElementById('introState').textContent.startsWith('Intro: Intro (2)') && !document.getElementById('introChoose').disabled`, 'the new intro');
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#takes button').length`), 1, 'the first intro is a loose take again');
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#openingCredits .clip').length`), 1);
+
+    // An episode from it: its own project, with the show's intro and outro in place.
+    await byName('new episode');
+    await app.until(`document.getElementById('projectName').textContent === 'Episode' && !document.getElementById('episodePanel').hidden`, 'the episode');
+    assert.ok((await app.evaluate(`document.querySelectorAll('#openingCredits .clip').length === 1 && document.querySelectorAll('#closingCredits .clip').length === 1`)), 'the intro and outro came with it');
+    assert.strictEqual(await app.evaluate(`document.getElementById('showPanel').hidden`), true);
+    assert.match(await app.evaluate(`document.getElementById('episodeFrom').textContent`), /An episode of Show\./);
+    assert.strictEqual(await app.evaluate(`document.getElementById('detail-title').value`), 'Episode');
+    assert.strictEqual(await app.evaluate(`document.getElementById('episodeLevel').value`), 'mono', 'mono recordings are offered the mono level');
+    assert.strictEqual(await app.evaluate(`document.getElementById('exportEpisode').disabled`), true, 'nothing to export yet');
+    assert.deepStrictEqual(await app.evaluate(`['On', 'Overlap', 'Level', 'Fade'].map((n) => { const e = document.getElementById('episodeMusic' + n); return n === 'On' ? e.checked : e.value; })`), [true, '0.5', '-18', '2'], 'the show’s music settings came with the episode');
+
+    // Two chapters, each with a recording.
+    for (const [n, file] of [[1, 'tone.wav'], [2, 'tone.mp3']]) {
+      await app.tabTo('newChapter');
+      await app.press('Enter');
+      await app.until(`document.querySelectorAll('#chapters > li').length === ${n}`, `chapter ${n}`);
+      pick(file);
+      await app.tabTo('importAudio');
+      await app.press('Enter');
+      await app.until(`document.querySelectorAll('#chapters > li [data-id]').length === ${n} && !document.getElementById('importAudio').disabled`, `a recording in chapter ${n}`);
+    }
+    await app.until(`!document.getElementById('exportEpisode').disabled && document.getElementById('showNotesText').value.includes('Chapter 2')`, 'the show notes');
+    // The show notes, with what was written about the episode.
+    await app.tabTo('episodeNotes');
+    await app.type('Two tones.');
+    await app.press('Tab');
+    await app.until(`document.getElementById('notesState').textContent === 'Notes saved.' && document.getElementById('showNotesText').value.includes('Two tones.')`, 'the notes saved');
+    const notes = await app.evaluate(`document.getElementById('showNotesText').value`);
+    assert.match(notes, /^Episode\nShow\n\nTwo tones\.\n\nChapters\n00:00 Intro\n/, notes);
+    assert.match(notes, /\n00:0\d Chapter 1\n00:0\d Chapter 2\n00:0\d Outro\n$/, notes);
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Episode.rtaudio', 'episode.json'), 'utf8')).notes, 'Two tones.');
+    await app.tabTo('copyTimes');
+    await app.press('Enter');
+    await app.until(`document.getElementById('copyState').textContent === 'Copied.'`, 'the times copied');
+    await app.namesAll('the episode');
+
+    // The one file, as WAV so it can be measured: at the mono level, with the show notes beside it.
+    await app.tabTo('episodeFormat');
+    await app.type('w');
+    await app.until(`document.getElementById('episodeFormat').value === 'wav'`, 'WAV');
+    await app.tabTo('exportEpisode');
+    await app.press('Enter');
+    await app.until(`['done', 'failed'].includes(document.getElementById('episodeResult').dataset.state) && !document.getElementById('exportEpisode').disabled`, 'the episode file', 120);
+    assert.strictEqual(await app.evaluate(`document.getElementById('episodeResult').dataset.state`), 'done', await app.evaluate(`document.getElementById('episodeResult').textContent`));
+    const bytes = fs.readFileSync(path.join(dialogs, 'export.wav'));
+    const samples = Float32Array.from({ length: bytes.readUInt32LE(40) / 3 }, (_, i) => bytes.readIntLE(44 + i * 3, 3) / 8388608);
+    const lufs = meters.loudness([samples], 44100);
+    const peak = meters.truePeak([samples]);
+    t.diagnostic(`the episode file: ${(samples.length / 44100).toFixed(2)} s, ${lufs.toFixed(2)} LUFS, true peak ${peak.toFixed(2)} dB (made-up tones)`);
+    assert.ok(Math.abs(lufs + 19) <= 0.5, `${lufs} LUFS against -19`);
+    assert.ok(peak <= -0.9, `true peak ${peak} dB`);
+    assert.strictEqual(fs.readFileSync(path.join(dialogs, 'export - Show notes.txt'), 'utf8'), notes, 'the show notes file is the page that was shown');
+    // 0.5 s of the music is under the voice at each end, so the episode is a second shorter than the plain 4.04 s.
+    assert.ok(Math.abs(samples.length / 44100 - 3.04) < 0.01, `${samples.length / 44100} s long`);
+    // A separate loudness tool, where FFmpeg is installed, reads the same file: the app's meter and FFmpeg's agree.
+    const ebu = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', path.join(dialogs, 'export.wav'), '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
+    if (ebu.status === 0) {
+      const summary = ebu.stderr.slice(ebu.stderr.lastIndexOf('Summary:'));
+      const other = Number(/I:\s+(-?[\d.]+) LUFS/.exec(summary)?.[1]);
+      const otherPeak = Number(/Peak:\s+(-?[\d.]+) dBFS/.exec(summary)?.[1]);
+      t.diagnostic(`FFmpeg's ebur128 reads that file as ${other} LUFS, true peak ${otherPeak} dBFS`);
+      assert.ok(Math.abs(other - lufs) <= 0.3, `FFmpeg ${other} LUFS against the app's ${lufs.toFixed(2)}`);
+      assert.ok(otherPeak <= -0.9, `FFmpeg true peak ${otherPeak} dBFS`);
+    } else assert.ok(!process.env.RTAS_REQUIRE_FFPROBE, 'FFmpeg is required here and is not installed');
+
+    // The same episode as MP3, made inside the window: the chapters, the notes and the show's name are inside it.
+    await app.tabTo('episodeFormat');
+    await app.type('m');
+    await app.until(`document.getElementById('episodeFormat').value === 'mp3'`, 'MP3');
+    await app.tabTo('exportEpisode');
+    await app.press('Enter');
+    await app.until(`['done', 'failed'].includes(document.getElementById('episodeResult').dataset.state) && !document.getElementById('exportEpisode').disabled`, 'the episode MP3', 120);
+    assert.strictEqual(await app.evaluate(`document.getElementById('episodeResult').dataset.state`), 'done', await app.evaluate(`document.getElementById('episodeResult').textContent`));
+    const mp3 = path.join(dialogs, 'export.mp3');
+    const read = await (await import('music-metadata')).parseFile(mp3, { duration: true });
+    const frames = read.native['ID3v2.3'];
+    const chapters = frames.filter((f) => f.id === 'CHAP').map((f) => [f.value.info.startTime, f.value.info.endTime]);
+    t.diagnostic(`the episode MP3: ${read.format.duration.toFixed(2)} s, chapters ${JSON.stringify(chapters)} (made-up tones)`);
+    assert.strictEqual(chapters.length, 4);
+    const near = (got, want) => assert.ok(Math.abs(got - want) <= 40, `${got} ms against ${want} ms`);
+    [[0, 500], [500, 1500], [1500, 2540], [2540, 3040]].forEach(([from, to], i) => { near(chapters[i][0], from); near(chapters[i][1], to); });
+    assert.ok(Math.abs(read.format.duration - 3.04) < 0.1, 'the chapters run to the end of the sound');
+    assert.deepStrictEqual(frames.find((f) => f.id === 'CTOC').value.childElementIds, ['chp0', 'chp1', 'chp2', 'chp3']);
+    assert.deepStrictEqual([read.common.title, read.common.album, read.common.genres?.[0]], ['Episode', 'Show', 'Podcast']);
+    assert.strictEqual(frames.find((f) => f.id === 'COMM').value.text, 'Two tones.');
+    assert.ok(!read.common.picture?.length, 'this show has no cover to carry');
+    // FFmpeg's ffprobe is a different reader again: the same times, with the titles.
+    const probe = spawnSync('ffprobe', ['-v', 'error', '-show_chapters', '-of', 'json', mp3], { encoding: 'utf8' });
+    if (probe.status === 0) {
+      const found = JSON.parse(probe.stdout).chapters;
+      assert.deepStrictEqual(found.map((c) => c.tags.title), ['Intro', 'Chapter 1', 'Chapter 2', 'Outro']);
+      found.forEach((c, i) => { near(Number(c.start_time) * 1000, chapters[i][0]); near(Number(c.end_time) * 1000, chapters[i][1]); });
+      t.diagnostic('ffprobe read the same four chapters');
+    } else assert.ok(!process.env.RTAS_REQUIRE_FFPROBE, 'ffprobe is required here and is not installed');
+    // The show was never changed by any of it.
+    const showData = JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'project.json'), 'utf8'));
+    assert.strictEqual(showData.takes.length, 3, 'the show has its two intros and its outro, and nothing of the episode');
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'chapters.json'), 'utf8')).chapters, []);
+
     // Back to the test's own project.
     await app.tabTo('openProject');
     await app.press('Enter');
@@ -792,6 +1003,93 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.tabTo('fx-eq');
     await app.press(' ');
     await on('eq');
+    assert.deepStrictEqual(app.problems, []);
+  });
+
+  await t.test('smart noise removal: said first, fetched after a yes, a wrong file refused, then used, switched off and removed', async () => {
+    await app.evaluate(`document.querySelector('#takes button').focus(); true`);
+    await app.press('Enter');
+    await app.until(`!document.getElementById('fxPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1' && !document.body.dataset.editing`, 'the first take');
+    const on = (list) => app.until(`document.getElementById('fxPanel').dataset.on === '${list}' && !document.body.dataset.editing`, `the effects “${list}”`);
+    const engines = path.join(profile, 'engines');
+    const text = (id) => app.evaluate(`document.getElementById('${id}').textContent`);
+    const shown = (id) => app.evaluate(`!document.getElementById('${id}').hidden`);
+    const baseline = (await exportAs('wav')).bytes;           // as the last test left it: only the tone effect on
+
+    // It says what it is first, and nothing has been asked for.
+    const about = await text('smartAbout');
+    assert.match(about, /RNNoise/);
+    assert.match(about, /153 KB/);
+    assert.match(about, /BSD-3-Clause/);
+    assert.match(about, /cdn\.jsdelivr\.net/);
+    assert.match(about, /Nothing of yours is sent/);
+    assert.strictEqual(await text('smartState'), 'It isn’t on this computer yet.');
+    assert.strictEqual(await app.evaluate(`document.getElementById('fx-denoise').disabled`), true, 'it can’t be switched on before it is here');
+    assert.deepStrictEqual(asked, [], 'nothing downloaded yet');
+    await app.namesAll('smart noise removal, before it is here');
+
+    // A press of Get only asks; “Not now” leaves it as it was.
+    await app.tabTo('smartGet');
+    await app.press('Enter');
+    assert.strictEqual(await app.evaluate('document.activeElement.id'), 'smartYes');
+    assert.match(await text('smartYes'), /^Download \(153 KB\)$/);
+    assert.strictEqual(await text('smartState'), 'Download it now?');
+    await app.namesAll('asked whether to download');
+    await app.tabTo('smartNo');
+    await app.press('Enter');
+    assert.deepStrictEqual([await shown('smartGet'), await shown('smartYes')], [true, false]);
+    assert.deepStrictEqual(asked, [], 'still nothing downloaded');
+
+    // A yes fetches the file. The first copy served is damaged, so it's refused and nothing is kept.
+    await app.tabTo('smartGet');
+    await app.press('Enter');
+    await app.press('Enter');
+    await app.until(`/wasn’t the file it should be/.test(document.getElementById('notice').textContent)`, 'the damaged file refused');
+    assert.strictEqual(asked.length, 1);
+    assert.ok(!fs.existsSync(engines) || fs.readdirSync(engines).length === 0, 'and none of it kept');
+    assert.strictEqual(await text('smartState'), 'It isn’t on this computer yet.');
+
+    // The second time it is the real file.
+    await app.tabTo('smartGet');
+    await app.press('Enter');
+    await app.press('Enter');
+    await app.until(`!document.getElementById('smartRemove').hidden`, 'smart noise removal here', 30);
+    assert.strictEqual(asked.length, 2);
+    assert.deepStrictEqual(fs.readdirSync(engines), ['rnnoise-0.4.2.wasm']);
+    assert.strictEqual(await app.evaluate('document.activeElement.id'), 'smartRemove');
+    assert.match(await text('smartState'), /here and ready/);
+    assert.strictEqual(await app.evaluate(`document.getElementById('fx-denoise').disabled`), false);
+    await app.namesAll('smart noise removal here');
+
+    // Used on a take: the file is as long as before, different, and the same every time.
+    await app.tabTo('fx-denoise');
+    await app.press(' ');
+    await on('denoise eq');
+    const first = (await exportAs('wav')).bytes;
+    const second = (await exportAs('wav')).bytes;
+    assert.strictEqual(first.length, baseline.length, 'as long as it was');
+    assert.ok(!first.equals(baseline), 'and different');
+    assert.ok(first.equals(second), 'the same file twice, byte for byte');
+    await app.namesAll('with smart noise removal on');
+    await app.tabTo('fx-denoise');
+    await app.press(' ');
+    await on('eq');
+    assert.ok((await exportAs('wav')).bytes.equals(baseline), 'switched off, the file is as it was');
+
+    // Taken off again: it can't be switched on until it is fetched again.
+    await app.tabTo('smartRemove');
+    await app.press('Enter');
+    assert.deepStrictEqual(fs.readdirSync(engines), []);
+    assert.deepStrictEqual([await shown('smartGet'), await shown('smartRemove')], [true, false]);
+    assert.strictEqual(await app.evaluate(`document.getElementById('fx-denoise').disabled`), true);
+    // And from the palette, switching it on says where to get it instead of failing.
+    await app.press('k', { ctrl: true });
+    await app.until(`document.getElementById('palette').open`, 'the palette');
+    await app.type('smart noise');
+    await app.press('Enter');
+    await app.until(`document.getElementById('notice').textContent === 'It isn’t on this computer yet.'`, 'told where to get it');
+    assert.strictEqual(await app.evaluate('document.activeElement.id'), 'smartGet');
+    assert.strictEqual(await app.evaluate(`document.getElementById('fxPanel').dataset.on`), 'eq');
     assert.deepStrictEqual(app.problems, []);
   });
 

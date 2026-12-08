@@ -113,6 +113,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The notes of a finished version come from its own section of CHANGELOG.md (scripts/release-notes.cjs).
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
@@ -129,10 +131,9 @@ jobs:
 
           NOTES
           else
-            cat > release-notes.md <<'NOTES'
-          RT Audio Studio 1.0.0, the first release: record with nothing lost, edit without touching the recording, clean up the
-          sound, and put a book together in chapters with its files laid out properly. See the [README](https://github.com/neogentrics/rt-audio-studio#readme) and the [roadmap](https://github.com/neogentrics/rt-audio-studio/blob/main/ROADMAP.md).
-
+            node scripts/release-notes.cjs > release-notes.md
+            echo >> release-notes.md
+            cat >> release-notes.md <<'NOTES'
           **Not yet tried:** a real microphone over a two-hour recording, and the microphone permission on a Mac. Both are
           open items in the roadmap. Keep a copy of any recording you care about until they are.
 

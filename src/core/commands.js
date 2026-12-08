@@ -79,6 +79,15 @@ const COMMANDS = [
   ['exportChapters', 'book', 'book.export'],
   ['chooseCover', 'book', 'book.coverChoose'],
   ['exportAudiobook', 'book', 'book.audiobookExport'],
+  ['newShow', 'show', 'menu.newShow'],
+  ['newEpisode', 'show', 'menu.newEpisode'],
+  null,
+  ['introChoose', 'show', 'show.introChoose'],
+  ['outroChoose', 'show', 'show.outroChoose'],
+  null,
+  ['exportEpisode', 'show', 'episode.export'],
+  ['copyTimes', 'show', 'episode.copyTimes'],
+  ['copyNotes', 'show', 'episode.copyNotes'],
   // The suite's order for Help.
   ['helpCenter', 'help', 'menu.helpCenter', 'F1'],
   ['tutorial', 'help', 'menu.tutorial'],
@@ -157,6 +166,7 @@ function menuTemplate({ t, run, settings, version, update = null, mac = false })
     { id: 'take', label: t('menu.take'), submenu: items('take') },
     { id: 'effects', label: t('menu.effects'), submenu: items('effects') },
     { id: 'book', label: t('menu.book'), submenu: items('book') },
+    { id: 'show', label: t('menu.show'), submenu: items('show') },
     ...(mac ? [{ role: 'windowMenu' }] : []),
     { id: 'help', label: t('menu.help'), submenu: items('help') },
   ];

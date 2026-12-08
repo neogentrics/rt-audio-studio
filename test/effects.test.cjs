@@ -16,6 +16,13 @@ const { ORDER, defaults, clean, chain, solveGain, readings, sidesOf, ProcessedRe
 const dsp = require('../src/core/dsp');
 const { exportWav } = require('../src/core/export');
 const meters = require('../src/core/meters');
+const denoise = require('../src/core/denoise');
+
+// Smart noise removal is a download, so for the tests the file is put where the download would put it.
+const engineFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-engine-'));
+denoise.setFolder(engineFolder);
+fs.copyFileSync(path.join(__dirname, 'fixtures', 'rnnoise-0.4.2.wasm'), path.join(engineFolder, denoise.ENGINE.file));
+process.on('exit', () => fs.rmSync(engineFolder, { recursive: true, force: true }));
 
 const RATE = 48000;
 const tone = (seconds, hz, amp, rate = RATE) => Float64Array.from({ length: Math.round(seconds * rate) }, (_, i) => amp * Math.sin((2 * Math.PI * hz * i) / rate));
@@ -201,7 +208,7 @@ test('effect settings are kept in range, in the order they run', () => {
   const c = clean({ limiter: { ceilingDb: 5 }, hum: { mains: 55, harmonics: 99 }, made_up: {}, eq: false });
   assert.deepStrictEqual(c, { hum: { mains: 50, harmonics: 16 }, limiter: { ceilingDb: 0 } });
   assert.deepStrictEqual(clean({ noise: { amountDb: 9 } }), {}, 'noise reduction without a room it learned from is dropped');
-  assert.deepStrictEqual(ORDER, ['hum', 'clicks', 'plosives', 'noise', 'eq', 'compressor', 'deesser', 'loudness', 'limiter']);
+  assert.deepStrictEqual(ORDER, ['hum', 'clicks', 'plosives', 'noise', 'denoise', 'eq', 'compressor', 'deesser', 'loudness', 'limiter']);
 });
 
 test('the meters that read a piece at a time match the ones that read the whole', () => {

@@ -38,8 +38,8 @@ be replaced, listed in the notices, and never bundled into the app's code. GPL a
 | Part | Licence | For | Note |
 |---|---|---|---|
 | Supertonic 3 voices | BigScience OpenRAIL-M | Natural voices | **Not open source. It has use restrictions.** Attachment A item (e) forbids putting machine-made content anywhere without saying clearly that it's machine-made. Item (g) forbids impersonating someone. Paragraph 5 says we must require our users to follow these. Downloaded after the person agrees, never bundled |
-| DeepFilterNet | MIT or Apache-2.0 | Smart noise removal | First choice. Check the weights' licence again before pinning a version |
-| RNNoise | BSD-3-Clause | Smart noise removal, smaller and quicker | Works at 48 kHz only. WebAssembly builds: `@shiguredo/rnnoise-wasm` (Apache-2.0), `@sapphi-red/web-noise-suppressor` (MIT) |
+| RNNoise | BSD-3-Clause | Smart noise removal | **In the app since v1.4, as an optional download.** See *v1.4: smart noise removal* below |
+| DeepFilterNet3 | MIT or Apache-2.0 | Smart noise removal, better but much bigger | Not built. Held for a later release: see *v1.4: smart noise removal* below |
 | Silero VAD | MIT | Finding speech in long files, for transcripts | `@ricky0123/vad-web` (ISC) is a ready wrapper |
 
 ## Checked in step zero
@@ -90,6 +90,23 @@ Checked 30 November 2026, before any code, as decision 7 asks.
 - **`music-metadata` 13.0.3** (MIT) is a development dependency, only to read the tags back in tests. Checked 30 November 2026 with all it brings: MIT, and `ieee754` BSD-3-Clause. `mediainfo.js` 0.3.9 (BSD-2-Clause) is used the same way by `scripts/check-book.cjs`, installed outside the repo.
 - **The `.m4b` file** is written by our own small MP4 writer (`src/core/m4b.js`), from the published ISO base media format and QuickTime layouts. Mediabunny writes MP4 but not chapters.
 - **Checked with the real encoders (30 November 2026):** CI's Windows and Mac machines each made a ten-chapter book with opening credits. The Mac's encoder put 2112 samples before the sound and Windows' put none; the app measures this each time and the file tells players to skip it. Decoded by FFmpeg, speech in all 11 chapters of both starts 2.5 to 3.7 ms after its expected place, inside the 10 ms fade. Three readers agreed on the chapters (`node scripts/check-book.cjs`). `mediainfo.js` 0.3.9 can't show letters beyond ASCII in ID3v2.3's UTF-16 text, from FFmpeg or from us.
+
+## v1.4: smart noise removal
+
+Looked at on 7 December 2026. The candidates, their licences, sizes and where each downloads from. **No GPL or AGPL** among them. The licences of RNNoise and the packages around it were read from their own licence files; the figures and licences for DeepFilterNet3, GTCRN and Meta's Denoiser are from their GitHub pages and package listings, and were **not downloaded or checked against the files**, because none was chosen. Check them again before choosing any of them.
+
+| Candidate | Licence | Size | Downloads from | Result |
+|---|---|---|---|---|
+| **RNNoise** (Xiph.Org, Jean-Marc Valin, Mozilla, Amazon), as WebAssembly | BSD-3-Clause; the WebAssembly build is by Shiguredo (Apache-2.0) and packed by sapphi-red (MIT) | **152,656 bytes** | `cdn.jsdelivr.net`, which serves the npm package `@sapphi-red/web-noise-suppressor` 0.4.2 (`dist/rnnoise.wasm`) | **Chosen.** Small, clean licence, runs with no extra runtime, and the model is part of the file |
+| DeepFilterNet3 (Hendrik Schröter) | MIT or Apache-2.0 for the code. Its weights come with the same repository; confirm that against the files before pinning | About 8 MB of ONNX models, but it also needs ONNX Runtime (MIT; `onnxruntime-web` about 10 MB, `onnxruntime-node` about 294 MB across the three systems) and our own code for the Fourier transforms and the filtering around the model | The project's GitHub repository (`Rikorose/DeepFilterNet`, `models/DeepFilterNet3_onnx.tar.gz`) | Better sound than RNNoise, but a runtime that size and a rewrite of its signal processing are a release of their own. **Held for later.** |
+| GTCRN | MIT | 196,884 bytes as WebAssembly in the same sapphi-red package | The same address | It works at 16 kHz, so it can't keep a voice's top end. Wrong for a finished podcast or book |
+| Meta's *Denoiser* | CC BY-NC 4.0: non-commercial | Large | GitHub | **Refused.** A non-commercial licence |
+
+**What is pinned.** The app downloads exactly `https://cdn.jsdelivr.net/npm/@sapphi-red/web-noise-suppressor@0.4.2/dist/rnnoise.wasm`, and keeps it only if it is 152,656 bytes with SHA-256 `8b60a2ab88fdae2d1a9f940249d0eb072f28ba8e796f7304347b4e07839c8853`. The check runs again every time it is used, so a changed file is never run. The app asks first, saying what it is, its size, its licence and the host. The request carries nothing of the person's. The licences are in `THIRD_PARTY_NOTICES.md`. A copy of the file is in `test/fixtures` so the tests run with no internet; it isn't part of the app.
+
+**How it is used.** RNNoise takes 48 kHz sound, 480 samples at a time, one voice at a time. `src/core/denoise.js` gives each channel its own, changes other sample rates to 48 kHz and back with the app's own resampler, and drops RNNoise's first 480 samples of delay so the result is the same length as the sound that went in and lines up with it to within four samples (under 0.1 ms, a little different with the pitch). A *strength* setting mixes the cleaned sound with the original. It runs after the app's own noise reduction and before the tone controls.
+
+**Tried only on made-up sound.** On a voice-like tone that comes and goes over steady white noise it took the noise between the tones from −29 dB to −57 dB and left the tones where they were. That says the plumbing works. It says nothing about how it sounds on a real voice or room, and RNNoise is known to make some voices sound a little thin.
 
 ## Whisper models
 
@@ -190,7 +207,8 @@ A licence covers copyright, and patents are a different thing.
 Checked 30 November 2026, by building the Linux packages on the dev machine and reading what was in them.
 
 - **`electron-builder` 26.18.0** (MIT) is a development dependency, pinned to that version. None of its code is in the app.
-- **`minimatch` 11.0.9 and `@isaacs/nonrecursive-glob-match` 1.1.0** (both BlueOak-1.0.0, permissive) are build tools, not in the app. `package.json` overrides the two copies under electron-builder that a security advisory covers (GHSA-g3hv-75wg-m249, fixed in 11.0.1). The second package is new with `minimatch` 11. The override can go once electron-builder asks for a fixed version itself.
+- **`tar` 8.1.5** (BlueOak-1.0.0, permissive, and no dependencies of its own) is a build tool, not in the app. electron-builder (`app-builder-lib`) and `node-gyp` ask for `tar` 7, which has eight open advisories (fixed in 8.0.0 and 8.0.2), so `package.json` overrides it. It stays only while the Linux packages, `scripts/check-package.cjs`, the packaged-app test and the three systems' builds in CI pass with it. **Left alone: `glob` 7.2.3** (under `@electron/asar` and `rimraf`), whose advisory is fixed only in glob 14; that is a different API, so an override would break those tools. It waits for electron-builder to move.
+- **`minimatch` 11.0.10 and `@isaacs/nonrecursive-glob-match` 1.1.0** (both BlueOak-1.0.0, permissive) are build tools, not in the app. `package.json` overrides the two copies under electron-builder that a security advisory covers (GHSA-g3hv-75wg-m249, fixed in 11.0.1). The second package is new with `minimatch` 11. The override can go once electron-builder asks for a fixed version itself.
 - **A GPL library, kept out.** electron-builder's AppImage tools copy six system libraries into every AppImage by default. One, `libindicator`, is **GPL-3** (Ubuntu's copyright file for `libindicator7` says so). The newer AppImage tools (1.0.3) carry it too. Electron doesn't link any of the six, and this app uses no tray icon, so `scripts/dist-linux.cjs` builds with an empty library folder. The Windows installer, the Mac disk image and the `.deb` never had them. RT Markdown Reader builds its AppImage with the default tools, so **its AppImage probably carries the same file**; that hasn't been checked on a Reader build.
 - **The AppImage runtime** is the one electron-builder uses by default, as Reader does. It loads the computer's own `libfuse.so.2` instead of holding a copy. A computer without FUSE 2 (Ubuntu 24.04 doesn't install it) needs it added, or can use the `.deb`.
 - **The Windows installer** holds NSIS (zlib/libpng, with LZMA under the Common Public License) and plug-ins, two of them LGPL and each its own DLL: StdUtils and nsis7z. They run only while installing. Nothing found in it is GPL.
@@ -222,4 +240,12 @@ Checked 1 December 2026, by reading each package's licence file and searching ev
 - **`argparse` 2.0.1 is left out of the app.** `js-yaml` lists it, but only its command-line tool uses it, and the app never runs that. Its licence is Python's (PSF), whose text tells the history of Python and the GPL; it isn't GPL. `package.json` leaves its folder out of every build.
 - **What a check sends.** `electron-updater` sends with each check a random ID that it makes and keeps on the computer (`x-user-staging-id`, for rolling a release out to some people first). The app sends the same blank ID from every copy instead, and the update test checks what reaches the server.
 - **What proves a download.** Each download is checked against the checksum in the release's `latest.yml`. The builds are unsigned, so there's no signature to check as well: whoever can publish a release in this repository can put a new version on people's computers. Signing would add that check.
+
+## MP3 chapters and tags (v1.4)
+
+Checked 8 December 2026. **No new library.** The chapters in an MP3 are written by `src/core/tags.js` from the published *ID3v2 chapter frame addendum*: a `CTOC` table of contents (top-level and ordered, naming its children in one byte, so at most 255 of them) and one `CHAP` frame for each chapter, with its start and end in milliseconds, the byte offsets left as "not used" and its title as a `TIT2` frame inside. They sit in the same ID3v2.3 tag as the title, album, author, cover (`APIC`), genre and a `COMM` comment that carries the episode's notes. The sound is copied as it is.
+
+They are read back by two programs we didn't write, both only in the tests: **music-metadata** (MIT, already a development dependency) everywhere, and **FFmpeg's `ffprobe` and `ffmpeg`** (FFmpeg is LGPL or GPL, depending on how it was built), which the tests call as a separate program and which is never in the app, never linked and never shipped. CI installs it on all three systems; the tests require it on Linux and use it elsewhere if it is there. It also measures the loudness of the exported episode as a second opinion on the app's meter.
+
+Music-metadata found a real mistake the first time it read them: a table of contents with more than 255 chapters wrote its count wrongly, so a longer list is refused up front now. A podcast app hasn't read one yet.
 

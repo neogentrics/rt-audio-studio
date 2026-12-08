@@ -183,6 +183,17 @@
         <button id="fxClear" data-explain="fxClear" data-t="effects.clear"></button>
       </div>
       <p id="hearing" aria-live="polite"></p>
+      <section id="smartBox" aria-labelledby="smartTitle">
+        <h3 id="smartTitle" data-t="effects.smartTitle"></h3>
+        <p id="smartAbout"></p>
+        <p id="smartState" aria-live="polite"></p>
+        <div class="row">
+          <button id="smartGet" data-explain="smartGet" data-t="effects.smartGet"></button>
+          <button id="smartYes" data-explain="smartYes" hidden></button>
+          <button id="smartNo" data-explain="smartNo" data-t="effects.smartNo" hidden></button>
+          <button id="smartRemove" data-explain="smartRemove" data-t="effects.smartRemove" hidden></button>
+        </div>
+      </section>
       <div id="fxList"></div>
       <div class="row"><button id="levels" data-explain="levels" data-t="effects.levels"></button> <span id="levelsState" aria-live="polite"></span></div>
       <table id="readings" data-explain="readings" hidden>
@@ -267,6 +278,66 @@
       <p id="audiobookWhy" role="note" hidden></p>
       <p id="audiobookResult" aria-live="polite"></p>
       <p class="small" data-t="book.source"></p>
+    </section>
+    <section id="showPanel" aria-labelledby="showTitle" hidden>
+      <h2 id="showTitle" data-explain="showTitle" data-t="show.title"></h2>
+      <p data-t="show.say"></p>
+      <div class="row">
+        <span id="introState" aria-live="polite"></span>
+        <button id="introChoose" data-explain="introChoose" data-t="show.introChoose"></button>
+        <button id="introRemove" data-explain="introRemove" data-t="show.introRemove"></button>
+      </div>
+      <div class="row">
+        <span id="outroState" aria-live="polite"></span>
+        <button id="outroChoose" data-explain="outroChoose" data-t="show.outroChoose"></button>
+        <button id="outroRemove" data-explain="outroRemove" data-t="show.outroRemove"></button>
+      </div>
+      <div class="row"><label><span data-t="show.recipe"></span> <select id="showRecipe" data-explain="showRecipe"></select></label></div>
+      <p class="small" data-t="show.recipeSay"></p>
+      <h3 data-t="show.musicTitle" data-explain="musicTitle"></h3>
+      <p class="small" data-t="show.musicSay"></p>
+      <div class="row">
+        <label><input type="checkbox" id="showMusicOn" data-explain="musicOn"> <span data-t="show.musicOn"></span></label>
+        <label><span data-t="show.musicOverlap"></span> <input type="number" id="showMusicOverlap" data-explain="musicOverlap" min="0" max="30" step="0.5" value="5"></label>
+        <label><span data-t="show.musicLevel"></span> <input type="number" id="showMusicLevel" data-explain="musicLevel" min="-40" max="-6" step="1" value="-18"></label>
+        <label><span data-t="show.musicFade"></span> <input type="number" id="showMusicFade" data-explain="musicFade" min="0.5" max="10" step="0.5" value="2"></label>
+        <span id="showMusicState" class="small" aria-live="polite"></span>
+      </div>
+    </section>
+    <section id="episodePanel" aria-labelledby="episodeTitle" hidden>
+      <h2 id="episodeTitle" data-explain="episodeTitle" data-t="episode.title"></h2>
+      <p id="episodeFrom"></p>
+      <div><label for="episodeNotes" data-t="episode.notes"></label></div>
+      <textarea id="episodeNotes" data-explain="episodeNotes" data-explain-name="episode.notes" rows="5" cols="70" maxlength="20000"></textarea>
+      <div class="row"><button id="saveNotes" data-explain="saveNotes" data-t="episode.saveNotes"></button> <span id="notesState" class="small" aria-live="polite"></span></div>
+      <h3 data-t="show.musicTitle" data-explain="musicTitle"></h3>
+      <p class="small" data-t="show.musicSay"></p>
+      <div class="row">
+        <label><input type="checkbox" id="episodeMusicOn" data-explain="musicOn"> <span data-t="show.musicOn"></span></label>
+        <label><span data-t="show.musicOverlap"></span> <input type="number" id="episodeMusicOverlap" data-explain="musicOverlap" min="0" max="30" step="0.5" value="5"></label>
+        <label><span data-t="show.musicLevel"></span> <input type="number" id="episodeMusicLevel" data-explain="musicLevel" min="-40" max="-6" step="1" value="-18"></label>
+        <label><span data-t="show.musicFade"></span> <input type="number" id="episodeMusicFade" data-explain="musicFade" min="0.5" max="10" step="0.5" value="2"></label>
+        <span id="episodeMusicState" class="small" aria-live="polite"></span>
+      </div>
+      <h3 data-t="episode.file" data-explain="episodeFile"></h3>
+      <div class="row">
+        <label><span data-t="episode.level"></span> <select id="episodeLevel" data-explain="episodeLevel"><option value="apple" data-t="episode.levelApple"></option><option value="mono" data-t="episode.levelMono"></option></select></label>
+        <label><span data-t="export.format"></span> <select id="episodeFormat" data-explain="episodeFormat"><option value="mp3" data-t="export.mp3"></option><option value="flac">FLAC</option><option value="wav">WAV</option></select></label>
+        <label id="episodeKbpsLabel"><span data-t="export.kbps"></span> <select id="episodeKbps" data-explain="episodeKbps"><option>96</option><option selected>128</option><option>160</option><option>192</option><option>256</option><option>320</option></select></label>
+        <label><span data-t="export.rate"></span> <select id="episodeRate" data-explain="episodeRate"><option value="44100">44100 Hz</option><option value="48000">48000 Hz</option></select></label>
+        <button id="exportEpisode" data-explain="exportEpisode" class="big-btn" data-t="episode.export"></button>
+      </div>
+      <p class="small" data-t="episode.levelNote"></p>
+      <p id="episodeResult" aria-live="polite"></p>
+      <h3 data-t="episode.notesTitle"></h3>
+      <p id="notesNone" class="small" data-t="episode.noChapters" hidden></p>
+      <div><label for="showNotesText" data-t="episode.notesText"></label></div>
+      <textarea id="showNotesText" data-explain="showNotesText" data-explain-name="episode.notesText" rows="8" cols="70" readonly></textarea>
+      <div class="row">
+        <button id="copyTimes" data-explain="copyTimes" data-t="episode.copyTimes"></button>
+        <button id="copyNotes" data-explain="copyNotes" data-t="episode.copyNotes"></button>
+        <span id="copyState" class="small" aria-live="polite"></span>
+      </div>
     </section>
     <p class="small keys" data-t="app.keysHelp"></p>
   </div>

@@ -1,7 +1,7 @@
 {
   "name": "rt-audio-studio",
   "productName": "RT Audio Studio",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "Make audiobooks and podcasts on your own computer, for Windows, macOS and Linux.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -135,7 +135,8 @@
     "detectUpdateChannel": false
   },
   "overrides": {
-    "minimatch@^9.0.3": "11.0.9",
-    "minimatch@^10.2.5": "11.0.9"
+    "minimatch@^9.0.3": "11.0.10",
+    "minimatch@^10.2.5": "11.0.10",
+    "tar": "8.1.5"
   }
 }

@@ -61,11 +61,26 @@ In version 1.0.0:
 *Tested on made-up sound and a pretend microphone. How the effects sound on your voice and your room, and a real microphone
 over two hours, haven't been tried yet.*
 
+### Built for 1.4.0, not released yet
+
+Everything here is in the code and its tests, and none of it is in a release until the owner publishes 1.4.0.
+
+| | |
+|---|---|
+| **Shows and episodes** | A show keeps your intro, outro, cover, details, room tone and recipes. A new episode starts with all of it in place. |
+| **One level for the whole episode** | The intro, the chapters and the outro are set to Apple Podcasts' −16 LUFS (or −19 for mono, the usual custom) with peaks under −1 dB, and written as one file. |
+| **Show notes** | A plain page with every chapter and the time it starts in the finished file, saved beside the episode and ready to copy. |
+| **Music under speech** | Your intro's music carries on under your first words and the outro's starts under your last, turned down by itself, with how long, how quiet and how fast yours to set. |
+| **Chapters inside the MP3** | An episode exported as MP3 carries its chapters, cover, show name and notes inside it, for podcast apps that show them. |
+| **Smart noise removal** | An optional download for rooms that need more: RNNoise, BSD-3-Clause, about 153 KB. The app says what it is first, downloads only when you say, and checks the file. |
+| **Help on every control** | A small eye icon beside most controls says in plain words what it does, in all four languages. |
+| **A fuller tutorial** | Fourteen steps on a practice book, from listening through editing, cleaning up and chapters to the finished files. |
+| **Updates itself** | The installed Windows app and the Linux AppImage download new versions and offer *Restart to update*. |
+| **26 themes** | The suite's shared themes at their newest. |
+
 ## What's next
 
-**1.0.0** is everything under *What it does*. **1.4.0** follows it: shows in
-episodes with music under your voice and chapters in the MP3, a small eye icon beside most controls that explains them in
-plain words, a fuller tutorial, an optional smart noise remover, and the suite's shared themes kept up to date. After that come checks against each store's rules, more
+**1.0.0** is everything under *What it does*. **1.4.0** follows it and is built as listed above, but not released. After that come checks against each store's rules, more
 than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).
@@ -107,7 +122,7 @@ Portable file, the `.deb` and the Mac app stay as they are now. Coming from 1.0.
 
 ## What it runs on
 
-Electron, on Windows 10 or later, macOS 13 or later, and 64-bit Linux. It works with no internet.
+Electron, on Windows 10 or later, macOS 13 or later, and 64-bit Linux. It works with no internet, apart from the optional downloads and checks for a new version.
 
 ## The plan
 

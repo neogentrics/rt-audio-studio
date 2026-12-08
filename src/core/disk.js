@@ -41,6 +41,11 @@ class Disk {
     this.fs.rmSync(file, { force: true });
   }
 
+  /** Remove a folder and everything in it. Only for a folder the app has just made itself: the tutorial's practice book (which checks what it is first), or an episode that couldn't be finished. */
+  removeFolder(dir) {
+    this.fs.rmSync(dir, { recursive: true, force: true });
+  }
+
   /** Copy a file to a new place, refusing to replace one. */
   async copyNew(from, to) {
     await this.fs.promises.copyFile(from, to, nodeFs.constants.COPYFILE_EXCL);

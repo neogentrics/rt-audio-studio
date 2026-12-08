@@ -1,0 +1,8 @@
+rnnoise-0.4.2.wasm is the WebAssembly build of RNNoise that RT Audio Studio offers as an optional download for smart
+noise removal. It is kept here only so the tests can run without the internet. It is not part of the app's files.
+
+It is the file dist/rnnoise.wasm of the npm package @sapphi-red/web-noise-suppressor 0.4.2 (MIT, Copyright (c) 2022
+sapphi-red), which is built from shiguredo/rnnoise-wasm (Apache-2.0, Shiguredo Inc.), which is built from xiph/rnnoise
+(BSD-3-Clause). The licences are in THIRD_PARTY_NOTICES.md.
+
+152,656 bytes, SHA-256 8b60a2ab88fdae2d1a9f940249d0eb072f28ba8e796f7304347b4e07839c8853

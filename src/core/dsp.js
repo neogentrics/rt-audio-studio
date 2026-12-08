@@ -751,4 +751,7 @@ function limiter(channels, rate, { ceilingDb }) {
   };
 }
 
-module.exports = { biquad, runner, blocks, immediate, averageLow, sincLow, fourier, learnNoise, noise, gain, hum, clicks, plosives, eq, compressor, deesser, limiter, toDb, fromDb };
+/** Smart noise removal: RNNoise, if it has been downloaded (see denoise.js). */
+const denoise = (channels, rate, settings) => require('./denoise').denoise(channels, rate, settings);
+
+module.exports = { biquad, runner, blocks, immediate, averageLow, sincLow, fourier, learnNoise, noise, denoise, gain, hum, clicks, plosives, eq, compressor, deesser, limiter, toDb, fromDb };
