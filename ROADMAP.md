@@ -181,7 +181,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🛡️ 🙋 Hours of speech | L | Builds on Reader's Whisper work, which stops at 30 seconds and gives no times. This handles whole chapters and episodes, in the background, with a time on every word. Nothing is sent anywhere. |
+| 🛡️ 🙋 Hours of speech | L | Builds on Reader's Whisper work, which stops at 30 seconds and gives no times. This handles whole chapters and episodes, in the background, with a time on every word. Nothing is sent anywhere. **Plan:** the word times are written here, clean-room from the published method, because the usual tool for them is AGPL (decision 6 stands). |
 | Choose the model | S | Small and quick, or larger and more accurate. The app shows each size first. |
 | Who said what | M | With separate tracks, each speaker is named from their track. |
 | Correct the transcript | M | Click a word to hear it, and fix it. |
@@ -251,6 +251,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | 🛡️ 🙋 A voice edition | L | A whole book read by a natural voice, one sentence at a time. Change one sentence and only that one is made again. |
 | 🙋 Labelled, every time | M | Everything made with a voice says it's machine-made, in the credits and in the file's details, because the voices' licence requires it. |
 | 🙋 Kept from the wrong store | S | The app knows which seconds are a machine voice. A file holding any is refused for stores that want a human, with the reason shown. |
+| 🙋 Our own text-to-sounds | M | **Plan, not started:** the usual way a voice turns text into sounds, espeak-ng, is GPL-3.0, and decision 6 stands, so this is written here, clean-room from public pronunciation dictionaries and papers and never from GPL code. Each voice model that needs it is checked for the rest of its chain first. A voice model with its own terms goes to the owner before it is used. |
 | Your pronunciation, respelled | S | Dictionary names go to the voices as spelled-out sounds, the way Reader does it. |
 
 **Test:** a voice edition remade from the same project is identical. A single voice sentence in a chapter stops the ACX export.
