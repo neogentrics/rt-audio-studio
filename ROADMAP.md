@@ -29,6 +29,8 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 **In the next update, whatever its number:** the shared themes at `recon-theme` v0.5.0, with buttons that stand apart in every theme and look and *Crystal* as a fourth look (the owner's rule, 8 December 2026: no release goes out without it). Its `buttons.css` is linked after the app's own styles and the looks, and the app's own button names are checked against it. The same build takes the shared update notice from `recon-core` v0.2.0. Neither is started yet.
 
+**Two ideas from the owner, for after the alphas (plans only, nothing built, waiting for him):** on first launch the app offers *Link all of them?* for the other installed Recon Towers apps it is not linked to, and each app still asks for its own click, so one yes never links everything silently; and *Open in Recon Media Player* beside a recording or export, shown only when Media Player is installed, otherwise the file opens in whatever the system normally uses. Both need the apps to find each other when closed, which goes into `recon-core` once, and Media Player waits for its 1.0. This app stays standalone without it.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | 🚧 Waiting for the owner's recording test |
