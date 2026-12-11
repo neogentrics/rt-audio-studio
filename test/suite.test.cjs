@@ -111,6 +111,20 @@ test('the shared theme here is the copy theme.lock describes, with every theme i
   for (const theme of THEMES.slice(1)) assert.ok(css.includes(`:root[data-theme="${theme}"]`), theme);
 });
 
+test('the shared update card here is the copy core.lock describes, and a copy that was changed is found', async () => {
+  const { verify } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'core-sync.mjs')));
+  assert.deepStrictEqual(verify(ROOT), []);
+  const lock = JSON.parse(read('core.lock'));
+  assert.deepStrictEqual([lock.source, lock.tag, Object.keys(lock.pieces)], ['neogentrics/recon-core', 'v0.2.0', ['update-notice']]);
+  // Edited in place, it is no longer what was taken in: the copy is changed in recon-core and taken in again.
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-core-'));
+  fs.cpSync(path.join(ROOT, 'src', 'renderer', 'core'), path.join(copy, 'src', 'renderer', 'core'), { recursive: true });
+  for (const name of ['core.lock', 'package.json']) fs.copyFileSync(path.join(ROOT, name), path.join(copy, name));
+  assert.deepStrictEqual(verify(copy), []);
+  fs.appendFileSync(path.join(copy, 'src', 'renderer', 'core', 'update-notice', 'update-notice.js'), '// edited\n');
+  assert.match(verify(copy).join('\n'), /was changed here/);
+});
+
 test('a saved theme name is carried over, and one nobody knows becomes Auto', () => {
   // The ten this app has saved since 1.0.0 stay as they are, and so does Auto.
   for (const saved of ['system', 'light', 'sepia', 'dark', 'mist', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.strictEqual(resolveTheme(saved), saved);

@@ -26,5 +26,9 @@
  "restartVersion": ["Restart to Update ({version})","Reiniciar para actualizar ({version})","Redémarrer pour mettre à jour ({version})","Zum Aktualisieren neu starten ({version})"],
  "restartRecording": ["Stop recording first, then restart to update.","Detén la grabación primero y luego reinicia para actualizar.","Arrêtez d’abord l’enregistrement, puis redémarrez pour mettre à jour.","Beende zuerst die Aufnahme und starte dann neu."],
  "restartBusy": ["Wait for the file being written or brought in to finish, then restart to update.","Espera a que termine el archivo que se está guardando o importando y luego reinicia para actualizar.","Attendez la fin du fichier en cours d’écriture ou d’importation, puis redémarrez pour mettre à jour.","Warte, bis die Datei fertig geschrieben oder eingelesen ist, und starte dann neu."],
+ "updateCard": ["Version {version} is ready to install.","La versión {version} está lista para instalar.","La version {version} est prête à être installée.","Version {version} ist bereit zur Installation."],
+ "later": ["Later","Más tarde","Plus tard","Später"],
+ "updateLabel": ["Update","Actualización","Mise à jour","Aktualisierung"],
+ "updateDot": ["Update ready","Actualización lista","Mise à jour prête","Update bereit"],
  "download": ["Open the download page","Abrir la página de descarga","Ouvrir la page de téléchargement","Download-Seite öffnen"]
 }

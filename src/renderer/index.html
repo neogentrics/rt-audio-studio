@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>RT Audio Studio</title>
 <link rel="stylesheet" href="shared/theme/theme.css">
+<link rel="stylesheet" href="core/update-notice/update-notice.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="shared/theme/glass.css">
 <link rel="stylesheet" href="shared/theme/metallic.css">
@@ -36,7 +37,6 @@
   <button id="openProject" data-explain="openProject" data-t="menu.openProject"></button>
 </div>
 <p id="notice" role="status" aria-live="polite"></p>
-<div id="updateBar" class="update-bar" hidden><p id="updateBarText" role="status"></p><button id="updateBarRestart" data-explain="restartUpdate" data-t="about.restart"></button></div>
 <aside id="tutorial" aria-labelledby="tutorialTitle" hidden>
   <h2 id="tutorialTitle" data-explain="tutorial" data-explain-name="tutorial.title"></h2>
   <p id="tutorialText" aria-live="polite"></p>
@@ -413,6 +413,8 @@
 <script src="words.js"></script>
 <script src="explain.js"></script>
 <script src="media.js"></script>
+<script src="notice-shim.js"></script>
+<script src="core/update-notice/update-notice.js"></script>
 <script src="audio.js"></script>
 <script src="app.js"></script>
 <script src="ui.js" type="module"></script>

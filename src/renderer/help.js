@@ -185,11 +185,26 @@ let waiting = { state: 'idle' };    // the update this copy is fetching or has r
 
 const UPDATE_WORDS = { none: 'about.updateNone', current: 'about.updateCurrent', found: 'about.updateFound', failed: 'about.updateFailed', downloading: 'about.updateDownloading', ready: 'about.updateReady', 'download-failed': 'about.updateDownloadFailed' };
 
-/** The strip under the toolbar once an update is ready, and the Check for Updates window if it's open. */
+// The shared update card (recon-core's update-notice, taken in at a tag: core.lock). The updater here only tells it its state.
+const { createUpdateNotice } = window.module.exports;
+delete window.module;                      // notice-shim.js made it for the notice's script, and no other script should see it
+let refused = '';                          // why Restart couldn't go ahead just now, for the card to say
+const notice = createUpdateNotice({
+  text: () => ({ ready: t('about.updateCard', { version: '{version}' }), available: t('about.updateFound', { version: '{version}' }), restart: t('about.restart'), download: t('about.download'), later: t('about.later'), label: t('about.updateLabel'), dot: t('about.updateDot') }),
+  onRestart: () => restartUpdate(),
+  onDownload: () => rt.openLink('download'),
+  canRestart: () => refused,
+  dotTarget: () => document.querySelector('[data-tool="helpCenter"]'),
+});
+// Its two buttons are explained by the same words as Restart to update in the Check for Updates window.
+notice.element.dataset.explainedBy = 'restartUpdate';
+
+/** The card, and the Check for Updates window if it's open. */
 function showUpdate() {
-  const ready = waiting.state === 'ready';
-  $('updateBar').hidden = !ready;
-  $('updateBarText').textContent = ready ? t('about.updateReady', { version: waiting.version }) : '';
+  // A copy that replaces itself shows the card when the update is ready. One that can't (a Mac, the .deb, the portable file)
+  // shows it once Check for Updates has found a newer one, with the download page behind its button.
+  const found = answer && !answer.selfUpdates && answer.state === 'found';
+  notice.update(waiting.state === 'ready' ? waiting : found ? { state: 'available', version: answer.version } : { state: 'idle' });
   if (!answer) return;
   // While the window is open, a download that finishes or fails changes what it says.
   const now = answer.selfUpdates && waiting.state !== 'idle' ? { ...answer, ...waiting } : answer;
@@ -214,14 +229,14 @@ async function restartUpdate() {
   if (r.done || !r.why) return;
   const why = t(r.why === 'recording' ? 'about.restartRecording' : 'about.restartBusy');
   if ($('update').open) $('updateText').textContent = why;
-  else $('updateBarText').textContent = why;
+  else { refused = why; notice.refresh(); }
   // Then it says the update is ready again: the reason may well be over by then.
   clearTimeout(refusal);
-  refusal = setTimeout(showUpdate, 8000);
+  refusal = setTimeout(() => { refused = ''; showUpdate(); notice.refresh(); }, 8000);
 }
 
 $('download').addEventListener('click', () => rt.openLink('download'));
-for (const id of ['updateRestart', 'updateBarRestart']) $(id).addEventListener('click', restartUpdate);
+$('updateRestart').addEventListener('click', restartUpdate);
 rt.onUpdate((status) => {
   const changed = (status.state === 'ready') !== (waiting.state === 'ready');
   waiting = status;

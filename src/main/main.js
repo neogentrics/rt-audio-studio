@@ -37,6 +37,9 @@ const FILES = new Map([
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
   // The shared theme, as copied from recon-theme at a tag (theme.lock).
+  // The shared update card, as copied from recon-core at a tag (core.lock), and the line that lets its plain script load.
+  ['/notice-shim.js', path.join(RENDERER, 'notice-shim.js')],
+  ...['update-notice.js', 'update-notice.css'].map((name) => [`/core/update-notice/${name}`, path.join(RENDERER, 'core', 'update-notice', name)]),
   ...['theme.css', 'glass.css', 'metallic.css', 'crystal.css', 'buttons.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
   ['/vendor/mediabunny.js', module_('mediabunny', 'dist', 'bundles', 'mediabunny.min.cjs')],
   ['/vendor/mp3-encoder.js', module_('@mediabunny', 'mp3-encoder', 'dist', 'bundles', 'mediabunny-mp3-encoder.min.js')],
@@ -210,7 +213,9 @@ function open() {
     },
   });
   ipcMain.handle('rt:checkUpdates', trusted(() => updater.check()));
-  ipcMain.handle('rt:updateStatus', trusted(() => updater.status()));
+  // Under test, and never in a built app, RTAS_FAKE_UPDATE says an update is ready, so the card can be seen.
+  const fakeUpdate = !app.isPackaged && /^\d+\.\d+\.\d+$/.test(process.env.RTAS_FAKE_UPDATE ?? '') ? { state: 'ready', version: process.env.RTAS_FAKE_UPDATE } : null;
+  ipcMain.handle('rt:updateStatus', trusted(() => fakeUpdate ?? updater.status()));
   // The new version starts while this one is still closing, so this one stops claiming to be the only one running.
   ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
   ipcMain.handle('rt:setSettings', trusted((changes) => { settings.set(changes); return ui(); }));
