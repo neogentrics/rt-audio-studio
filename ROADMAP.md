@@ -140,6 +140,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | Fix what's safe | M | Offers the fix when it's safe, such as level or room tone. Never changes anything by itself, and says so when the answer is to record again. |
 | The release sheet | M | One page for the book: every chapter, every check, who narrated it, and which stores it can go to. Save it with the book. |
 | Export for a store | S | One step makes the files the way that store wants them, with the right names, format and layout. |
+| 🙋 App Link, switched on by you | M | Owner and hub, 11 December 2026. **Plan, in its own pull request so 1.5.0 can go without it.** Built from `recon-core`, with a switch in Preferences that is off by default (nothing listens until you turn it on), the *Link* click handled, and an Apps panel like RT Story Tracker's if it is cheap. This is what lets RT Story Tracker's *Link all* link this app. Apps link by App Link version, not app version, and the app stays standalone. Receiving a chapter stays in v1.7. |
 
 **Test:** a set of test chapters, each failing one rule on purpose, is caught with the right time. A clean book passes, and a real ACX submission and one replaced Google audiobook are the final proof.
 
