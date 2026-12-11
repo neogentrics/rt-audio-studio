@@ -1251,7 +1251,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       assert.strictEqual(await app.evaluate('window.media.aacOffered()'), false, 'and this Linux Electron has no AAC encoder to use');
       await app.namesAll('the audiobook panel');
       // Switched off, it's plain in every look, so its words can still be made out.
-      for (const surface of ['metallic', 'glass', 'solid']) {
+      for (const surface of ['metallic', 'glass', 'crystal', 'solid']) {
         const painted = await app.evaluate(`import('./ui.js').then((m) => m.change({ surface: '${surface}' })).then(() => { const s = getComputedStyle(document.getElementById('exportAudiobook')); return [s.backgroundImage, s.boxShadow].join(); })`);
         assert.strictEqual(painted, 'none,none', surface);
       }

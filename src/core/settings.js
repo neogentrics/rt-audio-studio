@@ -4,7 +4,7 @@
 const { list, resolveTheme, AUTO } = require('./themes');
 
 const THEMES = [AUTO, ...list.themes.map((theme) => theme.id)];
-const LOOKS = ['solid', 'metallic', 'glass'];
+const LOOKS = ['solid', 'metallic', 'glass', 'crystal'];
 const FONTS = ['sans', 'serif', 'mono'];
 const TOOLS = ['newProject', 'openProject', 'import', 'record', 'play', 'export', 'helpCenter'];
 const HEX = /^#[0-9a-f]{6}$/i;

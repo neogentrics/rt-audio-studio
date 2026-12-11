@@ -31,7 +31,7 @@ writing his own books.
 <td width="50%"><img src="docs/screenshots/explain-it.png" alt="A small eye beside the Level control, with a box saying in plain words what the control does"><br><b>Explain it.</b> A small eye beside the controls says in plain words what each one does.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/themes.png" alt="The theme list open in the Plum theme, with the suite's themes in groups, three looks and three typefaces"><br><b>Themes.</b> 26 themes shared with the other Recon Towers apps, with three looks.</td>
+<td width="50%"><img src="docs/screenshots/themes.png" alt="The theme list open in the Plum theme, with the suite's themes in groups, three looks and three typefaces"><br><b>Themes.</b> 26 themes shared with the other Recon Towers apps, with four looks.</td>
 <td width="50%"></td>
 </tr>
 </table>
@@ -73,7 +73,7 @@ In version 1.4.0:
 | **Help on every control** | A small eye icon beside most controls says in plain words what it does, in all four languages. |
 | **A fuller tutorial** | Fourteen steps on a practice book, from listening through editing, cleaning up and chapters to the finished files. |
 | **Updates itself** | The installed Windows app and the Linux AppImage download new versions and offer *Restart to update*. |
-| **Your themes** | The suite's 26 themes and three looks, shared with the other Recon Towers apps. |
+| **Your themes** | The suite's 26 themes and four looks, shared with the other Recon Towers apps. |
 
 *Tested on made-up sound and a pretend microphone. How the effects sound on your voice and your room, and a real microphone
 over two hours, haven't been tried yet.*
@@ -137,7 +137,7 @@ Electron, on Windows 10 or later, macOS 13 or later, and 64-bit Linux. It works 
 | [Audio libraries and their licences](docs/design/audio-libraries.md) | Every library checked, what's allowed, and what's refused |
 | [Store and podcast rules](docs/design/store-rules.md) | The published numbers, where they came from, and what's still unconfirmed |
 | [Projects and recording safety](docs/design/projects-and-recording.md) | How a project is stored, and why a recording can't be lost |
-| [Themes and looks](docs/design/theming.md) | The suite's themes and three looks, and how this app follows them |
+| [Themes and looks](docs/design/theming.md) | The suite's themes and four looks, and how this app follows them |
 | [Working with the suite](docs/design/working-with-the-suite.md) | What this app owns, and what it asks the other apps for |
 
 ## Building from source

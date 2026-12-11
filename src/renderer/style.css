@@ -1,5 +1,5 @@
 /* The app's own base styles. Colours come from the shared theme's tokens only: theme.css loads before this file, and
-   the Metallic and Glass looks after it. Sides are given as start and end, so a right-to-left language mirrors. */
+   the Metallic, Glass and Crystal looks after it, and the buttons last of all. Sides are given as start and end, so a right-to-left language mirrors. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; font: 14.5px/1.5 var(--font-sans); background: var(--desk-fill); background-attachment: fixed; color: var(--text); }

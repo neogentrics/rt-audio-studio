@@ -38,6 +38,7 @@
  "solid": ["Solid","Sólido","Uni","Matt"],
  "metallic": ["Metallic","Metálico","Métallique","Metallisch"],
  "glass": ["Glass","Cristal","Verre","Glas"],
+ "crystal": ["Crystal","Cristal tallado","Cristal taillé","Kristall"],
  "sans": ["Sans serif","Sin serifa","Sans empattement","Serifenlos"],
  "serif": ["Serif","Con serifa","Avec empattement","Serifen"],
  "mono": ["Monospace","Monoespaciada","Chasse fixe","Dicktengleich"],

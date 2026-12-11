@@ -37,7 +37,7 @@ const FILES = new Map([
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
   // The shared theme, as copied from recon-theme at a tag (theme.lock).
-  ...['theme.css', 'glass.css', 'metallic.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
+  ...['theme.css', 'glass.css', 'metallic.css', 'crystal.css', 'buttons.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
   ['/vendor/mediabunny.js', module_('mediabunny', 'dist', 'bundles', 'mediabunny.min.cjs')],
   ['/vendor/mp3-encoder.js', module_('@mediabunny', 'mp3-encoder', 'dist', 'bundles', 'mediabunny-mp3-encoder.min.js')],
   ['/vendor/flac-encoder.js', module_('@mediabunny', 'flac-encoder', 'dist', 'bundles', 'mediabunny-flac-encoder.min.js')],
