@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Documentation
+- **Store rules read at the source** (9 December 2026): the figures for ACX, Google Play Books, Apple Books, Voices by INaudio and Kobo, each with its address and what is still unconfirmed, in `docs/design/store-rules-read-2026-12-09.md`. Nothing in the app changed; the store checks are still planned for 1.6.0.
+
 ## [1.5.0] - not yet released
 
 Three things the suite needs before its apps can work together: App Link, the shared themes at their newest, and the one

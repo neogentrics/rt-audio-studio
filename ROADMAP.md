@@ -145,6 +145,8 @@ The three things the suite needed before its apps could work together. **Built a
 
 🙋 Know a book will pass before you send it. This is what the app is most careful about, so it's a release of its own.
 
+**Where it stands (12 December 2026):** nothing in this release is built. The first step is done: the stores' rules were read at their own pages on 9 December and are written down with their addresses and what is still unconfirmed, in [store-rules-read-2026-12-09.md](docs/design/store-rules-read-2026-12-09.md). They differ from the table below in a few places (for instance, Google's `ID_XofY.mp3` file names are for a bulk upload only), so the rows stay as plans until each is built and tested.
+
 | Feature | Size | Details |
 |---|:-:|---|
 | 🙋 Check against a store | L | Volume, peaks, noise floor, format, sample rate, file length, room tone and matching channels, for each file, with the exact place that fails. |
