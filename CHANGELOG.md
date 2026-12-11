@@ -6,7 +6,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-Nothing yet.
+Three things the suite needs before its apps can work together: App Link, the shared themes at their newest, and the one
+update card. The version number isn't decided yet. Tested on Windows, Mac and Linux by the automated tests, with made-up
+apps on the other end of App Link; **not tried with a real RT Story Tracker**, and not on a Mac's Keychain or a Windows
+user's real key storage (the tests keep keys without encryption, because CI's computers have none to ask).
+
+### Added
+- **App Link**, off until you turn it on. The switch is in *Preferences*. While it is off nothing listens and no address is
+  published; turning it on makes the app findable by the other Recon Towers apps on this computer, and turning it off stops it
+  again and takes the file that said so away. An app that asks to link is shown by name and you answer in this app, each time:
+  one yes never links silently, and *Not now* is what Enter chooses. Keys are kept in the system's encrypted storage and are
+  never made where there is none. Preferences lists the apps found and the ones linked, with *Link* and *Unlink*. A link is
+  kept by the app's id, so it survives an update of either app. This app sends and receives no documents over the link
+  yet (that is planned for v1.7), and it takes no document kinds (decision 23 is still waiting for the owner).
+- **Link all.** When another app's *Link all* starts this one with App Link off, it asks once, *Turn on App Link and link with
+  RT Story Tracker?*, with *Turn on and link* and *Not now*. That click turns it on and answers that app's own request, once. The
+  app is told it was started that way by the argument `--link-all=<the asking app's id>`. **RT Story Tracker doesn't pass it
+  yet** (it starts apps with no arguments), so until it does, Link all can't switch App Link on in this app: it reports that
+  this one didn't start or App Link is off, and the person turns the switch on here.
+- **Crystal**, the suite's fourth look, cut and bright (recon-theme v0.5.0), in *Preferences*, the theme pop-up, *View → Look* and
+  the command list. Colour-safe makes it blue.
+
+### Changed
+- **The shared themes are at v0.5.0.** Buttons now take a colour that stands apart from their bar in every theme and look,
+  through the shared `buttons.css`, linked last. It covers the toolbar buttons, the dialogs' main buttons and the row of
+  switches, which are every class this app shares with the suite. The many plain buttons inside panels have no such class and
+  look as they did.
+- **The update notice is the suite's.** The strip under the toolbar is replaced by the one card every Recon Towers app shows,
+  at the bottom centre: *Version X is ready to install* with *Restart to update* and *Later*. *Later* hides it until the app
+  is next started and leaves a dot on the Help button. A copy that can't replace itself (a Mac, the `.deb`, the portable file)
+  shows *Version X is available* with *Open the download page* once *Check for Updates* has found one. If the app can't restart
+  yet (recording, writing a file) the card says why. It never takes the keyboard.
 
 ## [1.4.0] - 2026-12-07
 

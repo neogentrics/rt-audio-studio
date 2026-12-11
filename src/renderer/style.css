@@ -141,3 +141,4 @@ code { font-family: var(--font-mono); background: var(--inline-code-bg); color: 
   #meter.clipped #meterFill { background: Highlight; }
   .tab[aria-current="true"], .seg button.active, #paletteList button[aria-selected="true"] { outline: 3px solid Highlight; }
 }
+#appLinkApps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

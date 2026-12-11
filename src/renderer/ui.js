@@ -102,6 +102,43 @@ function fillChoices() {
   $('toolSmall').checked = ui.settings.toolSmall;
 }
 
+// App Link, in Preferences. The window never turns it on by itself: this is the one switch, and the main process starts and stops it.
+let link = null;
+function drawLink(state) {
+  if (state) link = state;
+  if (!link) return;
+  $('appLinkOn').checked = link.on;
+  $('appLinkState').textContent = `${t(link.on ? 'prefs.appLinkOn' : 'prefs.appLinkOff')}${link.safe ? '' : ` ${t('prefs.appLinkNoStore')}`}`;
+  const rows = link.apps.map((app) => {
+    const li = document.createElement('li');
+    li.dataset.app = app.id;
+    const words = app.linked ? t('prefs.appLinkLinked') : app.fits === false ? t('prefs.appLinkNeeds') : t('prefs.appLinkFound');
+    li.append(`${app.name}: ${words} `);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.act = app.linked ? 'unlink' : 'link';
+    button.textContent = app.linked ? t('prefs.appLinkUnlink') : t('prefs.appLinkLink');
+    button.setAttribute('aria-label', `${button.textContent} ${app.name}`);
+    button.disabled = !app.linked && (!app.running || app.fits === false);
+    button.addEventListener('click', () => linkAct(app, button.dataset.act));
+    li.append(button);
+    return li;
+  });
+  if (link.on && !rows.length) {
+    const none = document.createElement('li');
+    none.textContent = t('prefs.appLinkNone');
+    rows.push(none);
+  }
+  $('appLinkApps').replaceChildren(...rows);
+}
+async function linkAct(app, act) {
+  $('appLinkNote').textContent = act === 'link' ? t('prefs.appLinkAsking', { name: app.name }) : '';
+  const answer = await (act === 'link' ? rt.linkPair(app.id) : rt.linkUnlink(app.id));
+  drawLink(answer);
+  $('appLinkNote').textContent = answer.error ? t(`prefs.appLinkError.${answer.error}`, { name: app.name }) : act === 'link' ? t('prefs.appLinkDone', { name: app.name }) : '';
+}
+async function showLink() { drawLink(await rt.linkState()); }
+
 function toolbar() {
   const bar = $('tools');
   const all = new Map([...bar.children].map((b) => [b.dataset.tool, b]));
@@ -204,6 +241,7 @@ $('paletteInput').addEventListener('keydown', (e) => {
 function openPrefs(focus) {
   showThemePop(false);
   if (!$('prefs').open) $('prefs').showModal();
+  showLink();
   (focus ? $(focus) || $('prefs').querySelector(focus) : $('prefs').querySelector('select'))?.focus();
 }
 
@@ -264,10 +302,16 @@ $('brandReset').addEventListener('click', () => change({ brand: {} }));
 $('language').addEventListener('change', () => change({ language: $('language').value }));
 $('toolNames').addEventListener('change', () => change({ toolNames: $('toolNames').checked }));
 $('toolSmall').addEventListener('change', () => change({ toolSmall: $('toolSmall').checked }));
+$('appLinkOn').addEventListener('change', async () => {
+  $('appLinkNote').textContent = '';
+  drawLink(await rt.linkSet($('appLinkOn').checked));
+});
+document.addEventListener('rt:words', () => drawLink());
 systemDark.addEventListener('change', () => { applyTheme(); window.studio.redraw(); });
 rt.onCommand(run);
 
 render(await rt.ui(), true);
+await showLink();
 await window.studio.start();
 document.documentElement.dataset.ready = 'true';
 

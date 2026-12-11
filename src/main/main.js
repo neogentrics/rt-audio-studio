@@ -2,12 +2,13 @@
 // RT Audio Studio, v1.0 slice 1: projects, recording, listening back, finished files and bringing audio in.
 // This process owns the disk and the numbers. The window owns the microphone, the speakers and the two encoders.
 const path = require('node:path');
-const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, session, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, session, shell, systemPreferences } = require('electron');
 const os = require('node:os');
 const { readGuides } = require('../core/guides');
 const installed = require('../core/installed');
 const { checkForUpdate, RELEASES_PAGE, REPOSITORY } = require('../core/update');
 const { createUpdater, canSelfUpdate } = require('./updater');
+const { createLinking, linkAllFrom } = require('./link');
 const api = require('./api');
 const words = require('../core/words');
 const { Settings } = require('../core/settings');
@@ -36,10 +37,10 @@ const FILES = new Map([
   ['/ui.js', path.join(RENDERER, 'ui.js')],
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
-  // The shared theme, as copied from recon-theme at a tag (theme.lock).
   // The shared update card, as copied from recon-core at a tag (core.lock), and the line that lets its plain script load.
   ['/notice-shim.js', path.join(RENDERER, 'notice-shim.js')],
   ...['update-notice.js', 'update-notice.css'].map((name) => [`/core/update-notice/${name}`, path.join(RENDERER, 'core', 'update-notice', name)]),
+  // The shared theme, as copied from recon-theme at a tag (theme.lock).
   ...['theme.css', 'glass.css', 'metallic.css', 'crystal.css', 'buttons.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
   ['/vendor/mediabunny.js', module_('mediabunny', 'dist', 'bundles', 'mediabunny.min.cjs')],
   ['/vendor/mp3-encoder.js', module_('@mediabunny', 'mp3-encoder', 'dist', 'bundles', 'mediabunny-mp3-encoder.min.js')],
@@ -59,6 +60,7 @@ const fakeAudio = () => app.commandLine.hasSwitch('use-fake-device-for-media-str
 
 let win = null;
 let updater = null;
+let linking = null;
 
 function chooser() {
   return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
@@ -107,12 +109,16 @@ function chooser() {
 
 /**
  * Tell the suite's other apps where this one is. Only an installed copy does: running from the source isn't installed.
- * App Link itself is off: nothing here listens, and no endpoint is published.
+ * That is only a file saying where the app is. App Link itself is off until the person turns it on (link.js): nothing listens
+ * and no endpoint is published before then.
  */
+/** The per-user folder the suite's apps share. Only the tests of the app run from its source say another. */
+const sharedDir = () => (!app.isPackaged && process.env.RTAS_LINK_DIR) || installed.sharedFolder();
+
 function sayInstalled() {
   const underTest = !app.isPackaged && process.env.RTAS_INSTALLED_LAUNCH;
   if (!app.isPackaged && !underTest) return;
-  const shared = (!app.isPackaged && process.env.RTAS_LINK_DIR) || installed.sharedFolder();
+  const shared = sharedDir();
   const launch = underTest || installed.launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE, portable: process.env.PORTABLE_EXECUTABLE_FILE });
   try { installed.writeInstalled(api.disk, shared, { version: app.getVersion(), launch }); } catch (err) { console.error(err.message); }
 }
@@ -158,6 +164,17 @@ function open() {
 
   const settings = new Settings(api.disk, path.join(app.getPath('userData'), 'settings.json'));
   const tables = words.load(api.disk);
+  // App Link. Under test, and never in a built app, RTAS_LINK_ANSWER answers its questions as a person would: yes or no.
+  const answers = !app.isPackaged && ['yes', 'no'].includes(process.env.RTAS_LINK_ANSWER) ? { answer: process.env.RTAS_LINK_ANSWER, plainKeys: true } : null;
+  const say = (key, values = {}) => {
+    const flat = words.flatten(tables, words.pickLanguage(settings.value.language, app.getLocale()));
+    return (flat[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
+  };
+  linking = createLinking({ electron: { app, dialog, safeStorage }, disk: api.disk, settings, say, window: () => win, folder: sharedDir(), answer: answers });
+  /** Link all answers `status` for the window: `error` is a code, so the window can say it in the person's language. */
+  const linkReply = async (work) => {
+    try { return { ...(await work()), error: '' }; } catch (err) { return { ...(await linking.state()), error: String(err?.code || 'failed') }; }
+  };
   const english = words.flatten(tables, 'en');
   const run = (id) => { if (win && !win.isDestroyed()) win.webContents.send('rt:command', id); };
   /** Everything the window needs to draw itself in the person's language, and the menu bar to match. */
@@ -218,7 +235,12 @@ function open() {
   ipcMain.handle('rt:updateStatus', trusted(() => fakeUpdate ?? updater.status()));
   // The new version starts while this one is still closing, so this one stops claiming to be the only one running.
   ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
-  ipcMain.handle('rt:setSettings', trusted((changes) => { settings.set(changes); return ui(); }));
+  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, ...changes }) => { settings.set(changes); return ui(); }));
+  // App Link's switch cannot be turned on by a setting changed behind its back: it goes through linking.set, which starts it.
+  ipcMain.handle('rt:linkState', trusted(() => linkReply(() => linking.state())));
+  ipcMain.handle('rt:linkSet', trusted((on) => linkReply(() => linking.set(on === true))));
+  ipcMain.handle('rt:linkPair', trusted((id) => linkReply(() => linking.pair(id))));
+  ipcMain.handle('rt:linkUnlink', trusted((id) => linkReply(() => linking.unlink(id))));
 
   win = new BrowserWindow({
     width: 1100,
@@ -239,13 +261,23 @@ function open() {
   app.on('before-quit', () => service.shutDown());
   win.loadURL(`${ORIGIN}/index.html`);
   updater.start();
+  // On only if the person turned it on before. Then, if another app's Link all started this one, it's asked about.
+  linking.start().catch((err) => console.error(`App Link: ${err.message}`));
+  app.on('before-quit', () => { linking.stop(); });
+  const startedByLinkAll = linkAllFrom(process.argv);
+  if (startedByLinkAll.asked) win.webContents.once('did-finish-load', () => { linking.linkAllAsked(startedByLinkAll).catch((err) => console.error(`App Link: ${err.message}`)); });
   if (process.env.RTAS_SMOKE) win.webContents.once('did-finish-load', () => { console.log('rtas: window loaded'); app.quit(); });
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('second-instance', (_event, argv) => {
+    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    // Link all starts an app that is already open the same way: a second start, which hands this one its argument.
+    const asked = linkAllFrom(argv);
+    if (asked.asked && linking) linking.linkAllAsked(asked).catch((err) => console.error(`App Link: ${err.message}`));
+  });
   app.whenReady().then(open);
   app.on('window-all-closed', () => app.quit());
 }

@@ -10,7 +10,7 @@ const TOOLS = ['newProject', 'openProject', 'import', 'record', 'play', 'export'
 const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {
-  theme: 'system', surface: 'solid', font: 'sans', colorSafe: false, explain: true, brand: {}, language: 'system',
+  theme: 'system', surface: 'solid', font: 'sans', colorSafe: false, explain: true, appLink: false, brand: {}, language: 'system',
   tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
 };
 
@@ -29,6 +29,7 @@ function clean(raw) {
     surface: one(s.surface, LOOKS, DEFAULTS.surface),
     font: one(s.font, FONTS, DEFAULTS.font),
     colorSafe: s.colorSafe === true,
+    appLink: s.appLink === true,              // off until the person turns it on, and only ever by choosing to
     explain: s.explain !== false,            // on unless it's been turned off
     brand,
     language: one(s.language, ['system', 'en', 'es', 'fr', 'de'], 'system'),

@@ -18,6 +18,7 @@ const { Project } = require('../../src/core/project');
 const { TakeReader } = require('../../src/core/take-reader');
 const meters = require('../../src/core/meters');
 const { THEMES, LOOKS } = require('../../src/core/settings');
+const { call } = require('../../src/core/app-link');
 const { unreadable } = require('./looks.cjs');
 const { wait, micSound, pretendAudio, start, DEVTOOLS, drive, mp3Frames } = require('./driver.cjs');
 
@@ -28,9 +29,9 @@ const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'audio');
 let engineUrl = null;
 
 /** The app run from its source, with the test's own answers to the file dialogs. */
-async function launch(dialogs, profile, mic) {
-  const env = { ...process.env, ...(engineUrl ? { RTAS_ENGINE_URL: engineUrl } : {}), RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
-  const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(mic)], env, [DEVTOOLS]);
+async function launch(dialogs, profile, mic, { env: more = {}, args = [] } = {}) {
+  const env = { ...process.env, ...(engineUrl ? { RTAS_ENGINE_URL: engineUrl } : {}), RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath, ...more };
+  const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(mic), ...args], env, [DEVTOOLS]);
   return drive(child, port);
 }
 
@@ -76,6 +77,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.deepStrictEqual(info, { id: 'rt-audio-studio', name: 'RT Audio Studio', version: require('../../package.json').version, launch: process.execPath, protocol: 1 });
     // No endpoint file and no socket: there's nothing for another app to connect to.
     assert.deepStrictEqual(fs.readdirSync(link), ['installed']);
+    if (process.platform !== 'win32') assert.deepStrictEqual(fs.readdirSync(profile).filter((name) => /\.sock$|^app-link/.test(name)), [], 'and no socket in the app’s own folder');
   });
 
   await t.test('a new project, from the keyboard', async () => {
@@ -1363,3 +1365,131 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.deepStrictEqual(app.problems, []);
   });
 });
+
+test('the shared update card and App Link’s switch, in the app run from its source', { timeout: 300000 }, async (t) => {
+  const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-link-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-linkp-'));
+  const mic = micSound(path.join(dialogs, 'normal.wav'), -9);
+  const link = path.join(dialogs, 'app-link');
+  const file = path.join(link, 'rt-audio-studio.json');
+  const env = { RTAS_FAKE_UPDATE: '9.9.9', RTAS_LINK_ANSWER: 'yes' };
+  const PEER = { app: 'rt-story-tracker', name: 'RT Story Tracker', protocol: 1, minProtocol: 1, accepts: ['markdown', 'text'] };
+  const code = (promise) => promise.then(() => null, (err) => err.code);
+  const listening = async () => { try { await call(JSON.parse(fs.readFileSync(file, 'utf8')).endpoint, 'hello', {}, 1500); return true; } catch { return false; } };
+  const ready = (a) => a.until(`document.documentElement.dataset.help === 'ready' && document.documentElement.dataset.ready === 'true'`, 'the window');
+  const prefs = async (a) => { await a.press(',', { ctrl: true }); await a.until(`document.getElementById('prefs').open`, 'Preferences'); };
+  let app = await launch(dialogs, profile, mic, { env });
+  t.after(() => app.kill());
+  await ready(app);
+
+  await t.test('the update card: bottom centre, never takes the keyboard, named and explained, readable in every theme and look', async () => {
+    await app.until(`!document.querySelector('.rt-update-notice').hidden`, 'the card');
+    assert.strictEqual(await app.evaluate(`document.querySelector('.rt-update-text').textContent`), 'Version 9.9.9 is ready to install.');
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('.rt-update-notice button')].map((b) => b.textContent)`), ['Restart to update', 'Later']);
+    assert.strictEqual(await app.evaluate(`document.querySelector('.rt-update-notice').contains(document.activeElement)`), false, 'it does not take the keyboard');
+    assert.ok(await app.evaluate(`(() => { const c = document.querySelector('.rt-update-notice').getBoundingClientRect(); const bar = document.querySelector('.toolbar').getBoundingClientRect(); return c.top > bar.bottom && c.bottom <= innerHeight && Math.abs((c.left + c.right) / 2 - innerWidth / 2) < 2; })()`), 'at the bottom centre, clear of the toolbar');
+    await app.namesAll('the update card');
+    // Words on the card, and the main button's words on its fill, in every theme and look: AA, 4.5 to 1.
+    const worst = await app.evaluate(`(async () => {
+      const ui = await import('./ui.js');
+      const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const rgb = (css) => { px.clearRect(0, 0, 1, 1); px.fillStyle = '#000'; px.fillStyle = css; px.fillRect(0, 0, 1, 1); return [...px.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const ratio = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const card = document.querySelector('.rt-update-notice');
+      const main = card.querySelector('.rt-update-primary');
+      const later = card.querySelector('.rt-update-later');
+      let worst = { ratio: 99, what: '' };
+      for (const theme of ${JSON.stringify(THEMES.slice(1))}) for (const surface of ${JSON.stringify(LOOKS)}) {
+        await ui.change({ theme, surface });
+        const s = getComputedStyle(card), m = getComputedStyle(main), l = getComputedStyle(later);
+        for (const [what, a, b] of [['text', s.color, s.backgroundColor], ['main button', m.color, m.backgroundColor], ['Later', l.color, s.backgroundColor], ['why', getComputedStyle(card.querySelector('.rt-update-why')).color, s.backgroundColor]]) {
+          const r = ratio(a, b);
+          if (r < worst.ratio) worst = { ratio: r, what: theme + ' ' + surface + ' ' + what };
+        }
+        if (getComputedStyle(card).opacity !== '1' || /rgba\\(.*, 0\\.\\d+\\)$/.test(s.backgroundColor)) return { ratio: 0, what: theme + ' ' + surface + ' is see-through' };
+      }
+      await ui.change({ theme: 'system', surface: 'solid' });
+      return worst;
+    })()`);
+    t.diagnostic(`the update card's worst contrast: ${worst.ratio.toFixed(2)} (${worst.what})`);
+    assert.ok(worst.ratio >= 4.5, `${worst.what}: ${worst.ratio}`);
+  });
+
+  await t.test('Later puts the card away with Escape, leaves a dot on the Help button, and gives the focus back', async () => {
+    await app.evaluate(`document.querySelector('.rt-update-later').focus()`);
+    await app.press('Escape');
+    await app.until(`document.querySelector('.rt-update-notice').hidden`, 'the card to go');
+    assert.strictEqual(await app.evaluate(`document.querySelector('[data-tool="helpCenter"]').hasAttribute('data-update-dot')`), true);
+    assert.match(await app.evaluate(`document.querySelector('[data-tool="helpCenter"]').textContent`), /Update ready/);
+    assert.notStrictEqual(await app.evaluate(`document.activeElement.className`), 'rt-update-later');
+  });
+
+  await t.test('App Link is off to begin with: no file, nothing listening, and the switch says so', async () => {
+    assert.deepStrictEqual(fs.readdirSync(link), ['installed']);
+    await prefs(app);
+    await app.namesAll('Preferences, App Link off');
+    assert.match(await app.evaluate(`document.getElementById('appLinkState').textContent`), /^App Link is off\. Nothing listens/);
+    assert.strictEqual(await app.evaluate(`document.getElementById('appLinkOn').checked`), false);
+  });
+
+  await t.test('turned on, it listens and links when asked, and the link and the switch are there after a restart', async () => {
+    await app.evaluate(`document.getElementById('appLinkOn').focus()`);
+    await app.press(' ');
+    await app.until(`/^App Link is on/.test(document.getElementById('appLinkState').textContent)`, 'App Link on');
+    assert.ok(fs.existsSync(file), 'the endpoint is published only now');
+    const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepStrictEqual([info.protocol, info.id], [1, 'rt-audio-studio']);
+    const { key } = await call(info.endpoint, 'pair', PEER, 10000);
+    assert.match(key, /^[0-9a-f]{64}$/);
+    assert.strictEqual(await code(call(info.endpoint, 'open_document', { app: PEER.app, key, text: 'x' })), 'not_allowed');
+    await app.press('Escape');
+    await prefs(app);
+    await app.until(`document.querySelector('#appLinkApps li[data-app="rt-story-tracker"]')?.textContent.startsWith('RT Story Tracker: Linked')`, 'the linked app in the list');
+    await app.namesAll('Preferences, App Link on');
+    // Closed the usual way, the app takes its file away. (Force-closed, a file can be left behind, and the protocol says so.)
+    await app.evaluate('window.close()');
+    await app.gone;
+    await wait(300);
+    assert.strictEqual(fs.existsSync(file), false, 'closing the app takes its file away');
+    app = await launch(dialogs, profile, mic, { env });
+    await ready(app);
+    for (let at = 0; at < 50 && !fs.existsSync(file); at++) await wait(100);
+    assert.ok(await listening(), 'still on after a restart');
+    const again = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.strictEqual(await code(call(again.endpoint, 'open_document', { app: PEER.app, key, text: 'x' })), 'not_allowed', 'the same key still works');
+  });
+
+  await t.test('turned off, it stops listening and takes its file away, and stays off after a restart', async () => {
+    await prefs(app);
+    await app.evaluate(`document.getElementById('appLinkOn').focus()`);
+    await app.press(' ');
+    await app.until(`/^App Link is off/.test(document.getElementById('appLinkState').textContent)`, 'App Link off');
+    const was = fs.existsSync(file);
+    assert.strictEqual(was, false);
+    assert.deepStrictEqual(fs.readdirSync(link), ['installed']);
+    await app.kill();
+    app = await launch(dialogs, profile, mic, { env });
+    await ready(app);
+    await wait(1500);
+    assert.deepStrictEqual(fs.readdirSync(link), ['installed'], 'nothing published, whatever it did before');
+  });
+
+  await t.test('started by Link all with App Link off: a yes turns it on, a no leaves it off', async () => {
+    await app.kill();
+    // No: nothing is turned on, nothing is published.
+    app = await launch(dialogs, profile, mic, { env: { ...env, RTAS_LINK_ANSWER: 'no' }, args: ['--link-all=rt-story-tracker'] });
+    await ready(app);
+    await wait(1500);
+    assert.deepStrictEqual(fs.readdirSync(link), ['installed']);
+    await app.kill();
+    // Yes: the click turns it on, and the app's own request is then answered by it.
+    app = await launch(dialogs, profile, mic, { env: { ...env, RTAS_LINK_ANSWER: 'yes' }, args: ['--link-all=rt-story-tracker'] });
+    await ready(app);
+    for (let at = 0; at < 50 && !fs.existsSync(file); at++) await wait(100);
+    assert.ok(await listening());
+    assert.strictEqual(await app.evaluate(`window.rt.linkState().then((s) => s.on)`), true);
+    assert.deepStrictEqual(app.problems, []);
+  });
+});
+

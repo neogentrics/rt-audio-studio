@@ -374,7 +374,10 @@
   <label class="check"><input type="checkbox" id="toolNames" data-explain="toolNames"> <span data-t="prefs.toolNames"></span></label>
   <label class="check"><input type="checkbox" id="toolSmall" data-explain="toolSmall"> <span data-t="prefs.toolSmall"></span></label>
   <h3 data-t="prefs.appLink" data-explain="appLink"></h3>
-  <p id="appLinkState" data-t="prefs.appLinkOff"></p>
+  <label class="check"><input type="checkbox" id="appLinkOn" data-explain="appLinkOn"> <span data-t="prefs.appLinkSwitch"></span></label>
+  <p id="appLinkState"></p>
+  <ul id="appLinkApps" class="plain" data-explained-by="appLink"></ul>
+  <p id="appLinkNote" class="small" role="status" aria-live="polite"></p>
   <form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form>
 </dialog>
 
@@ -410,11 +413,11 @@
 <script src="vendor/mediabunny.js"></script>
 <script src="vendor/mp3-encoder.js"></script>
 <script src="vendor/flac-encoder.js"></script>
+<script src="notice-shim.js"></script>
+<script src="core/update-notice/update-notice.js"></script>
 <script src="words.js"></script>
 <script src="explain.js"></script>
 <script src="media.js"></script>
-<script src="notice-shim.js"></script>
-<script src="core/update-notice/update-notice.js"></script>
 <script src="audio.js"></script>
 <script src="app.js"></script>
 <script src="ui.js" type="module"></script>

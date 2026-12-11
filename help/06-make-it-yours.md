@@ -29,3 +29,17 @@ English, Spanish, French and German. These guides are in English.
 In Preferences you can hide buttons, change their order, show their names and make the bar smaller.
 
 [[prefs:#toolNames|Show the setting]]
+
+## Linking with other Recon Towers apps
+
+**App Link** is off until you turn it on in Preferences. Off, nothing listens and no other app can find this one. On, other Recon Towers apps on this computer can find it and ask to link, and you are asked each time, with *Not now* as the answer Enter gives. Preferences lists the apps it found and the ones linked, with *Link* and *Unlink*. A link stays through updates.
+
+This version only links. It doesn't send or take a chapter yet.
+
+If another app's *Link all* opens this one while App Link is off, you are asked once whether to turn it on and link with that app. Saying *Not now* leaves it off.
+
+[[prefs:#appLinkOn|Show the setting]]
+
+## When an update is ready
+
+A card at the bottom of the window says *Version X is ready to install*. **Restart to update** installs it and opens the app again, and it waits if you are recording or a file is being written. **Later** hides the card until you next start the app and leaves a dot on the Help button.
