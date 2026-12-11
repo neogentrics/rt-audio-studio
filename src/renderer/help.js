@@ -201,6 +201,8 @@ notice.element.dataset.explainedBy = 'restartUpdate';
 // The card only writes its buttons' words when it is shown. Its buttons are in the page all the time, so while it is away they say
 // what they will say, in the language in use.
 const [cardAct, cardLater] = notice.element.querySelectorAll('button');
+cardAct.id = 'updateCardRestart';
+cardLater.id = 'updateCardLater';
 const nameCard = () => { if (notice.element.hidden) { cardAct.textContent = t('about.restart'); cardLater.textContent = t('about.later'); } };
 nameCard();
 document.addEventListener('rt:words', nameCard);
