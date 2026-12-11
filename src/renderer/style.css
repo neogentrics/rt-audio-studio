@@ -17,6 +17,10 @@ button:disabled { cursor: default; border-style: dashed; color: var(--muted); }
 /* A main button that can't be used is plain in every look: the finishes would paint it as if it could, and its grey
    words couldn't be read on that. (The doubled names outweigh the looks' own rules, which load after this file.) */
 :root:root[data-surface] body .big-btn.big-btn:disabled { background: var(--page); color: var(--muted); border-color: var(--rule-strong); box-shadow: none; text-shadow: none; filter: none; }
+/* Crystal lays a pale sheen over the lit button of a row of switches once the person has chosen an accent colour of their own, and
+   that takes the white words on it down to about 3 to 1 (found by the test of real text over every look, Paper with a custom
+   accent and panel). The colour is kept and the sheen is left off. To be reported to recon-theme, where it belongs. */
+:root:root:root[data-surface="crystal"] .seg button.active { background-image: none; }
 /* The gap is wider than the focus ring below (3px, 2px out), so a focused control's ring never covers its label. */
 label { display: inline-flex; align-items: center; gap: 9px; }
 input[type="checkbox"] { accent-color: var(--accent); } input[type="color"] { padding: 1px; width: 44px; height: 28px; }
