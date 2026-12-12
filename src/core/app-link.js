@@ -3,7 +3,7 @@
 // rules are in docs/app-link.md in the rt-markdown-reader repo, and this follows them, as RT Story Tracker's and RT Markdown
 // Reader's code does. It doesn't use Electron: the caller gives it somewhere to keep keys and a way to ask the person.
 //
-// What this app does with it today is take a link and give one up. It sends and receives no document yet (that is v1.7):
+// What this app does with it today is take a link and give one up. It sends and receives no document yet (that is v1.8):
 // `hello` says it takes none, and `open_document` answers not_allowed, so no other app is led to expect one.
 // Nothing here runs until the person turns App Link on, and turning it off calls stop(), which closes the socket and removes
 // the file that said how to reach it.
@@ -18,7 +18,7 @@ const PROTOCOL = 1;
 const MIN_PROTOCOL = 1;
 const APP_ID = 'rt-audio-studio';
 const APP_NAME = 'RT Audio Studio';
-// The formats of document this app takes: none yet. Saying `markdown` now would promise what isn't built (v1.7).
+// The formats of document this app takes: none yet. Saying `markdown` now would promise what isn't built (v1.8).
 const ACCEPTS = [];
 const MAX_LINE = 8 * 1024 * 1024;
 const ASK_MS = 120000;

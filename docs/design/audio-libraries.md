@@ -118,11 +118,11 @@ Checked 27 November 2026 on Hugging Face, from each page's licence field and mod
 | `whisper-small` | MIT | Apache-2.0 | **No licence stated** | `36050c46d777` |
 | `whisper-large-v3-turbo` | MIT | MIT | **No licence stated** | `360ebcde2559` |
 
-The two copies with no licence stated name the OpenAI model they were converted from, and OpenAI's licences allow copying and changing. A missing label is still a gap. **Before v1.8 offers either one as a download**, get the publisher to state it, or convert the files ourselves from OpenAI's. They were only downloaded to the dev machine for the test, and none of them is in this repo.
+The two copies with no licence stated name the OpenAI model they were converted from, and OpenAI's licences allow copying and changing. A missing label is still a gap. **Before v1.9 offers either one as a download**, get the publisher to state it, or convert the files ourselves from OpenAI's. They were only downloaded to the dev machine for the test, and none of them is in this repo.
 
 The test speech was LibriSpeech `test-clean` (CC BY 4.0, openslr.org/12), also kept out of the repo.
 
-## A voice of your own (v1.17)
+## A voice of your own (v1.18)
 
 Checked 17 November 2026 on GitHub and on the model pages themselves, because several of these have MIT code and restricted model files.
 

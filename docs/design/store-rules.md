@@ -8,8 +8,8 @@ tags: [plan, stores]
 
 # Store and podcast rules
 
-What the v1.5 checks are built from. Only figures read on the store's own page are marked confirmed. Everything is checked again
-before v1.5 is built, because stores change their rules. The app shows each rule's source and date, and never says a store will
+What the v1.6 checks are built from. Only figures read on the store's own page are marked confirmed. Everything is checked again
+before v1.6 is built, because stores change their rules. The app shows each rule's source and date, and never says a store will
 accept a book: stores also have people listening.
 
 ## ACX (Audible)
@@ -42,7 +42,7 @@ The noise floor is the level in the silence between phrases. How we measure it g
 - It has to be declared as digital narration, and the platform adds a note to the description.
 - Those titles go only to partners who accept them.
 
-**Not confirmed:** the [audio requirements page](https://voices.inaudio.com/technical-requirements-for-assets) wouldn't load in a form we could read. It needs reading in a browser before v1.5. Other sites say the same 192 kbps constant bit rate at 44.1 kHz, and its support pages confirm constant bit rate is required.
+**Not confirmed:** the [audio requirements page](https://voices.inaudio.com/technical-requirements-for-assets) wouldn't load in a form we could read. It needs reading in a browser before v1.6. Other sites say the same 192 kbps constant bit rate at 44.1 kHz, and its support pages confirm constant bit rate is required.
 
 ## Apple Books
 
@@ -57,7 +57,7 @@ The noise floor is the level in the silence between phrases. How we measure it g
 | Chapters | Mustn't cross from one track to the next |
 | Cover | JPEG or PNG, RGB, at least 3000 × 3000, square |
 
-This wants a very different layout from ACX: a few long tracks, not one file per chapter. Export has to handle both. How an author reaches Apple, directly or through a distributor, needs checking before v1.5.
+This wants a very different layout from ACX: a few long tracks, not one file per chapter. Export has to handle both. How an author reaches Apple, directly or through a distributor, needs checking before v1.6.
 
 ## Google Play Books
 
@@ -75,7 +75,7 @@ This wants a very different layout from ACX: a few long tracks, not one file per
 
 Google's [sound quality page](https://support.google.com/books/partner/answer/9550388) lists automatic checks for skips, repeated patterns, silence and test tones, and says a fix means uploading a new complete set of files. It gives no loudness or noise figures.
 
-**From the owner's notes, not yet seen in Google's help:** each file under 2 GB, a new upload replacing the old version, and each audiobook marked *Human narrator* or *Synthesized voice*, with AI-made audio marked *Synthesized voice*. These come from Partner Center itself, which needs his sign-in, so check them there before v1.5. Google's help doesn't say how to swap one of its own auto-narrated books for your recording, so try it on one book first.
+**From the owner's notes, not yet seen in Google's help:** each file under 2 GB, a new upload replacing the old version, and each audiobook marked *Human narrator* or *Synthesized voice*, with AI-made audio marked *Synthesized voice*. These come from Partner Center itself, which needs his sign-in, so check them there before v1.6. Google's help doesn't say how to swap one of its own auto-narrated books for your recording, so try it on one book first.
 
 **Google's own auto-narrated books** ([policy](https://support.google.com/books/partner/answer/10013009)) may be sold elsewhere only if they're also on Google Play in every country, at no higher a price elsewhere, and you must hold the audiobook rights.
 
@@ -95,7 +95,7 @@ Google's [sound quality page](https://support.google.com/books/partner/answer/95
 | Voices by INaudio | No, only three named providers | Yes |
 | Your own site, or direct to listeners | Yes, labelled | Yes |
 | Google Play Books | Marked *Synthesized voice*, to confirm in Partner Center | Marked *Human narrator* |
-| A voice of your own (v1.17) | Counts as a machine voice everywhere. INaudio counts a clone of your own voice as AI | — |
+| A voice of your own (v1.18) | Counts as a machine voice everywhere. INaudio counts a clone of your own voice as AI | — |
 | Apple Books, Kobo | Unconfirmed | Yes |
 
 Whatever a store says, the voices' licence requires saying the audio is machine-made. See [audio libraries](audio-libraries.md).
@@ -120,4 +120,4 @@ Other sites suggest −19 LUFS for mono, and differ on Spotify. Those aren't con
 - Transcript tag: WebVTT is recommended, and HTML, JSON and SRT are also allowed. SRT is limited to 2 lines of 32 characters.
 - Chapters tag: a JSON file, with `version` and `chapters`, where each chapter needs `startTime` in seconds and may have a title, picture and link.
 
-The owner's shows are hosted on RSS.com. Whether it passes these tags through to the feed needs checking before v1.12.
+The owner's shows are hosted on RSS.com. Whether it passes these tags through to the feed needs checking before v1.13.

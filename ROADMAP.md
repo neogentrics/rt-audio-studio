@@ -18,7 +18,7 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 
 **Legend:** 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
-**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. **1.0.0** is out and is all of v1.0: recording, editing, cleaning up and a book in chapters (decision 28). The release after it is **1.4.0**, so there is no 1.1, 1.2 or 1.3. Where an older page says v1.1, v1.2 or v1.3, it means a part of 1.0.0.
+**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. **1.0.0** is out and is all of v1.0: recording, editing, cleaning up and a book in chapters (decision 28). The release after it is **1.4.0**, so there is no 1.1, 1.2 or 1.3, and then **1.5.0** (built, waiting for the owner's yes to be tagged, and the roadmap below it moved up one number on 12 December 2026 to make room). Where an older page says v1.1, v1.2 or v1.3, it means a part of 1.0.0.
 
 **Version 1.4.0 is released** ([GitHub](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0)), after 1.0.0, unsigned like the other apps' builds (decision 29). Before it came one alpha, `0.1.0-alpha.1`, with the same code. Not yet tried: a real microphone over a two-hour recording, and the Mac microphone permission. *Built* in the table means finished in the code and tested; *Released* means it has a tag and a page on the Releases list.
 
@@ -27,7 +27,7 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 **Every release must:** install on a clean computer with nothing else set up, update from the release before it without
 losing anything, and pass its automated tests on Windows, Mac and Linux.
 
-**Built, not released (the first update after 1.4.0, its number not decided):** the shared themes at `recon-theme` v0.5.0 with buttons that stand apart in every theme and look and *Crystal* as a fourth look; the shared update card from `recon-core` v0.2.0; and App Link with its switch in Preferences, off by default, plus the question when another app's Link all starts this one. All three pass the automated tests on Windows, Mac and Linux. **Untried:** a real RT Story Tracker linking with this app (the tests use made-up apps), and keys in a real Keychain or Windows key store (CI's computers have none, so the tests keep keys unencrypted). RT Story Tracker doesn't tell an app it was started by Link all yet, so for now the person turns App Link on here first. The store checks below are **planned** and are not in this update.
+**Built in 1.5.0, not yet released:** the shared themes at `recon-theme` v0.5.0 with buttons that stand apart in every theme and look and *Crystal* as a fourth look; the shared update card from `recon-core` v0.2.0; and App Link with its switch in Preferences, off by default, plus the question when another app's Link all starts this one. All three pass the automated tests on Windows, Mac and Linux. It has no tag and no page on the Releases list until the owner says yes. **Untried:** a real RT Story Tracker linking with this app (the tests use made-up apps), and keys in a real Keychain or Windows key store (CI's computers have none, so the tests keep keys unencrypted). RT Story Tracker doesn't tell an app it was started by Link all yet, so for now the person turns App Link on here first. The store checks are **planned for 1.6.0** and are not in 1.5.0.
 
 **Two ideas from the owner, for after the alphas (plans only, nothing built, waiting for him):** on first launch the app offers *Link all of them?* for the other installed Recon Towers apps it is not linked to, and each app still asks for its own click, so one yes never links everything silently; and *Open in Recon Media Player* beside a recording or export, shown only when Media Player is installed, otherwise the file opens in whatever the system normally uses. Both need the apps to find each other when closed, which goes into `recon-core` once, and Media Player waits for its 1.0. This app stays standalone without it.
 
@@ -37,20 +37,21 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.0](#v10--record-edit-clean-up-and-a-book) | Record, edit, clean up and a book | ✅ Released ([1.0.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0)) |
 | [First alpha](docs/alpha-plan.md) | A test build of everything in v1.0 for the owner and a friend, `0.1.0-alpha.1` | ✅ Published as a [pre-release](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1), now replaced by 1.0.0 |
 | [v1.4](#v14--a-show-in-episodes-and-help-on-every-control) | A show in episodes, and help on every control | ✅ Released ([1.4.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0)) |
-| [v1.5](#v15--store-checks) | Store checks | Planned |
-| [v1.6](#v16--more-than-one-voice) | More than one voice | Planned |
-| [v1.7](#v17--the-page) | The page | Planned |
-| [v1.8](#v18--local-transcripts) | Local transcripts | Planned |
-| [v1.9](#v19--check-it-against-the-book) | Check it against the book | Planned |
-| [v1.10](#v110--edit-by-the-words) | Edit by the words | Planned |
-| [v1.11](#v111--names-said-right) | Names said right | Planned |
-| [v1.12](#v112--send-it-on) | Send it on | Planned |
-| [v1.13](#v113--natural-voices) | Natural voices | Planned |
-| [v1.14](#v114--lock-a-project) | Lock a project | Planned |
-| [v1.15](#v115--hired-narrators) | Hired narrators | Planned |
-| [v1.16](#v116--ai-add-ons) | AI add-ons | Planned |
-| [v1.17](#v117--a-voice-of-your-own) | A voice of your own | Planned |
-| [v1.18](#v118--call-in-guests) | Call-in guests | Planned |
+| [v1.5](#v15--app-link-the-update-card-and-themes-v050) | App Link, the shared update card and themes v0.5.0 | 🚧 Built, tested on all three systems, waiting for the owner's yes to release as 1.5.0 |
+| [v1.6](#v16--store-checks) | Store checks | Planned |
+| [v1.7](#v17--more-than-one-voice) | More than one voice | Planned |
+| [v1.8](#v18--the-page) | The page | Planned |
+| [v1.9](#v19--local-transcripts) | Local transcripts | Planned |
+| [v1.10](#v110--check-it-against-the-book) | Check it against the book | Planned |
+| [v1.11](#v111--edit-by-the-words) | Edit by the words | Planned |
+| [v1.12](#v112--names-said-right) | Names said right | Planned |
+| [v1.13](#v113--send-it-on) | Send it on | Planned |
+| [v1.14](#v114--natural-voices) | Natural voices | Planned |
+| [v1.15](#v115--lock-a-project) | Lock a project | Planned |
+| [v1.16](#v116--hired-narrators) | Hired narrators | Planned |
+| [v1.17](#v117--ai-add-ons) | AI add-ons | Planned |
+| [v1.18](#v118--a-voice-of-your-own) | A voice of your own | Planned |
+| [v1.19](#v119--call-in-guests) | Call-in guests | Planned |
 | [Later](#later--only-if-needed) | Only if needed | Ideas |
 | [Ongoing](#ongoing--polish--distribution) | Polish & distribution | Ongoing |
 
@@ -64,10 +65,10 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | Recording test | L | Two hours of recording on Windows, Mac and Linux with the owner's own gear, with every system effect off, counting every sample. It settles whether Electron's own audio is enough or a native part is needed, and how many inputs it can see at once. |
 | Microphone on an unsigned Mac app | S | Releases aren't signed on Mac yet. Prove that macOS still lets the app use the microphone after installing from the DMG. **Moved to the first usable build (v1.0):** the owner's friend has a Mac and will test it then, and the owner is reminded when that build exists. |
 | ✅ Very long files | M | Scroll and zoom a ten-hour recording smoothly, with memory use that stays flat. **Done:** a ten-hour take kept every frame, peak memory was 202 MB, and working out any view took under 2 ms. Memory isn't perfectly flat: it was 133 MB at fifteen minutes. Scrolling on screen is still to be seen, because there's no waveform window until v1.0. [Numbers](docs/step-zero-results.md#very-long-files). |
-| ✅ Transcript speed | M | Time one hour of speech with Reader's WebAssembly engine against the native engine, at three model sizes, on a normal laptop. It settles what v1.8 uses. **Done on the dev machine, a busy virtual machine and not a laptop:** native was 1.5 to 2.4 times as fast. An hour took 8 minutes on `base`, 21 on `small` and 45 on `large-v3-turbo`, so v1.8 should use the native engine. [Numbers](docs/step-zero-results.md#transcript-speed). |
+| ✅ Transcript speed | M | Time one hour of speech with Reader's WebAssembly engine against the native engine, at three model sizes, on a normal laptop. It settles what v1.9 uses. **Done on the dev machine, a busy virtual machine and not a laptop:** native was 1.5 to 2.4 times as fast. An hour took 8 minutes on `base`, 21 on `small` and 45 on `large-v3-turbo`, so v1.9 should use the native engine. [Numbers](docs/step-zero-results.md#transcript-speed). |
 | ✅ MP3 encoder | S | Compare the real LAME 3.100 as WebAssembly with Reader's `lamejs`, at a true 192 kbps constant bit rate and 44.1 kHz. Check the result with a separate tool. **Done:** both make a true constant rate with no decode errors, checked by `ffprobe` and FFmpeg. LAME was 3 to 4 times as fast, so it's the choice. Both lower the level by 0.265 dB at 192 kbps. It still has to be run inside Electron's window. [Numbers](docs/step-zero-results.md#mp3-encoder). |
 | ✅ Meters | S | Our RMS, peak, noise floor and loudness readings, tested against published test files and a second tool, so the numbers can be trusted before anything depends on them. **Done:** loudness within 0.03 LU of FFmpeg, peak and RMS exact, true peak within 0.07 dB and never low. The noise floor has no published standard, so the first real ACX submission checks it. |
-| ✅ One way to reach the disk | S | Every read and write goes through one layer from the first line, so the project lock in v1.14 isn't a rewrite. **Done:** takes are written through it, never over an existing file, and the tests make the disk fail on purpose. |
+| ✅ One way to reach the disk | S | Every read and write goes through one layer from the first line, so the project lock in v1.15 isn't a rewrite. **Done:** takes are written through it, never over an existing file, and the tests make the disk fail on purpose. |
 
 **Test:** a written result for each one, with the numbers. A failed test changes the plan, and the owner hears about it before 1.0 starts.
 
@@ -86,7 +87,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | ✅ Bring in audio | S | Open WAV, FLAC, MP3 and M4A as a take. **Done** and tested with mono files in all four formats. This version takes mono and stereo. |
 | 🙋 Looks like the rest of the suite | L | RT Markdown Reader is the reference, and its wording and layout are copied. Short File, Edit, View and Help menus, with rarely used commands in submenus and every command available by name from `Ctrl+K`. Help in the suite's order: *Help Center* (`F1`), *Tutorial*, *Check for Updates…*, *About RT Audio Studio <version>*. A Help Center of searchable Markdown guides, and a hands-on tutorial with a practice take, offered the first time and replayable. An About window with the icon, version, *Website*, *What's new*, *Report a problem*, *Source code*, a *Copy details* line, and the *License* and *Open-source notices* links. One Preferences window (`Ctrl+,`). Themes and looks follow the suite's [theming rules](docs/design/theming.md): the ten shared themes plus *Auto*, the shared token names, three looks (*Solid*, *Metallic*, *Glass*), *Colour-safe* and *Customize Theme*, all from one theme button on the main screen, with the shared fonts. Contrast is measured in the tests for every theme and every look. The files come from the one shared themes repo (decision 25), copied at a pinned tag with a `theme.lock` that a test checks, or from Reader's until it has them, along with the adjustable toolbar (hide, reorder, shrink). An icon toolbar with names on hover, and self-update with *Restart to update* where the system allows it. **Mostly built** and tested: the menus, `Ctrl+K`, the Help menu, Help Center, tutorial, About, Preferences, the shared themes from `recon-theme` v0.2.0, and a toolbar you can hide, reorder and shrink. Colour-safe is in Preferences and View, not on the theme button, as the theming rules say. **Not built:** updating itself with *Restart to update*, which needs installers (*Check for Updates…* offers the download page), and changing keyboard shortcuts. The guides are in English. |
 | 🙋 Checked for access and languages | M | Every button has a name, every theme with every look passes WCAG AA contrast (panels, and real text over each look's gradients), Windows high contrast works, and everything can be done from the keyboard, all checked by tests. The app's words live in one table per feature, with Spanish, French and German and right-to-left layouts, and product names marked so they aren't translated. **Built.** CI checks control names, real text over every look in every theme, the main jobs by keyboard, the four word tables and a mirrored layout. **Still open:** Windows high contrast is only checked by emulating forced colours, not on a real high-contrast theme, and no native speaker has reviewed the Spanish, French or German. |
-| App Link: off until you turn it on | S | The suite's linking rules (protocol 1). **Built, not released:** a switch in Preferences, off by default. Off, nothing listens and no endpoint is published; on, it listens, shows apps found and linked with *Link* and *Unlink*, and asks you each time another app asks to link. A link survives an update. Tested with made-up apps on the other end on all three systems; **not tried with a real RT Story Tracker.** It sends and receives no documents (v1.7), takes no kinds (decision 23), and its Apps panel is the list in Preferences, not the suite's panel. |
+| App Link: off until you turn it on | S | The suite's linking rules (protocol 1). **Built in 1.5.0, not yet released:** a switch in Preferences, off by default. Off, nothing listens and no endpoint is published; on, it listens, shows apps found and linked with *Link* and *Unlink*, and asks you each time another app asks to link. A link survives an update. Tested with made-up apps on the other end on all three systems; **not tried with a real RT Story Tracker.** It sends and receives no documents (v1.8), takes no kinds (decision 23), and its Apps panel is the list in Preferences, not the suite's panel. |
 | 🙋 Installed file | S | On first run and after each update, the app writes `installed/rt-audio-studio.json` (id, name, version, launch path and App Link version) in the App Link folder, and removes it when it's uninstalled. This is what lets the other apps find it. **Written** by an installed copy. **Removed** by the Windows uninstaller, and kept when a newer installer replaces the app. Nothing runs when a Mac app, an AppImage or a `.deb` is removed, so there the file stays and doesn't count, because nothing is at its launch path. Tested on CI's computers on all three systems; the check on the owner's Windows PC is still to be reported. |
 | ✅ 🙋 Cuts that change nothing | L | Cut, delete, move and trim as a list of edits on top of the recording. Undo goes back as far as the project does, even after closing it. **Done** and tested. The list is plain JSON in the project's `edits` folder. Cut then paste moves audio. |
 | ✅ Retakes | M | Stop at a mistake, go back a sentence, and carry on. The new take drops in, and the old one stays one click away. **Done** and tested with made-up sound. `B` while recording goes back and carries on. Sentences are found by the quiet between them, which hasn't been tried on real reading. |
@@ -127,7 +128,20 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** an episode made from a template plays in two podcast apps with its chapters, and passes a separate loudness tool. Every labelled control has its explanation, in all four languages, reachable and closable by keyboard.
 
-## v1.5 — Store checks
+## v1.5 — App Link, the update card and themes v0.5.0
+
+The three things the suite needed before its apps could work together. **Built and tested on Windows, Mac and Linux; not released** until the owner says yes (then 1.5.0, with a tag and a page on the Releases list). Nothing here is store checking: that is v1.6.
+
+| Feature | Size | Details |
+|---|:-:|---|
+| 🙋 App Link, switched on by you | M | Owner and hub, 11 December 2026. **Built.** From `recon-core`'s protocol (version 1), with a switch in Preferences that is off by default: off, nothing listens, no address is published, and the app doesn't even ask the system's key storage. On, it listens, lists the apps found and linked with *Link* and *Unlink*, and asks you each time another app asks to link, so one yes never links silently. Keys are kept in the system's encrypted storage and never made where there is none. A link is kept by the app's id and survives an update. Apps link by App Link version, not app version, and the app stays standalone. It sends and receives no documents (v1.8) and takes no kinds (decision 23). Its Apps panel is the list in Preferences, not the suite's panel. Tested on all three systems with made-up apps on the other end; **not tried with a real RT Story Tracker or a real Keychain.** |
+| 🙋 Link all | S | When RT Story Tracker's *Link all* starts the app with App Link off, one question: *Turn on App Link and link with RT Story Tracker?*, with *Turn on and link* and *Not now*. **Built**, and told by the argument `--link-all=<id>`, which **Story Tracker doesn't pass yet**, so until it does the person turns the switch on here. |
+| 🙋 One update card | S | The suite's card at the bottom centre, *Version X is ready to install* with *Restart to update* and *Later* (a dot on Help while it is put off), from `recon-core` v0.2.0. A copy that can't replace itself says *Version X is available* with a link. It says why when the app can't restart yet, and never takes the keyboard. **Built**, tested on all three systems and in the built-app update test. |
+| 🙋 Themes v0.5.0 and Crystal | S | The shared themes at `recon-theme` v0.5.0: buttons take a colour that stands apart from their bar in every theme and look, and *Crystal* is a fourth look (blue under Colour-safe). A contrast fix kept from the new look: Crystal's sheen would have taken the active switch under 3:1 with a custom accent, so the app leaves the sheen off it. Contrast is measured in the tests for every theme and look. |
+
+**Test:** App Link off means no listener and no file; on means it listens and links; a link survives an update; Link all asks once. The card is checked in every theme and look. All run on Windows, Mac and Linux.
+
+## v1.6 — Store checks
 
 🙋 Know a book will pass before you send it. This is what the app is most careful about, so it's a release of its own.
 
@@ -140,11 +154,10 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 | Fix what's safe | M | Offers the fix when it's safe, such as level or room tone. Never changes anything by itself, and says so when the answer is to record again. |
 | The release sheet | M | One page for the book: every chapter, every check, who narrated it, and which stores it can go to. Save it with the book. |
 | Export for a store | S | One step makes the files the way that store wants them, with the right names, format and layout. |
-| 🙋 App Link, switched on by you | M | Owner and hub, 11 December 2026. **Plan, in its own pull request so 1.5.0 can go without it.** Built from `recon-core`, with a switch in Preferences that is off by default (nothing listens until you turn it on), the *Link* click handled, and an Apps panel like RT Story Tracker's if it is cheap. This is what lets RT Story Tracker's *Link all* link this app. Apps link by App Link version, not app version, and the app stays standalone. Receiving a chapter stays in v1.7. |
 
 **Test:** a set of test chapters, each failing one rule on purpose, is caught with the right time. A clean book passes, and a real ACX submission and one replaced Google audiobook are the final proof.
 
-## v1.6 — More than one voice
+## v1.7 — More than one voice
 
 🙋 Guests, in the room or sent in by file.
 
@@ -158,7 +171,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** two recordings of the same talk, started at different times on different computers, line up within a few milliseconds and stay there for an hour.
 
-## v1.7 — The page
+## v1.8 — The page
 
 🙋 The heart of how this app works: the words sit beside the sound.
 
@@ -176,7 +189,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** a whole chapter sent from RT Story Tracker can be read, marked and retaken without touching the mouse. With the other apps installed and closed, the panel offers to open them. Uninstalling removes the installed file, and a file left behind with no app at its launch path doesn't count as installed.
 
-## v1.8 — Local transcripts
+## v1.9 — Local transcripts
 
 🙋 Long recordings into text, on your own computer. An optional download, as in RT Markdown Reader.
 
@@ -190,7 +203,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** the transcript of a one-hour test recording matches a checked copy to a set accuracy, and every word's time is within a quarter of a second.
 
-## v1.9 — Check it against the book
+## v1.10 — Check it against the book
 
 🙋 Listen for mistakes without listening to all of it. The check nobody enjoys doing by ear.
 
@@ -203,7 +216,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** a chapter with 30 planted mistakes finds at least 28, and doesn't drown them in false alarms.
 
-## v1.10 — Edit by the words
+## v1.11 — Edit by the words
 
 🙋 Cut an episode by reading it.
 
@@ -215,7 +228,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** cutting words from the transcript and cutting the same place by hand give the same result.
 
-## v1.11 — Names said right
+## v1.12 — Names said right
 
 🙋 A name is taught once, in RT Story Tracker, and used here. This needs Story Tracker's v3.8 and its dictionary in v3.12.
 
@@ -229,7 +242,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** add a name in Story Tracker and it shows on the page here. Lock the project there and nothing crosses.
 
-## v1.12 — Send it on
+## v1.13 — Send it on
 
 🙋 The finished episode or book goes where it needs to go next, without building anything twice.
 
@@ -242,7 +255,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** finish an episode and the pack has everything a host's upload page asks for. A finished book appears on its edition in RT Author Desk.
 
-## v1.13 — Natural voices
+## v1.14 — Natural voices
 
 🙋 RT Markdown Reader's offline voices, for drafts and for books that can use them. The licence and the stores set the rules here (decision 2).
 
@@ -257,7 +270,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 **Test:** a voice edition remade from the same project is identical. A single voice sentence in a chapter stops the ACX export.
 
-## v1.14 — Lock a project
+## v1.15 — Lock a project
 
 Unreleased work kept private, for those who want it (decision 8).
 
@@ -268,7 +281,7 @@ Unreleased work kept private, for those who want it (decision 8).
 
 **Test:** a locked project shows nothing in its folder to anyone without the password, and plays as smoothly as an unlocked one. App Link says nothing about it.
 
-## v1.15 — Hired narrators
+## v1.16 — Hired narrators
 
 🙋 Someone else reads the book, and you stay in charge of it.
 
@@ -281,7 +294,7 @@ Unreleased work kept private, for those who want it (decision 8).
 
 **Test:** a pack made here, with files brought back in, gets through the checks and comes out with the right credits.
 
-## v1.16 — AI add-ons
+## v1.17 — AI add-ons
 
 🙋 Off until you turn it on, with your choice of service, including a model on your own computer. The app is complete without it.
 
@@ -289,11 +302,11 @@ Unreleased work kept private, for those who want it (decision 8).
 |---|:-:|---|
 | 🛡️ Your own AI service | M | Reader's service list: Claude, ChatGPT, Gemini, Mistral, OpenRouter, or Ollama and LM Studio on your computer. |
 | 🛡️ Writing help | S | Draft show notes, titles and chapter names from a transcript. You approve every word. |
-| 🛡️ 🙋 Other voice services | M | Use a voice service with your own key. Its audio is labelled and tracked as a machine voice, and a cloned voice there needs the same spoken consent as v1.17. |
+| 🛡️ 🙋 Other voice services | M | Use a voice service with your own key. Its audio is labelled and tracked as a machine voice, and a cloned voice there needs the same spoken consent as v1.18. |
 
 **Test:** with AI off, no request leaves the computer, and every feature above says it's off. With a local model, nothing leaves either.
 
-## v1.17 — A voice of your own
+## v1.18 — A voice of your own
 
 🙋 A voice made from one person's reading, run on your own computer. An optional add-on, and always labelled as a synthesized voice. Planned now, built later.
 
@@ -306,7 +319,7 @@ Unreleased work kept private, for those who want it (decision 8).
 
 **Test:** a voice can't be made from an imported file. A book read by a cloned voice can't pass the ACX export, and goes to Google marked *Synthesized voice*.
 
-## v1.18 — Call-in guests
+## v1.19 — Call-in guests
 
 🙋 Live calls, added last because they're the one thing that needs the internet.
 
@@ -314,7 +327,7 @@ Unreleased work kept private, for those who want it (decision 8).
 |---|:-:|---|
 | 🛡️ 🙋 Call a guest | L | A direct call between two computers, off unless you start one. How two computers find each other without a Recon Towers server gets its own design first. |
 | 🙋 Full quality on both sides | M | Each side records itself to disk during the call. The call is only for talking, so a bad connection can't spoil the recording. |
-| Tracks come back by themselves | M | After the call the guest's file comes over and lines up, using the work in v1.6. |
+| Tracks come back by themselves | M | After the call the guest's file comes over and lines up, using the work in v1.7. |
 
 **Test:** a one-hour call with the connection cut twice still gives two clean tracks.
 

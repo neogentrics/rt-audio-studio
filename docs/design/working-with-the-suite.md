@@ -26,14 +26,14 @@ Built to [the suite's rules](https://github.com/neogentrics/rt-markdown-reader/b
 
 | Need | Works today? | Waiting for |
 |---|---|---|
-| A chapter sent from Story Tracker or Reader | **Yes.** `open_document` already carries it | Nothing. This is v1.7 |
+| A chapter sent from Story Tracker or Reader | **Yes.** `open_document` already carries it | Nothing. This is v1.8 |
 | Finding installed apps, the Apps panel | Planned, not built | Each app building it. Story Tracker's is in v3.8 |
 | A book's whole chapter list | No | A new fact, below |
 | The dictionary | No | Story Tracker's v3.8 for facts, and **its dictionary, which isn't built yet**: v3.12 |
 | Telling RT Author Desk | No | Author Desk's v1.5 "What was made" |
 
-So v1.11 can't be finished until Story Tracker reaches v3.12. Until then the app uses a list of its own, or Reader's pronunciation
-lists. Nothing before v1.11 needs it.
+So v1.12 can't be finished until Story Tracker reaches v3.12. Until then the app uses a list of its own, or Reader's pronunciation
+lists. Nothing before v1.12 needs it.
 
 **Story Tracker's id changed.** It's `rt-story-tracker` from 3.7.1, and was `storytracker`. Reader's `docs/app-suite.md` still shows the
 old id, and needs updating there.
@@ -71,16 +71,16 @@ Answers the suite's `status` request with a short line, such as "Exporting chapt
 From the suite plan, 18 November 2026. Planned across the suite and not built yet.
 
 - **Installed file.** `installed/rt-audio-studio.json` in the App Link folder, written on first run and after each update, removed on uninstall. An app counts as installed only if its launch path still exists.
-- **Apps status.** The icon and panel in [the roadmap's v1.7](../../ROADMAP.md), with the suite's wording and one shared list of apps. It copies RT Story Tracker's.
+- **Apps status.** The icon and panel in [the roadmap's v1.8](../../ROADMAP.md), with the suite's wording and one shared list of apps. It copies RT Story Tracker's.
 - **Updates.** Apps link by App Link version and accepted document kinds, never app version. A newer release is a nudge only. "Latest" comes from `recontowers.com/apps/versions.json`, which isn't live yet, and this app can be in it once there is a release (the repo is public, decision 21).
 
 ## What it does over App Link today
 
-**Built, not released** (11 December 2026, [decision 35](../decisions.md)): a switch in Preferences, off by default, and nothing listens until it is on. It answers `hello` (taking no document and no kinds), `pair` (asking the person each time), `unlink`, and `open_document`, which it refuses with `not_allowed` until v1.7. Apps are linked by id, so a link survives an update, and it lists the apps found and linked in Preferences. When it is built for v1.7, it takes `markdown` and `text` and does something with the `chapter` kind. The suite's proposal that `hello` returns `kinds` is in decision 23, waiting for the owner.
+**Built, not released** (11 December 2026, [decision 35](../decisions.md)): a switch in Preferences, off by default, and nothing listens until it is on. It answers `hello` (taking no document and no kinds), `pair` (asking the person each time), `unlink`, and `open_document`, which it refuses with `not_allowed` until v1.8. Apps are linked by id, so a link survives an update, and it lists the apps found and linked in Preferences. When it is built for v1.8, it takes `markdown` and `text` and does something with the `chapter` kind. The suite's proposal that `hello` returns `kinds` is in decision 23, waiting for the owner.
 
 ## Writing patterns
 
-The suite's check for repeated words, stock phrases and the person's own banned phrases (suite plan, 27 November 2026). This app is on its list, for scripts, in v1.7. The banned-phrase list is kept once for all apps in the shared per-user App Link folder, so it isn't this app's to own, and nothing is built. The suite's table says whether a shared engine will be taken in; that isn't decided.
+The suite's check for repeated words, stock phrases and the person's own banned phrases (suite plan, 27 November 2026). This app is on its list, for scripts, in v1.8. The banned-phrase list is kept once for all apps in the shared per-user App Link folder, so it isn't this app's to own, and nothing is built. The suite's table says whether a shared engine will be taken in; that isn't decided.
 
 ## What this app will and won't do with requests
 
