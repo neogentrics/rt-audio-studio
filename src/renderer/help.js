@@ -188,12 +188,15 @@ const UPDATE_WORDS = { none: 'about.updateNone', current: 'about.updateCurrent',
 // The shared update card (recon-core's update-notice, taken in at a tag: core.lock). The updater here only tells it its state.
 const { createUpdateNotice } = window.module.exports;
 delete window.module;                      // notice-shim.js made it for the notice's script, and no other script should see it
-let refused = '';                          // why Restart couldn't go ahead just now, for the card to say
+let refused = '';                          // why the app said no to Restart just now, for the card to say
+let refusedAt = 0;
 const notice = createUpdateNotice({
   text: () => ({ ready: t('about.updateCard', { version: '{version}' }), available: t('about.updateFound', { version: '{version}' }), restart: t('about.restart'), download: t('about.download'), later: t('about.later'), label: t('about.updateLabel'), dot: t('about.updateDot') }),
   onRestart: () => restartUpdate(),
   onDownload: () => rt.openLink('download'),
-  canRestart: () => refused,
+  // While recording it is known here, so the card says so before it is pressed. Anything else the app refuses is said for a moment after
+  // the press, and a later press asks the app again.
+  canRestart: () => (document.body.classList.contains('recording') ? t('about.restartRecording') : refused && Date.now() - refusedAt < 1000 ? refused : ''),
   dotTarget: () => document.querySelector('[data-tool="helpCenter"]'),
 });
 // Its two buttons are explained by the same words as Restart to update in the Check for Updates window.
@@ -206,6 +209,8 @@ cardLater.id = 'updateCardLater';
 const nameCard = () => { if (notice.element.hidden) { cardAct.textContent = t('about.restart'); cardLater.textContent = t('about.later'); } };
 nameCard();
 document.addEventListener('rt:words', nameCard);
+// Recording starting or stopping changes whether Restart can go ahead.
+new MutationObserver(() => notice.refresh()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 /** The card, and the Check for Updates window if it's open. */
 function showUpdate() {
@@ -237,7 +242,7 @@ async function restartUpdate() {
   if (r.done || !r.why) return;
   const why = t(r.why === 'recording' ? 'about.restartRecording' : 'about.restartBusy');
   if ($('update').open) $('updateText').textContent = why;
-  else { refused = why; notice.refresh(); }
+  else { refused = why; refusedAt = Date.now(); notice.refresh(); }
   // Then it says the update is ready again: the reason may well be over by then.
   clearTimeout(refusal);
   refusal = setTimeout(() => { refused = ''; showUpdate(); notice.refresh(); }, 8000);
