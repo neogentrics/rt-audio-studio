@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   and explained and are in all four languages. Customize Theme, and the settings the Help guides link to, open the section
   that holds them. Tested with the keyboard and a simulated pointer on all three systems; not tried with a real screen reader.
 
+### Documentation
+- **Store rules read at the source** (9 December 2026): the figures for ACX, Google Play Books, Apple Books, Voices by INaudio and Kobo, each with its address and what is still unconfirmed, in `docs/design/store-rules-read-2026-12-09.md`. Nothing in the app changed; the store checks are still planned for 1.6.0.
+
 ## [1.5.0] - not yet released
 
 Three things the suite needs before its apps can work together: App Link, the shared themes at their newest, and the one
@@ -28,7 +31,7 @@ without encryption, because CI's computers have none to ask). Store checks are n
   one yes never links silently, and *Not now* is what Enter chooses. Keys are kept in the system's encrypted storage and are
   never made where there is none. While it is off the app doesn't even ask the system's key storage (on a Mac, the Keychain). Preferences lists the apps found and the ones linked, with *Link* and *Unlink*. A link is
   kept by the app's id, so it survives an update of either app. This app sends and receives no documents over the link
-  yet (that is planned for v1.8), and it takes no document kinds (decision 23 is still waiting for the owner).
+  yet (that is planned for v1.7), and it takes no document kinds (decision 23 is still waiting for the owner).
 - **Link all.** When another app's *Link all* starts this one with App Link off, it asks once, *Turn on App Link and link with
   RT Story Tracker?*, with *Turn on and link* and *Not now*. That click turns it on and answers that app's own request, once. The
   app is told it was started that way by the argument `--link-all=<the asking app's id>`. **RT Story Tracker doesn't pass it

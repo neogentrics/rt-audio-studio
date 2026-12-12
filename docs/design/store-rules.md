@@ -8,6 +8,8 @@ tags: [plan, stores]
 
 # Store and podcast rules
 
+**Newer figures:** [store-rules-read-2026-12-09.md](store-rules-read-2026-12-09.md) has the numbers read at each store's own page on 9 December 2026, with their addresses, what is still unconfirmed, and where they differ from this note. Read it first.
+
 What the v1.6 checks are built from. Only figures read on the store's own page are marked confirmed. Everything is checked again
 before v1.6 is built, because stores change their rules. The app shows each rule's source and date, and never says a store will
 accept a book: stores also have people listening.
