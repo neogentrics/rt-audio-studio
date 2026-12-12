@@ -74,10 +74,10 @@ Effects run in a fixed order, so the same project always gives the same file. Te
 
 ## The one disk layer
 
-All reading and writing goes through one small module (step zero). That's what lets v1.14 add a lock without a rewrite. It also
+All reading and writing goes through one small module (step zero). That's what lets v1.15 add a lock without a rewrite. It also
 keeps the safety rules above in one place, and the tests can fail the disk on purpose.
 
-## The lock, in v1.14
+## The lock, in v1.15
 
 Audio is encrypted in blocks of about a megabyte, each with its own check, so long files can still seek and play. The password
 scheme and recovery key follow RT Story Tracker's rules, and its design is read before this is built.

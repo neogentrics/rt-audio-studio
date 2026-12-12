@@ -1,6 +1,6 @@
 'use strict';
 // The one way to the disk (step zero). Every read and write in the app goes through here, so the safety rules live in
-// one place, tests can make the disk fail on purpose, and the project lock in v1.14 can be added without a rewrite.
+// one place, tests can make the disk fail on purpose, and the project lock in v1.15 can be added without a rewrite.
 //
 // Pass a different `fs` to test failures: a full disk, a file that won't open, a write that stops part-way.
 const nodeFs = require('node:fs');
