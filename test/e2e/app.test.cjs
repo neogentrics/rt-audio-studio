@@ -239,6 +239,104 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('prefs').open`, 'Preferences to close');
   });
 
+  await t.test('Preferences is in sections: one at a time, by keyboard and pointer, named and explained, fitting the window, and closing from outside', async () => {
+    const PANES = ['appearance', 'colours', 'toolbar', 'general', 'link'];
+    const shown = () => app.evaluate(`[...document.querySelectorAll('#prefs [role=tab]')].filter((b) => b.getAttribute('aria-selected') === 'true').map((b) => b.dataset.pane)`);
+    const visible = () => app.evaluate(`[...document.querySelectorAll('#prefs .prefs-pane')].filter((p) => !p.hidden && p.getBoundingClientRect().height > 0).map((p) => p.id)`);
+    const click = async (x, y) => { await app.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }); await app.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); };
+    const open = async () => { await app.press(',', { ctrl: true }); await app.until(`document.getElementById('prefs').open`, 'Preferences'); };
+
+    await open();
+    // Tabs in a list, each controlling its section, and the one section on show named by its tab.
+    assert.deepStrictEqual(await app.evaluate(`(() => { const list = document.querySelector('#prefs [role=tablist]'); return [list.getAttribute('aria-orientation'), !!list.getAttribute('aria-label'), [...list.querySelectorAll('[role=tab]')].map((b) => [b.dataset.pane, document.getElementById(b.getAttribute('aria-controls')).getAttribute('role'), document.getElementById(b.getAttribute('aria-controls')).getAttribute('aria-labelledby') === b.id])]; })()`),
+      ['vertical', true, PANES.map((p) => [p, 'tabpanel', true])]);
+    assert.deepStrictEqual(await shown(), ['appearance'], 'the first section to begin with');
+    assert.deepStrictEqual(await visible(), ['prefsPane-appearance']);
+    assert.strictEqual(await app.evaluate(`document.activeElement.id`), 'prefsTab-appearance', 'the keyboard is on the tab, not buried in a section');
+    await app.namesAll('Preferences, in sections');
+
+    // Only the selected tab is a stop in the tab order; Tab goes on into its section.
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#prefs [role=tab]')].map((b) => b.tabIndex)`), [0, -1, -1, -1, -1]);
+    await app.press('Tab');
+    assert.strictEqual(await app.evaluate(`document.activeElement.closest('.prefs-pane')?.id`), 'prefsPane-appearance');
+    await app.press('Tab', { shift: true });
+    assert.strictEqual(await app.evaluate(`document.activeElement.id`), 'prefsTab-appearance');
+
+    // Arrow keys move and select, wrap round, and Home and End go to the ends.
+    await app.press('ArrowDown');
+    assert.deepStrictEqual([await shown(), await visible(), await app.evaluate(`document.activeElement.id`)], [['colours'], ['prefsPane-colours'], 'prefsTab-colours']);
+    await app.press('End');
+    assert.deepStrictEqual(await shown(), ['link']);
+    await app.press('ArrowDown');
+    assert.deepStrictEqual(await shown(), ['appearance'], 'round the end');
+    await app.press('ArrowUp');
+    assert.deepStrictEqual(await shown(), ['link'], 'and back');
+    await app.press('Home');
+    assert.deepStrictEqual(await shown(), ['appearance']);
+
+    // The toolbar's section holds the toolbar's switches, and a space on one of them still works there.
+    await app.evaluate(`document.getElementById('prefsTab-toolbar').click(); true`);
+    await app.tabTo('toolNames');
+    const names = await app.evaluate(`document.getElementById('toolNames').checked`);
+    await app.press(' ');
+    await app.until(`document.getElementById('toolNames').checked === ${!names}`, 'the switch to turn');
+    await app.press(' ');
+    await app.until(`document.getElementById('toolNames').checked === ${names}`, 'the switch back');
+
+    // Customize Theme lands on the colours, and the link from Help finds its switch in another section.
+    await app.press('Escape');
+    await app.until(`!document.getElementById('prefs').open`, 'Preferences to close');
+    await app.evaluate(`document.getElementById('themeButton').click(); true`);
+    await app.evaluate(`document.getElementById('customize').click(); true`);
+    await app.until(`document.getElementById('prefs').open`, 'Preferences');
+    assert.deepStrictEqual([await shown(), await app.evaluate(`document.activeElement.dataset.brand`)], [['colours'], 'accent']);
+
+    // Pointer: a tab opens its section; a click inside the window leaves it open.
+    const [tx, ty] = await app.evaluate(`(() => { const r = document.getElementById('prefsTab-general').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    await click(tx, ty);
+    assert.deepStrictEqual(await shown(), ['general']);
+    const box = await app.evaluate(`(() => { const r = document.getElementById('prefs').getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: innerWidth, h: innerHeight }; })()`);
+    await click((box.l + box.r) / 2, box.t + 20);
+    await wait(150);
+    assert.strictEqual(await app.evaluate(`document.getElementById('prefs').open`), true, 'a click inside keeps it open');
+
+    // It fits the window, small or large, and a section too tall for it scrolls by itself.
+    assert.ok(box.l >= 0 && box.t >= 0 && box.r <= box.w && box.b <= box.h, 'inside the window');
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 520, height: 380, deviceScaleFactor: 1, mobile: false });
+    await wait(200);
+    const small = await app.evaluate(`(() => { const r = document.getElementById('prefs').getBoundingClientRect(); const p = document.getElementById('prefsPanes'); return { inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, scrolls: p.scrollHeight > p.clientHeight || p.scrollWidth <= p.clientWidth, foot: document.querySelector('.prefs-foot').getBoundingClientRect().bottom <= innerHeight }; })()`);
+    assert.deepStrictEqual(small, { inside: true, scrolls: true, foot: true }, 'a small window: the dialog fits it and Close stays in reach');
+    await app.send('Emulation.clearDeviceMetricsOverride');
+    await wait(200);
+
+    // A press that began inside the window and ended outside it (dragging a colour or selecting text) doesn't close it.
+    await app.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: tx, y: ty, button: 'left', clickCount: 1 });
+    await app.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 2, y: 2, button: 'left', clickCount: 1 });
+    await wait(150);
+    assert.strictEqual(await app.evaluate(`document.getElementById('prefs').open`), true, 'not closed by a drag that ended outside');
+    // A click on the dimmed page outside closes it, and the keyboard goes back to where it was.
+    await click(2, 2);
+    await app.until(`!document.getElementById('prefs').open`, 'a click outside to close it');
+    assert.strictEqual(await app.evaluate(`document.activeElement.id !== 'prefsTab-general'`), true);
+  });
+
+  await t.test('Preferences, in each language: the sections are named and nothing is cut off', async () => {
+    const SAID = { en: 'Appearance', es: 'Apariencia', fr: 'Apparence', de: 'Darstellung' };
+    for (const code of ['es', 'fr', 'de', 'en']) {
+      await app.evaluate(`import('./ui.js').then((m) => m.change({ language: ${JSON.stringify(code)} })).then(() => true)`);
+      await app.until(`document.documentElement.lang === ${JSON.stringify(code)}`, `the ${code} words`);
+      await app.press(',', { ctrl: true });
+      await app.until(`document.getElementById('prefs').open`, 'Preferences');
+      const row = await app.evaluate(`[...document.querySelectorAll('#prefs [role=tab]')].map((b) => [b.textContent.trim(), b.scrollWidth > b.clientWidth + 1])`);
+      assert.strictEqual(row[0][0], SAID[code], `${code}: the first section`);
+      assert.deepStrictEqual(row.filter(([text, cut]) => !text || /^prefs\./.test(text) || cut), [], `${code}: every tab has its words and none is cut off`);
+      assert.match(await app.evaluate(`document.getElementById('prefsTitle').textContent`), /\S/);
+      assert.ok(await app.evaluate(`document.querySelector('#prefs [role=tablist]').getAttribute('aria-label')`) !== 'prefs.sections');
+      await app.press('Escape');
+      await app.until(`!document.getElementById('prefs').open`, 'Preferences to close');
+    }
+  });
+
   await t.test('Help Center, About and updates, from the keyboard', async () => {
     await app.press('F1');
     await app.until(`document.getElementById('help').open && document.activeElement.id === 'helpSearch'`, 'the Help Center');
@@ -419,6 +517,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'))).explain, false);
     await app.press(',', { ctrl: true });
     await app.until(`document.getElementById('prefs').open`, 'Preferences');
+    await app.evaluate(`document.getElementById('prefsTab-general').click(); true`);
     await app.tabTo('explainOn');
     await app.press(' ');
     await app.until(`document.documentElement.dataset.explain === 'on'`, 'the eyes back');
@@ -692,7 +791,13 @@ test('the app: keyboard only, every control named, record, listen, export, bring
         assert.strictEqual(await app.evaluate(`(() => { const list = document.getElementById('themeChoices'); return list.scrollHeight - list.clientHeight; })()`), 0, `${what}: the whole list of themes is on show`);
         await look(`${what}, theme pop-up`, '#themePop');
         await app.evaluate(`document.getElementById('customize').click(); true`);
-        await look(`${what}, Preferences`, '#prefs');
+        // Every section of it, as only one shows at a time. The first is measured in every theme; the others, which hold the
+        // same kinds of text and a few controls of their own, in one theme in six and in the custom colours.
+        const sample = brand.panel || THEMES.indexOf(theme) % 6 === 0;
+        for (const pane of sample ? ['appearance', 'colours', 'toolbar', 'general', 'link'] : ['appearance']) {
+          await app.evaluate(`document.getElementById('prefsTab-${pane}').click(); true`);
+          await look(`${what}, Preferences ${pane}`, '#prefs');
+        }
         await app.evaluate(`document.getElementById('prefs').close(); true`);
       }
     }
@@ -1434,7 +1539,7 @@ test('the shared update card and App Link’s switch, in the app run from its so
   });
 
   await t.test('turned on, it listens and links when asked, and the link and the switch are there after a restart', async () => {
-    await app.evaluate(`document.getElementById('appLinkOn').focus()`);
+    await app.evaluate(`document.getElementById('prefsTab-link').click(); document.getElementById('appLinkOn').focus()`);
     await app.press(' ');
     await app.until(`/^App Link is on/.test(document.getElementById('appLinkState').textContent)`, 'App Link on');
     assert.ok(fs.existsSync(file), 'the endpoint is published only now');
@@ -1462,7 +1567,7 @@ test('the shared update card and App Link’s switch, in the app run from its so
 
   await t.test('turned off, it stops listening and takes its file away, and stays off after a restart', async () => {
     await prefs(app);
-    await app.evaluate(`document.getElementById('appLinkOn').focus()`);
+    await app.evaluate(`document.getElementById('prefsTab-link').click(); document.getElementById('appLinkOn').focus()`);
     await app.press(' ');
     await app.until(`/^App Link is off/.test(document.getElementById('appLinkState').textContent)`, 'App Link off');
     const was = fs.existsSync(file);

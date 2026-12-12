@@ -351,34 +351,58 @@
   <p id="paletteNone" data-t="prefs.noCommand" hidden></p>
 </dialog>
 
-<dialog id="prefs" class="shortcuts" aria-labelledby="prefsTitle">
-  <h2 id="prefsTitle" data-t="prefs.title"></h2>
-  <h3 data-t="prefs.appearance"></h3>
-  <label><span data-t="menu.theme"></span> <select data-setting="theme" data-explain="theme"></select></label>
-  <label><span data-t="menu.look"></span> <select data-setting="surface" data-explain="look"></select></label>
-  <label><span data-t="menu.typeface"></span> <select data-setting="font" data-explain="typeface"></select></label>
-  <label class="check"><input type="checkbox" id="colorSafe" data-explain="colorSafe"> <span data-t="menu.colorSafe"></span></label>
-  <label class="check"><input type="checkbox" id="explainOn" data-explain="explainOn"> <span data-t="prefs.explain"></span></label>
-  <h3 id="customTitle" data-t="prefs.customTitle"></h3>
-  <div class="row">
-    <label><span data-t="prefs.accent"></span> <input type="color" data-brand="accent" data-explain="accent"></label>
-    <label><span data-t="prefs.panel"></span> <input type="color" data-brand="panel" data-explain="panelColour"></label>
-    <label><span data-t="prefs.background"></span> <input type="color" data-brand="background" data-explain="background"></label>
-    <label><span data-t="prefs.bodyFont"></span> <select id="bodyFont" data-explain="bodyFont"></select></label>
-    <button id="brandReset" data-explain="brandReset" data-t="prefs.reset"></button>
+<dialog id="prefs" class="shortcuts prefs-window" aria-labelledby="prefsTitle">
+  <div class="prefs-head">
+    <h2 id="prefsTitle" data-explain="prefsTabs" data-t="prefs.title"></h2>
+    <form method="dialog"><button id="prefsX" class="tb-btn" data-t-label="prefs.close" data-t-title="prefs.close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
   </div>
-  <h3 data-t="prefs.language"></h3>
-  <label><span data-t="prefs.language"></span> <select id="language" data-explain="language"></select></label>
-  <h3 data-t="prefs.toolbarTitle" data-explain="toolList"></h3>
-  <fieldset><legend data-t="prefs.toolbarShow"></legend><ul id="toolList" data-explained-by="toolList"></ul></fieldset>
-  <label class="check"><input type="checkbox" id="toolNames" data-explain="toolNames"> <span data-t="prefs.toolNames"></span></label>
-  <label class="check"><input type="checkbox" id="toolSmall" data-explain="toolSmall"> <span data-t="prefs.toolSmall"></span></label>
-  <h3 data-t="prefs.appLink" data-explain="appLink"></h3>
-  <label class="check"><input type="checkbox" id="appLinkOn" data-explain="appLinkOn"> <span data-t="prefs.appLinkSwitch"></span></label>
-  <p id="appLinkState"></p>
-  <ul id="appLinkApps" class="plain" data-explained-by="appLink"></ul>
-  <p id="appLinkNote" class="small" role="status" aria-live="polite"></p>
-  <form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form>
+  <div class="prefs-body">
+    <div class="prefs-nav" role="tablist" aria-orientation="vertical" data-t-label="prefs.sections" data-explained-by="prefsTabs">
+      <button role="tab" id="prefsTab-appearance" autofocus aria-controls="prefsPane-appearance" data-pane="appearance" data-t="prefs.tabAppearance"></button>
+      <button role="tab" id="prefsTab-colours" aria-controls="prefsPane-colours" data-pane="colours" data-t="prefs.tabColours"></button>
+      <button role="tab" id="prefsTab-toolbar" aria-controls="prefsPane-toolbar" data-pane="toolbar" data-t="prefs.tabToolbar"></button>
+      <button role="tab" id="prefsTab-general" aria-controls="prefsPane-general" data-pane="general" data-t="prefs.tabGeneral"></button>
+      <button role="tab" id="prefsTab-link" aria-controls="prefsPane-link" data-pane="link" data-t="prefs.tabLink"></button>
+    </div>
+    <div class="prefs-panes" id="prefsPanes">
+      <section class="prefs-pane" id="prefsPane-appearance" role="tabpanel" aria-labelledby="prefsTab-appearance">
+        <h3 data-t="prefs.appearance"></h3>
+        <label><span data-t="menu.theme"></span> <select data-setting="theme" data-explain="theme"></select></label>
+        <label><span data-t="menu.look"></span> <select data-setting="surface" data-explain="look"></select></label>
+        <label><span data-t="menu.typeface"></span> <select data-setting="font" data-explain="typeface"></select></label>
+        <label class="check"><input type="checkbox" id="colorSafe" data-explain="colorSafe"> <span data-t="menu.colorSafe"></span></label>
+      </section>
+      <section class="prefs-pane" id="prefsPane-colours" role="tabpanel" aria-labelledby="prefsTab-colours" hidden>
+        <h3 id="customTitle" data-t="prefs.customTitle"></h3>
+        <div class="row">
+          <label><span data-t="prefs.accent"></span> <input type="color" data-brand="accent" data-explain="accent"></label>
+          <label><span data-t="prefs.panel"></span> <input type="color" data-brand="panel" data-explain="panelColour"></label>
+          <label><span data-t="prefs.background"></span> <input type="color" data-brand="background" data-explain="background"></label>
+          <label><span data-t="prefs.bodyFont"></span> <select id="bodyFont" data-explain="bodyFont"></select></label>
+          <button id="brandReset" data-explain="brandReset" data-t="prefs.reset"></button>
+        </div>
+      </section>
+      <section class="prefs-pane" id="prefsPane-toolbar" role="tabpanel" aria-labelledby="prefsTab-toolbar" hidden>
+        <h3 data-t="prefs.toolbarTitle" data-explain="toolList"></h3>
+        <fieldset><legend data-t="prefs.toolbarShow"></legend><ul id="toolList" data-explained-by="toolList"></ul></fieldset>
+        <label class="check"><input type="checkbox" id="toolNames" data-explain="toolNames"> <span data-t="prefs.toolNames"></span></label>
+        <label class="check"><input type="checkbox" id="toolSmall" data-explain="toolSmall"> <span data-t="prefs.toolSmall"></span></label>
+      </section>
+      <section class="prefs-pane" id="prefsPane-general" role="tabpanel" aria-labelledby="prefsTab-general" hidden>
+        <h3 data-t="prefs.tabGeneral"></h3>
+        <label><span data-t="prefs.language"></span> <select id="language" data-explain="language"></select></label>
+        <label class="check"><input type="checkbox" id="explainOn" data-explain="explainOn"> <span data-t="prefs.explain"></span></label>
+      </section>
+      <section class="prefs-pane" id="prefsPane-link" role="tabpanel" aria-labelledby="prefsTab-link" hidden>
+        <h3 data-t="prefs.appLink" data-explain="appLink"></h3>
+        <label class="check"><input type="checkbox" id="appLinkOn" data-explain="appLinkOn"> <span data-t="prefs.appLinkSwitch"></span></label>
+        <p id="appLinkState"></p>
+        <ul id="appLinkApps" class="plain" data-explained-by="appLink"></ul>
+        <p id="appLinkNote" class="small" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </div>
+  <div class="prefs-foot"><form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form></div>
 </dialog>
 
 <dialog id="help" class="shortcuts" data-t-label="menu.helpCenter">

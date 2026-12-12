@@ -1,5 +1,5 @@
 // The Help Center, the tutorial, the About window and Check for Updates.
-import { run, addCommands, change, settings } from './ui.js';
+import { run, addCommands, change, settings, focusPref } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const rt = window.rt;
@@ -24,7 +24,7 @@ function render(blocks) {
       return button(b.label, () => {
         $('help').close();
         run('preferences');
-        $('prefs').querySelector(b.target.startsWith('#') ? b.target : `[data-setting="${b.target}"]`)?.focus();
+        focusPref($('prefs').querySelector(b.target.startsWith('#') ? b.target : `[data-setting="${b.target}"]`));
       });
     }
     const out = el(b.type);

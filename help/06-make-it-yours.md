@@ -5,6 +5,7 @@ The theme button at the top right has the theme, look and typeface.
 - **Auto**, which follows your system, and themes in groups: the shared ten, more dark ones, more colours, more light ones, and blue-and-orange ones, some made for colour blindness. **View → Theme** lists the same groups.
 - Four looks: **Solid**, **Metallic**, **Glass** and **Crystal** (cut and bright). Buttons take a colour that stands apart from their bar in every theme and look.
 - **Colour-safe** and **Customize colours & fonts…** are in Preferences.
+- **Preferences** is in sections down its left side: *Appearance*, *Your colours*, *Toolbar*, *General* and *App Link*. Press the up and down arrow keys to move between them and `Tab` to reach what is in the one on show. `Esc`, or a click outside the window, closes it.
 
 [[prefs:theme|Show the setting]]
 

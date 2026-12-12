@@ -88,5 +88,11 @@
  "toolSmall": ["Smaller toolbar","Barra más pequeña","Barre plus petite","Kleinere Symbolleiste"],
  "explain": ["Explain it: eye icons that explain each control","Explicaciones: iconos de ojo que explican cada control","Explications : des icônes en forme d’œil pour chaque commande","Erklärungen: Augensymbole, die jedes Bedienelement erklären"],
  "moveUp": ["Move {name} earlier","Mover {name} antes","Déplacer {name} avant","{name} nach vorn"],
- "moveDown": ["Move {name} later","Mover {name} después","Déplacer {name} après","{name} nach hinten"]
+ "moveDown": ["Move {name} later","Mover {name} después","Déplacer {name} après","{name} nach hinten"],
+ "sections": ["Preferences sections","Secciones de preferencias","Sections des préférences","Bereiche der Einstellungen"],
+ "tabAppearance": ["Appearance","Apariencia","Apparence","Darstellung"],
+ "tabColours": ["Your colours","Tus colores","Vos couleurs","Deine Farben"],
+ "tabToolbar": ["Toolbar","Barra de herramientas","Barre d’outils","Symbolleiste"],
+ "tabGeneral": ["General","General","Général","Allgemein"],
+ "tabLink": ["{applink}","{applink}","{applink}","{applink}"]
 }

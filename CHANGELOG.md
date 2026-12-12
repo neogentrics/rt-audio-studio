@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Preferences is in sections**, as RT Story Tracker's and RT Markdown Reader's are: *Appearance*, *Your colours*, *Toolbar*,
+  *General* and *App Link* down the left, and one on show at a time, instead of one long list. The up and down arrow keys
+  move between the sections and `Tab` goes into the one on show. `Esc` or a click outside the window closes it, and the window
+  takes the size it needs, or the whole window when that is small, with the section scrolling by itself. The tabs are named
+  and explained and are in all four languages. Customize Theme, and the settings the Help guides link to, open the section
+  that holds them. Tested with the keyboard and a simulated pointer on all three systems; not tried with a real screen reader.
+
 Three things the suite needs before its apps can work together: App Link, the shared themes at their newest, and the one
 update card. The version number isn't decided yet. Tested on Windows, Mac and Linux by the automated tests, with made-up
 apps on the other end of App Link; **not tried with a real RT Story Tracker**, and not on a Mac's Keychain or a Windows
