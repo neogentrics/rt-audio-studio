@@ -238,11 +238,58 @@ $('paletteInput').addEventListener('keydown', (e) => {
 
 // ---- Every command, from wherever it was asked for ----
 
+// ---- Preferences, in sections ----
+// One section shows at a time. Its tab is the one stop in the list of tabs (up and down move between them), and Tab goes on
+// into the section. A click outside the window closes it, but only one that began outside too, so a drag that starts on a
+// text box and ends past the edge doesn't.
+
+const prefsTabs = () => [...document.querySelectorAll('#prefs [role=tab]')];
+
+export function showPane(name) {
+  const tabs = prefsTabs();
+  const wanted = tabs.find((tab) => tab.dataset.pane === name) ?? tabs[0];
+  for (const tab of tabs) {
+    const on = tab === wanted;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !on;
+  }
+  $('prefsPanes').scrollTop = 0;
+  return wanted;
+}
+
+/** Shows the section a control is in, and puts the keyboard on it. A control in a hidden section can't be focused. */
+export function focusPref(control) {
+  const pane = control?.closest('.prefs-pane');
+  if (pane) showPane($(`prefsTab-${pane.id.replace('prefsPane-', '')}`).dataset.pane);
+  control?.focus();
+}
+
+$('prefs').querySelector('[role=tablist]').addEventListener('keydown', (e) => {
+  const tabs = prefsTabs();
+  const at = tabs.indexOf(document.activeElement);
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -at, End: tabs.length - 1 - at }[e.key];
+  if (at < 0 || step === undefined) return;
+  e.preventDefault();
+  const next = tabs[(at + step + tabs.length) % tabs.length];
+  showPane(next.dataset.pane);
+  next.focus();
+});
+for (const tab of prefsTabs()) tab.addEventListener('click', () => showPane(tab.dataset.pane));
+
+let pressedOutside = false;
+const outside = (e) => { const box = $('prefs').getBoundingClientRect(); return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom; };
+$('prefs').addEventListener('pointerdown', (e) => { pressedOutside = e.target === $('prefs') && outside(e); });
+$('prefs').addEventListener('click', (e) => { if (e.target === $('prefs') && pressedOutside && outside(e)) $('prefs').close(); pressedOutside = false; });
+
 function openPrefs(focus) {
   showThemePop(false);
-  if (!$('prefs').open) $('prefs').showModal();
+  const was = $('prefs').open;
+  if (!was) { showPane('appearance'); $('prefs').showModal(); }
   showLink();
-  (focus ? $(focus) || $('prefs').querySelector(focus) : $('prefs').querySelector('select'))?.focus();
+  const target = focus ? $(focus) || $('prefs').querySelector(focus) : null;
+  if (target) focusPref(target);
+  else if (!was) prefsTabs()[0].focus();
 }
 
 const own = {
