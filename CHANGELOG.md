@@ -16,7 +16,7 @@ user's real key storage (the tests keep keys without encryption, because CI's co
   published; turning it on makes the app findable by the other Recon Towers apps on this computer, and turning it off stops it
   again and takes the file that said so away. An app that asks to link is shown by name and you answer in this app, each time:
   one yes never links silently, and *Not now* is what Enter chooses. Keys are kept in the system's encrypted storage and are
-  never made where there is none. Preferences lists the apps found and the ones linked, with *Link* and *Unlink*. A link is
+  never made where there is none. While it is off the app doesn't even ask the system's key storage (on a Mac, the Keychain). Preferences lists the apps found and the ones linked, with *Link* and *Unlink*. A link is
   kept by the app's id, so it survives an update of either app. This app sends and receives no documents over the link
   yet (that is planned for v1.7), and it takes no document kinds (decision 23 is still waiting for the owner).
 - **Link all.** When another app's *Link all* starts this one with App Link off, it asks once, *Turn on App Link and link with

@@ -64,11 +64,14 @@ function createLinking({ electron, disk, settings, say, window, folder, answer =
     return state();
   }
 
-  /** What the window shows. With App Link off, nothing is asked of any other app. */
+  /**
+   * What the window shows. With App Link off, nothing is asked of any other app, and nothing is asked of the system's key storage
+   * either: on a Mac that is the Keychain, which can put a question to the person, so it waits for the switch.
+   */
   async function state() {
     const on = settings.value.appLink && link.running;
-    const apps = on ? await link.list() : store.names().map((item) => ({ ...item, linked: true, running: false, fits: true }));
-    return { on, safe: store.safe(), apps };
+    if (!on) return { on: false, safe: true, apps: [] };
+    return { on, safe: store.safe(), apps: await link.list() };
   }
 
   /**

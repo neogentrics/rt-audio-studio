@@ -163,17 +163,30 @@ test('the setting is off unless it is exactly true, and the only argument read f
 /** The app as main.js makes it: with a made-up Electron, so what the person is asked and answers is counted. */
 function running(root, answers) {
   const questions = [];
+  const touched = [];
   const electron = {
     app: { getPath: () => path.join(root, 'data'), getVersion: () => '1.5.0' },
     dialog: { showMessageBox: async (_win, options) => { questions.push(options); return { response: answers.shift() ?? 1 }; } },
-    safeStorage: { isEncryptionAvailable: () => true, encryptString: (text) => crypt().encrypt(text), decryptString: (bytes) => crypt().decrypt(bytes) },
+    safeStorage: { isEncryptionAvailable: () => { touched.push('safe'); return true; }, encryptString: (text) => { touched.push('encrypt'); return crypt().encrypt(text); }, decryptString: (bytes) => { touched.push('decrypt'); return crypt().decrypt(bytes); } },
   };
   fs.mkdirSync(path.join(root, 'data'), { recursive: true });
   const saved = { value: clean({}) };
   const settings = { get value() { return saved.value; }, set(changes) { saved.value = clean({ ...saved.value, ...changes }); return saved.value; } };
   const linking = createLinking({ electron, disk, settings, say: (key, values = {}) => `${key} ${Object.values(values).join(' ')}`.trim(), window: () => null, folder: path.join(root, 'shared') });
-  return { linking, questions, settings };
+  return { linking, questions, settings, touched };
 }
+
+test('App Link off never touches the system’s key storage, which on a Mac is the Keychain and can ask the person a question', async () => {
+  const off = running(fresh(), []);
+  assert.deepStrictEqual(await off.linking.state(), { on: false, safe: true, apps: [] });
+  await off.linking.start();
+  await off.linking.stop();
+  assert.deepStrictEqual(off.touched, [], 'asked nothing of it while off');
+  await off.linking.set(true);
+  assert.deepStrictEqual((await off.linking.state()).safe, true);
+  assert.ok(off.touched.includes('safe'), 'it is asked once the person has turned App Link on');
+  await off.linking.stop();
+});
 
 test('Link all starts the app with App Link off: one question, and the person’s yes both turns it on and answers for that app', async () => {
   const root = fresh();
