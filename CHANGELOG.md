@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.1] - not yet released
+
+A fix for the looks. On 1.5.0, Crystal, Glass, Metallic and Solid finished only the top toolbar and the theme pop-up; the main
+area, panels, cards, dialogs, list rows, buttons and menus got nothing, and the theme pop-up had a scroll box inside each group.
+This release makes each look reach every surface and shows the themes as one plain wrapped list, as RT Markdown Reader does.
+
+### Fixed
+- **The looks reach the whole window.** The shared theme finishes a part by its class name, and this app's cards, buttons in the
+  panels, list rows and Preferences tabs had names of their own, so they got no finish. They now carry the suite's names
+  (`popover`, `tb-btn`, `tab`, with `row-selected` for the chosen row under Crystal), set in this app's own `look-parts.js` and
+  kept right as the screen changes. The shared theme files are untouched. The desk behind the panels stays the theme's own
+  flat colour under every look, as it does in RT Markdown Reader.
+- **The theme pop-up is one plain wrapped list**, with a heading and two columns of swatch-and-name buttons for each group and
+  no scroll box inside another. The pop-up scrolls as a whole only when the window is too small. (Preferences already used
+  RT Markdown Reader's list of themes, so it did not change.)
+- **Glass over a colour of your own**: cards and dialogs stay solid when you choose a panel or desk colour, so their words stay
+  readable.
+
 ### Changed
 - **Preferences is in sections**, as RT Story Tracker's and RT Markdown Reader's are: *Appearance*, *Your colours*, *Toolbar*,
   *General* and *App Link* down the left, and one on show at a time, instead of one long list. The up and down arrow keys

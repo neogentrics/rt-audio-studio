@@ -220,8 +220,13 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.until(`document.documentElement.dataset.theme === '${theme.id}' && document.activeElement.dataset.value === '${theme.id}'`, `the theme ${theme.id}`);
       assert.strictEqual(await app.evaluate(`document.documentElement.dataset.tone`), theme.tone, theme.id);
     }
-    // Look and Typeface stay in sight below the list, which scrolls by itself.
-    assert.strictEqual(await app.evaluate(`(() => { const p = document.getElementById('themePop').getBoundingClientRect(); const b = document.getElementById('customize').getBoundingClientRect(); return b.bottom <= p.bottom && b.bottom <= innerHeight; })()`), true);
+    // The pop-up is one plain list, as RT Markdown Reader's is, with nothing inside it that scrolls: the pop-up scrolls as a whole when
+    // the window is too small, and everything is reachable by scrolling it.
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themePop *')].filter((e) => e.tagName !== 'SELECT' && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.id || e.className || e.tagName)`), [], 'no scroll box inside the pop-up');
+    assert.strictEqual(await app.evaluate(`(() => { const p = document.getElementById('themePop'); p.scrollTop = p.scrollHeight; const b = document.getElementById('customize').getBoundingClientRect(); const r = p.getBoundingClientRect(); p.scrollTop = 0; return b.bottom <= r.bottom + 1 && r.bottom <= innerHeight; })()`), true, 'the last button is reached by scrolling the pop-up, and the pop-up fits the window');
+    // One heading and one wrapped grid for each group, the buttons in it carrying a swatch and a name, as Reader's do.
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themeChoices > .pop-label')].map((h) => [h.textContent, h.nextElementSibling.className.startsWith('seg seg-themes'), h.nextElementSibling.getAttribute('aria-labelledby') === h.id, [...h.nextElementSibling.children].every((b) => b.querySelector(':scope > .theme-sw') && b.querySelector(':scope > .theme-name'))])`),
+      themes.groups.filter((g) => themes.themes.some((x) => x.group === g.id)).map((g) => [g.label, true, true, true]));
     assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#prefs select[data-setting="theme"] optgroup')].map((g) => g.label)`), themes.groups.map((g) => g.label));
     await app.evaluate(`document.querySelector('#themeChoices [data-value="forest"]').click(); true`);
     await app.until(`document.documentElement.dataset.theme === 'forest'`, 'the theme back');
@@ -752,6 +757,44 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
     await app.evaluate(`document.querySelector('#takes button').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
+  });
+
+  await t.test('a look reaches the whole window: a card, a dialog, a list row and a button in the body, not only the toolbar and the theme panel', async () => {
+    await app.evaluate(`(() => { document.body.insertAdjacentHTML('beforeend', '<nav class="sidebar" id="probeRows"><ul><li><button class="tab" id="probeRow" aria-current="true">A chosen row</button></li></ul></nav>'); return true; })()`);
+    try {
+    const sign = (what) => `(() => { const e = ${what}; const s = getComputedStyle(e); return JSON.stringify([s.backgroundImage, s.boxShadow, s.backdropFilter, s.borderTopColor, s.backgroundColor]); })()`;
+    const PARTS = { card: `document.querySelector('.panels > section')`, dialog: `document.getElementById('prefs')`, row: `document.getElementById('probeRow')`, button: `document.getElementById('newChapter')` };
+    const missed = [];
+    const held = [];
+    for (const theme of ['dusk', 'light', 'forest', 'blue']) {
+      const solid = {};
+      for (const look of ['solid', 'metallic', 'glass', 'crystal']) {
+        await app.evaluate(`import('./ui.js').then((m) => m.change({ theme: ${JSON.stringify(theme)}, surface: ${JSON.stringify(look)}, brand: {} })).then(() => new Promise((r) => setTimeout(r, 80))).then(() => true)`);
+        for (const [part, what] of Object.entries(PARTS)) {
+          const now = await app.evaluate(sign(what));
+          if (look === 'solid') solid[part] = now;
+          else if (now === solid[part]) missed.push(`${theme} ${look}: the ${part} looks as it does in Solid`);
+        }
+        // Glass, as the suite builds it, stands down when the computer asks for less transparency or more contrast, so it
+        // shows nothing to compare on a machine set that way (a macOS runner can be). The toolbar is the witness: where even
+        // it is as in Solid, the look is held back by the system, and what is left of it is not a miss in this app.
+        const bar = await app.evaluate(sign(`document.querySelector('.toolbar')`));
+        if (look === 'solid') solid.toolbar = bar;
+        else if (bar === solid.toolbar) {
+          held.push(`${theme} ${look}`);
+          for (let i = missed.length - 1; i >= 0 && missed[i].startsWith(`${theme} ${look}:`); i--) missed.pop();
+        }
+      }
+    }
+    if (held.length) t.diagnostic(`held back by the system's own settings: ${held.join(', ')}; media: ${await app.evaluate(`['prefers-reduced-transparency: reduce', 'prefers-contrast: more', 'forced-colors: active'].map((q) => q + '=' + matchMedia('(' + q + ')').matches).join(' ')`)}`);
+    assert.ok(held.length < 12, 'at least one look finished something');
+    assert.deepStrictEqual(missed, [], 'every part is finished by every look');
+    // What names the parts is the one table, and the chosen row is kept in step with the attribute that says so.
+    assert.deepStrictEqual(await app.evaluate(`(async () => { const r = document.getElementById('probeRow'); const was = [r.classList.contains('active') || r.classList.contains('row-selected'), true]; r.setAttribute('aria-current', 'false'); await new Promise((done) => setTimeout(done, 30)); const off = [r.classList.contains('active') || r.classList.contains('row-selected'), false]; document.getElementById('probeRows').remove(); return [was, off]; })()`), [[true, true], [false, false]], 'the chosen row is named, and not when it is not');
+    await app.evaluate(`import('./ui.js').then((m) => m.change({ theme: 'forest', surface: 'solid' })).then(() => true)`);
+    } finally {
+      await app.evaluate(`document.getElementById('probeRows')?.remove(); true`);
+    }
   });
 
   await t.test('real text over every look in every theme meets WCAG AA', async () => {
