@@ -20,7 +20,7 @@ without encryption, because CI's computers have none to ask). Store checks are n
   one yes never links silently, and *Not now* is what Enter chooses. Keys are kept in the system's encrypted storage and are
   never made where there is none. While it is off the app doesn't even ask the system's key storage (on a Mac, the Keychain). Preferences lists the apps found and the ones linked, with *Link* and *Unlink*. A link is
   kept by the app's id, so it survives an update of either app. This app sends and receives no documents over the link
-  yet (that is planned for v1.8), and it takes no document kinds (decision 23 is still waiting for the owner).
+  yet (that is planned for v1.7), and it takes no document kinds (decision 23 is still waiting for the owner).
 - **Link all.** When another app's *Link all* starts this one with App Link off, it asks once, *Turn on App Link and link with
   RT Story Tracker?*, with *Turn on and link* and *Not now*. That click turns it on and answers that app's own request, once. The
   app is told it was started that way by the argument `--link-all=<the asking app's id>`. **RT Story Tracker doesn't pass it

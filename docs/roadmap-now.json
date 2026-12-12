@@ -48,7 +48,7 @@
     },
     {
       "q": "When do names come from RT Story Tracker?",
-      "a": "v1.12, which needs facts in Story Tracker's v3.8 and its dictionary in v3.12, which isn't built yet. A chapter can come across in v1.8, because App Link already carries that."
+      "a": "v1.12, which needs facts in Story Tracker's v3.8 and its dictionary in v3.12, which isn't built yet. A chapter can come across in v1.7, because App Link already carries that."
     },
     {
       "q": "Will the app upload to Audible or my podcast host?",
