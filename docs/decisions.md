@@ -20,7 +20,7 @@ tags: [plan, decisions]
 
 ### 3. Podcast guests
 
-✅ **Chosen 6 November 2026:** Recorded on one computer, or a remote guest records their side and sends the file. Live call-in guests come later, as he added afterwards, which is v1.18. No call goes through a Recon Towers server.
+✅ **Chosen 6 November 2026:** Recorded on one computer, or a remote guest records their side and sends the file. Live call-in guests come later, as he added afterwards, which is v1.19. No call goes through a Recon Towers server.
 
 ### 4. Recording gear
 
@@ -40,7 +40,7 @@ tags: [plan, decisions]
 
 ### 8. Encryption
 
-✅ **Chosen 6 November 2026:** A project is a plain folder of ordinary audio files, with an optional password lock in v1.14. All disk access goes through one layer from the start, so the lock isn't a rewrite. This is the one app in the suite that isn't encrypted by default, and the README should say so when it's released.
+✅ **Chosen 6 November 2026:** A project is a plain folder of ordinary audio files, with an optional password lock in v1.15. All disk access goes through one layer from the start, so the lock isn't a rewrite. This is the one app in the suite that isn't encrypted by default, and the README should say so when it's released.
 
 ## Approved with the plan, 17 November 2026
 
@@ -94,11 +94,11 @@ These were recommendations the plan followed. He approved the plan, and with it 
 
 ### 20. Suite-wide rules
 
-✅ **Chosen 18 November 2026:** taken on from the suite plan in RT Markdown Reader's `docs/app-suite.md`: the installed file, the apps status indicator and its panel, and updates and compatibility. They are in v1.0 and v1.7 of the [roadmap](../ROADMAP.md). Research clips from Recon Browser aren't needed here.
+✅ **Chosen 18 November 2026:** taken on from the suite plan in RT Markdown Reader's `docs/app-suite.md`: the installed file, the apps status indicator and its panel, and updates and compatibility. They are in v1.0 and v1.8 of the [roadmap](../ROADMAP.md). Research clips from Recon Browser aren't needed here.
 
 ### 23. Announcing the kinds this app handles
 
-Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so a sender knows whether a research clip or a chapter will be handled instead of sending it blind. It's an addition to protocol v1, and older apps keep working. This app would return `["chapter"]` and has nothing to build until it can send or receive at all (v1.7), so it costs nothing now. The suite's table lists this app as design only, sending and receiving nothing yet.
+Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so a sender knows whether a research clip or a chapter will be handled instead of sending it blind. It's an addition to protocol v1, and older apps keep working. This app would return `["chapter"]` and has nothing to build until it can send or receive at all (v1.8), so it costs nothing now. The suite's table lists this app as design only, sending and receiving nothing yet.
 
 ### 21. This repo is public
 
@@ -118,7 +118,7 @@ Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so 
 
 ### 26. Writing patterns in scripts
 
-✅ **Added 27 November 2026, from the suite plan:** a local, no-AI check for repeated words and phrases, stock phrases and the person's own banned phrases, with an optional AI pass, applies to every app that edits text. Here it is a row in v1.7 for scripts. **Not scheduled:** the owner says no session starts on it until he says go, and it follows RT Markdown Reader's v3.15. Whether one shared engine is taken in like the shared themes file isn't decided. See [the roadmap](../ROADMAP.md).
+✅ **Added 27 November 2026, from the suite plan:** a local, no-AI check for repeated words and phrases, stock phrases and the person's own banned phrases, with an optional AI pass, applies to every app that edits text. Here it is a row in v1.8 for scripts. **Not scheduled:** the owner says no session starts on it until he says go, and it follows RT Markdown Reader's v3.15. Whether one shared engine is taken in like the shared themes file isn't decided. See [the roadmap](../ROADMAP.md).
 
 ### 27. The first alpha is unsigned
 
@@ -154,5 +154,5 @@ Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so 
 
 ### 35. App Link is off until chosen, asks every time, and takes `--link-all` from Link all
 
-🔧 **Built this way on 11 December 2026, for the owner to review:** the owner asked for App Link in this app, off by default, with nothing listening until the person turns it on. The protocol is the suite's own (version 1, `docs/app-link.md` in `rt-markdown-reader`), written in `src/core/app-link.js` the way RT Story Tracker's is, with no Electron in it. Four choices within it: (1) **`hello` says it takes no document** (`accepts` is empty, no kinds), and `open_document` answers `not_allowed` to a linked app, because receiving a chapter is v1.7 and saying `markdown` now would promise what isn't built; (2) **every request to link asks the person**, with *Not now* as the answer Enter gives, so one yes never links an app silently; (3) **a key is only ever made and kept where the system has encrypted storage** (Electron's `safeStorage`; on Linux its plain-text fallback doesn't count), and otherwise the app answers `no_safe_store`; (4) **Link all**: RT Story Tracker starts an app with no arguments and waits for it to publish an endpoint, which an app with App Link off never does, so this app also reads one fixed argument, `--link-all` or `--link-all=<a suite app's id>`, and then asks once *Turn on App Link and link with &lt;app&gt;?*. Yes turns it on and answers that app's own request once, for that app only, within three minutes. **This needs RT Story Tracker to pass the argument, which it doesn't yet:** until it does, the person turns the switch on here first.
+🔧 **Built this way on 11 December 2026, for the owner to review:** the owner asked for App Link in this app, off by default, with nothing listening until the person turns it on. The protocol is the suite's own (version 1, `docs/app-link.md` in `rt-markdown-reader`), written in `src/core/app-link.js` the way RT Story Tracker's is, with no Electron in it. Four choices within it: (1) **`hello` says it takes no document** (`accepts` is empty, no kinds), and `open_document` answers `not_allowed` to a linked app, because receiving a chapter is v1.8 and saying `markdown` now would promise what isn't built; (2) **every request to link asks the person**, with *Not now* as the answer Enter gives, so one yes never links an app silently; (3) **a key is only ever made and kept where the system has encrypted storage** (Electron's `safeStorage`; on Linux its plain-text fallback doesn't count), and otherwise the app answers `no_safe_store`; (4) **Link all**: RT Story Tracker starts an app with no arguments and waits for it to publish an endpoint, which an app with App Link off never does, so this app also reads one fixed argument, `--link-all` or `--link-all=<a suite app's id>`, and then asks once *Turn on App Link and link with &lt;app&gt;?*. Yes turns it on and answers that app's own request once, for that app only, within three minutes. **This needs RT Story Tracker to pass the argument, which it doesn't yet:** until it does, the person turns the switch on here first.
 

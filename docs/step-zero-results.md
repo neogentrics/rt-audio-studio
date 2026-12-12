@@ -114,10 +114,10 @@ Run 27 November 2026 with `node scripts/check-transcripts.cjs <model> <engine> 6
 - The peak memory includes about 460 MB of the test's own copies of the hour of sound. A two-minute trial of `base` peaked at 671 MB native and 700 MB WebAssembly.
 - Each time includes 50 to 85 s of turning sound into Whisper's input with Reader's plain JavaScript, the same code for both engines. `fft.js` should cut most of that, but it hasn't been tried.
 - **Words wrong** is a rough count against LibriSpeech's own text, ignoring capitals and punctuation, with no allowance for numbers written another way. This is clean read speech, so a podcast will score worse.
-- `small` ran on to the word limit on one of the 148 pieces, with both engines, which usually means it began repeating itself. v1.8 needs a guard for that.
+- `small` ran on to the word limit on one of the 148 pieces, with both engines, which usually means it began repeating itself. v1.9 needs a guard for that.
 - Not tested: word times, finding the speech in an unbroken recording, Windows, Mac, graphics cards, or either engine inside Electron.
 
-**For v1.8:** use the native engine (`onnxruntime-node`). At these speeds a ten-hour book would take about 1 h 20 min on `base`, 3 h 25 min on `small` and 7 h 25 min on `large-v3-turbo` on this machine. `small` looks like the sensible default, with `large-v3-turbo` as the careful choice. The costs are a native part to build and test on all three systems, and its size: 294 MB installed with every system's files, so each installer should carry only its own. Two of the three model copies state no licence, which has to be settled before they're offered as downloads ([licences](design/audio-libraries.md#whisper-models)). A run on a real laptop would still be worth having.
+**For v1.9:** use the native engine (`onnxruntime-node`). At these speeds a ten-hour book would take about 1 h 20 min on `base`, 3 h 25 min on `small` and 7 h 25 min on `large-v3-turbo` on this machine. `small` looks like the sensible default, with `large-v3-turbo` as the careful choice. The costs are a native part to build and test on all three systems, and its size: 294 MB installed with every system's files, so each installer should carry only its own. Two of the three model copies state no licence, which has to be settled before they're offered as downloads ([licences](design/audio-libraries.md#whisper-models)). A run on a real laptop would still be worth having.
 
 ## Still needs real gear
 

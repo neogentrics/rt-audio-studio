@@ -1,11 +1,11 @@
 {
   "now": {
-    "title": "1.4.0 is out; 1.5.0 is next",
+    "title": "1.4.0 is out; 1.5.0 is built and waiting for your yes",
     "note": "Version 1.4.0 is released for Windows, Mac and Linux: shows and episodes with one level and show notes, music under speech, chapters inside the MP3, smart noise removal as an optional download, help icons on the controls, a fuller tutorial, updating itself (the Windows installed app and the Linux AppImage) and 26 themes. The builds are unsigned, so your computer warns you the first time. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
     "items": [
       {
-        "title": "In the next update",
-        "text": "The newest shared themes (v0.5.0): clearer buttons in every theme and look, and Crystal as a fourth look. Also the update notice every app will share. Not started yet."
+        "title": "In 1.5.0 (built, not released)",
+        "text": "App Link, off until you turn it on in Preferences, with the question when another app's Link all starts this one; the newest shared themes (v0.5.0), with clearer buttons and Crystal as a fourth look; and the update card every app shares. All tested on Windows, Mac and Linux with made-up apps; not tried with a real RT Story Tracker. Store checks are the release after, 1.6.0."
       },
       {
         "title": "Two ideas, waiting for you",
@@ -36,7 +36,7 @@
     },
     {
       "q": "Does a clone of my own voice count as human?",
-      "a": "Not at Voices by INaudio: its page counts a clone of your own voice as digital narration. A voice of your own, in v1.17, is always labelled as synthesized."
+      "a": "Not at Voices by INaudio: its page counts a clone of your own voice as digital narration. A voice of your own, in v1.18, is always labelled as synthesized."
     },
     {
       "q": "Why isn't there .m4b on Linux?",
@@ -44,15 +44,15 @@
     },
     {
       "q": "Why can't Reader's Whisper just do transcripts?",
-      "a": "It stops at 30 seconds, gives no times, and uses the small model. It was built for dictating a sentence. v1.8 builds on it for hours of speech with a time on every word."
+      "a": "It stops at 30 seconds, gives no times, and uses the small model. It was built for dictating a sentence. v1.9 builds on it for hours of speech with a time on every word."
     },
     {
       "q": "When do names come from RT Story Tracker?",
-      "a": "v1.11, which needs facts in Story Tracker's v3.8 and its dictionary in v3.12, which isn't built yet. A chapter can come across in v1.7, because App Link already carries that."
+      "a": "v1.12, which needs facts in Story Tracker's v3.8 and its dictionary in v3.12, which isn't built yet. A chapter can come across in v1.8, because App Link already carries that."
     },
     {
       "q": "Will the app upload to Audible or my podcast host?",
-      "a": "No. It makes the files and you send them, so it needs no store login. The episode pack in v1.12 is everything your host's upload page asks for."
+      "a": "No. It makes the files and you send them, so it needs no store login. The episode pack in v1.13 is everything your host's upload page asks for."
     },
     {
       "q": "What if work stops after a release?",
@@ -60,11 +60,11 @@
     },
     {
       "q": "Can I replace Google's AI audiobooks with better ones?",
-      "a": "That's the plan in v1.5: a complete set of files the way Google asks, marked Human narrator or Synthesized voice. Try it on one book first, because Google's help doesn't describe the swap."
+      "a": "That's the plan in v1.6, after 1.5.0: a complete set of files the way Google asks, marked Human narrator or Synthesized voice. Try it on one book first, because Google's help doesn't describe the swap."
     },
     {
       "q": "Can the app learn my voice and read the book in it?",
-      "a": "v1.17 makes a voice from a short reading, on your own computer, with Chatterbox, which is MIT for its code and model files. You read a consent sentence into the app first, every time, and the audio is always labelled as synthesized, so ACX won't take it."
+      "a": "v1.18 makes a voice from a short reading, on your own computer, with Chatterbox, which is MIT for its code and model files. You read a consent sentence into the app first, every time, and the audio is always labelled as synthesized, so ACX won't take it."
     },
     {
       "q": "Can I reuse my ACX recordings elsewhere?",
