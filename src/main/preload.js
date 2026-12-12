@@ -5,7 +5,7 @@ const calls = ['state', 'newProject', 'openProject', 'micAccess', 'monitor', 're
   'exportStart', 'exportNext', 'exportWrite', 'exportSize', 'exportRead', 'exportMeasure', 'exportLevels', 'exportAgain', 'exportFinish', 'exportAbort',
   'importPick', 'importRead', 'importBegin', 'importChunk', 'importEnd', 'ui', 'setSettings',
   'showNew', 'episodeNew', 'showSet', 'musicSet', 'episodeNotes', 'episodeNotesText', 'episodeExportStart', 'copyText',
-  'smartStatus', 'smartGet', 'smartRemove', 'practice', 'guides', 'aboutInfo', 'copyDetails', 'openLink', 'document', 'checkUpdates', 'updateStatus', 'installUpdate'];
+  'smartStatus', 'smartGet', 'smartRemove', 'practice', 'guides', 'aboutInfo', 'copyDetails', 'openLink', 'document', 'checkUpdates', 'updateStatus', 'installUpdate', 'linkState', 'linkSet', 'linkPair', 'linkUnlink'];
 
 const rt = Object.fromEntries(calls.map((name) => [name, (...args) => ipcRenderer.invoke(`rt:${name}`, ...args)]));
 rt.recChunk = (samples) => ipcRenderer.send('rt:recChunk', samples);

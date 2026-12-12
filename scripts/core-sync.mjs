@@ -1,5 +1,5 @@
-// Takes a shared Recon Towers module into this app at a tag. Copied from RT Markdown Reader. Here only the theme uses it
-// (scripts/theme-sync.mjs).
+// Takes a shared Recon Towers module into this app at a tag. Copied from RT Markdown Reader. Here it takes in recon-core's
+// update-notice, and the theme uses the same logic (scripts/theme-sync.mjs).
 //
 //   node scripts/core-sync.mjs v0.1.0            copy the shared files and write core.lock
 //   node scripts/core-sync.mjs v0.1.0 --check    compare the copies here with that tag; writes nothing
@@ -10,7 +10,7 @@
 // here and fails if one was edited, removed or added to. It clones with the Git login already on this computer; no token
 // is read, written down or printed.
 //
-// Never edit a file under src/main/core/. Change it in recon-core, tag it there, and run this with the new tag.
+// Never edit a file under src/renderer/core/. Change it in recon-core, tag it there, and run this with the new tag.
 //
 // The same logic takes in the shared theme (recon-theme): scripts/theme-sync.mjs is this with other settings.
 import { execFileSync } from 'node:child_process';
@@ -23,8 +23,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 /** A shared repository this app takes from: which of its folders, where they land, and the lock that records them. */
 export const CORE = {
   repository: 'neogentrics/recon-core',
-  pieces: ['read-aloud'],
-  into: 'src/main/core',          // inside src/main/, which is what the installer packages
+  pieces: ['update-notice'],
+  into: 'src/renderer/core',      // the update card runs in the page, so it lands with the page's files
   lock: 'core.lock',
   script: 'scripts/core-sync.mjs',
 };

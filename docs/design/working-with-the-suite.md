@@ -76,7 +76,7 @@ From the suite plan, 18 November 2026. Planned across the suite and not built ye
 
 ## What it does over App Link today
 
-Nothing: this app is design only, and building is paused, so it sends and receives nothing yet (the suite's table, checked 27 November 2026). When it is built, it takes `markdown` and `text` and does something with the `chapter` kind. The suite's proposal that `hello` returns `kinds` is in decision 23, waiting for the owner.
+**Built, not released** (11 December 2026, [decision 35](../decisions.md)): a switch in Preferences, off by default, and nothing listens until it is on. It answers `hello` (taking no document and no kinds), `pair` (asking the person each time), `unlink`, and `open_document`, which it refuses with `not_allowed` until v1.7. Apps are linked by id, so a link survives an update, and it lists the apps found and linked in Preferences. When it is built for v1.7, it takes `markdown` and `text` and does something with the `chapter` kind. The suite's proposal that `hello` returns `kinds` is in decision 23, waiting for the owner.
 
 ## Writing patterns
 

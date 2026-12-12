@@ -183,7 +183,7 @@ const eventually = async (check, what, seconds = 90) => {
   }
   assert.fail(`Waited ${seconds} s for ${what}`);
 };
-const barShows = `!document.getElementById('updateBar').hidden && document.getElementById('updateBarText').textContent.includes(${JSON.stringify(NEXT)})`;
+const barShows = `!document.querySelector('.rt-update-notice').hidden && document.querySelector('.rt-update-text').textContent.includes(${JSON.stringify(NEXT)})`;
 const menuHas = (id) => `!!require('electron').Menu.getApplicationMenu().getMenuItemById(${JSON.stringify(id)})`;
 
 test('a built copy updates itself from a release on this computer', { skip, timeout: 900000 }, async (t) => {
@@ -212,7 +212,7 @@ test('a built copy updates itself from a release on this computer', { skip, time
     assert.deepStrictEqual(await app.evaluate('window.rt.updateStatus()'), { state: 'idle', version: '' });
     assert.ok(server.requests.filter((r) => r.name === FEED).length >= 2, 'it did read the release, twice');
     assert.strictEqual(installers().length, 0, 'and downloaded nothing');
-    assert.strictEqual(await app.evaluate(`document.getElementById('updateBar').hidden`), true);
+    assert.strictEqual(await app.evaluate(`document.querySelector('.rt-update-notice').hidden`), true);
     await app.kill();
     open.leave();
   });
@@ -231,9 +231,9 @@ test('a built copy updates itself from a release on this computer', { skip, time
     for (const r of server.requests) assert.ok([undefined, NOBODY].includes(r.headers['x-user-staging-id']), `${r.name} was asked for with the id ${r.headers['x-user-staging-id']}`);
     assert.ok(server.requests.some((r) => r.headers['x-user-staging-id'] === NOBODY), 'the blank id took the place of the real one');
     assert.deepStrictEqual([await inMain(menuHas('restartUpdate')), await inMain(menuHas('checkUpdates'))], [true, false]);
-    // The strip is named, explained and readable.
-    await app.namesAll('the update strip');
-    assert.deepStrictEqual((await unreadable(app, '#updateBar')).failed, []);
+    // The card is named, explained and readable.
+    await app.namesAll('the update card');
+    assert.deepStrictEqual((await unreadable(app, '.rt-update-notice')).failed, []);
     if (process.env.RTAS_SHOT) fs.writeFileSync(process.env.RTAS_SHOT, Buffer.from((await app.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
 
     // A change of the person's, to see afterwards.
@@ -246,14 +246,14 @@ test('a built copy updates itself from a release on this computer', { skip, time
     await app.evaluate(`window.__seconds = 0; window.rt.onRecStatus((s) => { window.__seconds = s.seconds; });`);
     await app.press('r');
     await app.until('window.__seconds >= 2', 'it to record', 40);
-    await app.evaluate(`document.getElementById('updateBarRestart').click(); true`);
-    await app.until(`/Stop recording first/.test(document.getElementById('updateBarText').textContent)`, 'the refusal');
+    await app.evaluate(`document.getElementById('updateCardRestart').click(); true`);
+    await app.until(`/Stop recording first/.test(document.querySelector('.rt-update-why').textContent)`, 'the refusal');
     await app.until('window.__seconds >= 4', 'the recording to carry on');
     assert.ok(computer.is(OLD));
     await app.press('r');
     await app.until(`!document.body.classList.contains('recording') && !document.getElementById('listen').hidden`, 'the take to be saved');
 
-    await app.tabTo('updateBarRestart');
+    await app.tabTo('updateCardRestart');
     await app.evaluate(`document.activeElement.click(); true`);
     open.leave();
     assert.notStrictEqual(await Promise.race([app.gone, wait(60000).then(() => 'still running')]), 'still running', 'the old version closed');
