@@ -51,7 +51,7 @@ computer. Until they are, keep a copy of any recording you care about.
 
 ## What it does
 
-In version 1.4.0:
+In version 1.5.0 (what is new in it is marked *1.5.0*):
 
 | | |
 |---|---|
@@ -73,9 +73,9 @@ In version 1.4.0:
 | **Help on every control** | A small eye icon beside most controls says in plain words what it does, in all four languages. |
 | **A fuller tutorial** | Fourteen steps on a practice book, from listening through editing, cleaning up and chapters to the finished files. |
 | **Updates itself** | The installed Windows app and the Linux AppImage download new versions and offer *Restart to update*. |
-| **Your themes** | The suite's 26 themes and four looks, including Crystal, shared with the other Recon Towers apps. Buttons stand apart from their bars in every one. |
-| **App Link** | Off until you turn it on in Preferences. Then the other Recon Towers apps on your computer can find this one and ask to link, and you answer each time. It sends and receives no documents yet. |
-| **One update card** | The card every Recon Towers app shows when an update is ready, with *Restart to update* and *Later*. |
+| **Your themes** | The suite's 26 themes and four looks, shared with the other Recon Towers apps. *In 1.5.0:* Crystal as the fourth look, and buttons that stand apart from their bars in every one. |
+| **App Link** *(1.5.0)* | Off until you turn it on in Preferences. Then the other Recon Towers apps on your computer can find this one and ask to link, and you answer each time. It sends and receives no documents yet. |
+| **One update card** *(1.5.0)* | The card every Recon Towers app shows when an update is ready, with *Restart to update* and *Later*. |
 
 *App Link is tested with made-up apps on the other end: it hasn't been tried with a real RT Story Tracker yet.*
 
@@ -84,7 +84,7 @@ over two hours, haven't been tried yet.*
 
 ## What's next
 
-**1.4.0** is everything under *What it does*. After it come checks against each store's rules, more
+**1.5.0** is what is released (App Link, Crystal and the one update card, on top of everything in 1.4.0). After it come checks against each store's rules in 1.6, more
 than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).

@@ -14,10 +14,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   and explained and are in all four languages. Customize Theme, and the settings the Help guides link to, open the section
   that holds them. Tested with the keyboard and a simulated pointer on all three systems; not tried with a real screen reader.
 
+### Documentation
+- **Store rules read at the source** (9 December 2026): the figures for ACX, Google Play Books, Apple Books, Voices by INaudio and Kobo, each with its address and what is still unconfirmed, in `docs/design/store-rules-read-2026-12-09.md`. Nothing in the app changed; the store checks are still planned for 1.6.0.
+
+## [1.5.0] - not yet released
+
 Three things the suite needs before its apps can work together: App Link, the shared themes at their newest, and the one
-update card. The version number isn't decided yet. Tested on Windows, Mac and Linux by the automated tests, with made-up
-apps on the other end of App Link; **not tried with a real RT Story Tracker**, and not on a Mac's Keychain or a Windows
-user's real key storage (the tests keep keys without encryption, because CI's computers have none to ask).
+update card. Tested on Windows, Mac and Linux by the automated tests, with made-up apps on the other end of App Link; **not
+tried with a real RT Story Tracker**, and not on a Mac's Keychain or a Windows user's real key storage (the tests keep keys
+without encryption, because CI's computers have none to ask). Store checks are not in this version: they are planned for 1.6.0.
 
 ### Added
 - **App Link**, off until you turn it on. The switch is in *Preferences*. While it is off nothing listens and no address is
@@ -45,6 +50,12 @@ user's real key storage (the tests keep keys without encryption, because CI's co
   is next started and leaves a dot on the Help button. A copy that can't replace itself (a Mac, the `.deb`, the portable file)
   shows *Version X is available* with *Open the download page* once *Check for Updates* has found one. If the app can't restart
   yet (recording, writing a file) the card says why. It never takes the keyboard.
+
+### Fixed
+- **Contrast under Crystal.** With Paper, Crystal and a custom accent, the active switch in a row of switches (for example the
+  looks in Preferences) measured 2.95 to 1 because Crystal's sheen lay over it. The app now leaves the sheen off the lit
+  switch when a custom accent is chosen, which keeps its words over 4.5 to 1. The contrast tests cover every theme and look.
+  The same sheen is in the shared `crystal.css`, so it is being raised with the suite's themes.
 
 ## [1.4.0] - 2026-12-07
 

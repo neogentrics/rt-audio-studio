@@ -32,8 +32,8 @@ Built to [the suite's rules](https://github.com/neogentrics/rt-markdown-reader/b
 | The dictionary | No | Story Tracker's v3.8 for facts, and **its dictionary, which isn't built yet**: v3.12 |
 | Telling RT Author Desk | No | Author Desk's v1.5 "What was made" |
 
-So v1.11 can't be finished until Story Tracker reaches v3.12. Until then the app uses a list of its own, or Reader's pronunciation
-lists. Nothing before v1.11 needs it.
+So v1.12 can't be finished until Story Tracker reaches v3.12. Until then the app uses a list of its own, or Reader's pronunciation
+lists. Nothing before v1.12 needs it.
 
 **Story Tracker's id changed.** It's `rt-story-tracker` from 3.7.1, and was `storytracker`. Reader's `docs/app-suite.md` still shows the
 old id, and needs updating there.

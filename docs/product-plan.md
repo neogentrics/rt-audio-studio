@@ -69,6 +69,6 @@ audio masters and the episodes.
 | Mac won't allow the microphone in an unsigned app | Step zero tests it. If it fails, the Mac build needs signing before 1.0 |
 | Transcripts are too slow in WebAssembly | Step zero times it. ONNX Runtime's native engine is MIT, and is the fallback |
 | A store changes its rules | Rules are dated data, shown with their source, and checked at every release |
-| Our readings disagree with a store's | Meters are tested against published test files, and the app never promises acceptance. A real ACX submission is the final proof of v1.5 |
+| Our readings disagree with a store's | Meters are tested against published test files, and the app never promises acceptance. A real ACX submission is the final proof of v1.6 |
 | Heavy cleanup makes a voice sound unnatural | Gentle by default, with before and after always one key away |
 | It's the slow project, and might stop at any release | Every release is finished and useful alone, and a project is ordinary files |
