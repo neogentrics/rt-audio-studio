@@ -51,7 +51,7 @@ computer. Until they are, keep a copy of any recording you care about.
 
 ## What it does
 
-In version 1.4.0, and in 1.5.0 where marked (built and tested, not yet released):
+In version 1.5.0 (what is new in it is marked *1.5.0*):
 
 | | |
 |---|---|
@@ -84,7 +84,7 @@ over two hours, haven't been tried yet.*
 
 ## What's next
 
-**1.4.0** is what is released, and **1.5.0** (App Link, Crystal and the one update card) is built and waiting for the owner's yes. After them come checks against each store's rules in 1.6, more
+**1.5.0** is what is released (App Link, Crystal and the one update card, on top of everything in 1.4.0). After it come checks against each store's rules in 1.6, more
 than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).
