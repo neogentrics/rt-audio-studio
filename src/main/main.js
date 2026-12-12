@@ -12,6 +12,7 @@ const { createLinking, linkAllFrom } = require('./link');
 const api = require('./api');
 const words = require('../core/words');
 const { Settings } = require('../core/settings');
+const whatsNew = require('../core/whats-new');
 const { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups } = require('../core/commands');
 const { list: themeList } = require('../core/themes');
 const effects = require('../core/effects');
@@ -235,7 +236,23 @@ function open() {
   ipcMain.handle('rt:updateStatus', trusted(() => fakeUpdate ?? updater.status()));
   // The new version starts while this one is still closing, so this one stops claiming to be the only one running.
   ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
-  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, ...changes }) => { settings.set(changes); return ui(); }));
+  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, ...changes }) => { settings.set(changes); return ui(); }));
+  // What's new. After an update, once for each version: the notes of the versions since the one last shown. A first run has
+  // nothing to be new since, and is only noted. `onStart` is the window asking after it opens; without it, it is the person
+  // asking for this version's notes again (About), which changes nothing.
+  ipcMain.handle('rt:whatsNew', trusted(({ onStart } = {}) => {
+    const current = app.getVersion();
+    let changelog = '';
+    try { changelog = api.disk.readFile(path.join(ROOT, 'CHANGELOG.md')).toString('utf8'); } catch { /* a copy without it has nothing to show */ }
+    if (!onStart) return whatsNew.notesSince(changelog, '', current);
+    const seen = settings.value.seenVersion;
+    if (seen === current) return null;
+    const first = settings.fresh && !seen;
+    const back = seen && whatsNew.older(current, seen);       // an older copy than the one last run: nothing is new, and nothing is forgotten
+    const notes = first || back ? { versions: [] } : whatsNew.notesSince(changelog, seen, current);
+    if (!back) settings.set({ seenVersion: current });
+    return notes.versions.length ? { ...notes, version: current } : null;
+  }));
   // App Link's switch cannot be turned on by a setting changed behind its back: it goes through linking.set, which starts it.
   ipcMain.handle('rt:linkState', trusted(() => linkReply(() => linking.state())));
   ipcMain.handle('rt:linkSet', trusted((on) => linkReply(() => linking.set(on === true))));

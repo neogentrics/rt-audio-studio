@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **What's new**, a window shown once after each update, with the release notes of every version since the one you last saw
+  (the newest four at most). The notes are the ones the app already carries and are written in English; the window itself is
+  in all four languages. It can be read, scrolled and closed from the keyboard, and *What's new in this version* in *About*
+  opens it again at any time, with a button for the full list online. A first install shows nothing. Tested on the app run
+  from its source; not tried with a real screen reader.
+
 ### Documentation
 - **Store rules read at the source** (9 December 2026): the figures for ACX, Google Play Books, Apple Books, Voices by INaudio and Kobo, each with its address and what is still unconfirmed, in `docs/design/store-rules-read-2026-12-09.md`. Nothing in the app changed; the store checks are still planned for 1.6.0.
 
