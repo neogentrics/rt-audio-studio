@@ -22,7 +22,7 @@
     "test": "node --require ./test/tidy.cjs --test \"test/*.test.cjs\"",
     "record-test": "electron src/record-test/main.js",
     "roadmap": "node scripts/make-roadmap-page.cjs",
-    "test:app": "node --require ./test/tidy.cjs --test \"test/e2e/*.test.cjs\"",
+    "test:app": "node --require ./test/tidy.cjs --test --test-concurrency=1 \"test/e2e/*.test.cjs\"",
     "test:packaged": "node --require ./test/tidy.cjs --test \"test/packaged/*.test.cjs\"",
     "icon": "electron scripts/make-icon.cjs",
     "dist:win": "node scripts/dist-win.cjs",
