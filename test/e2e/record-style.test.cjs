@@ -26,8 +26,10 @@ test('a book is recorded chapter by chapter, each file named for its chapter, an
     await app.press('r');
     await app.until(`document.body.classList.contains('recording')`, 'recording');
     await wait(1200);
+    // The app is ready for the next key once it has opened the take and put the focus on Play: before that, R is not heard.
+    await app.evaluate(`document.activeElement.blur(); true`);
     await app.press('r');
-    await app.until(`!document.body.classList.contains('recording') && !document.getElementById('listen').hidden`, 'the take to open');
+    await app.until(`!document.body.classList.contains('recording') && !document.getElementById('listen').hidden && document.activeElement.id === 'play'`, 'the take to open');
     assert.strictEqual(takes().length, before + 1);
     const take = takes().at(-1);
     assert.deepStrictEqual(take.parts, [`${take.base}-001.wav`]);
