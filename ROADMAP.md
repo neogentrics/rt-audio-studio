@@ -145,11 +145,11 @@ The three things the suite needed before its apps could work together. **Release
 
 🙋 Know a book will pass before you send it. This is what the app is most careful about, so it's a release of its own.
 
-**Where it stands (12 December 2026):** nothing in this release is built. The first step is done: the stores' rules were read at their own pages on 9 December and are written down with their addresses and what is still unconfirmed, in [store-rules-read-2026-12-09.md](docs/design/store-rules-read-2026-12-09.md). They differ from the table below in a few places (for instance, Google's `ID_XofY.mp3` file names are for a bulk upload only), so the rows stay as plans until each is built and tested.
+**Where it stands (14 December 2026):** the check for ACX is built, and tested on made-up recordings only; the other stores are not. The first step was: the stores' rules were read at their own pages on 9 December and are written down with their addresses and what is still unconfirmed, in [store-rules-read-2026-12-09.md](docs/design/store-rules-read-2026-12-09.md). They differ from the table below in a few places (for instance, Google's `ID_XofY.mp3` file names are for a bulk upload only), so the rows stay as plans until each is built and tested.
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Check against a store | L | Volume, peaks, noise floor, format, sample rate, file length, room tone and matching channels, for each file, with the exact place that fails. |
+| 🙋 Check against a store | L | **Built for ACX, not yet released.** Volume, peaks, noise floor, format, sample rate, file length, room tone and matching channels, for each file, with the place that fails for peaks, noise and silences. Other stores are still planned. |
 | 🙋 Store profiles | M | ACX and Google Play Books first, the two the owner uses, then Apple Books and Voices by INaudio, and Kobo once its rules are confirmed. Each rule shows where it came from and when it was checked. |
 | 🙋 Replace a Google audiobook | M | Make a better edition of a book Google narrated with its own voice: a complete set of files named the way Google asks, at its quality, marked *Human narrator* or *Synthesized voice*. Tried on one book first. |
 | 🙋 Rights check | S | Each book records who narrated it and under what deal. A title on an ACX exclusive deal, which runs seven years, is held back from other stores until you confirm the deal allows it. |

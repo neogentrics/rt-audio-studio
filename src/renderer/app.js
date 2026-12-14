@@ -41,8 +41,10 @@
   // ---- The project and its takes ----
 
   function showProject(state) {
+    if (state.project?.dir !== project?.dir) { acx = null; $('acxState').textContent = ''; }
     project = state.project;
     $('workspace').hidden = !project;
+    showCheck();
     $('projectName').textContent = project ? project.name : t('app.noProject');
     if (!project) return;
     showChapters();
@@ -647,6 +649,73 @@
     }
   }
 
+  // ---- The store check (ACX) ----
+  let acx = null;                // the last report, for this project
+
+  const number = (v, digits = 1) => (v === -Infinity ? '−∞' : v.toLocaleString(t.lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+  /** A measured figure, with a second decimal where one would read as the limit it has just missed. */
+  const figure = (v, ...limits) => number(v, limits.some((limit) => Math.abs(v - limit) < 0.05 && v !== limit) ? 2 : 1);
+
+  function finding(f, rules) {
+    const [low, high] = rules.roomSeconds;
+    if (f.rule === 'bitRate') return f.constant ? t('check.r_bitRate', { value: f.rates.join(', '), min: rules.kbps }) : t('check.r_variable', { min: rules.kbps });
+    if (f.rule === 'sampleRate') return t('check.r_sampleRate', { value: f.value, want: rules.sampleRate });
+    if (f.rule === 'length') return t('check.r_length', { value: clock(f.value), minutes: f.minutes });
+    if (f.rule === 'rms') return t('check.r_rms', { value: figure(f.value, ...rules.rmsDb), low: rules.rmsDb[0], high: rules.rmsDb[1] });
+    if (f.rule === 'peak') return t('check.r_peak', { value: figure(f.value, rules.peakDb), at: clock(f.at, true), max: rules.peakDb });
+    if (f.rule === 'floor') return t('check.r_floor', { value: figure(f.value, rules.floorDb), at: clock(f.at, true), max: rules.floorDb });
+    if (f.rule === 'head' || f.rule === 'tail') return t(`check.r_${f.rule}`, { value: number(f.value), low, high });
+    if (f.rule === 'quiet') return t('check.r_quiet', { value: number(f.value), at: clock(f.at, true), max: rules.quietSeconds });
+    if (f.rule === 'channels') return t(f.value === 1 ? 'check.r_mono' : 'check.r_stereo');
+    return t(`check.r_${f.rule}`);
+  }
+
+  function showCheck() {
+    $('acxReport').hidden = !acx;
+    if (!acx) return;
+    const { rules, files } = acx;
+    const pass = files.filter((f) => f.ok).length;
+    $('acxState').textContent = t('check.summary', { folder: acx.folder, n: files.length, pass, fail: files.length - pass });
+    $('acxFiles').replaceChildren(...files.map((f) => {
+      const head = Object.assign(document.createElement('strong'), { textContent: t(f.ok ? 'check.passes' : 'check.fails', { name: f.name }) });
+      const li = item(head);
+      li.dataset.file = f.name;
+      li.dataset.ok = String(f.ok);
+      const wrong = f.findings.filter((x) => !x.ok);
+      if (wrong.length) {
+        const list = document.createElement('ul');
+        list.append(...wrong.map((x) => { const one = item(finding(x, rules)); one.dataset.rule = x.rule; return one; }));
+        li.append(list);
+      }
+      const notes = [f.sample ? t('check.isSample') : '', f.figures
+        ? t('check.figures', { rms: number(f.figures.rmsDb), peak: number(f.figures.peakDb), floor: number(f.figures.floorDb), length: clock(f.figures.seconds) }) : ''].filter(Boolean);
+      for (const note of notes) li.append(Object.assign(document.createElement('div'), { className: 'small', textContent: note }));
+      return li;
+    }));
+    $('acxMissing').replaceChildren(...acx.missing.map((what) => { const li = item(t(`check.missing_${what}`)); li.dataset.missing = what; return li; }));
+    $('acxSource').textContent = t('check.source', { date: new Date(`${rules.read}T12:00:00`).toLocaleDateString(t.lang, { dateStyle: 'long' }) });
+    $('acxOurs').textContent = t('check.ours', { db: rules.roomDb });
+  }
+
+  async function checkAcx() {
+    if (!project || $('bookPanel').hidden || busy || recording || editing) return;
+    player?.pause();
+    setBusy(true);
+    acx = null;
+    showCheck();
+    try {
+      const report = await window.media.checkFolder((n, total, name) => { $('acxState').textContent = t('check.working', { n, total, name }); });
+      $('acxState').textContent = '';
+      acx = report;
+      showCheck();
+    } catch (err) {
+      $('acxState').textContent = reason(err);
+    } finally {
+      setBusy(false);
+      $('acxChoose').focus();
+    }
+  }
+
   function showStarts() {
     const starts = take?.starts ?? [];
     $('chapterStarts').hidden = !starts.length;
@@ -1190,7 +1259,7 @@
 
   function setBusy(on) {
     busy = on;
-    for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters']) $(id).disabled = on || (id === 'record' && !mic);
+    for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters', 'acxChoose']) $(id).disabled = on || (id === 'record' && !mic);
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
     if (project?.kind === 'episode') { episodeChoices(); showMusic('episode'); }
@@ -1486,6 +1555,8 @@
   for (const id of ['sampleChapter', 'sampleStart', 'sampleLength']) $(id).addEventListener('change', saveSample);
   $('bookFormat').addEventListener('change', bookChoices);
   $('exportChapters').addEventListener('click', () => exportChapters());
+  $('acxChoose').addEventListener('click', () => checkAcx());
+  $('acxOpen').addEventListener('click', () => rt.openLink('acxRules'));
   $('introChoose').addEventListener('click', () => chooseCredit('opening'));
   $('outroChoose').addEventListener('click', () => chooseCredit('closing'));
   $('introRemove').addEventListener('click', () => removeCredit('opening'));
@@ -1627,6 +1698,7 @@
     copyTimes: () => copyText(notesTimes),
     copyNotes: () => copyText(notesFull),
     exportChapters: () => exportChapters(),
+    checkAcx: () => checkAcx(),
     chooseCover: () => { if (project && !$('bookPanel').hidden) changeCover(true); },
     exportAudiobook: () => exportAudiobook(),
     recipeSave: () => { if (take) { if ($('recipeName').value.trim()) saveRecipe(); else $('recipeName').focus(); } },

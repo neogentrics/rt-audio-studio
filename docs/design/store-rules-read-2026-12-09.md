@@ -12,6 +12,7 @@ This is the first step of the store checks (ROADMAP v1.6, **Planned, not built**
 on **9 December 2026**, and the address is beside it. It sits next to [store-rules.md](store-rules.md), which is the older note (6 and 17
 November 2026) and has not been changed yet: where the two differ, this one is newer, and the differences are listed at the end.
 Nothing here is a promise that any store will accept a book. The checks will show each rule's address and this date.
+(Since 14 December the ACX check is built, in `src/core/store-check.js`; its figures are the ACX table below.)
 
 ## ACX
 

@@ -146,3 +146,7 @@ code { font-family: var(--font-mono); background: var(--inline-code-bg); color: 
   .tab[aria-current="true"], .seg button.active, #paletteList button[aria-selected="true"] { outline: 3px solid Highlight; }
 }
 #appLinkApps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+/* The store check: each file, then what's wrong with it. */
+#acxFiles, #acxMissing { margin: 4px 0; padding-inline-start: 1.2em; display: grid; gap: 6px; }
+#acxFiles ul { margin: 2px 0; padding-inline-start: 1.2em; }
+#acxReport { display: grid; gap: 6px; justify-items: start; }
