@@ -16,6 +16,26 @@ const SAFE_BASE = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/;   // a base from project.json
 const two = (n) => String(n).padStart(2, '0');
 const stamp = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`;
 
+/** How a project's recordings are filed (v1.6): each named for the chapter it's read into, or by date and time as a show is. */
+const RECORD_STYLES = ['chapter', 'podcast'];
+
+/** The project's own choice, or else what suits its kind: a book goes chapter by chapter, a show or an episode doesn't. */
+const recordStyle = (project, kind) => (RECORD_STYLES.includes(project.data.recordStyle) ? project.data.recordStyle : kind ? 'podcast' : 'chapter');
+
+const LETTERS = { ß: 'ss', æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ø: 'o', Ø: 'O', đ: 'd', Đ: 'D', ł: 'l', Ł: 'L', þ: 'th', Þ: 'Th' };
+
+/**
+ * A chapter's name as the start of a file name: plain letters, figures, spaces and hyphens, which every system, and every
+ * version of this app, can hold (see SAFE_BASE). Accents are dropped. A name in letters that can't be written that way, or
+ * with nothing left, gives `fallback`.
+ */
+function fileLabel(name, fallback) {
+  const plain = String(name ?? '').replace(/[ßæÆœŒøØđĐłŁþÞ]/g, (c) => LETTERS[c]).normalize('NFKD').replace(/\p{M}/gu, '');
+  if (/(?![A-Za-z])\p{L}/u.test(plain)) return fallback;
+  const safe = plain.replace(/['’]/g, '').replace(/[^A-Za-z0-9-]+/g, ' ').replace(/^[ -]+/, '').slice(0, 60).replace(/[ -]+$/, '');
+  return safe || fallback;
+}
+
 class Project {
   constructor(disk, dir, data) {
     this.disk = disk;
@@ -76,13 +96,16 @@ class Project {
   }
 
   /**
-   * List a take that's about to be recorded or imported. Its name is free: no file in takes/ starts with it.
+   * List a take that's about to be recorded or imported. Its name is free: no file in takes/ starts with it. `label` names
+   * its files in place of the date and time.
    */
-  addTake({ sampleRate, channels, source = 'recorded', device = null, original = null, parent = null, now = new Date() }) {
-    const used = new Set([...this.filesByBase().keys(), ...this.data.takes.map((t) => t.base)]);
+  addTake({ sampleRate, channels, source = 'recorded', device = null, original = null, parent = null, label = null, now = new Date() }) {
+    // Compared without capitals, because Windows and Mac file names are.
+    const used = new Set([...this.filesByBase().keys(), ...this.data.takes.map((t) => t.base)].map((b) => b.toLowerCase()));
+    const start = label ?? stamp(now);
     let number = this.data.nextTake;
-    let base = `${stamp(now)}_Take-${number}`;
-    while (used.has(base)) base = `${stamp(now)}_Take-${++number}`;
+    let base = `${start}_Take-${number}`;
+    while (used.has(base.toLowerCase())) base = `${start}_Take-${++number}`;
     const take = {
       id: base, base, name: `Take ${number}`, created: now.toISOString(), source, device, original,
       sampleRate, channels, frames: 0, parts: [], state: 'recording', ...(parent ? { parent } : {}),
@@ -172,4 +195,4 @@ function syncedFolder(dir) {
   return m ? m[1] : null;
 }
 
-module.exports = { Project, syncedFolder, stamp };
+module.exports = { Project, syncedFolder, stamp, fileLabel, recordStyle, RECORD_STYLES };

@@ -31,6 +31,7 @@ The folder's name ends in `.rtaudio`, so the system can open it in the app. Name
 
 - Each take is recorded as it comes from the microphone, at its own sample rate, with no processing. Files are WAV, split at an hour so no file nears the format's 4 GB limit, and joined again by the app.
 - A take is written once and never touched again.
+- A take's files are named `<start>_Take-<number>`, with a number that is never reused in the project. Chapter by chapter, the start is the chapter's name in plain letters (`The River_Take-3`); podcast style, or with no chapter chosen, it is the date and time. A file is never renamed, so it keeps the name the chapter had when it was recorded.
 - Space: an hour of mono at 48 kHz in 32-bit is about 690 MB, and 24-bit about 520 MB. A book's raw takes can pass 20 GB, so the app shows what's left and warns early.
 
 ## Why a recording can't be lost

@@ -13,13 +13,13 @@ const WARN_SECONDS = 15 * 60;
 const LATE_MS = 400;
 
 class RecordSession {
-  constructor({ project, sampleRate, channels, device = null, source = 'recorded', parent = null, now = () => Date.now(), partSeconds, reserve = RESERVE }) {
+  constructor({ project, sampleRate, channels, device = null, source = 'recorded', parent = null, label = null, now = () => Date.now(), partSeconds, reserve = RESERVE }) {
     this.project = project;
     this.disk = project.disk;
     this.now = now;
     this.reserve = reserve;
     if (this.lowOnSpace()) throw new Error('There isn’t enough free space on this disk to start a take.');
-    this.take = project.addTake({ sampleRate, channels, device, source, parent, now: new Date(now()) });
+    this.take = project.addTake({ sampleRate, channels, device, source, parent, label, now: new Date(now()) });
     this.writer = new TakeWriter({ disk: this.disk, dir: project.takesDir, name: this.take.base, sampleRate, channels, flushSeconds: FLUSH_SECONDS, partSeconds });
     this.cacheFile = path.join(project.dir, 'cache', `${this.take.base}.peaks`);
     this.cache = null;
