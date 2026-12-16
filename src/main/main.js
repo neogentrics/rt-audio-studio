@@ -42,7 +42,7 @@ const FILES = new Map([
   ['/notice-shim.js', path.join(RENDERER, 'notice-shim.js')],
   ...['update-notice.js', 'update-notice.css'].map((name) => [`/core/update-notice/${name}`, path.join(RENDERER, 'core', 'update-notice', name)]),
   // The shared theme, as copied from recon-theme at a tag (theme.lock).
-  ...['theme.css', 'glass.css', 'metallic.css', 'crystal.css', 'buttons.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
+  ...['theme.css', 'glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'buttons.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
   ['/vendor/mediabunny.js', module_('mediabunny', 'dist', 'bundles', 'mediabunny.min.cjs')],
   ['/vendor/mp3-encoder.js', module_('@mediabunny', 'mp3-encoder', 'dist', 'bundles', 'mediabunny-mp3-encoder.min.js')],
   ['/vendor/flac-encoder.js', module_('@mediabunny', 'flac-encoder', 'dist', 'bundles', 'mediabunny-flac-encoder.min.js')],

@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-## [1.5.1] - not yet released
+## [1.5.1] - 2026-12-15
 
 A fix for the looks. On 1.5.0, Crystal, Glass, Metallic and Solid finished only the top toolbar and the theme pop-up; the main
 area, panels, cards, dialogs, list rows, buttons and menus got nothing, and the theme pop-up had a scroll box inside each group.
@@ -35,7 +35,11 @@ This release makes each look reach every surface and shows the themes as one pla
 ### Documentation
 - **Store rules read at the source** (9 December 2026): the figures for ACX, Google Play Books, Apple Books, Voices by INaudio and Kobo, each with its address and what is still unconfirmed, in `docs/design/store-rules-read-2026-12-09.md`. Nothing in the app changed; the store checks are still planned for 1.6.0.
 
-## [1.5.0] - not yet released
+**Also in 1.5.1**
+- **Preferences is in sections**, like RT Story Tracker's and RT Markdown Reader's: Appearance, Your colours, Toolbar, General and App Link.
+- **Five more looks:** Neon Glow, Matte, Retro CRT, Holographic and Carbon (shared theme v0.6.0).
+
+## [1.5.0] - 2026-12-11
 
 Three things the suite needs before its apps can work together: App Link, the shared themes at their newest, and the one
 update card. Tested on Windows, Mac and Linux by the automated tests, with made-up apps on the other end of App Link; **not
