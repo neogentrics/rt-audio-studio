@@ -29,9 +29,9 @@ input[type="checkbox"] { accent-color: var(--accent); } input[type="color"] { pa
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 7px 12px; background: var(--toolbar-fill); border-bottom: 1px solid var(--chrome-border); }
 .toolbar p { margin-inline-end: auto; color: var(--text-soft); }
 #tools { display: flex; flex-wrap: wrap; gap: 4px; }
-.tb-btn { display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; background: transparent; border-color: transparent; color: var(--text); }
-.tb-btn svg { width: 20px; height: 20px; flex: none; }
-.tb-btn span { display: none; }
+.toolbar .tb-btn, #prefsX { display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; background: transparent; border-color: transparent; color: var(--text); }
+.toolbar .tb-btn svg, #prefsX svg { width: 20px; height: 20px; flex: none; }
+.toolbar .tb-btn span { display: none; }
 #tools.names .tb-btn span { display: inline; }
 #tools.small .tb-btn { padding: 2px 4px; } #tools.small svg { width: 15px; height: 15px; }
 
@@ -45,7 +45,7 @@ main { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr)
 .tab[aria-current="true"] { border: 2px solid var(--accent); font-weight: 600; }
 .panels { display: grid; gap: 12px; align-content: start; }
 section { background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; align-content: start; }
-.small { font-size: 12.5px; color: var(--muted); }
+.small { font-size: 12.5px; color: var(--text-soft); }
 .keys { background: var(--page); border-radius: 7px; padding: 6px 10px; }
 #recordWarning { font-weight: 700; color: var(--del-text); }
 #advice[data-state="clipping"]::before, #advice[data-state="quiet"]::before { content: "▲ "; color: var(--del-text); }
@@ -58,15 +58,21 @@ body.recording #recordTime { font-weight: 700; }
 canvas { width: 100%; background: var(--page); color: var(--accent); caret-color: var(--text); border: 1px solid var(--rule-strong); border-bottom-color: var(--del-text); border-radius: 6px; direction: ltr; }
 progress { width: 100%; accent-color: var(--accent); }
 
-.popover { position: absolute; inset-inline-end: 10px; top: 50px; z-index: 5; width: min(380px, 94vw); max-height: 80vh; overflow: auto; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; }
+#themePop { position: absolute; inset-inline-end: 10px; top: 50px; z-index: 5; width: min(380px, 94vw); max-height: calc(100vh - 80px); overflow-y: auto; }
+.popover { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
 .seg button.active { border: 2px solid var(--accent); font-weight: 700; }
-/* The list of themes scrolls by itself, so Look and Typeface stay in sight below it. The room around it is the focus ring's. */
-#themeChoices { display: grid; gap: 4px; max-height: 45vh; overflow-y: auto; margin: -4px; padding: 4px; }
-#themeChoices h3 { margin: 6px 0 0; font-size: .85em; font-weight: 600; }
+/* The themes, laid out as RT Markdown Reader's are (its v3.16): under each group's name a plain grid, two to a row and one when a name
+   is long, with a swatch beside each name. Nothing inside scrolls. The pop-up does, as a whole, only when the window is too small. */
+.pop-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text); margin: 10px 0 6px; }
+#themeChoices > :first-child { margin-top: 0; }
+.seg.seg-themes { display: grid; grid-template-columns: repeat(2, 1fr); }
+.seg.seg-themes.one { grid-template-columns: 1fr; }
+.seg-themes button { display: flex; align-items: center; gap: 6px; text-align: start; min-width: 0; padding: 5px 6px; }
+.theme-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A theme's own colours stay as they are whatever the window's are: they're a picture of it. */
-.swatch { display: inline-flex; margin-inline-end: 6px; vertical-align: -2px; border: 1px solid var(--rule-strong); border-radius: 3px; overflow: hidden; forced-color-adjust: none; }
-.swatch i { width: 7px; height: 13px; }
+.theme-sw { flex: none; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--rule-strong); forced-color-adjust: none;
+  background: linear-gradient(135deg, var(--sw-desk) 0 38%, var(--sw-page) 38% 70%, var(--sw-accent) 70%); }
 dialog { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); width: min(640px, 94vw); max-height: 86vh; }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog.shortcuts[open] { display: grid; gap: 8px; align-content: start; }
@@ -161,7 +167,14 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 .prefs-nav [role=tab] { flex: none; text-align: start; justify-content: flex-start; border-color: transparent; background: transparent; }
 .prefs-nav [role=tab][aria-selected=true] { border: 2px solid var(--accent); font-weight: 700; }
 .prefs-panes { min-width: 0; overflow: auto; padding: 12px 18px 18px; }
-.prefs-pane { display: grid; gap: 8px; align-content: start; max-width: 34rem; }
+.prefs-pane { background: none; border: 0; box-shadow: none; padding: 0; display: grid; gap: 8px; align-content: start; max-width: 34rem; }
 .prefs-pane[hidden] { display: none; }
 .prefs-pane h3 { margin: 0 0 4px; }
 @media (max-width: 560px) { .prefs-body { grid-template-columns: 8rem minmax(0, 1fr); } .prefs-panes { padding: 10px 12px 14px; } }
+
+/* Glass over a desk or panel colour of your own: the cards and dialogs keep the sheen but are solid, so their words stay readable
+   (the same as the suite does for its toolbar and side panels). */
+:root[data-surface="glass"][data-own-colours]:not([data-theme="contrast"]) :is(dialog, .popover, .find-bar, .palette) {
+  background: var(--g-sheen-panel, none), var(--page);
+  backdrop-filter: none;
+}

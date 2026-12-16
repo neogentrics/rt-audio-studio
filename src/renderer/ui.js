@@ -19,6 +19,8 @@ function applyTheme() {
   Object.assign(document.documentElement.dataset, { theme, tone, surface: s.surface, colors: s.colorSafe ? 'safe' : 'normal', font: s.font });
   const font = s.brand.bodyFont ? `:root body { font-family: "${s.brand.bodyFont}", var(--font-sans); }` : '';
   custom.replaceSync(`${appCss(s.brand)}\n${font}`);
+  // Frosted glass takes on the desk behind it: with a colour of your own for the panels or the desk, the body's cards stay solid.
+  document.documentElement.toggleAttribute('data-own-colours', !!(s.brand.panel || s.brand.background));
 }
 
 const option = (value, label) => new Option(label, value);
@@ -35,16 +37,13 @@ function choiceButton(home, setting, value, label) {
   return b;
 }
 
-/** Three of a theme's colours, as a small picture beside its name. */
+/** Three of a theme's colours, as a small picture beside its name (RT Markdown Reader's `.theme-sw`). */
 function swatch(colours) {
   const out = document.createElement('span');
-  out.className = 'swatch';
+  out.className = 'theme-sw';
   out.setAttribute('aria-hidden', 'true');
-  out.append(...[colours.desk, colours.page, colours.accent].map((colour) => {
-    const part = document.createElement('i');
-    part.style.background = colour;
-    return part;
-  }));
+  // Set through the style object, which the page's content policy allows; an inline style attribute it doesn't.
+  for (const [name, value] of [['--sw-desk', colours.desk], ['--sw-page', colours.page], ['--sw-accent', colours.accent]]) out.style.setProperty(name, value);
   return out;
 }
 
@@ -57,17 +56,29 @@ function themeGroupsOf(make) {
   ];
 }
 
+/**
+ * The pop-up's themes, laid out as RT Markdown Reader's are: under each group's name, one plain grid of buttons (two to a
+ * row, one if a name is long), a small swatch beside each name. Nothing in it scrolls: the pop-up does, as a whole, when the
+ * window is too small for it.
+ */
 function fillThemes() {
   const home = $('themeChoices');
-  const row = (buttons) => { const div = document.createElement('div'); div.className = 'seg'; div.append(...buttons); return div; };
+  const grid = (buttons) => {
+    const div = document.createElement('div');
+    div.className = `seg seg-themes${buttons.some((b) => b.title.length > 14) ? ' one' : ''}`;
+    div.append(...buttons);
+    return div;
+  };
   home.replaceChildren(...themeGroupsOf((value, label, theme) => {
     const b = choiceButton(home, 'theme', value, label);
-    if (theme) b.prepend(swatch(theme.swatch));
+    b.title = label;
+    const name = Object.assign(document.createElement('span'), { className: 'theme-name', textContent: label });
+    b.replaceChildren(...(theme ? [swatch(theme.swatch), name] : [name]));
     return b;
   }).flatMap((part) => {
-    if (part.auto) return [row([part.auto])];
-    const heading = Object.assign(document.createElement('h3'), { id: `themes-${part.group.id}`, textContent: part.group.label });
-    const buttons = row(part.items);
+    if (part.auto) return [grid([part.auto])];
+    const heading = Object.assign(document.createElement('div'), { className: 'pop-label', id: `themes-${part.group.id}`, textContent: part.group.label });
+    const buttons = grid(part.items);
     buttons.setAttribute('role', 'group');
     buttons.setAttribute('aria-labelledby', heading.id);
     return [heading, buttons];

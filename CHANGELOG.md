@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-15
+
+A fix for the looks. On 1.5.0, Crystal, Glass, Metallic and Solid finished only the top toolbar and the theme pop-up; the main
+area, panels, cards, dialogs, list rows, buttons and menus got nothing, and the theme pop-up had a scroll box inside each group.
+This release makes each look reach every surface and shows the themes as one plain wrapped list, as RT Markdown Reader does.
+
+### Fixed
+- **The looks reach the whole window.** The shared theme finishes a part by its class name, and this app's cards, buttons in the
+  panels, list rows and Preferences tabs had names of their own, so they got no finish. They now carry the suite's names
+  (`popover`, `tb-btn`, `tab`, with `row-selected` for the chosen row under Crystal), set in this app's own `look-parts.js` and
+  kept right as the screen changes. The shared theme files are untouched. The desk behind the panels stays the theme's own
+  flat colour under every look, as it does in RT Markdown Reader.
+- **The theme pop-up is one plain wrapped list**, with a heading and two columns of swatch-and-name buttons for each group and
+  no scroll box inside another. The pop-up scrolls as a whole only when the window is too small. (Preferences already used
+  RT Markdown Reader's list of themes, so it did not change.)
+- **Glass over a colour of your own**: cards and dialogs stay solid when you choose a panel or desk colour, so their words stay
+  readable.
+
 ### Changed
 - **Preferences is in sections**, as RT Story Tracker's and RT Markdown Reader's are: *Appearance*, *Your colours*, *Toolbar*,
   *General* and *App Link* down the left, and one on show at a time, instead of one long list. The up and down arrow keys
@@ -17,7 +35,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Documentation
 - **Store rules read at the source** (9 December 2026): the figures for ACX, Google Play Books, Apple Books, Voices by INaudio and Kobo, each with its address and what is still unconfirmed, in `docs/design/store-rules-read-2026-12-09.md`. Nothing in the app changed; the store checks are still planned for 1.6.0.
 
-## [1.5.0] - not yet released
+**Also in 1.5.1**
+- **Preferences is in sections**, like RT Story Tracker's and RT Markdown Reader's: Appearance, Your colours, Toolbar, General and App Link.
+- **Five more looks:** Neon Glow, Matte, Retro CRT, Holographic and Carbon (shared theme v0.6.0).
+
+## [1.5.0] - 2026-12-11
 
 Three things the suite needs before its apps can work together: App Link, the shared themes at their newest, and the one
 update card. Tested on Windows, Mac and Linux by the automated tests, with made-up apps on the other end of App Link; **not

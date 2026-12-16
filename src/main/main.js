@@ -35,6 +35,7 @@ const FILES = new Map([
   ['/words.js', path.join(RENDERER, 'words.js')],
   ['/explain.js', path.join(RENDERER, 'explain.js')],
   ['/ui.js', path.join(RENDERER, 'ui.js')],
+  ['/look-parts.js', path.join(RENDERER, 'look-parts.js')],
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
   // The shared update card, as copied from recon-core at a tag (core.lock), and the line that lets its plain script load.
