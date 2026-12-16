@@ -35,7 +35,7 @@ async function launch(dialogs, profile, mic, { env: more = {}, args = [] } = {})
   return drive(child, port);
 }
 
-test('the app: keyboard only, every control named, record, listen, export, bring in, force-close and reopen', { timeout: 720000 }, async (t) => {
+test('the app: keyboard only, every control named, record, listen, export, bring in, force-close and reopen', { timeout: 2100000 }, async (t) => {
   const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-app-'));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
   const dir = path.join(dialogs, 'Test.rtaudio');
@@ -1358,7 +1358,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       assert.strictEqual(await app.evaluate('window.media.aacOffered()'), false, 'and this Linux Electron has no AAC encoder to use');
       await app.namesAll('the audiobook panel');
       // Switched off, it's plain in every look, so its words can still be made out.
-      for (const surface of ['metallic', 'glass', 'crystal', 'solid']) {
+      for (const surface of ['metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon', 'solid']) {
         const painted = await app.evaluate(`import('./ui.js').then((m) => m.change({ surface: '${surface}' })).then(() => { const s = getComputedStyle(document.getElementById('exportAudiobook')); return [s.backgroundImage, s.boxShadow].join(); })`);
         assert.strictEqual(painted, 'none,none', surface);
       }

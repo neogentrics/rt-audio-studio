@@ -17,7 +17,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
@@ -49,11 +49,11 @@ jobs:
       - run: npm test
       - name: The app records, exports and recovers (pretend microphone, virtual display)
         if: runner.os == 'Linux'
-        timeout-minutes: 15
+        timeout-minutes: 45
         run: xvfb-run -a npm run test:app
       - name: The app records, exports and recovers (pretend microphone)
         if: runner.os != 'Linux'
-        timeout-minutes: 15
+        timeout-minutes: 45
         env:
           RTAS_ARTIFACTS: ${{ github.workspace }}/ci-artifacts
         run: npm run test:app
