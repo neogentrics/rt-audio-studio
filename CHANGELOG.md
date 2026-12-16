@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Preferences is in sections**, as RT Story Tracker's and RT Markdown Reader's are: *Appearance*, *Your colours*, *Toolbar*,
+  *General* and *App Link* down the left, and one on show at a time, instead of one long list. The up and down arrow keys
+  move between the sections and `Tab` goes into the one on show. `Esc` or a click outside the window closes it, and the window
+  takes the size it needs, or the whole window when that is small, with the section scrolling by itself. The tabs are named
+  and explained and are in all four languages. Customize Theme, and the settings the Help guides link to, open the section
+  that holds them. Tested with the keyboard and a simulated pointer on all three systems; not tried with a real screen reader.
+
 ### Documentation
 - **Store rules read at the source** (9 December 2026): the figures for ACX, Google Play Books, Apple Books, Voices by INaudio and Kobo, each with its address and what is still unconfirmed, in `docs/design/store-rules-read-2026-12-09.md`. Nothing in the app changed; the store checks are still planned for 1.6.0.
 

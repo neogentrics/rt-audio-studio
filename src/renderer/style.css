@@ -143,6 +143,25 @@ code { font-family: var(--font-mono); background: var(--inline-code-bg); color: 
   canvas { color: CanvasText; caret-color: Highlight; border-color: CanvasText; }
   #meterFill { background: CanvasText; }
   #meter.clipped #meterFill { background: Highlight; }
-  .tab[aria-current="true"], .seg button.active, #paletteList button[aria-selected="true"] { outline: 3px solid Highlight; }
+  .tab[aria-current="true"], .seg button.active, #paletteList button[aria-selected="true"], .prefs-nav [role=tab][aria-selected="true"] { outline: 3px solid Highlight; }
 }
 #appLinkApps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+/* Preferences in sections: a list of tabs down the left and one section at a time beside it. The window takes what it needs
+   up to a size, and in a small window it takes the window, with the section scrolling by itself. */
+dialog.prefs-window { padding: 0; width: min(46rem, calc(100vw - 2rem)); max-width: none; height: min(34rem, calc(100vh - 2rem)); max-height: none; overflow: hidden; }
+dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; align-content: stretch; }
+.prefs-head, .prefs-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; }
+.prefs-head { border-bottom: 1px solid var(--rule-strong); }
+.prefs-head h2 { margin: 0; }
+.prefs-head form { margin: 0; }
+.prefs-foot { justify-content: flex-end; border-top: 1px solid var(--rule-strong); }
+.prefs-foot form { margin: 0; }
+.prefs-body { display: grid; grid-template-columns: 11rem minmax(0, 1fr); min-height: 0; }
+.prefs-nav { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; overflow-y: auto; border-inline-end: 1px solid var(--rule-strong); }
+.prefs-nav [role=tab] { flex: none; text-align: start; justify-content: flex-start; border-color: transparent; background: transparent; }
+.prefs-nav [role=tab][aria-selected=true] { border: 2px solid var(--accent); font-weight: 700; }
+.prefs-panes { min-width: 0; overflow: auto; padding: 12px 18px 18px; }
+.prefs-pane { display: grid; gap: 8px; align-content: start; max-width: 34rem; }
+.prefs-pane[hidden] { display: none; }
+.prefs-pane h3 { margin: 0 0 4px; }
+@media (max-width: 560px) { .prefs-body { grid-template-columns: 8rem minmax(0, 1fr); } .prefs-panes { padding: 10px 12px 14px; } }
