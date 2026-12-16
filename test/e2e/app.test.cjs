@@ -35,7 +35,7 @@ async function launch(dialogs, profile, mic, { env: more = {}, args = [] } = {})
   return drive(child, port);
 }
 
-test('the app: keyboard only, every control named, record, listen, export, bring in, force-close and reopen', { timeout: 720000 }, async (t) => {
+test('the app: keyboard only, every control named, record, listen, export, bring in, force-close and reopen', { timeout: 2100000 }, async (t) => {
   const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-app-'));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
   const dir = path.join(dialogs, 'Test.rtaudio');

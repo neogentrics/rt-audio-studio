@@ -89,7 +89,9 @@ function fillChoices() {
   fillThemes();
   for (const box of document.querySelectorAll('#themePop .seg[data-choice]')) {
     const setting = box.dataset.choice;
-    box.replaceChildren(...valuesFor(setting).map(([value, label]) => choiceButton(box, setting, value, label)));
+    // The pop-up has room for the first four looks. All of them are in Preferences and the command palette.
+    const values = setting === 'surface' ? valuesFor(setting).slice(0, 4) : valuesFor(setting);
+    box.replaceChildren(...values.map(([value, label]) => choiceButton(box, setting, value, label)));
   }
   for (const select of document.querySelectorAll('#prefs select[data-setting]')) {
     if (select.dataset.setting === 'theme') {
