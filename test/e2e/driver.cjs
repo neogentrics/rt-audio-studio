@@ -111,10 +111,10 @@ async function drive(child, port) {
   await until("document.documentElement.dataset.ready === 'true'", 'the page to load');
 
   const KEYS = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40, F1: 112, ' ': 32, End: 35, Home: 36, ArrowLeft: 37, ArrowRight: 39 };
-  const press = async (key, { ctrl = false, alt = false } = {}) => {
+  const press = async (key, { ctrl = false, alt = false, shift = false } = {}) => {
     const text = key === 'Enter' ? '\r' : key.length === 1 ? key : undefined;
     const base = { key, code: key === ' ' ? 'Space' : key.length === 1 ? `Key${key.toUpperCase()}` : key, windowsVirtualKeyCode: KEYS[key] ?? (/^[a-z0-9]$/i.test(key) ? key.toUpperCase().charCodeAt(0) : 0) };
-    const modifiers = (ctrl ? (process.platform === 'darwin' ? 4 : 2) : 0) | (alt ? 1 : 0);
+    const modifiers = (ctrl ? (process.platform === 'darwin' ? 4 : 2) : 0) | (alt ? 1 : 0) | (shift ? 8 : 0);
     const typed = ctrl ? undefined : text;
     await send('Input.dispatchKeyEvent', { type: typed ? 'keyDown' : 'rawKeyDown', ...base, modifiers, ...(typed ? { text: typed } : {}) });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base, modifiers });
