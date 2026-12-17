@@ -29,6 +29,8 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 **Released in 1.5.0:** the shared themes at `recon-theme` v0.5.0 with buttons that stand apart in every theme and look and *Crystal* as a fourth look; the shared update card from `recon-core` v0.2.0; and App Link with its switch in Preferences, off by default, plus the question when another app's Link all starts this one. All three pass the automated tests on Windows, Mac and Linux. It is out as [1.5.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.0). **Untried:** a real RT Story Tracker linking with this app (the tests use made-up apps), and keys in a real Keychain or Windows key store (CI's computers have none, so the tests keep keys unencrypted). RT Story Tracker doesn't tell an app it was started by Link all yet, so for now the person turns App Link on here first. The store checks are **planned for 1.6.0** and are not in 1.5.0.
 
+**Asked for by the owner, 16 December 2026 (not started, no version yet):** view, edit and scrub the details inside the files the app opens and exports. That covers title, artist, album artist, album (the show or book), track or episode number, season or disc, year, genre (Podcast or Audiobook), cover art, narrator, description and copyright, and removing hidden fields such as the software used and dates, so a file says whose it is and sorts correctly in any media player. A suggestion on top, not yet agreed: save these once per show or book, so only the title and number change. One shared part in `recon-core` for every Recon Towers app that edits files, built in RT Press first, with this app adding the audio tags; no GPL or AGPL libraries. Exports must still meet ACX's rules. Bugs come first.
+
 **Two ideas from the owner, for after the alphas (plans only, nothing built, waiting for him):** on first launch the app offers *Link all of them?* for the other installed Recon Towers apps it is not linked to, and each app still asks for its own click, so one yes never links everything silently; and *Open in Recon Media Player* beside a recording or export, shown only when Media Player is installed, otherwise the file opens in whatever the system normally uses. Both need the apps to find each other when closed, which goes into `recon-core` once, and Media Player waits for its 1.0. This app stays standalone without it.
 
 | Release | Theme | Status |
@@ -37,7 +39,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.0](#v10--record-edit-clean-up-and-a-book) | Record, edit, clean up and a book | ✅ Released ([1.0.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0)) |
 | [First alpha](docs/alpha-plan.md) | A test build of everything in v1.0 for the owner and a friend, `0.1.0-alpha.1` | ✅ Published as a [pre-release](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1), now replaced by 1.0.0 |
 | [v1.4](#v14--a-show-in-episodes-and-help-on-every-control) | A show in episodes, and help on every control | ✅ Released ([1.4.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0)) |
-| [v1.5](#v15--app-link-the-update-card-and-themes-v050) | App Link, the shared update card and themes v0.5.0 | ✅ Released ([1.5.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.0)) |
+| [v1.5](#v15--app-link-the-update-card-and-themes-v050) | App Link, the shared update card and themes v0.5.0 | ✅ Released ([1.5.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.0), fixed in [1.5.1](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.1)) |
 | [v1.6](#v16--store-checks) | Store checks | Planned |
 | [v1.7](#v17--the-page) | The page | Planned |
 | [v1.8](#v18--more-than-one-voice) | More than one voice | Planned |
@@ -131,7 +133,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 ## v1.5 — App Link, the update card and themes v0.5.0
 
-The three things the suite needed before its apps could work together. **Released as 1.5.0** on 12 December 2026, built and tested on Windows, Mac and Linux. Nothing here is store checking: that is v1.6.
+The three things the suite needed before its apps could work together. **Released as 1.5.0** on 12 December 2026, built and tested on Windows, Mac and Linux. Nothing here is store checking: that is v1.6. **[1.5.1](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.1)**, 16 December 2026, fixed the looks so they reach the whole window, not only the top bar, and made the theme picker one plain list.
 
 | Feature | Size | Details |
 |---|:-:|---|
