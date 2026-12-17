@@ -3,6 +3,7 @@
 A book is a list of chapters, read in order. Each chapter holds takes, and each of those keeps its own edits and effects. The list shows each chapter's running time and the total.
 
 - **New chapter** adds one. Select a chapter, and new recordings and audio you bring in go into it.
+- **Recording files** says how takes are saved. **Chapter by chapter** (how a book starts out) names a take's file for the chapter you record it into, such as `The River_Take-3`, with accents left out. **Podcast style** (how a show or an episode starts out) names it by date and time. Files already made are never renamed, even if you rename the chapter.
 - Drag a chapter to move it. By keyboard, press `Alt+Up` or `Alt+Down` on it, or use the buttons.
 - Rename it, put the open take in it, or take the open take out. Only an empty chapter can be deleted.
 
