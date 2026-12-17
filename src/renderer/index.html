@@ -285,6 +285,18 @@
       <p id="audiobookWhy" role="note" hidden></p>
       <p id="audiobookResult" aria-live="polite"></p>
       <p class="small" data-t="book.source"></p>
+      <h3 data-t="check.title" data-explain="acxCheck"></h3>
+      <p data-t="check.intro"></p>
+      <div class="row"><button id="acxChoose" data-explain="acxChoose" data-t="check.choose"></button></div>
+      <p id="acxState" aria-live="polite"></p>
+      <div id="acxReport" hidden>
+        <ul id="acxFiles"></ul>
+        <ul id="acxMissing"></ul>
+        <p id="acxSource" class="small"></p>
+        <p id="acxOurs" class="small"></p>
+        <p class="small" data-t="check.notChecked"></p>
+        <button id="acxOpen" data-explain="acxOpen" data-t="check.open"></button>
+      </div>
     </section>
     <section id="showPanel" aria-labelledby="showTitle" hidden>
       <h2 id="showTitle" data-explain="showTitle" data-t="show.title"></h2>

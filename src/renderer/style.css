@@ -178,3 +178,7 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
   background: var(--g-sheen-panel, none), var(--page);
   backdrop-filter: none;
 }
+/* The store check: each file, then what's wrong with it. */
+#acxFiles, #acxMissing { margin: 4px 0; padding-inline-start: 1.2em; display: grid; gap: 6px; }
+#acxFiles ul { margin: 2px 0; padding-inline-start: 1.2em; }
+#acxReport { display: grid; gap: 6px; justify-items: start; }

@@ -26,3 +26,10 @@ These reminders are from ACX's requirements, dated 15 April 2026. Stores change 
 **Export the audiobook file** makes one `.m4b` with a chapter for each section, using the room tone settings above. It's made on Windows and Mac only, with the system's own AAC encoder. Linux has no licensed AAC encoder built in, and the AAC patent pool is still active, so the app doesn't offer it there. MP3 and FLAC work on every system.
 
 Play your file in the players your listeners use before you rely on it.
+
+## Check for ACX
+**Check a folder of files** reads finished files, such as the chapter files you exported, and says which meet ACX's audio rules. For each one that doesn't, it says what is wrong and, where it can, when in the file. It changes nothing.
+
+It looks at the volume, peaks and noise floor, the room tone at each end, long silences, the file's length, its MP3 bit rate and sample rate, mono or stereo across the files, and the file name. Where ACX says no way to measure something, the report says how the app does.
+
+It can't hear whether a person narrates or what the credits say, and it doesn't look at the cover. Passing is not a promise that ACX will accept a book.

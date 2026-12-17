@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Check for ACX**, the first of the store checks. In a book's panel, choose a folder of finished files and each one is
+  read against ACX's audio rules: volume, peaks, noise floor, room tone at each end, silences, length, MP3 bit rate and
+  sample rate, mono or stereo across the files, and the file name. What fails is listed with its figure and, for peaks,
+  noise and silences, the time in the file. Nothing is changed. The rules are the ones read on ACX's page on 9 December
+  2026, and the report says so and links to it. Where ACX gives no way to measure something, the app's way is stated:
+  quiet is below -45 dB, the peak is the highest sample, and spaces, hyphens and underscores in names are let through.
+  Not checked: who narrates, what the credits and section headers say, one chapter to a file, and the cover. Tested on
+  made-up recordings and the app's own export; **not yet proved by a real ACX submission**.
+
 ## [1.5.1] - 2026-12-15
 
 A fix for the looks. On 1.5.0, Crystal, Glass, Metallic and Solid finished only the top toolbar and the theme pop-up; the main

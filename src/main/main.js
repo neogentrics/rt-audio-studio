@@ -15,6 +15,7 @@ const { Settings } = require('../core/settings');
 const { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups } = require('../core/commands');
 const { list: themeList } = require('../core/themes');
 const effects = require('../core/effects');
+const { ACX } = require('../core/store-check');
 const smartEngine = require('../core/denoise');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -67,7 +68,7 @@ function chooser() {
   return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
     if (testDir) {
       const fs = require('node:fs');
-      if (kind === 'import' || kind === 'cover') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
+      if (kind === 'import' || kind === 'cover' || kind === 'check') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
       if (kind === 'folder') return testDir;
       if (kind === 'newShow' || kind === 'show') return path.join(testDir, 'Show.rtshow');
@@ -95,6 +96,10 @@ function chooser() {
     }
     if (kind === 'folder') {
       const picked = await dialog.showOpenDialog(win, { title: 'Where to put the book’s files', defaultPath: folder, properties: ['openDirectory', 'createDirectory'] });
+      return picked.canceled ? null : picked.filePaths[0];
+    }
+    if (kind === 'check') {
+      const picked = await dialog.showOpenDialog(win, { title: 'The folder of files to check', defaultPath: folder, properties: ['openDirectory'] });
       return picked.canceled ? null : picked.filePaths[0];
     }
     if (kind === 'cover') {
@@ -208,6 +213,7 @@ function open() {
     report: `https://github.com/${REPOSITORY}/issues`,
     source: `https://github.com/${REPOSITORY}`,
     download: RELEASES_PAGE,
+    acxRules: ACX.url,
   };
   const DOCUMENTS = { license: 'LICENSE', notices: 'THIRD_PARTY_NOTICES.md' };
   const details = () => `RT Audio Studio ${app.getVersion()}. Electron ${process.versions.electron}, Chromium ${process.versions.chrome}, Node ${process.versions.node}. ${os.type()} ${os.release()} ${process.arch}`;
