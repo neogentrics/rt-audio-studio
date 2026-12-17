@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **What's new**, a window shown once after each update, with the release notes of every version since the one you last saw
+  (the newest four at most). The notes are the ones the app already carries and are written in English; the window itself is
+  in all four languages. It can be read, scrolled and closed from the keyboard, and *What's new in this version* in *About*
+  opens it again at any time, with a button for the full list online. A first install shows nothing. Tested on the app run
+  from its source; not tried with a real screen reader.
+
 ## [1.5.1] - 2026-12-15
 
 A fix for the looks. On 1.5.0, Crystal, Glass, Metallic and Solid finished only the top toolbar and the theme pop-up; the main

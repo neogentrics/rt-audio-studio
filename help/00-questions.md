@@ -11,6 +11,9 @@ It depends on how you got the app.
 
 Your projects and recordings stay as they are. Version 1.0.0 can't update itself, so coming from it you install the next version by hand once.
 
+## What changed in an update?
+The first time you start a new version, a window says what changed. Close it with `Esc`. To read it again, open **About** and choose **What's new in this version**. The notes are written in English.
+
 ## What happens if the app or computer stops while I'm recording?
 Sound is written to disk as you speak. Open the project again and the unfinished take is repaired and listed as *recovered*. After a forced close you can lose up to the last second. A power cut also depends on your disk.
 

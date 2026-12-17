@@ -433,6 +433,13 @@
   <form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form>
 </dialog>
 
+<dialog id="whatsNew" class="shortcuts whats-new" aria-labelledby="whatsNewTitle">
+  <h2 id="whatsNewTitle" data-explain="whatsNewNotes" data-t="about.whatsNew"></h2>
+  <p id="whatsNewIn" class="small" data-t="about.whatsNewIn"></p>
+  <div id="whatsNewNotes" class="notes" role="region" tabindex="0" autofocus lang="en" data-t-label="about.whatsNew" data-explained-by="whatsNewNotes"></div>
+  <div class="row"><button id="whatsNewOnline" data-explain="whatsNewOnline" data-t="about.whatsNewOnline"></button><form method="dialog"><button id="whatsNewClose" class="big-btn" data-t="prefs.close"></button></form></div>
+</dialog>
+
 <dialog id="update" class="shortcuts" data-t-label="menu.checkUpdates">
   <p id="updateText" role="status"></p>
   <p id="updateHow"></p>
