@@ -134,3 +134,32 @@ test('once an update is ready, the Help menu says Restart to Update in place of 
   assert.ok(ready.includes('restartUpdate: about.restartVersion 1.5.0'));
   assert.ok(!ready.some((i) => i.startsWith('checkUpdates:')));
 });
+
+test('the update library gets a logger that never throws, even when the output is gone', async () => {
+  const { safeLogger } = require('../src/main/safe-logger');
+  // A console whose pipe is closed: every write throws, as it does when whatever started the app has gone away.
+  const closed = new Proxy({}, { get: () => () => { throw Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }); } });
+  const logger = safeLogger(closed);
+  for (const level of ['info', 'warn', 'error', 'debug']) assert.doesNotThrow(() => logger[level]('Checking for update', { a: 1 }), level);
+  // And a console that works still gets the line.
+  const lines = [];
+  safeLogger({ info: (...a) => lines.push(['info', ...a]) }).info('Found version 1.5.2');
+  assert.deepStrictEqual(lines, [['info', 'Found version 1.5.2']]);
+  // The updater hands it to electron-updater, in place of the console that the library uses on its own.
+  const { engine } = make();
+  assert.ok(engine.logger, 'a logger is set');
+  for (const level of ['info', 'warn', 'error', 'debug']) assert.strictEqual(typeof engine.logger[level], 'function', level);
+  assert.notStrictEqual(engine.logger, console);
+});
+
+test('a failed update check on a closed output is only a failed check', async () => {
+  const realError = console.error;
+  console.error = () => { throw Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }); };
+  try {
+    const engine = standIn(async () => { throw new Error('offline'); });
+    const { updater } = make({ engine, ask: async () => ({ state: 'current', version: '1.4.0' }) });
+    const answer = await updater.check();
+    assert.strictEqual(answer.state, 'current', 'it still answers');
+    engine.emit('error', new Error('offline'));   // the library's own error event: logging it can't throw either
+  } finally { console.error = realError; }
+});
