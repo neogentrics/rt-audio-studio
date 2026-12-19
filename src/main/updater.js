@@ -10,10 +10,13 @@
 // Two things are this app's own. It never restarts while it's recording or writing a file. And electron-updater sends
 // with each look a random id that it keeps on the computer: here every copy sends the same blank one instead.
 const { offered, early } = require('../core/update');
+const { safeLogger } = require('./safe-logger');
 
 const FIRST_LOOK_MS = 8000;
 const LOOK_EVERY_MS = 6 * 60 * 60 * 1000;
 const NOBODY = '00000000-0000-0000-0000-000000000000';
+// Writes to the console, and never throws if that output has gone away (see safe-logger.js).
+const log = safeLogger();
 
 /** Whether this copy of the app can replace itself. */
 function canSelfUpdate({ platform, env, packaged }) {
@@ -36,6 +39,7 @@ function createUpdater({ version, engine, ask, busy, onStatus = () => {}, timers
   const say = (state, about = status.version) => { status = { state, version: about }; onStatus(status); };
 
   if (engine) {
+    engine.logger = safeLogger();   // the library's own logger is the console, which can throw on a closed pipe
     engine.autoDownload = true;
     engine.autoInstallOnAppQuit = true;
     engine.allowDowngrade = false;
@@ -48,7 +52,7 @@ function createUpdater({ version, engine, ask, busy, onStatus = () => {}, timers
     engine.on('update-available', (info) => { if (!(status.state === 'ready' && status.version === info.version)) say('downloading', info.version); });
     engine.on('update-downloaded', (info) => say('ready', info.version));
     engine.on('error', (err) => {
-      console.error(`Updating: ${err?.message ?? err}`);
+      log.error(`Updating: ${err?.message ?? err}`);
       if (installing) { installing = false; onInstallFailed(); say('download-failed'); } else if (status.state === 'downloading') say('download-failed');
     });
   }
@@ -69,7 +73,7 @@ function createUpdater({ version, engine, ask, busy, onStatus = () => {}, timers
       // Not while recording: nothing else should be asking for the disk or the network then. It looks again later.
       const quietly = async () => {
         if (busy() === 'recording') return;
-        try { await look(); } catch (err) { console.error(`Updating: ${err?.message ?? err}`); }
+        try { await look(); } catch (err) { log.error(`Updating: ${err?.message ?? err}`); }
       };
       timers.setTimeout(quietly, FIRST_LOOK_MS);
       timers.setInterval(quietly, LOOK_EVERY_MS)?.unref?.();
@@ -82,7 +86,7 @@ function createUpdater({ version, engine, ask, busy, onStatus = () => {}, timers
           const found = await look();
           return found?.isUpdateAvailable ? { ...status, selfUpdates: true } : { state: 'current', version, selfUpdates: true };
         } catch (err) {
-          console.error(`Updating: ${err?.message ?? err}`);
+          log.error(`Updating: ${err?.message ?? err}`);
           // The release's update files couldn't be read. Asking the other way can still give an answer and a link.
         }
       }

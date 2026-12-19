@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **A closed output can no longer upset an update check.** The update library writes its notes to the console, and when
+  whatever started the app has gone away that write throws "write EPIPE". The library now gets a logger that never throws,
+  as RT Markdown Reader's does, and the app's own update notes go through it too.
+
+### Changed
+- **The build is checked for updating from the last release.** On Windows, the last release's Setup is installed, then the new
+  Setup over it, for one person and for everyone: same folder, old program replaced, settings kept, one entry in Add/Remove
+  Programs, and the app starts. This runs only in CI.
+
 ## [1.5.1] - 2026-12-15
 
 A fix for the looks. On 1.5.0, Crystal, Glass, Metallic and Solid finished only the top toolbar and the theme pop-up; the main
