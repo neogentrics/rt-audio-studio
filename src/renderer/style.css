@@ -178,3 +178,5 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
   background: var(--g-sheen-panel, none), var(--page);
   backdrop-filter: none;
 }
+#micTestOut { max-height: 30vh; overflow: auto; white-space: pre-wrap; font: 12px/1.5 var(--font-mono); margin: 0 0 8px; }
+#micNote:empty { display: none; }
