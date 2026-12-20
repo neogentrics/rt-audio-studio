@@ -225,6 +225,7 @@ function open() {
     // Under test, GitHub isn't asked: the answer is the one for an app with no release.
     ask: () => checkForUpdate(app.getVersion(), testDir ? async () => ({ status: 404 }) : fetch),
     busy: () => service.busy(),
+    quit: (then) => { app.prependOnceListener('quit', then); app.quit(); },
     onStatus: (status) => {
       ui();   // the menus change with it
       if (win && !win.isDestroyed()) win.webContents.send('rt:update', status);

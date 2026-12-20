@@ -81,12 +81,20 @@
       <div class="row">
         <label><span data-t="record.microphone"></span> <select id="mic" data-explain="mic"></select></label>
         <label><span data-t="record.channels"></span> <select id="channels" data-explain="channels"><option value="1" data-t="record.mono"></option><option value="2" data-t="record.stereo"></option></select></label>
+        <label id="inputLabel"><span data-t="record.input"></span> <select id="input" data-explain="input"><option value="auto" data-t="record.inputAuto"></option><option value="1" data-t="record.input1"></option><option value="2" data-t="record.input2"></option><option value="mix" data-t="record.inputMix"></option></select></label>
       </div>
       <div class="row">
         <div id="meter" data-explain="meter" role="meter" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" data-t-label="record.meter"><i id="meterFill"></i></div>
         <span id="meterText" data-t="record.noSound"></span>
       </div>
       <p id="advice" aria-live="polite"></p>
+      <p id="micNote" aria-live="polite"></p>
+      <div class="row"><span id="micInfo"></span> <button id="copyInput" data-explain="copyInput" data-t="record.copyInput" disabled></button> <button id="testMic" data-explain="testMic" data-t="record.testMic" disabled></button> <span id="copyInputState" aria-live="polite"></span></div>
+      <div id="micTest" hidden>
+        <p id="micTestState" aria-live="polite"></p>
+        <pre id="micTestOut"></pre>
+        <div class="row"><button id="copyTest" data-explain="copyTest" data-t="record.copyTest" disabled></button> <span id="copyTestState" aria-live="polite"></span></div>
+      </div>
       <div class="row">
         <button id="record" data-explain="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
         <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>

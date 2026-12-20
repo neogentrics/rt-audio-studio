@@ -13,7 +13,7 @@ function split(samples, channels) {
 }
 
 const CLIP = 0.999;             // a sample this close to full scale has most likely been cut off
-const QUIET_DB = -30;           // speech whose highest peak stays below this is recorded too low
+const QUIET_DB = -42;           // speech whose highest peak stays below this is recorded too low. A laptop's own microphone peaks about -37
 
 /** One piece of sound, as the meter shows it. */
 function measure(samples, channels) {

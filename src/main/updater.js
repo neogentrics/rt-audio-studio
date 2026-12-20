@@ -31,7 +31,7 @@ function canSelfUpdate({ platform, env, packaged }) {
  * `engine` is electron-updater's autoUpdater, or null for a copy that can't replace itself. `ask` is the look that only
  * finds out and gives a link. `busy` says 'recording', 'busy' (writing or reading a file) or null.
  */
-function createUpdater({ version, engine, ask, busy, onStatus = () => {}, timers = { setTimeout, setInterval, setImmediate } }) {
+function createUpdater({ version, engine, ask, busy, quit = (then) => then(), onStatus = () => {}, timers = { setTimeout, setInterval, setImmediate } }) {
   // 'idle' | 'downloading' | 'ready' | 'download-failed', and the version that's about.
   let status = { state: 'idle', version: '' };
   let installing = false;
@@ -100,9 +100,9 @@ function createUpdater({ version, engine, ask, busy, onStatus = () => {}, timers
       if (why) return { done: false, why };
       installing = true;
       onInstallFailed = failed;
-      before();
       // No installer screens on Windows, and the app opens again.
-      timers.setImmediate(() => engine.quitAndInstall(true, true));
+      // The app quits first and the installer starts after it: `quit` takes what to do once it has.
+      timers.setImmediate(() => quit(() => { before(); engine.quitAndInstall(true, true); }));
       return { done: true, why: null };
     },
   };
