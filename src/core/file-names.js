@@ -23,4 +23,4 @@ function exportName(name, fallback) {
   return !clean || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean) ? fallback : clean;
 }
 
-module.exports = { foldName, exportName };
+module.exports = { LETTERS, foldName, exportName };
