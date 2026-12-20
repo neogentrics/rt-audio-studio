@@ -13,6 +13,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   opens it again at any time, with a button for the full list online. A first install shows nothing. Tested on the app run
   from its source; not tried with a real screen reader.
 
+### Fixed
+- **A closed output can no longer upset an update check.** The update library writes its notes to the console, and when
+  whatever started the app has gone away that write throws "write EPIPE". The library now gets a logger that never throws,
+  as RT Markdown Reader's does, and the app's own update notes go through it too.
+
+### Changed
+- **The build is checked for updating from the last release.** On Windows, the last release's Setup is installed, then the new
+  Setup over it, for one person and for everyone: same folder, old program replaced, settings kept, one entry in Add/Remove
+  Programs, and the app starts. This runs only in CI.
+
+## [1.5.2] - 2026-12-16
+
+External microphones and audio interfaces.
+
+### Fixed
+- A microphone plugged into one input of an audio interface was recorded at half its level or less, because a mono take was
+  the average of that input and the empty one. A mono take is now made from the input the sound is coming in on, and the
+  meter, the check before a take and the take all use that same sound.
+- A chosen microphone that was unplugged was silently replaced by the system's default. It now stays chosen, shows as not
+  connected, and comes back by itself when it's plugged in again.
+- The chosen microphone was forgotten when the app was closed.
+- "Too quiet" was said of ordinary laptop microphones. The warning now starts below −42 dB instead of −30 dB.
+
+### Added
+- **Input**: Automatic, Input 1, Input 2 or Both mixed, for a mono take from a device with more than one input.
+- **Test this microphone**: tries the chosen microphone seven ways and shows what each way heard on each input, with a button
+  to copy the results.
+- **Copy input details**, and the sample rate and number of inputs under the meter.
+- A message when a microphone refuses the settings asked for, or opens and then sends no sound.
+
 ## [1.5.1] - 2026-12-15
 
 A fix for the looks. On 1.5.0, Crystal, Glass, Metallic and Solid finished only the top toolbar and the theme pop-up; the main
