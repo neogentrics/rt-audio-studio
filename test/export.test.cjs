@@ -52,7 +52,9 @@ test('the check before a take: clipping, too quiet, fine, and not yet heard', ()
     return verdict;
   };
   assert.strictEqual(heard(0.3, 0.5), 'unchecked');
-  assert.strictEqual(heard(0.01, 3), 'quiet');
+  assert.strictEqual(heard(0.005, 3), 'quiet');
+  assert.strictEqual(heard(0.0135, 3), 'ok', 'a laptop’s own microphone, peaking at -37.4 dB');
+  assert.strictEqual(heard(0.0017, 3), 'quiet', 'an interface arriving at -55.4 dB');
   assert.strictEqual(heard(0.3, 3), 'ok');
   assert.strictEqual(heard(1, 3), 'clipping');
 });

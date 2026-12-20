@@ -7,6 +7,16 @@
   let project = null;
   let mic = null;                // the open microphone
   let micRun = 0;
+  let testing = false;           // "Test this microphone" has the device
+  let heardAt = 0;               // when sound last arrived from the open microphone, or when it was opened
+  // The microphone the person chose, by its id and its name, and which of its inputs. Kept between launches.
+  const MIC_KEY = 'rtas.microphone';
+  const INPUT_KEY = 'rtas.input';
+  let wanted = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(MIC_KEY));
+    if (typeof saved?.id === 'string' && saved.id && typeof saved.label === 'string') wanted = saved;
+  } catch { /* nothing saved, or unreadable: the system's default */ }
   let monitoring = false;        // a piece is on its way to the main process
   let verdict = 'unchecked';
   let recording = false;
@@ -99,10 +109,11 @@
   }
 
   function onPiece(samples) {
+    heardAt = Date.now();
     if (recording) { rt.recChunk(samples); return; }
     if (monitoring || changing || !mic) return;
     monitoring = true;
-    rt.monitor(samples, { sampleRate: mic.sampleRate, channels: mic.channels, device: $('mic').value }).then((r) => {
+    rt.monitor(samples, { sampleRate: mic.sampleRate, channels: mic.channels, device: `${$('mic').value}|${$('input').value}` }).then((r) => {
       if (recording) return;
       showLevel(r);
       verdict = r.verdict;
@@ -112,30 +123,108 @@
 
   async function listDevices() {
     const all = await navigator.mediaDevices.enumerateDevices();
-    const fill = (select, kind, fallback) => {
-      const chosen = select.value;
-      const list = all.filter((d) => d.kind === kind && d.deviceId !== 'default' && d.deviceId !== 'communications');
+    const real = (kind) => all.filter((d) => d.kind === kind && d.deviceId !== 'default' && d.deviceId !== 'communications');
+    const fill = (select, list, fallback) => {
       select.replaceChildren(new Option(t('record.systemDefault'), ''), ...list.map((d, i) => new Option(d.label || `${fallback} ${i + 1}`, d.deviceId)));
-      if (list.some((d) => d.deviceId === chosen)) select.value = chosen;
     };
-    fill($('mic'), 'audioinput', t('record.microphone'));
-    fill($('output'), 'audiooutput', t('record.speakers'));
+    const mics = real('audioinput').filter((d) => d.deviceId);
+    fill($('mic'), mics, t('record.microphone'));
+    if (wanted) {
+      // By its id, or by its name if the system has given it a new one. If it isn't here it stays chosen, and says so:
+      // the app doesn't move to another microphone by itself.
+      const named = mics.filter((d) => d.label && d.label === wanted.label);
+      const found = mics.find((d) => d.deviceId === wanted.id) || (named.length === 1 ? named[0] : null);
+      if (found) wanted = { id: found.deviceId, label: found.label || wanted.label };
+      else $('mic').append(new Option(t('record.notConnected', { name: wanted.label }), wanted.id));
+      $('mic').value = wanted.id;
+    }
+    const output = $('output').value;
+    const outputs = real('audiooutput');
+    fill($('output'), outputs, t('record.speakers'));
+    if (outputs.some((d) => d.deviceId === output)) $('output').value = output;
+  }
+
+  const kHz = (rate) => `${Number((rate / 1000).toFixed(2))} kHz`;
+  function showMicInfo() {
+    $('inputLabel').hidden = $('channels').value !== '1';
+    $('copyInput').disabled = !mic;
+    $('testMic').disabled = testing || recording || changing || !project;
+    if (!mic) { $('micInfo').textContent = ''; return; }
+    const inputs = mic.levels.peaks.length || mic.settings.channelCount || 1;
+    const using = mic.channels === 2 ? t('record.stereo') : inputs < 2 ? t('record.mono') : mic.levels.pick === null ? t('record.inputMix') : t('record.inputN', { n: mic.levels.pick + 1 });
+    const text = `${t('record.info', { rate: kHz(mic.sampleRate), inputs, using })}${mic.sampleRate < 32000 ? ` ${t('record.lowRate')}` : ''}`;
+    if ($('micInfo').textContent !== text) $('micInfo').textContent = text;
+  }
+
+  function copyInputDetails() {
+    if (!mic) return;
+    const { deviceId, sampleRate, channelCount, echoCancellation, noiseSuppression, autoGainControl, latency } = mic.settings;
+    const lines = [
+      `RT Audio Studio, ${navigator.userAgent}`,
+      `Microphone: ${mic.label}`,
+      `Device id: ${deviceId}`,
+      `Asked for: ${JSON.stringify(mic.asked)}${mic.refused ? ` (first request refused: ${mic.refused})` : ''}`,
+      `Got: ${JSON.stringify({ sampleRate, channelCount, echoCancellation, noiseSuppression, autoGainControl, latency })}`,
+      `Recording at: ${mic.sampleRate} Hz, ${mic.channels === 2 ? 'stereo' : 'mono'}, input setting ${$('input').value}, using ${mic.levels.pick === null ? 'all inputs' : `input ${mic.levels.pick + 1}`}`,
+      `Peak per input now: ${mic.levels.peaks.map((p, i) => `${i + 1}: ${p > 0 ? `${(20 * Math.log10(p)).toFixed(1)} dB` : 'silent'}`).join(', ') || 'nothing arriving'}`,
+    ];
+    rt.copyText(lines.join('\n')).then(() => { $('copyInputState').textContent = t('episode.copied'); }).catch(fail);
+  }
+
+  async function testMicrophone() {
+    if (testing || recording || changing || !project) return;
+    testing = true;
+    micRun++;
+    const locked = ['mic', 'channels', 'input', 'newProject', 'openProject', 'importAudio', 'export'];
+    const was = locked.map((id) => $(id).disabled);
+    locked.forEach((id) => { $(id).disabled = true; });
+    $('record').disabled = true;
+    $('roomRecord').disabled = true;
+    hideAnyway();
+    $('micTest').hidden = false;
+    $('micTestOut').textContent = '';
+    $('copyTest').disabled = true;
+    $('copyTestState').textContent = '';
+    const old = mic;
+    mic = null;
+    showMicInfo();
+    try {
+      await old?.close();
+      $('micTestOut').textContent = await window.testMic({
+        deviceId: wanted?.id,
+        onStep: (n, of, soFar) => {
+          $('micTestState').textContent = t('record.testStep', { n, of });
+          $('micTestOut').textContent = soFar;
+        },
+      });
+      $('micTestState').textContent = t('record.testDone');
+      $('copyTest').disabled = false;
+    } finally {
+      testing = false;
+      locked.forEach((id, i) => { $(id).disabled = was[i]; });
+      await openMicrophone();
+    }
   }
 
   async function openMicrophone() {
-    if (recording || changing) return;
+    if (recording || changing || testing) return;
     const run = ++micRun;
     $('record').disabled = true;
     $('roomRecord').disabled = true;
     verdict = 'unchecked';
     hideAnyway();
+    $('micNote').textContent = '';
+    $('copyInputState').textContent = '';
     const old = mic;
     mic = null;
+    showMicInfo();
     await old?.close();
     try {
       if (!(await rt.micAccess())) throw new Error(t('record.micRefused'));
+      await listDevices();
+      if (run !== micRun) return;
       const next = await window.openMic({
-        deviceId: $('mic').value, channels: Number($('channels').value), onPiece,
+        deviceId: wanted?.id, channels: Number($('channels').value), input: $('input').value, onPiece,
         onEnded: () => {
           if (recording) stopRecording({ reason: 'mic-gone', message: 'The microphone was disconnected' });
           else openMicrophone();
@@ -143,14 +232,41 @@
       });
       if (run !== micRun) { await next.close(); return; }
       mic = next;
+      heardAt = Date.now();
       await listDevices();
+      if (mic.refused) $('micNote').textContent = t('record.refused', { name: mic.label, rate: kHz(mic.sampleRate) });
       $('record').disabled = busy;
       $('roomRecord').disabled = busy;
       advise('unchecked');
+      showMicInfo();
     } catch (err) {
-      if (run === micRun) $('advice').textContent = t('record.micFailed', { why: err.message });
+      if (run !== micRun) return;
+      $('advice').dataset.state = 'failed';
+      const gone = wanted && (err.name === 'NotFoundError' || (err.name === 'OverconstrainedError' && err.constraint === 'deviceId'));
+      $('advice').textContent = gone ? t('record.gone', { name: wanted.label }) : err.name === 'NotAllowedError' ? t('record.micRefused') : t('record.micFailed', { why: err.message || err.name });
+      showMicInfo();
     }
   }
+
+  // Something was plugged in or unplugged, or the system's default changed. Between takes the microphone is opened again,
+  // so that what is heard is what's chosen. During a take, only the loss of the microphone being recorded matters.
+  async function devicesChanged() {
+    if (!project || testing) return;
+    if (!recording) { await openMicrophone(); return; }
+    if (!wanted) return;
+    const all = await navigator.mediaDevices.enumerateDevices();
+    if (!all.some((d) => d.kind === 'audioinput' && d.deviceId === wanted.id)) await stopRecording({ reason: 'mic-gone', message: 'The microphone was disconnected' });
+  }
+
+  // A microphone that opens and then sends nothing is said out loud.
+  setInterval(() => {
+    if (!mic) return;
+    showMicInfo();
+    const silent = Date.now() - heardAt > 4000;
+    const text = t('record.noData', { name: mic.label });
+    if (silent) $('micNote').textContent = text;
+    else if ($('micNote').textContent === text) $('micNote').textContent = '';
+  }, 500);
 
   // ---- Recording ----
 
@@ -177,7 +293,8 @@
     hideAnyway();
     try {
       player?.pause();
-      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, chapter: chapterId });
+      mic.freeze(true);
+      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, chapter: chapterId });
       job = what;
       recording = true;
       say(job?.room ? t('retake.roomQuiet') : t('record.recording', { name: r.name }));
@@ -188,9 +305,10 @@
       $('liveWave').hidden = false;
       draw($('liveWave'), []);
       showAudiobook();
-      for (const id of ['mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = true;
+      for (const id of ['mic', 'channels', 'input', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = true;
       $('record').focus();
     } finally {
+      if (!recording) mic?.freeze(false);
       changing = false;
     }
   }
@@ -211,7 +329,7 @@
       showAudiobook();
       $('recordTime').textContent = '';
       $('recordWarning').textContent = '';
-      for (const id of ['mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = false;
+      for (const id of ['mic', 'channels', 'input', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = false;
       $('whileRecording').hidden = true;
       $('roomRecord').disabled = !mic;
       job = null;
@@ -241,6 +359,7 @@
       recording = false;
       changing = false;
       verdict = 'unchecked';
+      mic?.freeze(false);
     }
     if (carryOn) {
       const from = await rt.takeSentence(carryOn.parent, carryOn.end);
@@ -1420,7 +1539,20 @@
 
   $('newProject').addEventListener('click', () => switchProject(rt.newProject).catch(fail));
   $('openProject').addEventListener('click', () => switchProject(rt.openProject).catch(fail));
-  $('mic').addEventListener('change', () => openMicrophone().catch(fail));
+  $('mic').addEventListener('change', () => {
+    wanted = $('mic').value ? { id: $('mic').value, label: $('mic').selectedOptions[0].text } : null;
+    try { if (wanted) localStorage.setItem(MIC_KEY, JSON.stringify(wanted)); else localStorage.removeItem(MIC_KEY); } catch { /* chosen for now */ }
+    openMicrophone().catch(fail);
+  });
+  try { $('input').value = localStorage.getItem(INPUT_KEY) || 'auto'; } catch { /* automatic */ }
+  if (!$('input').value) $('input').value = 'auto';
+  $('input').addEventListener('change', () => {
+    try { localStorage.setItem(INPUT_KEY, $('input').value); } catch { /* chosen for now */ }
+    mic?.setInput($('input').value);
+  });
+  $('copyInput').addEventListener('click', copyInputDetails);
+  $('testMic').addEventListener('click', () => testMicrophone().catch(fail));
+  $('copyTest').addEventListener('click', () => rt.copyText($('micTestOut').textContent).then(() => { $('copyTestState').textContent = t('episode.copied'); }).catch(fail));
   $('channels').addEventListener('change', () => openMicrophone().catch(fail));
   $('record').addEventListener('click', toggleRecord);
   $('recordAnyway').addEventListener('click', () => { $('record').focus(); startRecording().catch(fail); });
@@ -1520,7 +1652,7 @@
   $('useRoom').addEventListener('click', useRoom);
   $('findPauses').addEventListener('click', findPauses);
   $('setAllPauses').addEventListener('click', () => setPauses(pauses));
-  navigator.mediaDevices.addEventListener('devicechange', () => { if (project) listDevices().catch(fail); });
+  navigator.mediaDevices.addEventListener('devicechange', () => { devicesChanged().catch(fail); });
 
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !project) return;
