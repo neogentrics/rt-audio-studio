@@ -178,3 +178,10 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
   background: var(--g-sheen-panel, none), var(--page);
   backdrop-filter: none;
 }
+#micTestOut { max-height: 30vh; overflow: auto; white-space: pre-wrap; font: 12px/1.5 var(--font-mono); margin: 0 0 8px; }
+#micNote:empty { display: none; }
+/* What's new: the notes scroll inside the window, and a keyboard can scroll them. */
+dialog.whats-new { width: min(40rem, calc(100vw - 2rem)); }
+#whatsNewNotes { max-height: min(26rem, calc(100vh - 14rem)); overflow: auto; padding: 4px 8px; border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+#whatsNewNotes h3 { margin: 12px 0 4px; } #whatsNewNotes h4 { margin: 10px 0 2px; } #whatsNewNotes ul { margin: 4px 0; padding-inline-start: 1.2em; } #whatsNewNotes li { margin: 3px 0; }
+#whatsNew .row { justify-content: space-between; align-items: center; }

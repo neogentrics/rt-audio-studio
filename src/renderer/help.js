@@ -159,7 +159,8 @@ async function about() {
   $('aboutTitle').textContent = `${info.name} ${info.version}`;
   $('aboutLinks').replaceChildren(...['website', 'whatsNew', 'report', 'source'].map((which) => {
     const li = el('li');
-    li.append(button(t(`about.${which}`), () => rt.openLink(which), { id: `about-${which}` }), el('span', ` ${t(`about.${which}Text`)}`));
+    // This version's notes open here, where they can be read without a browser; the web page is a button inside.
+    li.append(button(t(`about.${which}`), () => (which === 'whatsNew' ? openNotes({ again: true }) : rt.openLink(which)), { id: `about-${which}` }), el('span', ` ${t(`about.${which}Text`)}`));
     return li;
   }));
   $('aboutDetails').textContent = info.details;
@@ -171,6 +172,25 @@ async function about() {
   if (!$('about').open) $('about').showModal();
   $('copyDetails').focus();
 }
+// ---- What's new ----
+// Shown once for each version, on the first start after an update, and from About at any time. It never takes a recording's
+// keyboard: a start is never recording, and it waits until the person closes it.
+
+/** The notes in their window. `again` is a person asking; otherwise it is the app after an update, which asks once. */
+async function openNotes({ again = false } = {}) {
+  const notes = await rt.whatsNew({ onStart: !again });
+  if (!notes && !again) return;
+  const info = await rt.aboutInfo();
+  $('whatsNewTitle').textContent = t('about.whatsNewTitle', { name: info.name, version: info.version });
+  $('whatsNewNotes').replaceChildren(...(notes?.blocks?.length ? render(notes.blocks) : [el('p', t('about.whatsNewNone'))]));
+  window.explain.refresh();
+  if (!$('whatsNew').open) $('whatsNew').showModal();
+  $('whatsNewNotes').scrollTop = 0;
+  $('whatsNewNotes').focus();
+}
+$('whatsNewOnline').addEventListener('click', () => rt.openLink('whatsNew'));
+document.addEventListener('rt:words', () => { if ($('whatsNew').open) openNotes({ again: true }); });
+
 $('copyDetails').addEventListener('click', async () => { await rt.copyDetails(); $('aboutCopied').textContent = t('about.copied'); });
 for (const which of ['license', 'notices']) {
   $(which).addEventListener('click', async () => {
@@ -262,4 +282,5 @@ document.addEventListener('rt:words', showUpdate);
 
 addCommands({ helpCenter, tutorial: startTutorial, about, checkUpdates, restartUpdate });
 offerTutorial();
+openNotes();
 document.documentElement.dataset.help = 'ready';

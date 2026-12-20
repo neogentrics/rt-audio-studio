@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **What's new**, a window shown once after each update, with the release notes of every version since the one you last saw
+  (the newest four at most). The notes are the ones the app already carries and are written in English; the window itself is
+  in all four languages. It can be read, scrolled and closed from the keyboard, and *What's new in this version* in *About*
+  opens it again at any time, with a button for the full list online. A first install shows nothing. Tested on the app run
+  from its source; not tried with a real screen reader.
 - **Record chapter by chapter, or podcast style.** A new *Recording files* choice above the chapter list, kept with each
   project. **Chapter by chapter**, how a book starts out: what you record into a chapter is saved in a file named for it, such
   as `The River_Take-3`. **Podcast style**, how a show or an episode starts out: files are named by date and time, as before.
@@ -14,6 +19,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   use plain letters: accents are dropped, and a chapter named in another alphabet gets `Chapter` and its number. A retake is
   named for its take's chapter. With no chapter chosen, the app says so and uses the date and time. Tested on the app run from
   its source with a pretend microphone.
+
+### Fixed
+- **A closed output can no longer upset an update check.** The update library writes its notes to the console, and when
+  whatever started the app has gone away that write throws "write EPIPE". The library now gets a logger that never throws,
+  as RT Markdown Reader's does, and the app's own update notes go through it too.
+
+### Changed
+- **The build is checked for updating from the last release.** On Windows, the last release's Setup is installed, then the new
+  Setup over it, for one person and for everyone: same folder, old program replaced, settings kept, one entry in Add/Remove
+  Programs, and the app starts. This runs only in CI.
+
+## [1.5.2] - 2026-12-16
+
+External microphones and audio interfaces.
+
+### Fixed
+- A microphone plugged into one input of an audio interface was recorded at half its level or less, because a mono take was
+  the average of that input and the empty one. A mono take is now made from the input the sound is coming in on, and the
+  meter, the check before a take and the take all use that same sound.
+- A chosen microphone that was unplugged was silently replaced by the system's default. It now stays chosen, shows as not
+  connected, and comes back by itself when it's plugged in again.
+- The chosen microphone was forgotten when the app was closed.
+- "Too quiet" was said of ordinary laptop microphones. The warning now starts below −42 dB instead of −30 dB.
+
+### Added
+- **Input**: Automatic, Input 1, Input 2 or Both mixed, for a mono take from a device with more than one input.
+- **Test this microphone**: tries the chosen microphone seven ways and shows what each way heard on each input, with a button
+  to copy the results.
+- **Copy input details**, and the sample rate and number of inputs under the meter.
+- A message when a microphone refuses the settings asked for, or opens and then sends no sound.
 
 ## [1.5.1] - 2026-12-15
 
