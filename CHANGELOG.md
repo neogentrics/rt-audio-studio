@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **What's new**, a window shown once after each update, with the release notes of every version since the one you last saw
+  (the newest four at most). The notes are the ones the app already carries and are written in English; the window itself is
+  in all four languages. It can be read, scrolled and closed from the keyboard, and *What's new in this version* in *About*
+  opens it again at any time, with a button for the full list online. A first install shows nothing. Tested on the app run
+  from its source; not tried with a real screen reader.
+
 ### Fixed
 - **A closed output can no longer upset an update check.** The update library writes its notes to the console, and when
   whatever started the app has gone away that write throws "write EPIPE". The library now gets a logger that never throws,

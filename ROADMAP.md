@@ -146,7 +146,7 @@ The three things the suite needed before its apps could work together. **Release
 
 🙋 Know a book will pass before you send it. This is what the app is most careful about, so it's a release of its own.
 
-**Where it stands (12 December 2026):** nothing in this release is built. The first step is done: the stores' rules were read at their own pages on 9 December and are written down with their addresses and what is still unconfirmed, in [store-rules-read-2026-12-09.md](docs/design/store-rules-read-2026-12-09.md). They differ from the table below in a few places (for instance, Google's `ID_XofY.mp3` file names are for a bulk upload only), so the rows stay as plans until each is built and tested.
+**Where it stands (14 December 2026):** no store check is built yet; the What's new window is. The first step of the checks is done: the stores' rules were read at their own pages on 9 December and are written down with their addresses and what is still unconfirmed, in [store-rules-read-2026-12-09.md](docs/design/store-rules-read-2026-12-09.md). They differ from the table below in a few places (for instance, Google's `ID_XofY.mp3` file names are for a bulk upload only), so the rows stay as plans until each is built and tested.
 
 | Feature | Size | Details |
 |---|:-:|---|
@@ -157,7 +157,7 @@ The three things the suite needed before its apps could work together. **Release
 | Fix what's safe | M | Offers the fix when it's safe, such as level or room tone. Never changes anything by itself, and says so when the answer is to record again. |
 | The release sheet | M | One page for the book: every chapter, every check, who narrated it, and which stores it can go to. Save it with the book. |
 | Export for a store | S | One step makes the files the way that store wants them, with the right names, format and layout. |
-| 🙋 What's new after an update | S | Owner and hub, 12 December 2026. **Plan, not started.** A window after each update that says what changed, shown once per version, in four languages, reachable and closable by keyboard. Taken from the release notes already in the app. |
+| 🙋 What's new after an update | S | Owner and hub, 12 December 2026. **Built, not yet released.** A window after each update that says what changed, shown once per version, in four languages, reachable and closable by keyboard. Taken from the release notes already in the app, which are in English. |
 | 🙋 Record chapter by chapter | S | Owner and hub, 12 December 2026. **Plan, not started.** A setting: one recording file per chapter, named for the chapter (the way audiobooks are made, since nobody records a whole book as one file), or podcast style. The chapter list already exists, so this mostly names the files and chooses the default. |
 
 **Test:** a set of test chapters, each failing one rule on purpose, is caught with the right time. A clean book passes, and a real ACX submission and one replaced Google audiobook are the final proof.
