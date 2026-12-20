@@ -12,6 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   in all four languages. It can be read, scrolled and closed from the keyboard, and *What's new in this version* in *About*
   opens it again at any time, with a button for the full list online. A first install shows nothing. Tested on the app run
   from its source; not tried with a real screen reader.
+- **Record chapter by chapter, or podcast style.** A new *Recording files* choice above the chapter list, kept with each
+  project. **Chapter by chapter**, how a book starts out: what you record into a chapter is saved in a file named for it, such
+  as `The River_Take-3`. **Podcast style**, how a show or an episode starts out: files are named by date and time, as before.
+  Files are still never written over or renamed, so renaming a chapter leaves its earlier files as they were named. File names
+  use plain letters: accents are dropped, and a chapter named in another alphabet gets `Chapter` and its number. A retake is
+  named for its take's chapter. With no chapter chosen, the app says so and uses the date and time. Tested on the app run from
+  its source with a pretend microphone.
 
 ### Fixed
 - **A closed output can no longer upset an update check.** The update library writes its notes to the console, and when

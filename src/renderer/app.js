@@ -596,6 +596,7 @@
       $(`${c}Credits`).replaceChildren(...parts);
     }
     showBook(hasBook || !!project.kind);
+    $('recordStyle').value = project.recordStyle;
     showPodcast();
     $('noChapters').hidden = list.length > 0;
     $('bookTime').textContent = list.length ? t('chapters.total', { time: clock(list.reduce((n, c) => n + c.seconds, 0)) }) : '';
@@ -645,6 +646,8 @@
     const chapter = selected();
     const index = project?.chapters.indexOf(chapter) ?? -1;
     $('chapterTools').hidden = !chapter;
+    // Chapter by chapter, a take is named for the chosen chapter: with none chosen, say so before it's recorded.
+    $('recordStyleHint').hidden = !!chapter || project?.recordStyle !== 'chapter' || !project.chapters.length;
     // The credits have what they need to say beside them while they're selected.
     $('creditsReminder').hidden = !isCredits(chapter);
     if (isCredits(chapter)) $('creditsReminder').textContent = `${t(`book.${chapter.id}Say`)} ${yourDetails()}`;
@@ -1602,6 +1605,7 @@
   $('fxClear').addEventListener('click', () => setEffects({}));
   $('levels').addEventListener('click', () => measureLevels());
   $('newChapter').addEventListener('click', addChapter);
+  $('recordStyle').addEventListener('change', () => rt.recordStyleSet({ style: $('recordStyle').value }).then(showProject).catch(fail));
   $('renameChapter').addEventListener('click', renameChapter);
   $('chapterName').addEventListener('keydown', (e) => { if (e.key === 'Enter') renameChapter(); });
   $('chapterUp').addEventListener('click', () => shift(-1));
