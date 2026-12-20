@@ -694,7 +694,7 @@
     }));
     $('acxMissing').replaceChildren(...acx.missing.map((what) => { const li = item(t(`check.missing_${what}`)); li.dataset.missing = what; return li; }));
     $('acxSource').textContent = t('check.source', { date: new Date(`${rules.read}T12:00:00`).toLocaleDateString(t.lang, { dateStyle: 'long' }) });
-    $('acxOurs').textContent = t('check.ours', { db: rules.roomDb });
+    $('acxOurs').textContent = t('check.ours', { db: rules.roomDb, date: new Date(`${rules.ours}T12:00:00`).toLocaleDateString(t.lang, { dateStyle: 'long' }) });
   }
 
   async function checkAcx() {

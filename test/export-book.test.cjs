@@ -75,7 +75,7 @@ test('ten chapters as files: numbered and named, room tone at both ends, edits a
   calls.bookExportEnd();
 
   const expected = ['01 Opening credits.wav', '02 Part 1.wav', '03 Part 2.wav', '04 Part 3.wav', '05 Part 4.wav', '06 Part 5.wav', '07 Part 6.wav',
-    '08 Seven the “odd” one.wav', '09 Part 8.wav', '10 Part 9.wav', '11 Part 10.wav', '12 Closing credits.wav'];
+    '08 Seven the odd one.wav', '09 Part 8.wav', '10 Part 9.wav', '11 Part 10.wav', '12 Closing credits.wav'];
   assert.deepStrictEqual(fs.readdirSync(plan.folder).sort(), [...expected, 'Retail sample.wav']);
   const titles = ['Opening credits', ...lengths.map((_, i) => (i === 6 ? 'Seven: the “odd” one?' : `Part ${i + 1}`)), 'Closing credits'];
   const seconds = [1.5, ...lengths, 2].map((s) => s + 4);
@@ -177,4 +177,27 @@ test('ten chapters as one .m4b: offered on Windows and Mac only, chapter names a
   assert.deepStrictEqual([common.album, common.artist, common.composers?.[0]], ['The Long Road', 'A. Writer', 'N. Reader']);
   assert.ok(Buffer.from(common.picture[0].data).equals(picture), 'the cover, byte for byte');
   service.shutDown();
+});
+
+test('a book’s file names are plain ASCII in every language: accents folded, apostrophes dropped (ACX takes only standard US letters)', () => {
+  const { chapterFiles, sampleFile } = require('../src/core/assemble');
+  const { exportName } = require('../src/core/file-names');
+  const book = { chapters: [{ id: 'a', name: 'Capítulo uno' }, { id: 'b', name: 'Über Straße: l’été?' }, { id: 'c', name: 'Глава 3' }], section: () => ({ clips: [1] }) };
+  const words = require('../src/core/words').load(new (require('../src/core/disk').Disk)()).book;
+  const plain = /^[A-Za-z0-9 _-]+\.[A-Za-z0-9]+$/;
+  ['en', 'es', 'fr', 'de'].forEach((lang, i) => {
+    const names = { opening: words.opening[i], closing: words.closing[i], sample: words.sample[i], folder: 'x' };
+    const files = chapterFiles(book, { names, extension: 'mp3' });
+    for (const f of files) assert.match(f.file, plain, `${lang}: ${f.file}`);
+    assert.match(sampleFile(names.sample, 'mp3'), plain, `${lang}: the sample`);
+  });
+  const es = chapterFiles(book, { names: { opening: words.opening[1], closing: words.closing[1] }, extension: 'mp3' }).map((f) => f.file);
+  assert.deepStrictEqual(es, ['01 Creditos iniciales.mp3', '02 Capitulo uno.mp3', '03 Uber Strasse lete.mp3', '04 Chapter 4.mp3', '05 Creditos finales.mp3']);
+  assert.strictEqual(exportName('Générique d’ouverture', 'x'), 'Generique douverture');
+  assert.strictEqual(exportName('Générique d\'ouverture', 'x'), 'Generique douverture');
+  assert.strictEqual(sampleFile('Hörprobe', 'mp3'), 'Horprobe.mp3');
+  assert.strictEqual(exportName('Muestra para la tienda', 'x'), 'Muestra para la tienda');
+  assert.strictEqual(exportName('00_Opening Credits', 'x'), '00_Opening Credits', 'ACX’s own example names stay as they are');
+  assert.strictEqual(exportName('CON', 'Chapter 2'), 'Chapter 2');
+  assert.strictEqual(exportName('???', 'Chapter 2'), 'Chapter 2');
 });

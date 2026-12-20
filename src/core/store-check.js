@@ -3,16 +3,20 @@
 // sound over a piece at a time; the file's own bytes say what kind of MP3 it is. Nothing is changed or written.
 //
 // The store's figures are in ACX below, with the page they were read on and the day (docs/design/store-rules-read-
-// 2026-12-09.md). Where the page gives a rule and no way to measure it, the measure is ours and is said to be:
+// 2026-12-09.md, which has a section for each reading). ACX gives no way to measure two things, so these are our reading,
+// dated (OURS_READ), and said to be in the report:
 //  - quiet: a tenth of a second below ROOM_DB counts as room tone or silence;
-//  - peak: the highest sample of the decoded file, not the peak between samples;
-//  - noise floor: the quietest half second of the file, as in meters.js;
-//  - file names: plain letters and figures, with spaces, hyphens and underscores let through.
+//  - peak: the highest sample of the decoded file, not the peak between samples.
+// Also ours, though ACX does not leave it open: the noise floor is the quietest half second of the file, as in meters.js.
+// File names are ACX's own: plain US letters and figures (its audio requirements page), and spaces, hyphens and underscores
+// are let through because its blog post's example names have them (00_Opening Credits, 02_Chapter-01).
+const { foldName } = require('./file-names');
 
 const ACX = {
   id: 'acx',
   url: 'https://www.acx.com/help/article/what-are-the-acx-audio-submission-requirements',
-  read: '2026-12-09',
+  read: '2026-12-20',          // the figures were first read on 2026-12-09 and read again, with the file-name pages, on this day
+  blog: 'https://www.acx.com/mp/blog/file-management-with-alex-the-audio-scientist',
   rmsDb: [-23, -18], peakDb: -3, floorDb: -60,
   roomSeconds: [1, 5], quietSeconds: 5,
   kbps: 192, sampleRate: 44100,
@@ -20,6 +24,7 @@ const ACX = {
 };
 
 const ROOM_DB = -45;          // ours: see above
+const OURS_READ = '2026-12-20';   // the day the two readings above were written down
 const HOP_SECONDS = 0.1;
 
 const dB = (x) => (x > 0 ? 20 * Math.log10(x) : -Infinity);
@@ -178,8 +183,9 @@ function judgeFile({ name, sample = false, info, sound }, rules = ACX) {
  * credits, the closing credits and the sample, in each language.
  */
 function judgeBook(files, names, rules = ACX) {
-  const plain = (name) => name.replace(/\.[^.]+$/, '').replace(/^\d+ /, '').toLowerCase();
-  const is = (name, what) => names[what].some((n) => n.toLowerCase() === plain(name));
+  // Found by name, with accents folded as the export folds them: the files are plain ASCII, the app's words are not.
+  const plain = (name) => foldName(name.replace(/\.[^.]+$/, '').replace(/^\d+ /, '')).toLowerCase();
+  const is = (name, what) => names[what].some((n) => foldName(n).toLowerCase() === plain(name));
   const judged = files.map((f) => ({ name: f.name, sample: is(f.name, 'sample'), seconds: f.sound?.seconds ?? null, channels: f.info?.channels ?? null, findings: judgeFile({ ...f, sample: is(f.name, 'sample') }, rules), sound: f.sound ?? null }));
   // Every file the same, mono or stereo: the ones unlike most are the ones to change.
   const count = (n) => judged.filter((f) => f.channels === n).length;
@@ -191,8 +197,8 @@ function judgeBook(files, names, rules = ACX) {
     files: judged.map(({ sound, ...f }) => ({ ...f, ok: f.findings.every((x) => x.ok), figures: sound && { rmsDb: sound.rmsDb, peakDb: sound.peakDb, floorDb: sound.floorDb, seconds: sound.seconds } })),
     // Found by name only, so a file called something else is not missed by the store, just by this check.
     missing: ['opening', 'closing', 'sample'].filter((what) => !judged.some((f) => is(f.name, what))),
-    rules: { id: rules.id, url: rules.url, read: rules.read, rmsDb: rules.rmsDb, peakDb: rules.peakDb, floorDb: rules.floorDb, roomSeconds: rules.roomSeconds, quietSeconds: rules.quietSeconds, kbps: rules.kbps, sampleRate: rules.sampleRate, roomDb: ROOM_DB },
+    rules: { id: rules.id, url: rules.url, blog: rules.blog, read: rules.read, ours: OURS_READ, rmsDb: rules.rmsDb, peakDb: rules.peakDb, floorDb: rules.floorDb, roomSeconds: rules.roomSeconds, quietSeconds: rules.quietSeconds, kbps: rules.kbps, sampleRate: rules.sampleRate, roomDb: ROOM_DB },
   };
 }
 
-module.exports = { ACX, ROOM_DB, FileMeasure, mp3Info, judgeFile, judgeBook };
+module.exports = { ACX, ROOM_DB, OURS_READ, FileMeasure, mp3Info, judgeFile, judgeBook };

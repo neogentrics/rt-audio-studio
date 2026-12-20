@@ -15,7 +15,7 @@ Fill in the title, author, narrator and series. They're written into finished fi
 Five minutes or less. ACX recommends the first five minutes. Choose the chapter and second it starts at, and its length.
 
 ## Chapter files
-**Export chapter files** makes a new folder with one numbered file for each section, in order, with edits, effects and tags. Each file gets your room tone at its start and end, so record room tone first. ACX recommends 1 to 5 seconds at each end, and spacing mustn't exceed 5 seconds. Nothing is exported if a chapter has no recording, and an earlier export is never written over.
+**Export chapter files** makes a new folder with one numbered file for each section, in order, with edits, effects and tags. Each file gets your room tone at its start and end, so record room tone first. ACX recommends 1 to 5 seconds at each end, and spacing mustn't exceed 5 seconds. The file names are plain US letters and figures, in every language, as ACX asks: accents are dropped (Créditos iniciales is saved as Creditos iniciales) and so are apostrophes. Nothing is exported if a chapter has no recording, and an earlier export is never written over.
 
 These reminders are from ACX's requirements, dated 15 April 2026. Stores change their rules, so check them. The app doesn't check that any store will accept your book.
 
@@ -30,6 +30,6 @@ Play your file in the players your listeners use before you rely on it.
 ## Check for ACX
 **Check a folder of files** reads finished files, such as the chapter files you exported, and says which meet ACX's audio rules. For each one that doesn't, it says what is wrong and, where it can, when in the file. It changes nothing.
 
-It looks at the volume, peaks and noise floor, the room tone at each end, long silences, the file's length, its MP3 bit rate and sample rate, mono or stereo across the files, and the file name. Where ACX says no way to measure something, the report says how the app does.
+It looks at the volume, peaks and noise floor, the room tone at each end, long silences, the file's length, its MP3 bit rate and sample rate, mono or stereo across the files, and the file name. Where ACX gives no way to measure something (what counts as quiet, and what the peak is), the report says how the app does, and that it is our reading, with the date.
 
 It can't hear whether a person narrates or what the credits say, and it doesn't look at the cover. Passing is not a promise that ACX will accept a book.

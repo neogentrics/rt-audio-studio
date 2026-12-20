@@ -5,6 +5,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const meters = require('../src/core/meters');
+const { exportName } = require('../src/core/file-names');
 const { ACX, FileMeasure, mp3Info, judgeFile, judgeBook } = require('../src/core/store-check');
 
 const RATE = 44100;
@@ -102,10 +103,29 @@ test('across a folder: channels that differ, and credits or a sample not found b
   assert.deepStrictEqual(judgeBook([file('01 Opening credits.mp3'), file('02 Closing credits.mp3'), file('Retail sample.mp3')], names).missing, []);
 });
 
+test('the credits and the sample are still found by name once the export has folded the accents', () => {
+  const words = require('../src/core/words').load(new (require('../src/core/disk').Disk)()).book;
+  const info = { constant: true, rates: [192], sampleRate: 44100, channels: 1 };
+  const file = (name) => ({ name, info, sound });
+  [1, 2, 3].forEach((i) => {
+    const names = { opening: [words.opening[i]], closing: [words.closing[i]], sample: [words.sample[i]] };
+    const report = judgeBook([file(`01 ${exportName(words.opening[i], 'x')}.mp3`), file(`09 ${exportName(words.closing[i], 'x')}.mp3`), file(`${exportName(words.sample[i], 'x')}.mp3`)], names);
+    assert.deepStrictEqual(report.missing, [], `language ${i}`);
+    assert.ok(report.files.every((f) => f.findings.find((x) => x.rule === 'name').ok), 'and their names pass');
+  });
+  // Files made by an earlier version, with the accents, are still found.
+  const old = { opening: ['Créditos iniciales'], closing: ['Créditos finales'], sample: ['Muestra'] };
+  assert.deepStrictEqual(judgeBook([file('01 Créditos iniciales.mp3'), file('02 Creditos finales.mp3')], old).missing, ['sample']);
+  assert.strictEqual(judgeBook([file('01 Créditos iniciales.mp3')], old).files[0].findings.find((x) => x.rule === 'name').ok, false, 'an accent in a name is still flagged');
+  assert.strictEqual(judgeBook([file('00_Opening Credits.mp3'), file('02_Chapter-01.mp3')], old).files.every((f) => f.findings.find((x) => x.rule === 'name').ok), true, 'ACX’s own example names pass');
+});
+
 test('the figures are the ones written down, with the page and the day they were read', () => {
   const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'design', 'store-rules-read-2026-12-09.md'), 'utf8');
   assert.ok(doc.includes(ACX.url));
   assert.match(doc, /9 December 2026/);
-  assert.strictEqual(ACX.read, '2026-12-09');
+  assert.match(doc, /20 December 2026/);
+  assert.ok(doc.includes(ACX.blog));
+  assert.strictEqual(ACX.read, '2026-12-20');
   assert.deepStrictEqual([ACX.rmsDb, ACX.peakDb, ACX.floorDb, ACX.roomSeconds, ACX.kbps, ACX.sampleRate, ACX.minutes, ACX.sampleMinutes], [[-23, -18], -3, -60, [1, 5], 192, 44100, 120, 5]);
 });

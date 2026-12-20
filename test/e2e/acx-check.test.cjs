@@ -76,7 +76,13 @@ test('Check for ACX: the app’s chapter files, and a folder with faults, say wh
     assert.match(loud.text, /Peak -?−?\d+\.\d+ dB, at 0:0\d\.\d/);
     assert.match(quiet.text, /Volume -20\.\d dB RMS/);
     assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#acxMissing li')].map((li) => li.dataset.missing)`), ['opening', 'closing', 'sample']);
-    assert.match(await app.evaluate(`document.getElementById('acxSource').textContent`), /December 9, 2026/);
+    assert.match(await app.evaluate(`document.getElementById('acxSource').textContent`), /December 20, 2026/);
+    // The two readings that are ours say so, with their date, and no more than those two.
+    const ours = await app.evaluate(`document.getElementById('acxOurs').textContent`);
+    assert.match(ours, /our reading, as of December 20, 2026/);
+    assert.match(ours, /below -45 dB/);
+    assert.match(ours, /highest sample/);
+    assert.doesNotMatch(ours, /hyphen|underscore/);
     await app.namesAll('the report');
   });
 

@@ -5,6 +5,7 @@
 const { EditedReader } = require('./edits');
 const { TakeReader } = require('./take-reader');
 const { ProcessedReader, solveGain } = require('./effects');
+const { exportName } = require('./file-names');
 
 const SAMPLE_LIMIT = 300;        // seconds: a retail sample is five minutes or less
 
@@ -142,6 +143,9 @@ function safeName(name) {
   return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean) || !clean ? 'Chapter' : clean;
 }
 
+/** The retail sample's file: plain ASCII like the chapters', and not numbered. */
+const sampleFile = (name, extension) => `${exportName(name, 'Retail sample')}.${extension}`;
+
 /**
  * The files a book comes to, in order, numbered so they sort: opening credits, chapters, closing credits. `names` are
  * what to call the credits.
@@ -156,7 +160,9 @@ function chapterFiles(book, { names, extension }) {
   const empty = sections.find((s) => !book.section(s.id).clips.length);
   if (empty) throw new Error('A chapter with no recording can’t be exported');
   const width = Math.max(2, String(sections.length).length);
-  return sections.map((s, i) => ({ ...s, track: i + 1, tracks: sections.length, file: `${String(i + 1).padStart(width, '0')} ${safeName(s.name)}.${extension}` }));
+  // Plain ASCII, whatever the language: ACX takes only standard US letters and figures in a file's name (file-names.js).
+  const plain = (s, i) => exportName(s.name, s.id === 'opening' ? 'Opening credits' : s.id === 'closing' ? 'Closing credits' : `Chapter ${i + 1}`);
+  return sections.map((s, i) => ({ ...s, track: i + 1, tracks: sections.length, file: `${String(i + 1).padStart(width, '0')} ${plain(s, i)}.${extension}` }));
 }
 
-module.exports = { JoinedReader, SliceReader, sectionReader, sampleReader, chapterFiles, safeName, SAMPLE_LIMIT };
+module.exports = { JoinedReader, SliceReader, sectionReader, sampleReader, chapterFiles, sampleFile, safeName, SAMPLE_LIMIT };

@@ -12,7 +12,7 @@ const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pause
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const { Book } = require('../core/book');
-const { sectionReader, sampleReader, chapterFiles, safeName } = require('../core/assemble');
+const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
 const { tagFile, MAX_CHAPTERS: MAX_MP3_CHAPTERS } = require('../core/tags');
 const { readCover } = require('../core/cover');
 const { FileMeasure, mp3Info, judgeBook } = require('../core/store-check');
@@ -739,7 +739,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       checkDestination(p, path.join(folder, 'x'));
       disk.mkdir(folder);
       const items = files.map((f) => ({ ...f }));
-      if (sample) items.push({ id: 'sample', name: names.sample, file: `${safeName(names.sample)}.${format}` });
+      if (sample) items.push({ id: 'sample', name: names.sample, file: sampleFile(names.sample, format) });
       batch = { folder, options: { format, bits, kbps, rate, head, tail }, items, details: book.details };
       return { folder, items: items.map((i) => ({ name: i.name, file: i.file })), opening: files[0].id === 'opening', closing: files.at(-1).id === 'closing' };
     },
