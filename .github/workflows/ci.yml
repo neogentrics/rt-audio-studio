@@ -145,6 +145,30 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 20
         run: xvfb-run -a npm run test:update
+      # The last release's Setup, then the one just built over it, as Restart to update does it: for one person and for
+      # everyone. Same folder, old program replaced, settings kept. It installs and removes the app on this runner,
+      # which is thrown away afterwards (scripts/ci-update-check.ps1). The release is public: the job's own read-only
+      # token is only to keep the download from being turned away.
+      - name: Windows, the last release updated to this build - for one person and for everyone
+        if: runner.os == 'Windows'
+        timeout-minutes: 15
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = gh release view --repo ${{ github.repository }} --json tagName --jq .tagName
+          if ($LASTEXITCODE -or -not $tag) { throw "No release to update from" }
+          $oldVersion = $tag.TrimStart('v')
+          $old = Join-Path $env:RUNNER_TEMP 'last-release'
+          New-Item -ItemType Directory -Force $old | Out-Null
+          gh release download $tag --repo ${{ github.repository }} --pattern '*-Setup.exe' --dir $old
+          if ($LASTEXITCODE) { throw "The last release's Setup could not be downloaded" }
+          $oldSetup = (Get-ChildItem $old -Filter '*-Setup.exe' | Select-Object -First 1).FullName
+          $newSetup = (Get-ChildItem release/RTAudioStudio-*-Setup.exe | Select-Object -First 1).FullName
+          $newVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          Write-Host "From $oldSetup ($tag) to $newSetup ($newVersion)"
+          ./scripts/ci-update-check.ps1 -OldSetup $oldSetup -NewSetup $newSetup -OldVersion $oldVersion -NewVersion $newVersion
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Windows, installed and uninstalled again - the installed file goes, and an upgrade keeps it
         if: runner.os == 'Windows'
         timeout-minutes: 10

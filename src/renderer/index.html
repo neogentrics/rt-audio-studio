@@ -56,6 +56,8 @@
     <ol id="chapters" data-explained-by="chapters" aria-labelledby="chaptersTitle"></ol>
     <div id="closingCredits" data-explained-by="chapters"></div>
     <p id="bookTime" class="small"></p>
+    <label id="recordStyleLabel"><span data-t="chapters.files"></span> <select id="recordStyle" data-explain="recordStyle"><option value="chapter" data-t="chapters.byChapter"></option><option value="podcast" data-t="chapters.podcast"></option></select></label>
+    <p id="recordStyleHint" class="small" data-t="chapters.chooseToName" hidden></p>
     <button id="newChapter" data-explain="newChapter" data-t="chapters.new"></button>
     <div id="chapterTools" role="group" data-t-label="chapters.tools" hidden>
       <label><span data-t="chapters.name"></span> <input id="chapterName" data-explain="chapterName" maxlength="120"></label>
@@ -81,12 +83,20 @@
       <div class="row">
         <label><span data-t="record.microphone"></span> <select id="mic" data-explain="mic"></select></label>
         <label><span data-t="record.channels"></span> <select id="channels" data-explain="channels"><option value="1" data-t="record.mono"></option><option value="2" data-t="record.stereo"></option></select></label>
+        <label id="inputLabel"><span data-t="record.input"></span> <select id="input" data-explain="input"><option value="auto" data-t="record.inputAuto"></option><option value="1" data-t="record.input1"></option><option value="2" data-t="record.input2"></option><option value="mix" data-t="record.inputMix"></option></select></label>
       </div>
       <div class="row">
         <div id="meter" data-explain="meter" role="meter" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" data-t-label="record.meter"><i id="meterFill"></i></div>
         <span id="meterText" data-t="record.noSound"></span>
       </div>
       <p id="advice" aria-live="polite"></p>
+      <p id="micNote" aria-live="polite"></p>
+      <div class="row"><span id="micInfo"></span> <button id="copyInput" data-explain="copyInput" data-t="record.copyInput" disabled></button> <button id="testMic" data-explain="testMic" data-t="record.testMic" disabled></button> <span id="copyInputState" aria-live="polite"></span></div>
+      <div id="micTest" hidden>
+        <p id="micTestState" aria-live="polite"></p>
+        <pre id="micTestOut"></pre>
+        <div class="row"><button id="copyTest" data-explain="copyTest" data-t="record.copyTest" disabled></button> <span id="copyTestState" aria-live="polite"></span></div>
+      </div>
       <div class="row">
         <button id="record" data-explain="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
         <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>
@@ -443,6 +453,13 @@
   <div class="row"><button id="license" data-explain="license" data-t="about.license"></button><button id="notices" data-explain="notices" data-t="about.notices"></button></div>
   <pre id="aboutText" data-explained-by="license" tabindex="0" lang="en" data-t-label="about.license" hidden></pre>
   <form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form>
+</dialog>
+
+<dialog id="whatsNew" class="shortcuts whats-new" aria-labelledby="whatsNewTitle">
+  <h2 id="whatsNewTitle" data-explain="whatsNewNotes" data-t="about.whatsNew"></h2>
+  <p id="whatsNewIn" class="small" data-t="about.whatsNewIn"></p>
+  <div id="whatsNewNotes" class="notes" role="region" tabindex="0" autofocus lang="en" data-t-label="about.whatsNew" data-explained-by="whatsNewNotes"></div>
+  <div class="row"><button id="whatsNewOnline" data-explain="whatsNewOnline" data-t="about.whatsNewOnline"></button><form method="dialog"><button id="whatsNewClose" class="big-btn" data-t="prefs.close"></button></form></div>
 </dialog>
 
 <dialog id="update" class="shortcuts" data-t-label="menu.checkUpdates">

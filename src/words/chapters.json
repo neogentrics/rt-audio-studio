@@ -24,5 +24,9 @@
  "starts": ["Marked chapter starts","Inicios de capítulo marcados","Débuts de chapitre marqués","Markierte Kapitelanfänge"],
  "startAt": ["Go to the chapter start at {at}","Ir al inicio de capítulo en {at}","Aller au début de chapitre à {at}","Zum Kapitelanfang bei {at}"],
  "unmark": ["Remove the chapter start at {at}","Quitar el inicio de capítulo en {at}","Retirer le début de chapitre à {at}","Kapitelanfang bei {at} entfernen"],
- "split": ["Split. Chapters now: {n}. Joining two untouched parts gives back what was there.","Dividido. Capítulos ahora: {n}. Unir dos partes sin cambios devuelve lo que había.","Découpé. Chapitres : {n}. Fusionner deux parties intactes rend l’état d’avant.","Geteilt. Kapitel jetzt: {n}. Zwei unveränderte Teile zu verbinden, stellt den vorherigen Stand her."]
+ "split": ["Split. Chapters now: {n}. Joining two untouched parts gives back what was there.","Dividido. Capítulos ahora: {n}. Unir dos partes sin cambios devuelve lo que había.","Découpé. Chapitres : {n}. Fusionner deux parties intactes rend l’état d’avant.","Geteilt. Kapitel jetzt: {n}. Zwei unveränderte Teile zu verbinden, stellt den vorherigen Stand her."],
+ "files": ["Recording files","Archivos de grabación","Fichiers d’enregistrement","Aufnahmedateien"],
+ "byChapter": ["Chapter by chapter","Capítulo por capítulo","Chapitre par chapitre","Kapitel für Kapitel"],
+ "podcast": ["Podcast style","Estilo pódcast","Style podcast","Podcast-Stil"],
+ "chooseToName": ["Choose a chapter before you record, and the take’s file is named for it.","Elige un capítulo antes de grabar y el archivo de la toma llevará su nombre.","Choisissez un chapitre avant d’enregistrer : le fichier de la prise portera son nom.","Wähle vor der Aufnahme ein Kapitel, dann trägt die Datei der Aufnahme seinen Namen."]
 }

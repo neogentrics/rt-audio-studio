@@ -33,7 +33,7 @@ test('the LAME package stays out of the archive, so it can be replaced', () => {
 });
 
 test('everything the app reads is packaged, with the licence and the notices', () => {
-  for (const file of ['src/main/**', 'src/core/**', 'src/renderer/**', 'src/words/**', 'help/**', 'build/icon.png', 'build/icon.svg', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+  for (const file of ['src/main/**', 'src/core/**', 'src/renderer/**', 'src/words/**', 'help/**', 'build/icon.png', 'build/icon.svg', 'package.json', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) {
     assert.ok(build.files.includes(file), file);
   }
   // The recording test is a tool for the source tree, not part of the app.

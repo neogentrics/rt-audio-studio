@@ -4,8 +4,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 const calls = ['state', 'newProject', 'openProject', 'micAccess', 'monitor', 'recStart', 'recStop', 'takeOpen', 'takeView', 'takeRead', 'takeEdit', 'takeStep', 'takeReadings', 'chapters', 'coverPick', 'coverRemove', 'm4bStart', 'm4bNext', 'm4bFrame', 'm4bFinish', 'm4bAbort', 'bookExportStart', 'bookExportItem', 'bookExportEnd', 'recipes', 'recipeSave', 'recipeDelete', 'recipeApply', 'takeRetake', 'takeSentence', 'takePauses', 'takeMark', 'recMark',
   'exportStart', 'exportNext', 'exportWrite', 'exportSize', 'exportRead', 'exportMeasure', 'exportLevels', 'exportAgain', 'exportFinish', 'exportAbort',
   'checkStart', 'checkFile', 'checkRead', 'checkPiece', 'checkFileEnd', 'checkReport', 'checkEnd', 'importPick', 'importRead', 'importBegin', 'importChunk', 'importEnd', 'ui', 'setSettings',
-  'showNew', 'episodeNew', 'showSet', 'musicSet', 'episodeNotes', 'episodeNotesText', 'episodeExportStart', 'copyText',
-  'smartStatus', 'smartGet', 'smartRemove', 'practice', 'guides', 'aboutInfo', 'copyDetails', 'openLink', 'document', 'checkUpdates', 'updateStatus', 'installUpdate', 'linkState', 'linkSet', 'linkPair', 'linkUnlink'];
+  'showNew', 'episodeNew', 'showSet', 'recordStyleSet', 'musicSet', 'episodeNotes', 'episodeNotesText', 'episodeExportStart', 'copyText',
+  'smartStatus', 'smartGet', 'smartRemove', 'practice', 'guides', 'aboutInfo', 'whatsNew', 'copyDetails', 'openLink', 'document', 'checkUpdates', 'updateStatus', 'installUpdate', 'linkState', 'linkSet', 'linkPair', 'linkUnlink'];
 
 const rt = Object.fromEntries(calls.map((name) => [name, (...args) => ipcRenderer.invoke(`rt:${name}`, ...args)]));
 rt.recChunk = (samples) => ipcRenderer.send('rt:recChunk', samples);

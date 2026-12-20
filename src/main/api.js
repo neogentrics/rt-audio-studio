@@ -3,7 +3,7 @@
 // the computer awake are handed in. The window never names a file: every path comes from a dialog or the project.
 const path = require('node:path');
 const { Disk } = require('../core/disk');
-const { Project, syncedFolder } = require('../core/project');
+const { Project, syncedFolder, fileLabel, recordStyle, RECORD_STYLES } = require('../core/project');
 const { RecordSession } = require('../core/record-session');
 const { TakeWriter } = require('../core/take-writer');
 const { TakeReader, buildPeaks } = require('../core/take-reader');
@@ -110,6 +110,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       project: {
         name: project.data.name,
         kind: marker.kind,
+        recordStyle: recordStyle(project, marker.kind),
         recipe: marker.data?.recipe ?? null,
         music: marker.data?.music ?? null,
         showName: marker.kind === 'episode' ? marker.data.show : null,
@@ -164,6 +165,23 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
   /** Put a new recording in a chapter. If that can't be saved, it stays in the list of takes. */
   function intoChapter(chapter, take) {
     try { Book.load(disk, project).addTake(chapter, take); } catch (err) { console.error(err.message); }
+  }
+
+  /**
+   * What names the files of a recording made chapter by chapter: the chapter it's read into, or the one holding the take
+   * it's a retake of. null when the project records as a show does, or there's no chapter, so the date and time name it.
+   */
+  function chapterLabel(chapter, retakeOf) {
+    try {
+      let kind = null;
+      try { kind = shows.kindOf(disk, project.dir).kind; } catch { /* a marker that can't be read doesn't stop a take */ }
+      if (recordStyle(project, kind) !== 'chapter') return null;
+      const book = Book.load(disk, project);
+      const section = retakeOf ? book.find(retakeOf)?.chapter : chapter ? book.section(chapter) : null;
+      if (!section) return null;
+      if (section.credits) return section.id === 'opening' ? 'Opening credits' : 'Closing credits';
+      return fileLabel(section.name, `Chapter ${book.chapters.findIndex((c) => c.id === section.id) + 1}`);
+    } catch { return null; }              // a chapter list that can't be read never stops a recording
   }
 
   /** The take a clip is made from. A take in no chapter is its own clip. */
@@ -420,6 +438,14 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       project = next;
       return { ...state(), recovered: [] };
     },
+    /** How recordings are filed from now on. Files already made keep their names. */
+    recordStyleSet({ style }) {
+      const p = needProject();
+      if (!RECORD_STYLES.includes(style)) throw new Error('No such way of recording');
+      p.data.recordStyle = style;
+      p.save();
+      return state();
+    },
     /** The recipe a show gives its episodes: one of its own, or none. */
     showSet({ recipe }) {
       idle();
@@ -460,7 +486,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
         if (parent.sampleRate !== sampleRate || parent.channels !== channels) throw new Error('Record a retake with the same sample rate and channels as the take');
       }
       const source = room ? 'roomtone' : retakeOf ? 'retake' : 'recorded';
-      const s = new RecordSession({ project: p, sampleRate, channels, device: String(device || '').slice(0, 200), source, parent: retakeOf });
+      const label = room ? null : chapterLabel(chapter, retakeOf);
+      const s = new RecordSession({ project: p, sampleRate, channels, device: String(device || '').slice(0, 200), source, parent: retakeOf, label });
       recording = { session: s, release: keepAwake(), chunks: 0, chapter: retakeOf || room ? null : chapter };
       return { name: s.take.name };
     },

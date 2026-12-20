@@ -44,6 +44,7 @@
  "recipeEmpty": ["Switch on at least one effect first","Activa antes al menos un efecto","Activez d’abord au moins un effet","Schalte zuerst mindestens einen Effekt ein"],
  "recipeMissing": ["There’s no recipe with that name","No hay ninguna receta con ese nombre","Aucune recette ne porte ce nom","Es gibt kein Rezept mit diesem Namen"],
  "chaptersBad": ["This project’s chapter list can’t be read. The file is left as it is.","No se puede leer la lista de capítulos de este proyecto. El archivo se deja como está.","La liste des chapitres de ce projet est illisible. Le fichier est laissé tel quel.","Die Kapitelliste dieses Projekts ist nicht lesbar. Die Datei bleibt unverändert."],
+ "badRecordStyle": ["No such way of recording","No existe esa forma de grabar","Cette façon d’enregistrer n’existe pas","Diese Art der Aufnahme gibt es nicht"],
  "noChapter": ["No such chapter","No existe ese capítulo","Chapitre introuvable","Dieses Kapitel gibt es nicht"],
  "chapterName": ["A chapter needs a name","Un capítulo necesita un nombre","Un chapitre a besoin d’un nom","Ein Kapitel braucht einen Namen"],
  "chapterFull": ["Take the recordings out of a chapter before deleting it","Saca las grabaciones del capítulo antes de eliminarlo","Retirez les enregistrements du chapitre avant de le supprimer","Nimm die Aufnahmen aus dem Kapitel, bevor du es löschst"],
