@@ -12,6 +12,7 @@ This is the first step of the store checks (ROADMAP v1.6, **Planned, not built**
 on **9 December 2026**, and the address is beside it. It sits next to [store-rules.md](store-rules.md), which is the older note (6 and 17
 November 2026) and has not been changed yet: where the two differ, this one is newer, and the differences are listed at the end.
 Nothing here is a promise that any store will accept a book. The checks will show each rule's address and this date.
+(Since 14 December the ACX check is built, in `src/core/store-check.js`; its figures are the ACX table below.)
 
 ## ACX
 
@@ -22,14 +23,47 @@ Source: <https://www.acx.com/help/article/what-are-the-acx-audio-submission-requ
 | Loudness | RMS between -23 dB and -18 dB |
 | Peaks | no higher than -3 dB |
 | Noise floor | no higher than -60 dB RMS |
-| Room tone | 1 to 5 seconds at the start and at the end of each file, and no silence in the file longer than 5 seconds |
+| Room tone | ACX **recommends** 1 to 5 seconds at the start and at the end of each file, and says room tone spacing **must not exceed 5 seconds** (see the 20 December reading below) |
 | Format | MP3, 192 kbps or higher, constant bit rate, 44.1 kHz |
 | Channels | every file the same (all mono or all stereo) |
 | Length | each file 120 minutes or less; one chapter in a file |
 | Credits | opening and closing credits are separate files, each with its section header |
-| File names | standard US alphanumeric characters only |
+| File names | "standard US alphabetical/numeric characters", "avoid special characters" (see the 20 December reading below for spaces, hyphens and underscores) |
 | Sample | 5 minutes or less |
 | Narration | human unless ACX has authorised otherwise |
+
+### ACX read again on 20 December 2026
+
+The audio requirements page was read again in full on **20 December 2026**, rendered as a browser shows it (its text loads by script, so a plain
+download of the page is empty), together with ACX's blog post
+[File Management with Alex the Audio Scientist](https://www.acx.com/mp/blog/file-management-with-alex-the-audio-scientist) (posted 18 November 2015, so
+older than the page). The old address <https://www.acx.com/help/acx-audio-submission-requirements/201456300> now redirects to the page above.
+Every figure in the table above is as the page gives it. What the two pages say about names, and what is ours:
+
+- **File names, said by ACX.** The requirements page: "Use only standard US alphabetical/numeric characters in file names: Avoid special
+  characters." The blog post: "Stick to alphanumeric characters, dashes, and underscores." and its example names, "00_Opening Credits,
+  01_Introduction, 02_Chapter-01, 03__Chapter-02", one of which has a space. So the check lets letters, figures, spaces, hyphens and underscores through,
+  on ACX's own examples. This is **not** an open reading. An accented letter (é, ö, ñ) is not a standard US letter, and neither is a curly apostrophe,
+  so the check flags them.
+- **The export follows it (1.5.2).** The files of a book are named in plain ASCII in every language: accents folded (Créditos iniciales is
+  `Creditos iniciales`, Hörprobe is `Horprobe`), apostrophes dropped (Générique d’ouverture is `Generique douverture`), other marks turned into a space, and a name in
+  letters with no plain form (Greek, Cyrillic, Chinese) becomes `Chapter N`. The tags inside the files keep the real names. The check finds the credits and the
+  sample by name with the accents folded the same way, so files from an earlier version, which have the accents, are still found (and flagged for their names).
+- **Room tone, said by ACX.** "We recommend between 1 and 5 seconds of room tone at the beginning and end of each file for an ideal listening
+  experience. Room tone spacing must not exceed 5 seconds." So the 1 second is a recommendation and the 5 seconds is the limit. The check still reports a file
+  under 1 second at either end, worded as a recommendation; it does not call it a breach of a limit.
+- **The retail sample, said by ACX.** "Include a retail sample of 5 minutes or less" (the blog post, in 2015, said between one and five minutes). There is no minimum now.
+
+**Ours, written down on 20 December 2026.** ACX publishes the figures and not how to measure them, for two of them:
+
+1. **Quiet is below -45 dB.** ACX gives -60 dB RMS as the noise floor and 5 seconds as the longest room tone, and does not say how loud a stretch may be and still be
+   room tone. The check counts a tenth of a second below -45 dB as quiet.
+2. **The peak is the highest sample.** ACX says peaks are "no higher than -3dB" and does not say whether that is the highest sample or the peak between samples (a true peak).
+   The check uses the highest sample of the decoded file.
+
+These two are the open ones. The report in the app says so, with this date. Nothing here has been tried against a real ACX submission or its own analysis tool.
+Also ours, but a reading and not a gap: the page says room tone spacing must not exceed 5 seconds, and the check applies that to every stretch of quiet in the file, not only
+to its two ends.
 
 Cover: <https://www.acx.com/help/article/cover-art-requirements> — square, JPG, PNG or TIF, at least 2400 x 2400 pixels, at least 72 dpi, 24-bit
 RGB, 8 MB or less.

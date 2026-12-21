@@ -7,6 +7,7 @@
 //    finds its files, repairs their headers and offers the take back.
 const path = require('node:path');
 const wav = require('./wav');
+const { LETTERS } = require('./file-names');   // the same fold as a book's exported file names
 
 const FORMAT = 1;
 const FOLDERS = ['takes', 'imported', 'exports', 'cache', 'edits'];
@@ -22,7 +23,6 @@ const RECORD_STYLES = ['chapter', 'podcast'];
 /** The project's own choice, or else what suits its kind: a book goes chapter by chapter, a show or an episode doesn't. */
 const recordStyle = (project, kind) => (RECORD_STYLES.includes(project.data.recordStyle) ? project.data.recordStyle : kind ? 'podcast' : 'chapter');
 
-const LETTERS = { ß: 'ss', æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ø: 'o', Ø: 'O', đ: 'd', Đ: 'D', ł: 'l', Ł: 'L', þ: 'th', Þ: 'Th' };
 
 /**
  * A chapter's name as the start of a file name: plain letters, figures, spaces and hyphens, which every system, and every

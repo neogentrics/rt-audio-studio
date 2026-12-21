@@ -98,6 +98,32 @@
     }
   }
 
+  /** A folder of finished files, decoded one after another for the store check. Nothing is written. */
+  async function checkFolder(onFile) {
+    const plan = await window.rt.checkStart();
+    if (!plan) return null;
+    try {
+      for (let i = 0; i < plan.files.length; i++) {
+        onFile(i + 1, plan.files.length, plan.files[i]);
+        const job = await window.rt.checkFile(i);
+        if (!job) continue;
+        let format = null;
+        let readable = true;
+        try {
+          await decode({ size: job.size, read: (a, b) => window.rt.checkRead(a, b) }, (f) => { format = f; },
+            (piece) => window.rt.checkPiece(piece, format.sampleRate, format.channels));
+        } catch (err) {
+          console.warn(err.message);
+          readable = false;
+        }
+        await window.rt.checkFileEnd(readable);
+      }
+      return await window.rt.checkReport();
+    } finally {
+      await window.rt.checkEnd();
+    }
+  }
+
   async function finishFile(job, options, onStage) {
     if (!job || job.done) return job;
     try {
@@ -246,5 +272,5 @@
     }
   }
 
-  window.media = { exportTake, exportEpisode, exportBook, exportAudiobook, aacOffered, importAudio };
+  window.media = { exportTake, exportEpisode, exportBook, checkFolder, exportAudiobook, aacOffered, importAudio };
 })();

@@ -77,6 +77,7 @@ const COMMANDS = [
   null,
   ['bookDetails', 'book', 'book.title'],
   ['exportChapters', 'book', 'book.export'],
+  ['checkAcx', 'book', 'check.title'],
   ['chooseCover', 'book', 'book.coverChoose'],
   ['exportAudiobook', 'book', 'book.audiobookExport'],
   ['newShow', 'show', 'menu.newShow'],

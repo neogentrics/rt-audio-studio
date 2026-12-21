@@ -19,6 +19,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   use plain letters: accents are dropped, and a chapter named in another alphabet gets `Chapter` and its number. A retake is
   named for its take's chapter. With no chapter chosen, the app says so and uses the date and time. Tested on the app run from
   its source with a pretend microphone.
+- **Check for ACX**, the first of the store checks. In a book's panel, choose a folder of finished files and each one is
+  read against ACX's audio rules: volume, peaks, noise floor, room tone at each end, silences, length, MP3 bit rate and
+  sample rate, mono or stereo across the files, and the file name. What fails is listed with its figure and, for peaks,
+  noise and silences, the time in the file. Nothing is changed. The rules are the ones on ACX's audio requirements page,
+  read on 9 and again on 20 December 2026, and the report says so and links to it. File names follow ACX's own pages:
+  plain US letters and figures, with spaces, hyphens and underscores let through because ACX's example names have them.
+  ACX gives no way to measure two things, so these are **our reading, dated 20 December 2026**, and the report says so:
+  quiet is below -45 dB, and the peak is the highest sample. ACX recommends 1 to 5 seconds of room tone at each end and
+  says it must not exceed 5; a file under 1 second is reported as short of the recommendation. Not checked: who narrates,
+  what the credits and section headers say, one chapter to a file, and the cover. Tested on made-up recordings and the
+  app's own export; **not yet proved by a real ACX submission**.
 
 ### Fixed
 - **A closed output can no longer upset an update check.** The update library writes its notes to the console, and when
@@ -29,6 +40,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The build is checked for updating from the last release.** On Windows, the last release's Setup is installed, then the new
   Setup over it, for one person and for everyone: same folder, old program replaced, settings kept, one entry in Add/Remove
   Programs, and the app starts. This runs only in CI.
+- **A book's exported file names are plain ASCII in every language**, as ACX asks (standard US letters and figures): accents are
+  folded (`Creditos iniciales`, `Horprobe`), apostrophes dropped (`Generique douverture`), other marks turned into a space, and
+  a chapter name in letters with no plain form is numbered (`Chapter 4`). The names inside the files' tags keep their accents.
+  The check for ACX finds the credits and the sample by name with the accents folded the same way.
 
 ## [1.5.2] - 2026-12-16
 

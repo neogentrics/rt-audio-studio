@@ -12,9 +12,11 @@ const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pause
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const { Book } = require('../core/book');
-const { sectionReader, sampleReader, chapterFiles, safeName } = require('../core/assemble');
+const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
 const { tagFile, MAX_CHAPTERS: MAX_MP3_CHAPTERS } = require('../core/tags');
 const { readCover } = require('../core/cover');
+const { FileMeasure, mp3Info, judgeBook } = require('../core/store-check');
+const words = require('../core/words');
 const { M4bWriter, MAX_CHAPTERS } = require('../core/m4b');
 const M4B_KBPS = [96, 128, 160, 192];
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
@@ -52,6 +54,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
   let importing = null;
   let audiobook = null;          // an .m4b being made
   let batch = null;              // a book's files being exported: { folder, options, items, details }
+  let checking = null;           // a folder being checked against a store: { folder, files, results, file }
   const finishedPeaks = new Map();
   const gains = new Map();       // the loudness step's gain for a take as it stands, so it's worked out once
 
@@ -763,7 +766,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       checkDestination(p, path.join(folder, 'x'));
       disk.mkdir(folder);
       const items = files.map((f) => ({ ...f }));
-      if (sample) items.push({ id: 'sample', name: names.sample, file: `${safeName(names.sample)}.${format}` });
+      if (sample) items.push({ id: 'sample', name: names.sample, file: sampleFile(names.sample, format) });
       batch = { folder, options: { format, bits, kbps, rate, head, tail }, items, details: book.details };
       return { folder, items: items.map((i) => ({ name: i.name, file: i.file })), opening: files[0].id === 'opening', closing: files.at(-1).id === 'closing' };
     },
@@ -784,6 +787,55 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       return startFile(reader, path.join(batch.folder, item.file), { format, rate, bits }, tags);
     },
     bookExportEnd() { batch = null; },
+
+    /**
+     * Check a folder of finished files against ACX (v1.6). Only reads: the window decodes each file, asking for its bytes a
+     * piece at a time, and hands the sound back to be measured here.
+     */
+    async checkStart() {
+      idle();
+      const p = needProject();
+      const folder = await choose('check', { folder: path.join(p.dir, 'exports') });
+      if (!folder) return null;
+      idle();
+      const files = disk.list(folder).filter((n) => /\.(mp3|wav|flac|m4a|m4b|aac|ogg)$/i.test(n) && !n.startsWith('.'))
+        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+      if (!files.length) throw new Error('That folder has no sound files');
+      checking = { folder, files, results: [], file: null };
+      return { folder, files };
+    },
+    /** Open one of them: its size, or null when it isn't an MP3 that can be read, which is noted. */
+    checkFile(index) {
+      if (!checking || !checking.files[index]) throw new Error('That edit doesn’t fit this take');
+      const name = checking.files[index];
+      checking.file = null;
+      let bytes = null;
+      let info = null;
+      if (/\.mp3$/i.test(name)) {
+        try { bytes = disk.readFile(path.join(checking.folder, name)); info = mp3Info(bytes); } catch (err) { console.error(err.message); }
+      }
+      if (!info) { checking.results.push({ name, info: null, sound: null }); return null; }
+      checking.file = { name, bytes, info, measure: null };
+      return { size: bytes.length };
+    },
+    checkRead: (start, end) => new Uint8Array(checking.file.bytes.subarray(start, end)),
+    checkPiece(samples, sampleRate, channels) {
+      checkSound({ sampleRate, channels });
+      const file = checking.file;
+      file.measure ??= new FileMeasure(sampleRate, channels);
+      file.measure.add(floats(samples, file.measure.channels));
+    },
+    /** The file has been heard through, or (`readable` false) couldn't be decoded. */
+    checkFileEnd(readable) {
+      const { name, info, measure } = checking.file;
+      checking.results.push({ name, info, sound: readable && measure ? measure.result() : null });
+      checking.file = null;
+    },
+    checkReport() {
+      const { opening, closing, sample } = words.load(disk).book;
+      return { folder: checking.folder, ...judgeBook(checking.results, { opening, closing, sample }) };
+    },
+    checkEnd() { checking = null; },
 
     /** Choose the book's cover. A copy is kept in the project. */
     async coverPick() {
