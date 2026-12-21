@@ -150,15 +150,15 @@ The three things the suite needed before its apps could work together. **Release
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Check against a store | L | **Built for ACX, not yet released.** Volume, peaks, noise floor, format, sample rate, file length, room tone and matching channels, for each file, with the place that fails for peaks, noise and silences. Other stores are still planned. |
+| 🙋 Check against a store | L | **Built for ACX, in 1.5.2.** Volume, peaks, noise floor, format, sample rate, file length, room tone and matching channels, for each file, with the place that fails for peaks, noise and silences. Other stores are still planned. |
 | 🙋 Store profiles | M | ACX and Google Play Books first, the two the owner uses, then Apple Books and Voices by INaudio, and Kobo once its rules are confirmed. Each rule shows where it came from and when it was checked. |
 | 🙋 Replace a Google audiobook | M | Make a better edition of a book Google narrated with its own voice: a complete set of files named the way Google asks, at its quality, marked *Human narrator* or *Synthesized voice*. Tried on one book first. |
 | 🙋 Rights check | S | Each book records who narrated it and under what deal. A title on an ACX exclusive deal, which runs seven years, is held back from other stores until you confirm the deal allows it. |
 | Fix what's safe | M | Offers the fix when it's safe, such as level or room tone. Never changes anything by itself, and says so when the answer is to record again. |
 | The release sheet | M | One page for the book: every chapter, every check, who narrated it, and which stores it can go to. Save it with the book. |
 | Export for a store | S | One step makes the files the way that store wants them, with the right names, format and layout. |
-| 🙋 What's new after an update | S | Owner and hub, 12 December 2026. **Built, not yet released.** A window after each update that says what changed, shown once per version, in four languages, reachable and closable by keyboard. Taken from the release notes already in the app, which are in English. |
-| 🙋 Record chapter by chapter | S | Owner and hub, 12 December 2026. **Built, not yet released.** A setting: each recording made into a chapter gets a file named for the chapter (the way audiobooks are made, since nobody records a whole book as one file), or podcast style, by date and time. A book starts chapter by chapter; a show or an episode starts podcast style. |
+| 🙋 What's new after an update | S | Owner and hub, 12 December 2026. **Built, in 1.5.2.** A window after each update that says what changed, shown once per version, in four languages, reachable and closable by keyboard. Taken from the release notes already in the app, which are in English. |
+| 🙋 Record chapter by chapter | S | Owner and hub, 12 December 2026. **Built, in 1.5.2.** A setting: each recording made into a chapter gets a file named for the chapter (the way audiobooks are made, since nobody records a whole book as one file), or podcast style, by date and time. A book starts chapter by chapter; a show or an episode starts podcast style. |
 
 **Test:** a set of test chapters, each failing one rule on purpose, is caught with the right time. A clean book passes, and a real ACX submission and one replaced Google audiobook are the final proof.
 
