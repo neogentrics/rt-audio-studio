@@ -6,7 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-20
+
+External microphones and audio interfaces, and the first things for 1.6: a What's new window, recording chapter by chapter,
+and the Check for ACX. Tested on Windows, Mac and Linux by the automated tests, with made-up recordings, a pretend microphone
+and an installer built on the test computer; **none of it has been tried on real gear** (a real audio interface or microphone,
+a real screen reader, the Windows installer over an app that is open on someone's computer) **or in a real ACX submission**.
+The one real-release check is in CI: the last release's Setup is installed and this version's installed over it.
+
 ### Added
+- **Input**: Automatic, Input 1, Input 2 or Both mixed, for a mono take from a device with more than one input.
+- **Test this microphone**: tries the chosen microphone seven ways and shows what each way heard on each input, with a button
+  to copy the results.
+- **Copy input details**, and the sample rate and number of inputs under the meter.
+- A message when a microphone refuses the settings asked for, or opens and then sends no sound.
 - **What's new**, a window shown once after each update, with the release notes of every version since the one you last saw
   (the newest four at most). The notes are the ones the app already carries and are written in English; the window itself is
   in all four languages. It can be read, scrolled and closed from the keyboard, and *What's new in this version* in *About*
@@ -31,11 +44,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   what the credits and section headers say, one chapter to a file, and the cover. Tested on made-up recordings and the
   app's own export; **not yet proved by a real ACX submission**.
 
-### Fixed
-- **A closed output can no longer upset an update check.** The update library writes its notes to the console, and when
-  whatever started the app has gone away that write throws "write EPIPE". The library now gets a logger that never throws,
-  as RT Markdown Reader's does, and the app's own update notes go through it too.
-
 ### Changed
 - **The build is checked for updating from the last release.** On Windows, the last release's Setup is installed, then the new
   Setup over it, for one person and for everyone: same folder, old program replaced, settings kept, one entry in Add/Remove
@@ -45,10 +53,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   a chapter name in letters with no plain form is numbered (`Chapter 4`). The names inside the files' tags keep their accents.
   The check for ACX finds the credits and the sample by name with the accents folded the same way.
 
-## [1.5.2] - 2026-12-16
-
-External microphones and audio interfaces.
-
 ### Fixed
 - A microphone plugged into one input of an audio interface was recorded at half its level or less, because a mono take was
   the average of that input and the empty one. A mono take is now made from the input the sound is coming in on, and the
@@ -57,13 +61,14 @@ External microphones and audio interfaces.
   connected, and comes back by itself when it's plugged in again.
 - The chosen microphone was forgotten when the app was closed.
 - "Too quiet" was said of ordinary laptop microphones. The warning now starts below −42 dB instead of −30 dB.
-
-### Added
-- **Input**: Automatic, Input 1, Input 2 or Both mixed, for a mono take from a device with more than one input.
-- **Test this microphone**: tries the chosen microphone seven ways and shows what each way heard on each input, with a button
-  to copy the results.
-- **Copy input details**, and the sample rate and number of inputs under the meter.
-- A message when a microphone refuses the settings asked for, or opens and then sends no sound.
+- **A closed output can no longer upset an update check.** The update library writes its notes to the console, and when
+  whatever started the app has gone away that write throws "write EPIPE". The library now gets a logger that never throws,
+  as RT Markdown Reader's does, and the app's own update notes go through it too.
+- **The Windows installer no longer fails on a running app.** Setup and the uninstaller say the app is open and offer Retry (which
+  asks it to close) or Cancel; an app with a window is never closed by force. If the old uninstaller fails, Setup offers to
+  install over it in place of an error code. Restart to update now quits the app first and starts the installer once it has
+  quit, still never while recording or writing a file. The same fix as RT Markdown Reader's. It was written and tested in
+  that app; **it has not been run over this app while it is open**.
 
 ## [1.5.1] - 2026-12-15
 
