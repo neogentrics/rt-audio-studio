@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [1.6.0] - 2026-12-22
 
+A calmer interface: a start screen, a project that says what it is for, one toolbar, the shared theme at v0.7.0, and a What's new window that is easy to read. Tested on Windows, Mac and Linux by the automated tests; **not tried on real gear, with a real screen reader or on a real touch screen**.
+
+### In short
+- **A start screen.** Open, new or import, with your last projects below.
+- **A project says what it is for.** A recording, an audiobook or a podcast.
+- **One toolbar.** It shows only what the moment needs, and the project name is in the middle.
+- **Every look, everywhere.** 26 colours, nine looks and six typefaces, plus your own font.
+- **What's new is easy to read.** A few plain points first, and all the notes one click away.
+
 ### Added
 - **A start screen.** With no project open there is a centred card with *Open project*, *New project* and *Import audio*, and
   below them the projects you opened or started last (up to eight, newest first; a folder that has since gone is said to be
