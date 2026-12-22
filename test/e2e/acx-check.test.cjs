@@ -28,6 +28,8 @@ function recording(file, peakDb) {
 test('Check for ACX: the app’s chapter files, and a folder with faults, say what meets the rules and where it doesn’t', { timeout: 300000 }, async (t) => {
   const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-acx-'));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
+  // The tutorial's offer is a card over the page; here it would sit over the report's words and be measured with them.
+  fs.writeFileSync(path.join(profile, 'settings.json'), JSON.stringify({ seenVersion: require('../../package.json').version, tutorial: { done: true, offered: true, step: 0 } }));
   const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
   const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(micSound(path.join(dialogs, 'mic.wav'), -9))], env, [DEVTOOLS]);
   const app = await drive(child, port);
