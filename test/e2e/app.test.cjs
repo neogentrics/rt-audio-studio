@@ -1468,7 +1468,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       const before = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.length;
       await app.tabTo('importAudio');
       await app.press('Enter');
-      await settled('the audiobook brought back in', `/Brought in back\.m4a/.test(document.getElementById('notice').textContent) || /is open/.test(document.getElementById('notice').textContent) && !document.getElementById('importAudio').disabled && document.querySelectorAll('.sidebar [data-id]').length > 0`, 60);
+      await settled('the audiobook brought back in', `/Brought in back\.m4a/.test(document.getElementById('notice').textContent) || /is open/.test(document.getElementById('notice').textContent) && !document.getElementById('importAudio').disabled && document.querySelectorAll('.side [data-id]').length > 0`, 60);
       for (let i = 0; i < 100 && JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.length === before; i++) await wait(100);
       const back = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.at(-1);
       assert.ok(Math.abs(back.frames / back.sampleRate - format.duration) < 0.15, `${back.frames / back.sampleRate} s decoded, ${format.duration} s in the file`);

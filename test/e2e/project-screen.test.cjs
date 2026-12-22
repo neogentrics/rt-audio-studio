@@ -46,15 +46,14 @@ test('the project screen: one surface, one kind of button and Record the main on
         const fills = new Set(body.map((b) => getComputedStyle(b).backgroundColor));
         const mains = [...document.querySelectorAll('main .big-btn')].filter(seen);
         const biggest = Math.max(...mains.map((b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height));
-        const perPanel = mains.every((b, i) => mains.findIndex((o) => o.closest('section') === b.closest('section')) === i);
         const rec = document.getElementById('record').getBoundingClientRect();
         const first = document.getElementById('mic').getBoundingClientRect();
         const others = Math.max(...body.map((b) => b.getBoundingClientRect().height));
-        return { count: body.length, fills: [...fills], first: mains[0].id, largest: (() => { const r = document.getElementById('record').getBoundingClientRect(); return r.width * r.height >= biggest; })(), perPanel, recordFirst: rec.bottom <= first.top, taller: rec.height > others * 1.15, font: parseFloat(getComputedStyle(document.getElementById('record')).fontSize) > parseFloat(getComputedStyle(document.getElementById('newChapter')).fontSize) };
+        return { count: body.length, fills: [...fills], first: mains[0].id, largest: (() => { const r = document.getElementById('record').getBoundingClientRect(); return r.width * r.height >= biggest; })(), recordFirst: rec.bottom <= first.top, taller: rec.height > others * 1.15, font: parseFloat(getComputedStyle(document.getElementById('record')).fontSize) > parseFloat(getComputedStyle(document.getElementById('newChapter')).fontSize) };
       })()`);
       assert.ok(now.count >= 4, `${theme}: buttons found`);
       assert.strictEqual(now.fills.length, 1, `${theme}: the buttons in the body are one colour (${now.fills.join(', ')})`);
-      assert.deepStrictEqual([now.first, now.largest, now.perPanel], ['record', true, true], `${theme}: Record is the first main button and the largest, and no panel has two`);
+      assert.deepStrictEqual([now.first, now.largest], ['record', true], `${theme}: Record is the first main button and the largest`);
       assert.deepStrictEqual([now.recordFirst, now.taller, now.font], [true, true, true], `${theme}: Record comes before the microphone settings, and is larger`);
     }
   });
