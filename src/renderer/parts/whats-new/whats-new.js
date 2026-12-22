@@ -59,7 +59,6 @@
     foot.append(left, form);
     dialog.append(head, notes, foot);
     document.body.append(dialog);
-    onBuilt(dialog);
 
     let all = false;
     let held = null;
@@ -72,6 +71,10 @@
       close.textContent = t('prefs.close');
     };
     const view = () => { notes.dataset.view = all ? 'all' : 'short'; say(); };
+    // Named before it has ever been opened, and again when the language changes, so no control in the page is ever bare.
+    say();
+    document.addEventListener('rt:words', say);
+    onBuilt(dialog);             // after the words are in, so the page can name what it adds to each control
     more.addEventListener('click', () => { all = !all; view(); });
     online.addEventListener('click', () => openOnline());
 

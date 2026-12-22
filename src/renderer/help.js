@@ -176,7 +176,7 @@ async function about() {
 // Shown once for each version, on the first start after an update, and from About at any time. It never takes a recording's
 // keyboard: a start is never recording, and it waits until the person closes it.
 
-const notesWindow = window.RTWhatsNew.create({ t, openOnline: () => rt.openLink('whatsNew'), onBuilt: (root) => window.explain.attach(root) });
+const notesWindow = window.RTWhatsNew.create({ t, openOnline: () => rt.openLink('whatsNew'), onBuilt: (root) => { window.explain.attach(root); window.explain.refresh(); document.addEventListener('rt:words', () => window.explain.refresh()); } });   // its eyes are named before it ever opens
 
 /** The notes in their window. `again` is a person asking; otherwise it is the app after an update, which asks once. */
 async function openNotes({ again = false } = {}) {
