@@ -15,6 +15,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   chapters and the book's details, cover and files at once, and records chapter by chapter. A podcast is a show, with its
   intro, outro, recipe and episodes. The answer is kept in the project (`purpose` in project.json).
 - Projects made before this have no purpose and keep everything they had.
+- **The shared theme, recon-theme v0.7.0.** One picker (the theme button and Preferences) with colours, look and typeface chosen
+  on their own: all 26 colours in their groups, all nine looks (the pop-up showed four before), and the typefaces. Six
+  typefaces come with the app, under the SIL Open Font License: Atkinson Hyperlegible Next, Lexend and OpenDyslexic (made to be
+  easier to read), Inter, Literata and JetBrains Mono. **Add a font…** takes a woff2, woff, ttf or otf file (5 MB, 40 fonts at most);
+  it is kept in the app's own data folder, checked again there, and never uploaded. The three typefaces you had (Sans serif, Serif,
+  Monospace) are still the first choices, and what you saved is kept.
+- **Every look now reaches the window behind everything**, the start screen and Preferences as well as the bars and panels, in
+  every colour (Glass keeps its desk). Reading text over it is measured on every colour and look.
+- Crystal's blue version is a choice beside Crystal in the picker.
 
 ### Changed
 - **The project screen hangs together.** The list of chapters and takes is a card like the panels beside it (in some themes it

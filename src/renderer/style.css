@@ -5,6 +5,8 @@
 body { margin: 0; min-height: 100vh; font: 14.5px/1.5 var(--font-sans); background: var(--desk-fill); background-attachment: fixed; color: var(--text); }
 :root[data-font="serif"] body { font-family: var(--font-serif); }
 :root[data-font="mono"] body { font-family: var(--font-mono); }
+/* A typeface from the theme's list, or one the person added, reads the whole window. */
+:root[data-font]:not([data-font="sans"], [data-font="serif"], [data-font="mono"]) body { font-family: var(--font-reading); }
 .row, form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0; }
 p { margin: 0; } p:empty { display: none; }
 h1, h2, h3 { margin: 0; color: var(--heading); } h1 { font-size: 16px; } h2 { font-size: 15px; } h3 { font-size: 14px; margin-top: 6px; }
@@ -96,17 +98,9 @@ progress { width: 100%; accent-color: var(--accent); }
 .popover { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
 .seg button.active { border: 2px solid var(--accent); font-weight: 700; }
-/* The themes, laid out as RT Markdown Reader's are (its v3.16): under each group's name a plain grid, two to a row and one when a name
-   is long, with a swatch beside each name. Nothing inside scrolls. The pop-up does, as a whole, only when the window is too small. */
-.pop-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text); margin: 10px 0 6px; }
-#themeChoices > :first-child { margin-top: 0; }
-.seg.seg-themes { display: grid; grid-template-columns: repeat(2, 1fr); }
-.seg.seg-themes.one { grid-template-columns: 1fr; }
-.seg-themes button { display: flex; align-items: center; gap: 6px; text-align: start; min-width: 0; padding: 5px 6px; }
-.theme-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A theme's own colours stay as they are whatever the window's are: they're a picture of it. */
-.theme-sw { flex: none; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--rule-strong); forced-color-adjust: none;
-  background: linear-gradient(135deg, var(--sw-desk) 0 38%, var(--sw-page) 38% 70%, var(--sw-accent) 70%); }
+/* The picker (recon-theme's picker.js and picker.css) draws everything inside these two; this only sets how much room it has.
+   Nothing inside scrolls: the pop-up does, as a whole, when the window is too small for it. */
+#themeChoices, #prefsPicker { min-width: 0; }
 dialog { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); width: min(640px, 94vw); max-height: 86vh; }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog.shortcuts[open] { display: grid; gap: 8px; align-content: start; }

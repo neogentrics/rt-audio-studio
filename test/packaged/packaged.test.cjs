@@ -71,6 +71,12 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
     return true;
   })()`);
 
+  // recon-theme v0.7.0: the typefaces are in the package and load under the page's content policy, and the code that keeps a
+  // person's own fonts runs from inside the archive (it is loaded by import there).
+  assert.ok(await app.evaluate(`document.fonts.load('16px "Lexend"').then((faces) => faces.length)`) > 0, 'a typeface that comes with the app loads');
+  assert.deepStrictEqual(await app.evaluate(`window.reconFonts.list()`), []);
+  assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themeChoices [data-sec="looks"] [role=radio]')].length`), 9, 'every look is in the picker');
+
   await app.newProjectAs('audiobook');
   await app.until(`!document.getElementById('workspace').hidden && /Peak/.test(document.getElementById('meterText').textContent)`, 'the microphone level');
   await app.until(`!document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');

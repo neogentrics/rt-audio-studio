@@ -85,7 +85,7 @@ test('every message the app itself can show has its translations', () => {
 });
 
 test('menus: short, Help in the suite’s order, and every command can be run by name', () => {
-  const menu = menuTemplate({ t: (k, v = {}) => english[k].replace('{version}', v.version), run: () => {}, settings: clean({}), version: '9.9.9' });
+  const menu = menuTemplate({ t: (k, v = {}) => (english[k] ?? k).replace('{version}', v.version), run: () => {}, settings: clean({}), version: '9.9.9' });
   assert.deepStrictEqual(menu.map((m) => m.label), ['File', 'Edit', 'View', 'Take', 'Clean up', 'Book', 'Podcast', 'Help']);
   const labels = (id) => menu.find((m) => m.id === id).submenu.filter((i) => i.type !== 'separator').map((i) => i.label);
   assert.ok(labels('file').length <= 20, 'the suite’s cap on File');

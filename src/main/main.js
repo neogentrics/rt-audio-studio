@@ -4,6 +4,7 @@
 const path = require('node:path');
 const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, session, shell, systemPreferences } = require('electron');
 const os = require('node:os');
+const { pathToFileURL } = require('node:url');
 const { readGuides } = require('../core/guides');
 const installed = require('../core/installed');
 const { checkForUpdate, RELEASES_PAGE, REPOSITORY } = require('../core/update');
@@ -15,6 +16,8 @@ const { Settings, remembered } = require('../core/settings');
 const whatsNew = require('../core/whats-new');
 const { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups } = require('../core/commands');
 const { list: themeList } = require('../core/themes');
+const { list: lookList } = require('../core/looks');
+const { list: fontList } = require('../core/fonts');
 const effects = require('../core/effects');
 const { ACX } = require('../core/store-check');
 const smartEngine = require('../core/denoise');
@@ -24,6 +27,18 @@ const RENDERER = path.join(ROOT, 'src', 'renderer');
 // Made from build/icon.svg by `npm run icon`.
 const ICON = path.join(ROOT, 'build', 'icon.png');
 const module_ = (...parts) => path.join(ROOT, 'node_modules', ...parts);
+
+/**
+ * What the window may load from the shared theme: every stylesheet, script, list and typeface in its folder, in its
+ * sub-folders too. Not the licences (text for people) and not fonts-folder.mjs, which only this process runs. The folder is
+ * the copy theme.lock describes: test/suite.test.cjs fails if anything else is in it.
+ */
+function sharedTheme(dir = path.join(RENDERER, 'shared', 'theme'), prefix = '') {
+  const fs = require('node:fs');
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory()
+    ? sharedTheme(path.join(dir, entry.name), `${prefix}${entry.name}/`)
+    : /\.(css|js|json|woff2)$/.test(entry.name) ? [`${prefix}${entry.name}`] : []));
+}
 
 // Everything the window can load, and nothing else. The encoders stay their own unchanged files, never bundled
 // into the app's code, so the LGPL encoder inside the MP3 one can be replaced (decision 6).
@@ -43,16 +58,16 @@ const FILES = new Map([
   // The shared update card, as copied from recon-core at a tag (core.lock), and the line that lets its plain script load.
   ['/notice-shim.js', path.join(RENDERER, 'notice-shim.js')],
   ...['update-notice.js', 'update-notice.css'].map((name) => [`/core/update-notice/${name}`, path.join(RENDERER, 'core', 'update-notice', name)]),
-  // The shared theme, as copied from recon-theme at a tag (theme.lock).
-  ...['theme.css', 'glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'buttons.css', 'brand.js'].map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
+  // The shared theme, as copied from recon-theme at a tag (theme.lock): its stylesheets, lists, scripts and typefaces.
+  ...sharedTheme().map((name) => [`/shared/theme/${name}`, path.join(RENDERER, 'shared', 'theme', name)]),
   ['/vendor/mediabunny.js', module_('mediabunny', 'dist', 'bundles', 'mediabunny.min.cjs')],
   ['/vendor/mp3-encoder.js', module_('@mediabunny', 'mp3-encoder', 'dist', 'bundles', 'mediabunny-mp3-encoder.min.js')],
   ['/vendor/flac-encoder.js', module_('@mediabunny', 'flac-encoder', 'dist', 'bundles', 'mediabunny-flac-encoder.min.js')],
 ]);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2' };
 // 'wasm-unsafe-eval' lets the encoders' WebAssembly run, and they make their workers from blob: addresses.
 // Nothing can be fetched from anywhere but the app itself.
-const CSP = "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; connect-src 'self' data:; base-uri 'none'; form-action 'none'";
+const CSP = "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; font-src 'self'; connect-src 'self' data:; base-uri 'none'; form-action 'none'";
 const ORIGIN = 'app://rtas';
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -202,13 +217,24 @@ function open() {
       { id: 'explain', label: t('menu.explain'), group: t('menu.view'), keys: '' },
     ];
     const themes = { groups: themeGroups(t), themes: themeList.themes.map(({ id, group, tone, swatch }) => ({ id, group, tone, swatch })) };
-    return { settings: value, version, commands, themes, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english } };
+    // The shared lists, whole, for the picker: it draws the colours, looks and typefaces from them (README, section 9).
+    const shared = { themes: themeList, looks: lookList, fonts: fontList };
+    return { settings: value, version, commands, themes, shared, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english } };
   };
   const trusted = (handler) => (event, ...args) => {
     if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed');
     return handler(...args);
   };
   ipcMain.handle('rt:ui', trusted(ui));
+
+  // The fonts a person adds: kept as plain files in one folder of this app's own data folder, checked again here, never uploaded.
+  // The four handlers and createFolderStorage are the theme's (theme/README.md, section 8); the page is not trusted to have checked.
+  const fonts = import(pathToFileURL(path.join(RENDERER, 'shared', 'theme', 'fonts-folder.mjs')).href)
+    .then((m) => m.createFolderStorage(path.join(app.getPath('userData'), 'fonts')));
+  ipcMain.handle('fonts:list', trusted(async () => (await fonts).list()));
+  ipcMain.handle('fonts:read', trusted(async (id) => (await fonts).read(id)));
+  ipcMain.handle('fonts:write', trusted(async (meta, bytes) => (await fonts).write(meta, new Uint8Array(bytes))));
+  ipcMain.handle('fonts:remove', trusted(async (id) => (await fonts).remove(id)));
 
   const LINKS = {
     website: 'https://recontowers.com/projects/rt-audio-studio/',

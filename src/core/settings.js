@@ -4,13 +4,13 @@
 const { list, resolveTheme, AUTO } = require('./themes');
 
 const THEMES = [AUTO, ...list.themes.map((theme) => theme.id)];
-const LOOKS = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon'];
-const FONTS = ['sans', 'serif', 'mono'];
+const { LOOKS } = require('./looks');
+const { FONTS, resolveFont } = require('./fonts');
 const TOOLS = ['newProject', 'openProject', 'import', 'record', 'play', 'export', 'helpCenter'];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {
-  theme: 'system', surface: 'solid', font: 'sans', colorSafe: false, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
+  theme: 'system', surface: 'solid', crystal: false, font: 'sans', colorSafe: false, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
   recent: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
 };
 
@@ -41,7 +41,8 @@ function clean(raw) {
   return {
     theme: resolveTheme(s.theme),
     surface: one(s.surface, LOOKS, DEFAULTS.surface),
-    font: one(s.font, FONTS, DEFAULTS.font),
+    crystal: s.crystal === true,             // Crystal's blue version; it only shows with Crystal
+    font: resolveFont(s.font),
     colorSafe: s.colorSafe === true,
     seenVersion: /^\d+\.\d+\.\d+$/.test(s.seenVersion ?? '') ? s.seenVersion : '',   // the version last shown What's new, kept by the app only
     appLink: s.appLink === true,              // off until the person turns it on, and only ever by choosing to

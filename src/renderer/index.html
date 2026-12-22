@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>RT Audio Studio</title>
 <link rel="stylesheet" href="shared/theme/theme.css">
+<link rel="stylesheet" href="shared/theme/fonts.css">
 <link rel="stylesheet" href="core/update-notice/update-notice.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="shared/theme/glass.css">
@@ -14,6 +15,8 @@
 <link rel="stylesheet" href="shared/theme/retro.css">
 <link rel="stylesheet" href="shared/theme/holographic.css">
 <link rel="stylesheet" href="shared/theme/carbon.css">
+<link rel="stylesheet" href="shared/theme/backdrop.css">
+<link rel="stylesheet" href="shared/theme/picker.css">
 <link rel="stylesheet" href="shared/theme/buttons.css">
 </head>
 <body data-project="none">
@@ -35,12 +38,10 @@
   </div>
 </header>
 <div id="themePop" class="popover" role="dialog" data-t-label="prefs.themeButton" hidden>
-  <h2 data-t="menu.theme" data-explain="theme"></h2><div id="themeChoices" data-explained-by="theme"></div>
-  <h2 data-t="menu.look" data-explain="look"></h2><div class="seg" data-choice="surface" data-explained-by="look"></div>
-  <h2 data-t="menu.typeface" data-explain="typeface"></h2><div class="seg" data-choice="font" data-explained-by="typeface"></div>
+  <div id="themeChoices"></div>
   <button id="customize" data-explain="customize" data-t="prefs.customize"></button>
 </div>
-<section id="startCard" class="start" aria-labelledby="startTitle">
+<section id="startCard" class="start screen" aria-labelledby="startTitle">
   <h2 id="startTitle" data-explain="startTitle" data-t="start.title"></h2>
   <p data-t="start.lead"></p>
   <div class="start-buttons">
@@ -402,7 +403,7 @@
   <p id="paletteNone" data-t="prefs.noCommand" hidden></p>
 </dialog>
 
-<dialog id="prefs" class="shortcuts prefs-window" aria-labelledby="prefsTitle">
+<dialog id="prefs" class="shortcuts prefs-window screen" aria-labelledby="prefsTitle">
   <div class="prefs-head">
     <h2 id="prefsTitle" data-explain="prefsTabs" data-t="prefs.title"></h2>
     <form method="dialog"><button id="prefsX" class="tb-btn" data-t-label="prefs.close" data-t-title="prefs.close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
@@ -418,9 +419,7 @@
     <div class="prefs-panes" id="prefsPanes">
       <section class="prefs-pane" id="prefsPane-appearance" role="tabpanel" aria-labelledby="prefsTab-appearance">
         <h3 data-t="prefs.appearance"></h3>
-        <label><span data-t="menu.theme"></span> <select data-setting="theme" data-explain="theme"></select></label>
-        <label><span data-t="menu.look"></span> <select data-setting="surface" data-explain="look"></select></label>
-        <label><span data-t="menu.typeface"></span> <select data-setting="font" data-explain="typeface"></select></label>
+        <div id="prefsPicker"></div>
         <label class="check"><input type="checkbox" id="colorSafe" data-explain="colorSafe"> <span data-t="menu.colorSafe"></span></label>
       </section>
       <section class="prefs-pane" id="prefsPane-colours" role="tabpanel" aria-labelledby="prefsTab-colours" hidden>
