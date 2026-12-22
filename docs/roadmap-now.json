@@ -60,15 +60,15 @@
     },
     {
       "q": "Why can't Reader's Whisper just do transcripts?",
-      "a": "It stops at 30 seconds, gives no times, and uses the small model. It was built for dictating a sentence. v1.9 builds on it for hours of speech with a time on every word."
+      "a": "It stops at 30 seconds, gives no times, and uses the small model. It was built for dictating a sentence. v1.11 builds on it for hours of speech with a time on every word."
     },
     {
       "q": "When do names come from RT Story Tracker?",
-      "a": "v1.12, which needs facts in Story Tracker's v3.8 and its dictionary in v3.12, which isn't built yet. A chapter can come across in v1.7, because App Link already carries that."
+      "a": "v1.14, which needs facts in Story Tracker's v3.8 and its dictionary in v3.12, which isn't built yet. A chapter can come across in v1.8, because App Link already carries that."
     },
     {
       "q": "Will the app upload to Audible or my podcast host?",
-      "a": "No. It makes the files and you send them, so it needs no store login. The episode pack in v1.13 is everything your host's upload page asks for."
+      "a": "No. It makes the files and you send them, so it needs no store login. The episode pack in v1.15 is everything your host's upload page asks for."
     },
     {
       "q": "What if work stops after a release?",
