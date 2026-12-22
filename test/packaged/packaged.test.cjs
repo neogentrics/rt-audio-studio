@@ -71,8 +71,7 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
     return true;
   })()`);
 
-  await app.tabTo('newProject');
-  await app.press('Enter');
+  await app.newProjectAs('audiobook');
   await app.until(`!document.getElementById('workspace').hidden && /Peak/.test(document.getElementById('meterText').textContent)`, 'the microphone level');
   await app.until(`!document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');
   await app.evaluate(`window.__seconds = 0; window.rt.onRecStatus((s) => { window.__seconds = s.seconds; });`);

@@ -240,8 +240,7 @@ test('a built copy updates itself from a release on this computer', { skip, time
     await app.evaluate(`import('./ui.js').then((m) => m.change({ theme: 'forest' })).then(() => true)`);
     const project = path.join(computer.temp, 'Kept.rtaudio');
     await inMain(`(() => { require('electron').dialog.showSaveDialog = async () => ({ canceled: false, filePath: ${JSON.stringify(project)} }); return true; })()`);
-    await app.tabTo('newProject');
-    await app.press('Enter');
+    await app.newProjectAs('audiobook');
     await app.until(`!document.getElementById('workspace').hidden && !document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');
     await app.evaluate(`window.__seconds = 0; window.rt.onRecStatus((s) => { window.__seconds = s.seconds; });`);
     await app.press('r');
