@@ -54,7 +54,7 @@ function parseRelease(block) {
       (items.length ? notes : intro).push(line.trim());
     }
   }
-  const status = roadmap.split('\n').find((line) => line.startsWith('| [') && line.includes(`| ${theme} |`))?.split('|')[3]?.trim() ?? '';
+  const status = roadmap.split('\n').find((line) => line.startsWith(`| [${id}]`))?.split('|')[3]?.trim() ?? '';
   const released = status.includes('✅') || /released/i.test(status);
   const kind = /idea/i.test(status) ? 'idea' : status.includes('🚧') ? 'here' : released ? 'done' : 'plan';
   return { id, theme, status, kind, intro: clean(intro.join(' ')), notes: clean(notes.join(' ')), items, test: clean(test) };
@@ -126,7 +126,7 @@ const open = allDecisions.filter((item) => !item.chosen);
 const decided = allDecisions.filter((item) => item.chosen);
 
 const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-const next = coming[0];
+const next = coming.find((release) => /working on now/i.test(release.status)) ?? coming[0];
 
 const css = `
 :root { --bg:#f0eef6; --surface:#fff; --ink:#1f1b2b; --ink-soft:#4f4963; --muted:#6c6680; --line:#e0dbea; --accent:#5b3fd6; --on-accent:#fff; --accent-soft:#ece8fb;
