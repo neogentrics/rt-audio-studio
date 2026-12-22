@@ -1622,9 +1622,17 @@
       let chosen = null;
       const buttons = [...dialog.querySelectorAll('button[value]')];
       const pick = (e) => { chosen = e.currentTarget.value || null; dialog.close(); };
+      // A close event can arrive after the question has been opened again (the last one's, a moment late: seen on Windows). It
+      // says nothing about this question while the dialog is open, so only a close that finds it closed ends it.
+      const done = () => {
+        if (dialog.open) return;
+        dialog.removeEventListener('close', done);
+        for (const b of buttons) b.removeEventListener('click', pick);
+        resolve(chosen);
+      };
       for (const b of buttons) b.addEventListener('click', pick);
       // Esc, Cancel and a press outside all leave it as null: nothing is started.
-      dialog.addEventListener('close', () => { for (const b of buttons) b.removeEventListener('click', pick); resolve(chosen); }, { once: true });
+      dialog.addEventListener('close', done);
       dialog.showModal();
       $('kind-recording').focus();
     });
