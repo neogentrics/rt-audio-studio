@@ -62,11 +62,22 @@ body[data-project="none"] #tools [data-when="project"], body[data-project="open"
 #notice { margin: 8px 16px 0; padding: 4px 10px; background: var(--page); border: 1px solid var(--rule); border-radius: 7px; width: fit-content; }
 #notice:empty { display: none; }
 main { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: 14px; padding: 12px 16px; }
-.sidebar { color: var(--text); background: var(--sidebar-fill); border: 1px solid var(--chrome-border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; align-content: start; }
-.sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 60vh; overflow: auto; }
-.sidebar .tab { width: 100%; text-align: start; }
+/* The list of chapters and takes is a card like the panels beside it (it was the chrome's dark fill in some themes, next to
+   pale panels). The toolbar alone is the chrome. */
+.side { color: var(--text); background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; align-content: start; }
+.side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 60vh; overflow: auto; }
+.side .tab { width: 100%; text-align: start; }
 .tab[aria-current="true"] { border: 2px solid var(--accent); font-weight: 600; }
+#record { font-size: 1.15rem; padding: 12px 34px; min-width: 11rem; }
+.record-main { align-items: center; gap: 14px; }
+#recordTime { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .panels { display: grid; gap: 12px; align-content: start; }
+/* A wide window is used: the recording, the take and its edits keep the full width, and the panels after them sit side by side. */
+@media (min-width: 1180px) {
+  .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panels { align-items: start; }
+  .panels > section:first-child, #listen, #editPanel, .panels > .keys { grid-column: 1 / -1; }
+}
 section { background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; align-content: start; }
 .small { font-size: 12.5px; color: var(--text-soft); }
 .keys { background: var(--page); border-radius: 7px; padding: 6px 10px; }
@@ -150,15 +161,16 @@ code { font-family: var(--font-mono); background: var(--inline-code-bg); color: 
 
 /* Explain it: each eye sits in one unit with what it explains, so the two never part when a row wraps, and hiding the
    one hides the other. */
-.explain-unit { display: inline-flex; align-items: center; gap: 1px; max-width: 100%; justify-self: start; min-width: 0; }
+.explain-unit { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; justify-self: start; min-width: 0; }
 .explain-unit:has(> [hidden]) { display: none !important; }
-.eye { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; background: transparent; border-color: transparent; border-radius: 50%; color: var(--text-soft); }
-.eye svg { width: 16px; height: 16px; }
+/* An eye is seen on any colour beside it: full-strength lines, a heavier stroke, and a ring that takes the colour of the words around it. */
+.eye { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; background: color-mix(in srgb, currentColor 10%, transparent); border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 50%; color: var(--text-soft); }
+.eye svg { width: 17px; height: 17px; stroke-width: 2.4; }
 .eye:focus-visible { outline-offset: 0; }
 :root[data-explain="off"] .eye { display: none; }
 /* What fills its line still does, with the eye at the end of it. (The eye is a button too, so it's ruled out.) */
-.explain-unit:has(> canvas, > progress), .sidebar > .explain-unit:has(> button:not(.eye)), #chapterTools > .explain-unit, .palette > .explain-unit, #help > .explain-unit { display: flex; justify-self: stretch; }
-.explain-unit:has(> canvas, > progress) > :first-child, .sidebar > .explain-unit > button:not(.eye), #chapterTools > .explain-unit > :first-child, .palette > .explain-unit > input, #help > .explain-unit > input { flex: 1; min-width: 0; }
+.explain-unit:has(> canvas, > progress), .side > .explain-unit:has(> button:not(.eye)), #chapterTools > .explain-unit, .palette > .explain-unit, #help > .explain-unit { display: flex; justify-self: stretch; }
+.explain-unit:has(> canvas, > progress) > :first-child, .side > .explain-unit > button:not(.eye), #chapterTools > .explain-unit > :first-child, .palette > .explain-unit > input, #help > .explain-unit > input { flex: 1; min-width: 0; }
 .explain-unit:has(> #meter) { width: min(384px, 100%); }
 .explain-unit > #meter { flex: 1; min-width: 0; }
 /* A small heading's space goes above it and its eye together, so the two stay level. */

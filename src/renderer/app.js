@@ -582,8 +582,8 @@
   const newName = (more = 0) => t('chapters.numbered', { n: (project?.chapters.length ?? 0) + 1 + more });
 
   function markCurrent() {
-    for (const b of document.querySelectorAll('.sidebar [data-id]')) b.setAttribute('aria-current', String(b.dataset.id === take?.id));
-    for (const b of document.querySelectorAll('.sidebar [data-chapter]')) b.setAttribute('aria-pressed', String(b.dataset.chapter === chapterId));
+    for (const b of document.querySelectorAll('.side [data-id]')) b.setAttribute('aria-current', String(b.dataset.id === take?.id));
+    for (const b of document.querySelectorAll('.side [data-chapter]')) b.setAttribute('aria-pressed', String(b.dataset.chapter === chapterId));
   }
 
   function showChapters() {

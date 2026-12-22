@@ -71,7 +71,7 @@
 </aside>
 
 <main id="workspace" hidden>
-  <nav class="sidebar" aria-labelledby="takesTitle">
+  <nav class="side" aria-labelledby="takesTitle">
     <div id="chaptersGroup">
     <h2 id="chaptersTitle" data-explain="chapters" data-t="chapters.title"></h2>
     <p id="noChapters" class="small" data-t="chapters.none"></p>
@@ -104,6 +104,15 @@
   <div class="panels">
     <section aria-labelledby="recordTitle">
       <h2 id="recordTitle" data-explain="recordTitle" data-t="record.title"></h2>
+      <div class="row record-main">
+        <button id="record" data-explain="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
+        <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>
+        <span id="recordTime"></span>
+      </div>
+      <div class="row" id="whileRecording" hidden>
+        <button id="markMistake" data-explain="markMistake" aria-keyshortcuts="M" data-t="retake.mark"></button>
+        <button id="goBack" data-explain="goBack" aria-keyshortcuts="B" data-t="retake.goBack"></button>
+      </div>
       <div class="row">
         <label><span data-t="record.microphone"></span> <select id="mic" data-explain="mic"></select></label>
         <label><span data-t="record.channels"></span> <select id="channels" data-explain="channels"><option value="1" data-t="record.mono"></option><option value="2" data-t="record.stereo"></option></select></label>
@@ -120,15 +129,6 @@
         <p id="micTestState" aria-live="polite"></p>
         <pre id="micTestOut"></pre>
         <div class="row"><button id="copyTest" data-explain="copyTest" data-t="record.copyTest" disabled></button> <span id="copyTestState" aria-live="polite"></span></div>
-      </div>
-      <div class="row">
-        <button id="record" data-explain="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
-        <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>
-        <span id="recordTime"></span>
-      </div>
-      <div class="row" id="whileRecording" hidden>
-        <button id="markMistake" data-explain="markMistake" aria-keyshortcuts="M" data-t="retake.mark"></button>
-        <button id="goBack" data-explain="goBack" aria-keyshortcuts="B" data-t="retake.goBack"></button>
       </div>
       <div class="row">
         <button id="roomRecord" data-explain="roomRecord" data-t="retake.roomRecord" disabled></button>

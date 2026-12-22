@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Projects made before this have no purpose and keep everything they had.
 
 ### Changed
+- **The project screen hangs together.** The list of chapters and takes is a card like the panels beside it (in some themes it
+  was dark next to pale panels). Buttons in the body are one kind, and **Record is the main one**: first in its panel, larger,
+  and the only one in the theme's main colour. On a wide window the panels sit side by side, with the recording, the take and
+  its edits keeping the full width. The eye icons are drawn with a ring and a heavier line so they can be seen against any
+  colour.
 - **The toolbar shows only what the moment needs.** With no project open it has New project, Open project and Help; with one
   open it has Import, Record, Play, Export and Help. Nothing is drawn twice: the two large New project and Open project buttons
   under the toolbar are gone once a project is open. New and Open are still in the File menu, the command palette and on

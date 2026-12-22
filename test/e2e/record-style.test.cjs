@@ -61,11 +61,11 @@ test('a book is recorded chapter by chapter, each file named for its chapter, an
     assert.strictEqual(await record(), 'El rio_Take-2', 'a second take of the chapter has a file of its own');
   });
 
-  // The panel on the left has its own text colour, dark in some light themes: its plain labels have to take it.
-  await t.test('the list’s labels can be read with a chapter chosen, in themes with a dark side panel', async () => {
+  // The list on the left is a card like the panels, in every theme: its plain labels have to be read on it.
+  await t.test('the list’s labels can be read with a chapter chosen, in themes whose toolbar is dark and whose page is light', async () => {
     for (const theme of ['sepia', 'blue', 'red', 'light']) {
       await app.evaluate(`import('./ui.js').then((m) => m.change({ theme: ${JSON.stringify(theme)} })).then(() => true)`);
-      assert.deepStrictEqual((await unreadable(app, 'nav.sidebar')).failed, [], theme);
+      assert.deepStrictEqual((await unreadable(app, 'nav.side')).failed, [], theme);
     }
   });
 

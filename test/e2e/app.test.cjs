@@ -793,7 +793,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   });
 
   await t.test('a look reaches the whole window: a card, a dialog, a list row and a button in the body, not only the toolbar and the theme panel', async () => {
-    await app.evaluate(`(() => { document.body.insertAdjacentHTML('beforeend', '<nav class="sidebar" id="probeRows"><ul><li><button class="tab" id="probeRow" aria-current="true">A chosen row</button></li></ul></nav>'); return true; })()`);
+    await app.evaluate(`(() => { document.body.insertAdjacentHTML('beforeend', '<nav class="side" id="probeRows"><ul><li><button class="tab" id="probeRow" aria-current="true">A chosen row</button></li></ul></nav>'); return true; })()`);
     try {
     const sign = (what) => `(() => { const e = ${what}; const s = getComputedStyle(e); return JSON.stringify([s.backgroundImage, s.boxShadow, s.backdropFilter, s.borderTopColor, s.backgroundColor]); })()`;
     const PARTS = { card: `document.querySelector('.panels > section')`, dialog: `document.getElementById('prefs')`, row: `document.getElementById('probeRow')`, button: `document.getElementById('newChapter')` };
@@ -917,7 +917,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       assert.ok(await app.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `${language}: nothing runs off the side`);
     }
     await set({ language: 'en' });
-    const sides = () => app.evaluate(`[document.querySelector('.sidebar').getBoundingClientRect().left < document.querySelector('.panels').getBoundingClientRect().left, document.documentElement.scrollWidth <= innerWidth]`);
+    const sides = () => app.evaluate(`[document.querySelector('.side').getBoundingClientRect().left < document.querySelector('.panels').getBoundingClientRect().left, document.documentElement.scrollWidth <= innerWidth]`);
     assert.deepStrictEqual(await sides(), [true, true]);
     await app.evaluate(`document.documentElement.dir = 'rtl'; true`);
     assert.deepStrictEqual(await sides(), [false, true], 'mirrored, with nothing off the side');
