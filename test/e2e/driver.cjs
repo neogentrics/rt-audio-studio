@@ -128,6 +128,14 @@ async function drive(child, port) {
     }
     throw new Error(`Tab never reached #${id}`);
   };
+  /** New project from the start card, by keyboard: the question of what it is for is answered with `kind`. */
+  const newProjectAs = async (kind = 'audiobook') => {
+    await tabTo('newProject');
+    await press('Enter');
+    await until(`document.getElementById('kindDialog').open`, 'the question of what the project is for');
+    await tabTo(`kind-${kind}`);
+    await press('Enter');
+  };
   /** Every control a screen reader meets has a name, and so has every control in the page. */
   const namesAll = async (when) => {
     const { nodes } = await send('Accessibility.getFullAXTree');
@@ -146,7 +154,7 @@ async function drive(child, port) {
     else { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }
   };
   const gone = new Promise((resolve) => (child.exitCode === null ? child.once('exit', resolve) : resolve(child.exitCode)));
-  return { send, evaluate, until, press, type, tabTo, namesAll, problems, child, gone, close, kill: async () => { kill(); await gone; close(); } };
+  return { send, evaluate, until, press, type, tabTo, newProjectAs, namesAll, problems, child, gone, close, kill: async () => { kill(); await gone; close(); } };
 }
 
 /** Every frame of an MP3: its bit rate and sample rate, and how many bytes after the tag belong to no frame. */

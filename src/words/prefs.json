@@ -99,5 +99,18 @@
  "tabColours": ["Your colours","Tus colores","Vos couleurs","Deine Farben"],
  "tabToolbar": ["Toolbar","Barra de herramientas","Barre d’outils","Symbolleiste"],
  "tabGeneral": ["General","General","Général","Allgemein"],
- "tabLink": ["{applink}","{applink}","{applink}","{applink}"]
+ "tabLink": ["{applink}","{applink}","{applink}","{applink}"],
+ "pickerColours": ["Colours","Colores","Couleurs","Farben"],
+ "pickerColoursHint": ["The colours of the whole app. Any look works over any of them.","Los colores de toda la aplicación. Cualquier acabado funciona con cualquiera de ellos.","Les couleurs de toute l’application. Chaque finition fonctionne avec chacune d’elles.","Die Farben der ganzen App. Jede Oberfläche passt zu jeder davon."],
+ "pickerLooks": ["Look","Acabado","Finition","Oberfläche"],
+ "pickerLooksHint": ["How bars, panels and screens are finished. It does not change the colours.","Cómo se terminan las barras, los paneles y las pantallas. No cambia los colores.","La finition des barres, des panneaux et des écrans. Elle ne change pas les couleurs.","Wie Leisten, Felder und Bildschirme gestaltet sind. Die Farben ändern sich nicht."],
+ "pickerFlatHint": ["High Contrast is always flat, whichever look is chosen.","Alto contraste siempre es plano, sea cual sea el acabado elegido.","Contraste élevé reste toujours uni, quelle que soit la finition choisie.","Hoher Kontrast bleibt immer flach, welche Oberfläche auch gewählt ist."],
+ "pickerFonts": ["Typeface","Tipo de letra","Police","Schriftart"],
+ "pickerFontsHint": ["The typeface for reading. The first ones are this app’s own.","El tipo de letra para leer. Los primeros son los propios de la aplicación.","La police pour lire. Les premières sont celles de l’application.","Die Schrift zum Lesen. Die ersten sind die der App selbst."],
+ "pickerThemeOwnNote": ["Whatever the theme sets.","Lo que defina el tema.","Ce que définit le thème.","Was das Design vorgibt."],
+ "pickerEasier": ["Easier to read","Más fácil de leer","Plus facile à lire","Leichter lesbar"],
+ "pickerYourFonts": ["Your fonts","Tus fuentes","Vos polices","Deine Schriften"],
+ "pickerAddFont": ["Add a font…","Añadir una fuente…","Ajouter une police…","Schrift hinzufügen…"],
+ "pickerRemove": ["Remove","Quitar","Retirer","Entfernen"],
+ "pickerSelected": ["Selected","Seleccionado","Sélectionné","Ausgewählt"]
 }

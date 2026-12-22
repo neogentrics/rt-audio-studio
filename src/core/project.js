@@ -20,8 +20,22 @@ const stamp = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDat
 /** How a project's recordings are filed (v1.6): each named for the chapter it's read into, or by date and time as a show is. */
 const RECORD_STYLES = ['chapter', 'podcast'];
 
-/** The project's own choice, or else what suits its kind: a book goes chapter by chapter, a show or an episode doesn't. */
-const recordStyle = (project, kind) => (RECORD_STYLES.includes(project.data.recordStyle) ? project.data.recordStyle : kind ? 'podcast' : 'chapter');
+/**
+ * What a new project is for (v1.6): just a recording, an audiobook or a podcast. The first two are kept in project.json as
+ * `purpose`; a podcast is a show (show.json), which already says so. A project made before this has no purpose, and keeps
+ * everything it has always had.
+ */
+const PURPOSES = ['recording', 'audiobook', 'podcast'];
+const purposeOf = (project) => (['recording', 'audiobook'].includes(project.data.purpose) ? project.data.purpose : null);
+
+/**
+ * The project's own choice, or else what suits it: a book goes chapter by chapter, a show, an episode or a plain recording
+ * doesn't.
+ */
+const recordStyle = (project, kind) => {
+  if (RECORD_STYLES.includes(project.data.recordStyle)) return project.data.recordStyle;
+  return kind || purposeOf(project) === 'recording' ? 'podcast' : 'chapter';
+};
 
 
 /**
@@ -44,11 +58,13 @@ class Project {
   }
 
   /** Make a new project in `dir`, which must be new or empty. */
-  static create(disk, dir, { name = path.basename(dir).replace(/\.rtaudio$/i, ''), now = new Date() } = {}) {
+  static create(disk, dir, { name = path.basename(dir).replace(/\.rtaudio$/i, ''), now = new Date(), purpose = null } = {}) {
     if (disk.exists(dir) && disk.list(dir).length) throw new Error('That folder already has things in it. Choose a new name.');
     disk.mkdir(dir);
     for (const f of FOLDERS) disk.mkdir(path.join(dir, f));
-    const project = new Project(disk, dir, { format: FORMAT, name, created: now.toISOString(), nextTake: 1, takes: [] });
+    const data = { format: FORMAT, name, created: now.toISOString(), nextTake: 1, takes: [] };
+    if (['recording', 'audiobook'].includes(purpose)) data.purpose = purpose;
+    const project = new Project(disk, dir, data);
     project.save();
     return project;
   }
@@ -195,4 +211,4 @@ function syncedFolder(dir) {
   return m ? m[1] : null;
 }
 
-module.exports = { Project, syncedFolder, stamp, fileLabel, recordStyle, RECORD_STYLES };
+module.exports = { Project, syncedFolder, stamp, fileLabel, recordStyle, RECORD_STYLES, PURPOSES, purposeOf };

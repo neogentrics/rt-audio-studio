@@ -6,6 +6,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **A start screen.** With no project open there is a centred card with *Open project*, *New project* and *Import audio*, and
+  below them the projects you opened or started last (up to eight, newest first; a folder that has since gone is said to be
+  gone). *Import audio* starts a new recording project and then asks for the file.
+- **A new project asks what it is for** before it asks where to keep it: *Just a recording*, *An audiobook* or *A podcast*.
+  A recording has record, edit and export, with no chapters or book tools and files named by date and time. An audiobook has
+  chapters and the book's details, cover and files at once, and records chapter by chapter. A podcast is a show, with its
+  intro, outro, recipe and episodes. The answer is kept in the project (`purpose` in project.json).
+- Projects made before this have no purpose and keep everything they had.
+- **The shared theme, recon-theme v0.7.0.** One picker (the theme button and Preferences) with colours, look and typeface chosen
+  on their own: all 26 colours in their groups, all nine looks (the pop-up showed four before), and the typefaces. Six
+  typefaces come with the app, under the SIL Open Font License: Atkinson Hyperlegible Next, Lexend and OpenDyslexic (made to be
+  easier to read), Inter, Literata and JetBrains Mono. **Add a font…** takes a woff2, woff, ttf or otf file (5 MB, 40 fonts at most);
+  it is kept in the app's own data folder, checked again there, and never uploaded. The three typefaces you had (Sans serif, Serif,
+  Monospace) are still the first choices, and what you saved is kept.
+- **Every look now reaches the window behind everything**, the start screen and Preferences as well as the bars and panels, in
+  every colour (Glass keeps its desk). Reading text over it is measured on every colour and look.
+- Crystal's blue version is a choice beside Crystal in the picker.
+
+### Changed
+- **The project screen hangs together.** The list of chapters and takes is a card like the panels beside it (in some themes it
+  was dark next to pale panels). Buttons in the body are one kind, and **Record is the main one**: first in its panel, larger,
+  and the only one in the theme's main colour. On a wide window the panels sit side by side, with the recording, the take and
+  its edits keeping the full width. The eye icons are drawn with a ring and a heavier line so they can be seen against any
+  colour.
+- **The toolbar shows only what the moment needs.** With no project open it has New project, Open project and Help; with one
+  open it has Import, Record, Play, Export and Help. Nothing is drawn twice: the two large New project and Open project buttons
+  under the toolbar are gone once a project is open. New and Open are still in the File menu, the command palette and on
+  Ctrl+N and Ctrl+O. What you chose to show in *Preferences* still decides which of these appear.
+- **The project's name is in the middle of the window**, as the page heading, with no second copy of the app's name (the
+  window's title bar already has it). With no project open it says "No project open". On a narrow window the name moves to a
+  row of its own.
+- **The What's new window is easy to read and stands out.** It keeps the theme, with a coloured heading band, larger text, short
+  lines and room between them. It leads with a few plain points for each version (a short headline and one sentence each, from
+  a new `### In short` list in the changelog), and *Show every change* shows all the notes, version by version, with *Show the
+  short list* to go back. It grows and shrinks with the window. A version with no plain points shows its notes as they are.
+  The window is now one self-contained part (`src/renderer/parts/whats-new/`) that takes its words and buttons from the page,
+  so the other apps can carry it. Tested in the app from the keyboard, in four languages and in light and dark themes, and
+  at two window sizes; **not tried with a real screen reader or on a real touch screen**.
+
 ### Fixed
 - **The help boxes from the eye icons go away.** After pressing an eye with the mouse, its box stayed on screen however far the
   mouse went, because the press left the keyboard's focus on the eye and a focused eye was counted as still being looked at. Now
@@ -20,6 +60,13 @@ and the Check for ACX. Tested on Windows, Mac and Linux by the automated tests, 
 and an installer built on the test computer; **none of it has been tried on real gear** (a real audio interface or microphone,
 a real screen reader, the Windows installer over an app that is open on someone's computer) **or in a real ACX submission**.
 The one real-release check is in CI: the last release's Setup is installed and this version's installed over it.
+
+### In short
+- **Better with microphones and audio interfaces.** A microphone on one input of an interface is no longer recorded too quietly.
+- **Test this microphone.** A button that tries the microphone and tells you what it heard.
+- **What's new.** This window, shown once after each update.
+- **Record chapter by chapter.** Each recording is saved under the chapter's name.
+- **Check for ACX.** Checks finished files against ACX's audio rules before you submit.
 
 ### Added
 - **Input**: Automatic, Input 1, Input 2 or Both mixed, for a mono take from a device with more than one input.
@@ -83,6 +130,10 @@ A fix for the looks. On 1.5.0, Crystal, Glass, Metallic and Solid finished only 
 area, panels, cards, dialogs, list rows, buttons and menus got nothing, and the theme pop-up had a scroll box inside each group.
 This release makes each look reach every surface and shows the themes as one plain wrapped list, as RT Markdown Reader does.
 
+### In short
+- **The looks now cover the whole window**, not only the top bar.
+- **The theme list is one plain list**, easier to choose from.
+
 ### Fixed
 - **The looks reach the whole window.** The shared theme finishes a part by its class name, and this app's cards, buttons in the
   panels, list rows and Preferences tabs had names of their own, so they got no finish. They now carry the suite's names
@@ -116,6 +167,11 @@ Three things the suite needs before its apps can work together: App Link, the sh
 update card. Tested on Windows, Mac and Linux by the automated tests, with made-up apps on the other end of App Link; **not
 tried with a real RT Story Tracker**, and not on a Mac's Keychain or a Windows user's real key storage (the tests keep keys
 without encryption, because CI's computers have none to ask). Store checks are not in this version: they are planned for 1.6.0.
+
+### In short
+- **App Link**, off until you turn it on: lets the other Recon Towers apps find this one.
+- **The newest shared themes.**
+- **One update notice** that looks the same in every app.
 
 ### Added
 - **App Link**, off until you turn it on. The switch is in *Preferences*. While it is off nothing listens and no address is

@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <title>RT Audio Studio</title>
 <link rel="stylesheet" href="shared/theme/theme.css">
+<link rel="stylesheet" href="shared/theme/fonts.css">
 <link rel="stylesheet" href="core/update-notice/update-notice.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="parts/whats-new/whats-new.css">
 <link rel="stylesheet" href="shared/theme/glass.css">
 <link rel="stylesheet" href="shared/theme/metallic.css">
 <link rel="stylesheet" href="shared/theme/crystal.css">
@@ -14,33 +16,55 @@
 <link rel="stylesheet" href="shared/theme/retro.css">
 <link rel="stylesheet" href="shared/theme/holographic.css">
 <link rel="stylesheet" href="shared/theme/carbon.css">
+<link rel="stylesheet" href="shared/theme/backdrop.css">
+<link rel="stylesheet" href="shared/theme/picker.css">
 <link rel="stylesheet" href="shared/theme/buttons.css">
 </head>
-<body>
+<body data-project="none">
 <header class="toolbar">
+  <div class="toolbar-start">
   <div id="tools" data-explain="toolbar" data-explained-by="toolbar" role="toolbar" data-t-label="app.toolbar">
-    <button class="tb-btn" data-tool="newProject" data-t-label="menu.newProject" data-t-title="menu.newProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span data-t="menu.newProject"></span></button>
-    <button class="tb-btn" data-tool="openProject" data-t-label="menu.openProject" data-t-title="menu.openProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg><span data-t="menu.openProject"></span></button>
-    <button class="tb-btn" data-tool="import" data-t-label="menu.import" data-t-title="menu.import"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4M4 17v4h16v-4"/></svg><span data-t="menu.import"></span></button>
-    <button class="tb-btn" data-tool="record" data-t-label="menu.record" data-t-title="menu.record"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg><span data-t="menu.record"></span></button>
-    <button class="tb-btn" data-tool="play" data-t-label="menu.play" data-t-title="menu.play"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></svg><span data-t="menu.play"></span></button>
-    <button class="tb-btn" data-tool="export" data-t-label="menu.export" data-t-title="menu.export"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M4 17v4h16v-4"/></svg><span data-t="menu.export"></span></button>
+    <button class="tb-btn" data-tool="newProject" data-when="none" data-t-label="menu.newProject" data-t-title="menu.newProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span data-t="menu.newProject"></span></button>
+    <button class="tb-btn" data-tool="openProject" data-when="none" data-t-label="menu.openProject" data-t-title="menu.openProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg><span data-t="menu.openProject"></span></button>
+    <button class="tb-btn" data-tool="import" data-when="project" data-t-label="menu.import" data-t-title="menu.import"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4M4 17v4h16v-4"/></svg><span data-t="menu.import"></span></button>
+    <button class="tb-btn" data-tool="record" data-when="project" data-t-label="menu.record" data-t-title="menu.record"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg><span data-t="menu.record"></span></button>
+    <button class="tb-btn" data-tool="play" data-when="project" data-t-label="menu.play" data-t-title="menu.play"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></svg><span data-t="menu.play"></span></button>
+    <button class="tb-btn" data-tool="export" data-when="project" data-t-label="menu.export" data-t-title="menu.export"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M4 17v4h16v-4"/></svg><span data-t="menu.export"></span></button>
     <button class="tb-btn" data-tool="helpCenter" data-t-label="menu.helpCenter" data-t-title="menu.helpCenter"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.700M12 17v.5"/></svg><span data-t="menu.helpCenter"></span></button>
   </div>
-  <h1 translate="no">RT Audio Studio</h1>
-  <p id="projectName"></p>
+  </div>
+  <h1 id="projectName"></h1>
+  <div class="toolbar-end">
   <button id="themeButton" data-explain="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </div>
 </header>
 <div id="themePop" class="popover" role="dialog" data-t-label="prefs.themeButton" hidden>
-  <h2 data-t="menu.theme" data-explain="theme"></h2><div id="themeChoices" data-explained-by="theme"></div>
-  <h2 data-t="menu.look" data-explain="look"></h2><div class="seg" data-choice="surface" data-explained-by="look"></div>
-  <h2 data-t="menu.typeface" data-explain="typeface"></h2><div class="seg" data-choice="font" data-explained-by="typeface"></div>
+  <div id="themeChoices"></div>
   <button id="customize" data-explain="customize" data-t="prefs.customize"></button>
 </div>
-<div class="row actions">
-  <button id="newProject" data-explain="newProject" data-t="menu.newProject"></button>
-  <button id="openProject" data-explain="openProject" data-t="menu.openProject"></button>
-</div>
+<section id="startCard" class="start screen" aria-labelledby="startTitle">
+  <h2 id="startTitle" data-explain="startTitle" data-t="start.title"></h2>
+  <p data-t="start.lead"></p>
+  <div class="start-buttons">
+    <button id="openProject" data-explain="openProject" data-t="menu.openProject"></button>
+    <button id="newProject" data-explain="newProject" data-t="menu.newProject"></button>
+    <button id="importStart" data-explain="importStart" data-t="start.import"></button>
+  </div>
+  <h3 id="recentTitle" data-explain="recentProjects" data-t="start.recent"></h3>
+  <ul id="recentList" class="recent" data-explained-by="recentProjects"></ul>
+  <p id="noRecent" class="small" data-t="start.noRecent"></p>
+</section>
+<dialog id="kindDialog" class="kind-dialog" aria-labelledby="kindTitle">
+  <form>
+    <h2 id="kindTitle" data-explain="kindTitle" data-t="start.kindTitle"></h2>
+    <div class="kinds">
+      <button id="kind-recording" type="button" value="recording" class="kind" data-explain="kindRecording"><strong data-t="start.recording"></strong><span data-t="start.recordingText"></span></button>
+      <button id="kind-audiobook" type="button" value="audiobook" class="kind" data-explain="kindAudiobook"><strong data-t="start.audiobook"></strong><span data-t="start.audiobookText"></span></button>
+      <button id="kind-podcast" type="button" value="podcast" class="kind" data-explain="kindPodcast"><strong data-t="start.podcast"></strong><span data-t="start.podcastText"></span></button>
+    </div>
+    <button id="kindCancel" type="button" value="" data-explain="kindCancel" data-t="start.cancel"></button>
+  </form>
+</dialog>
 <p id="notice" role="status" aria-live="polite"></p>
 <aside id="tutorial" aria-labelledby="tutorialTitle" hidden>
   <h2 id="tutorialTitle" data-explain="tutorial" data-explain-name="tutorial.title"></h2>
@@ -49,7 +73,8 @@
 </aside>
 
 <main id="workspace" hidden>
-  <nav class="sidebar" aria-labelledby="takesTitle">
+  <nav class="side" aria-labelledby="takesTitle">
+    <div id="chaptersGroup">
     <h2 id="chaptersTitle" data-explain="chapters" data-t="chapters.title"></h2>
     <p id="noChapters" class="small" data-t="chapters.none"></p>
     <div id="openingCredits" data-explained-by="chapters"></div>
@@ -71,6 +96,7 @@
       <p class="small" data-t="chapters.recordInto"></p>
     </div>
     <p id="creditsReminder" class="small" role="note" hidden></p>
+    </div>
     <h2 id="takesTitle" data-explain="takes" data-t="project.takes"></h2>
     <ul id="takes" data-explained-by="takes"></ul>
     <p id="noTakes" data-t="project.noTakes"></p>
@@ -80,6 +106,15 @@
   <div class="panels">
     <section aria-labelledby="recordTitle">
       <h2 id="recordTitle" data-explain="recordTitle" data-t="record.title"></h2>
+      <div class="row record-main">
+        <button id="record" data-explain="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
+        <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>
+        <span id="recordTime"></span>
+      </div>
+      <div class="row" id="whileRecording" hidden>
+        <button id="markMistake" data-explain="markMistake" aria-keyshortcuts="M" data-t="retake.mark"></button>
+        <button id="goBack" data-explain="goBack" aria-keyshortcuts="B" data-t="retake.goBack"></button>
+      </div>
       <div class="row">
         <label><span data-t="record.microphone"></span> <select id="mic" data-explain="mic"></select></label>
         <label><span data-t="record.channels"></span> <select id="channels" data-explain="channels"><option value="1" data-t="record.mono"></option><option value="2" data-t="record.stereo"></option></select></label>
@@ -96,15 +131,6 @@
         <p id="micTestState" aria-live="polite"></p>
         <pre id="micTestOut"></pre>
         <div class="row"><button id="copyTest" data-explain="copyTest" data-t="record.copyTest" disabled></button> <span id="copyTestState" aria-live="polite"></span></div>
-      </div>
-      <div class="row">
-        <button id="record" data-explain="record" class="big-btn" aria-keyshortcuts="R" data-t="record.record" disabled></button>
-        <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>
-        <span id="recordTime"></span>
-      </div>
-      <div class="row" id="whileRecording" hidden>
-        <button id="markMistake" data-explain="markMistake" aria-keyshortcuts="M" data-t="retake.mark"></button>
-        <button id="goBack" data-explain="goBack" aria-keyshortcuts="B" data-t="retake.goBack"></button>
       </div>
       <div class="row">
         <button id="roomRecord" data-explain="roomRecord" data-t="retake.roomRecord" disabled></button>
@@ -378,7 +404,7 @@
   <p id="paletteNone" data-t="prefs.noCommand" hidden></p>
 </dialog>
 
-<dialog id="prefs" class="shortcuts prefs-window" aria-labelledby="prefsTitle">
+<dialog id="prefs" class="shortcuts prefs-window screen" aria-labelledby="prefsTitle">
   <div class="prefs-head">
     <h2 id="prefsTitle" data-explain="prefsTabs" data-t="prefs.title"></h2>
     <form method="dialog"><button id="prefsX" class="tb-btn" data-t-label="prefs.close" data-t-title="prefs.close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
@@ -394,9 +420,7 @@
     <div class="prefs-panes" id="prefsPanes">
       <section class="prefs-pane" id="prefsPane-appearance" role="tabpanel" aria-labelledby="prefsTab-appearance">
         <h3 data-t="prefs.appearance"></h3>
-        <label><span data-t="menu.theme"></span> <select data-setting="theme" data-explain="theme"></select></label>
-        <label><span data-t="menu.look"></span> <select data-setting="surface" data-explain="look"></select></label>
-        <label><span data-t="menu.typeface"></span> <select data-setting="font" data-explain="typeface"></select></label>
+        <div id="prefsPicker"></div>
         <label class="check"><input type="checkbox" id="colorSafe" data-explain="colorSafe"> <span data-t="menu.colorSafe"></span></label>
       </section>
       <section class="prefs-pane" id="prefsPane-colours" role="tabpanel" aria-labelledby="prefsTab-colours" hidden>
@@ -455,12 +479,6 @@
   <form method="dialog"><button class="big-btn" data-t="prefs.close"></button></form>
 </dialog>
 
-<dialog id="whatsNew" class="shortcuts whats-new" aria-labelledby="whatsNewTitle">
-  <h2 id="whatsNewTitle" data-explain="whatsNewNotes" data-t="about.whatsNew"></h2>
-  <p id="whatsNewIn" class="small" data-t="about.whatsNewIn"></p>
-  <div id="whatsNewNotes" class="notes" role="region" tabindex="0" autofocus lang="en" data-t-label="about.whatsNew" data-explained-by="whatsNewNotes"></div>
-  <div class="row"><button id="whatsNewOnline" data-explain="whatsNewOnline" data-t="about.whatsNewOnline"></button><form method="dialog"><button id="whatsNewClose" class="big-btn" data-t="prefs.close"></button></form></div>
-</dialog>
 
 <dialog id="update" class="shortcuts" data-t-label="menu.checkUpdates">
   <p id="updateText" role="status"></p>
@@ -475,6 +493,7 @@
 <script src="core/update-notice/update-notice.js"></script>
 <script src="words.js"></script>
 <script src="explain.js"></script>
+<script src="parts/whats-new/whats-new.js"></script>
 <script src="media.js"></script>
 <script src="audio.js"></script>
 <script src="app.js"></script>

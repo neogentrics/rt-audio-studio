@@ -3,7 +3,7 @@
 // the computer awake are handed in. The window never names a file: every path comes from a dialog or the project.
 const path = require('node:path');
 const { Disk } = require('../core/disk');
-const { Project, syncedFolder, fileLabel, recordStyle, RECORD_STYLES } = require('../core/project');
+const { Project, syncedFolder, fileLabel, recordStyle, purposeOf, RECORD_STYLES, PURPOSES } = require('../core/project');
 const { RecordSession } = require('../core/record-session');
 const { TakeWriter } = require('../core/take-writer');
 const { TakeReader, buildPeaks } = require('../core/take-reader');
@@ -42,7 +42,7 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = process.platform }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, platform = process.platform }) {
   // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
   const audiobooks = platform === 'win32' || platform === 'darwin';
   let project = null;
@@ -110,6 +110,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       project: {
         name: project.data.name,
         kind: marker.kind,
+        purpose: marker.kind ? 'podcast' : purposeOf(project),   // null for a project made before purposes: it keeps everything
         recordStyle: recordStyle(project, marker.kind),
         recipe: marker.data?.recipe ?? null,
         music: marker.data?.music ?? null,
@@ -152,14 +153,33 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
     project = null;
   }
 
-  async function switchProject(kind) {
-    idle();
-    const dir = await choose(kind);
-    if (!dir) return null;
-    const next = kind === 'new' ? Project.create(disk, dir) : Project.open(disk, dir);
+  /** Make the project in hand the open one, and put it first among the recent ones. */
+  function adopt(next) {
     closeProject();
     project = next;
+    try { recent.add({ dir: next.dir, name: next.data.name }); } catch (err) { console.error(err.message); }
     return { ...state(), recovered: (next.recovered || []).map((t) => ({ name: t.name, seconds: t.frames / t.sampleRate })) };
+  }
+
+  /** A new project is for a recording, an audiobook or a podcast (a show). Nothing is asked for a purpose a person can't choose. */
+  async function switchProject(kind, purpose = null) {
+    idle();
+    if (kind === 'new' && purpose !== null && !PURPOSES.includes(purpose)) throw new Error('No such kind of project');
+    if (kind === 'new' && purpose === 'podcast') return showNew();
+    const dir = await choose(kind);
+    if (!dir) return null;
+    return adopt(kind === 'new' ? Project.create(disk, dir, { purpose }) : Project.open(disk, dir));
+  }
+
+  /** A new show: a project that new episodes are made from. */
+  async function showNew() {
+    idle();
+    const dir = await choose('newShow');
+    if (!dir) return null;
+    idle();
+    const next = Project.create(disk, dir, { name: path.basename(dir).replace(/\.rtshow$/i, '') });
+    try { shows.makeShow(disk, next); } catch (err) { disk.removeFolder(dir); throw err; }
+    return adopt(next);
   }
 
   /** Put a new recording in a chapter. If that can't be saved, it stays in the list of takes. */
@@ -389,7 +409,15 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
 
   const calls = {
     state,
-    newProject: () => switchProject('new'),
+    newProject: ({ purpose } = {}) => switchProject('new', purpose ?? null),
+    /** The projects opened last, newest first, and whether each is still there. */
+    recentList: () => recent.list().map((r) => ({ ...r, exists: disk.exists(path.join(r.dir, 'project.json')) })),
+    /** One of those, and only one of those. */
+    async openRecent({ dir }) {
+      idle();
+      if (!recent.list().some((r) => r.dir === dir)) throw new Error('That project isn’t one of the recent ones');
+      return adopt(Project.open(disk, dir));
+    },
     /** The tutorial's practice book. `keep` carries on with the one that's there, as when the tutorial is resumed. */
     practice({ keep = false } = {}) {
       idle();
@@ -413,17 +441,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       return smart.uninstall();
     },
     /** A new show: a project that new episodes are made from. */
-    async showNew() {
-      idle();
-      const dir = await choose('newShow');
-      if (!dir) return null;
-      idle();
-      const next = Project.create(disk, dir, { name: path.basename(dir).replace(/\.rtshow$/i, '') });
-      try { shows.makeShow(disk, next); } catch (err) { disk.removeFolder(dir); throw err; }
-      closeProject();
-      project = next;
-      return { ...state(), recovered: [] };
-    },
+    showNew,
     /** A new episode: choose a show, then a name for the episode, which is a new project with the show's things in it. */
     async episodeNew() {
       idle();
@@ -433,10 +451,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, platform = pr
       const dir = await choose('newEpisode');
       if (!dir) return null;
       idle();
-      const next = await shows.newEpisode(disk, from, dir);
-      closeProject();
-      project = next;
-      return { ...state(), recovered: [] };
+      return adopt(await shows.newEpisode(disk, from, dir));
     },
     /** How recordings are filed from now on. Files already made keep their names. */
     recordStyleSet({ style }) {

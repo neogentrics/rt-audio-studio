@@ -80,13 +80,48 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     if (process.platform !== 'win32') assert.deepStrictEqual(fs.readdirSync(profile).filter((name) => /\.sock$|^app-link/.test(name)), [], 'and no socket in the app’s own folder');
   });
 
+  const toolbarNow = () => app.evaluate(`(() => {
+    const seen = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const tools = [...document.querySelectorAll('#tools [data-tool]')].filter(seen).map((b) => b.dataset.tool);
+    const h1 = document.querySelector('h1').getBoundingClientRect();
+    return { tools, name: document.querySelector('h1').textContent, h1Count: document.querySelectorAll('h1').length,
+      startButtons: seen(document.getElementById('newProject')) || seen(document.getElementById('openProject')),
+      offCentre: Math.abs((h1.left + h1.right) / 2 - document.documentElement.clientWidth / 2), bar: document.querySelector('.toolbar').textContent };
+  })()`);
+
+  await t.test('the toolbar shows only what the moment needs: with no project, New and Open and no Record or Play', async () => {
+    const now = await toolbarNow();
+    assert.deepStrictEqual(now.tools, ['newProject', 'openProject', 'helpCenter']);
+    assert.strictEqual(now.name, 'No project open');
+    assert.strictEqual(now.h1Count, 1);
+    assert.strictEqual(now.startButtons, true, 'the two big buttons under the toolbar are there to start from');
+    assert.ok(now.offCentre < 4, `the name sits in the middle of the window (${now.offCentre}px off)`);
+    assert.ok(!/RT Audio Studio/.test(now.bar), 'the app’s name is in the window title, not here');
+    assert.strictEqual(await app.evaluate(`document.title`), 'RT Audio Studio');
+  });
+
   await t.test('a new project, from the keyboard', async () => {
     await app.namesAll('at the start');
-    await app.tabTo('newProject');
-    await app.press('Enter');
+    await app.newProjectAs('audiobook');
     await app.until(`!document.getElementById('workspace').hidden && /Peak/.test(document.getElementById('meterText').textContent)`, 'the microphone level');
     await app.namesAll('project open');
     assert.ok(fs.existsSync(path.join(dir, 'project.json')));
+  });
+
+  await t.test('the toolbar with a project open: Import, Record, Play, Export; no New or Open, no second pair of buttons, the name in the middle', async () => {
+    const now = await toolbarNow();
+    assert.deepStrictEqual(now.tools, ['import', 'record', 'play', 'export', 'helpCenter']);
+    assert.strictEqual(now.name, 'Test');
+    assert.strictEqual(now.startButtons, false, 'New project and Open project are not drawn twice, or at all, with a project open');
+    assert.ok(now.offCentre < 4, `the name sits in the middle of the window (${now.offCentre}px off)`);
+    assert.ok(!/RT Audio Studio/.test(now.bar));
+    // Neither can be reached by Tab any more, and the keyboard way to them stays.
+    assert.strictEqual(await app.evaluate(`['newProject', 'openProject'].some((id) => { document.getElementById(id).focus(); return document.activeElement.id === id; })`), false);
+    assert.strictEqual(await app.evaluate(`import('./ui.js').then((m) => Object.keys(window.studio.commands).includes('newProject') && Object.keys(window.studio.commands).includes('openProject'))`), true, 'File menu, Ctrl+N and Ctrl+O still start and open projects');
+    // A narrow window keeps the name on a row of its own and nothing runs off the side.
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 800, deviceScaleFactor: 1, mobile: false });
+    assert.ok(await app.evaluate(`document.documentElement.scrollWidth <= innerWidth`), 'nothing off the side at 640px');
+    await app.send('Emulation.clearDeviceMetricsOverride');
   });
 
   await t.test('recording a take, with a meter and a waveform', async () => {
@@ -210,9 +245,12 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('Enter');
     await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
     await app.namesAll('the theme pop-up');
-    // A theme is chosen in the pop-up, from each of the shared list's groups after the first: it's set with the list's
-    // own tone, and the keyboard stays on it.
+    // The pop-up is the theme's own picker (recon-theme's picker.js), drawn from its three lists: every colour, in its group; every look;
+    // every typeface. A colour is chosen in it from each of the list's groups after the first: it is set with the list's own tone,
+    // and the keyboard stays on it.
     const themes = require('../../src/renderer/shared/theme/themes.json');
+    const looks = require('../../src/renderer/shared/theme/looks.json');
+    const fonts = require('../../src/renderer/shared/theme/fonts.json');
     for (const group of themes.groups.slice(1)) {
       const theme = themes.themes.find((x) => x.group === group.id);
       await app.evaluate(`document.querySelector('#themeChoices [data-value="${theme.id}"]').focus(); true`);
@@ -220,16 +258,30 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.until(`document.documentElement.dataset.theme === '${theme.id}' && document.activeElement.dataset.value === '${theme.id}'`, `the theme ${theme.id}`);
       assert.strictEqual(await app.evaluate(`document.documentElement.dataset.tone`), theme.tone, theme.id);
     }
-    // The pop-up is one plain list, as RT Markdown Reader's is, with nothing inside it that scrolls: the pop-up scrolls as a whole when
-    // the window is too small, and everything is reachable by scrolling it.
-    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themePop *')].filter((e) => e.tagName !== 'SELECT' && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.id || e.className || e.tagName)`), [], 'no scroll box inside the pop-up');
-    assert.strictEqual(await app.evaluate(`(() => { const p = document.getElementById('themePop'); p.scrollTop = p.scrollHeight; const b = document.getElementById('customize').getBoundingClientRect(); const r = p.getBoundingClientRect(); p.scrollTop = 0; return b.bottom <= r.bottom + 1 && r.bottom <= innerHeight; })()`), true, 'the last button is reached by scrolling the pop-up, and the pop-up fits the window');
-    // One heading and one wrapped grid for each group, the buttons in it carrying a swatch and a name, as Reader's do.
-    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themeChoices > .pop-label')].map((h) => [h.textContent, h.nextElementSibling.className.startsWith('seg seg-themes'), h.nextElementSibling.getAttribute('aria-labelledby') === h.id, [...h.nextElementSibling.children].every((b) => b.querySelector(':scope > .theme-sw') && b.querySelector(':scope > .theme-name'))])`),
-      themes.groups.filter((g) => themes.themes.some((x) => x.group === g.id)).map((g) => [g.label, true, true, true]));
-    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#prefs select[data-setting="theme"] optgroup')].map((g) => g.label)`), themes.groups.map((g) => g.label));
+    // Everything the lists have is there, not the first few: 26 colours under their groups' names, all nine looks, and every typeface.
+    const offered = (section) => app.evaluate(`[...document.querySelectorAll('#themeChoices [data-sec="${section}"] [role=radio]')].map((b) => b.dataset.value)`);
+    assert.deepStrictEqual(await offered('colours'), ['system', ...themes.groups.flatMap((g) => themes.themes.filter((x) => x.group === g.id).map((x) => x.id))]);
+    assert.deepStrictEqual(await offered('looks'), looks.looks.map((l) => l.id));
+    assert.deepStrictEqual(await offered('fonts'), [...fonts.defaults, { id: 'theme' }, ...fonts.families].map((f) => f.id));
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themeChoices [data-sec="colours"] h4')].map((h) => h.textContent)`), themes.groups.filter((g) => themes.themes.some((x) => x.group === g.id)).map((g) => g.label));
+    // The three choices are separate: a look changes no colour, a typeface neither.
     await app.evaluate(`document.querySelector('#themeChoices [data-value="forest"]').click(); true`);
     await app.until(`document.documentElement.dataset.theme === 'forest'`, 'the theme back');
+    for (const look of looks.looks) {
+      await app.evaluate(`document.querySelector('#themeChoices [data-sec="looks"] [data-value="${look.id}"]').click(); true`);
+      await app.until(`document.documentElement.dataset.surface === '${look.id}'`, `the look ${look.id}`);
+      assert.strictEqual(await app.evaluate(`document.documentElement.dataset.theme`), 'forest', `${look.id} leaves the colours alone`);
+    }
+    await app.evaluate(`document.querySelector('#themeChoices [data-sec="looks"] [data-value="solid"]').click(); true`);
+    for (const font of ['lexend', 'serif', 'sans']) {
+      await app.evaluate(`document.querySelector('#themeChoices [data-sec="fonts"] [data-value="${font}"]').click(); true`);
+      await app.until(`document.documentElement.dataset.font === '${font}'`, `the typeface ${font}`);
+      assert.deepStrictEqual(await app.evaluate(`[document.documentElement.dataset.theme, document.documentElement.dataset.surface]`), ['forest', 'solid'], `${font} leaves the colours and the look alone`);
+    }
+    // The pop-up scrolls as a whole when the window is too small, and everything is reachable by scrolling it; the last button is reached.
+    assert.strictEqual(await app.evaluate(`(() => { const p = document.getElementById('themePop'); p.scrollTop = p.scrollHeight; const b = document.getElementById('customize').getBoundingClientRect(); const r = p.getBoundingClientRect(); p.scrollTop = 0; return b.bottom <= r.bottom + 1 && r.bottom <= innerHeight; })()`), true, 'the last button is reached by scrolling the pop-up, and the pop-up fits the window');
+    // Preferences has the same picker, drawn from the same lists.
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#prefsPicker [data-sec]')].map((s) => s.dataset.sec)`), ['colours', 'looks', 'fonts']);
     await app.press('Escape');
     await app.until(`document.getElementById('themePop').hidden && document.activeElement.id === 'themeButton'`, 'the pop-up to close');
     await app.press(',', { ctrl: true });
@@ -444,18 +496,22 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
     // Left behind by a keyboard that has gone on to another control, the box doesn't take that control's Esc.
     const stillThere = () => app.evaluate(`document.getElementById('explainBox').matches(':popover-open')`);
+    await app.evaluate(`import('./ui.js').then((m) => m.change({ surface: 'solid' })).then(() => true)`);
     await app.tabTo('themeButton');
     await app.press('Enter');
     await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
-    await app.evaluate(`document.querySelector('#themePop .eye').focus(); true`);
-    await opens('theme');
+    // The picker's look section: its eye, and next to it the one tab stop of the looks, which is the one chosen (Solid, the first).
+    const lookEye = `document.querySelector('#themePop [data-sec="looks"] .eye')`;
+    await app.evaluate(`${lookEye}.focus(); true`);
+    await opens('look');
     // The next control lies under the box, so the box gets out of its way.
-    const covered = await app.evaluate(`(() => { const a = document.getElementById('explainBox').getBoundingClientRect(); const next = [...document.querySelectorAll('#themePop button')]; const b = next[next.indexOf(document.activeElement) + 1].getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; })()`);
+    const covered = await app.evaluate(`(() => { const a = document.getElementById('explainBox').getBoundingClientRect(); const b = document.querySelector('#themePop [data-sec="looks"] [role=radio][tabindex="0"]').getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; })()`);
     assert.strictEqual(covered, true, 'the box lies over the next control');
     await app.press('Tab');
+    assert.strictEqual(await app.evaluate(`document.activeElement.getAttribute('role')`), 'radio', 'the keyboard is on the look chosen');
     assert.strictEqual(await stillThere(), false, 'it doesn’t hide the control the keyboard is on');
-    await app.evaluate(`document.querySelector('#themePop .eye').focus(); true`);
-    await opens('theme');
+    await app.evaluate(`${lookEye}.focus(); true`);
+    await opens('look');
     await app.evaluate(`document.getElementById('themeButton').focus(); true`);
     assert.ok(await stillThere(), 'it stays after the keyboard has gone on to a control it doesn’t cover');
     await app.press('Escape');
@@ -629,8 +685,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`document.getElementById('tutorial').hidden`, 'the end');
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'))).tutorial.done, true);
     // Back to the test's own project.
-    await app.tabTo('openProject');
-    await app.press('Enter');
+    await app.press('o', { ctrl: true });  // the buttons for New and Open are gone with a project open; the shortcut is not
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
     await app.evaluate(`document.querySelector('#takes button').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
@@ -780,15 +835,14 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'chapters.json'), 'utf8')).chapters, []);
 
     // Back to the test's own project.
-    await app.tabTo('openProject');
-    await app.press('Enter');
+    await app.press('o', { ctrl: true });  // the buttons for New and Open are gone with a project open; the shortcut is not
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
     await app.evaluate(`document.querySelector('#takes button').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
   });
 
   await t.test('a look reaches the whole window: a card, a dialog, a list row and a button in the body, not only the toolbar and the theme panel', async () => {
-    await app.evaluate(`(() => { document.body.insertAdjacentHTML('beforeend', '<nav class="sidebar" id="probeRows"><ul><li><button class="tab" id="probeRow" aria-current="true">A chosen row</button></li></ul></nav>'); return true; })()`);
+    await app.evaluate(`(() => { document.body.insertAdjacentHTML('beforeend', '<nav class="side" id="probeRows"><ul><li><button class="tab" id="probeRow" aria-current="true">A chosen row</button></li></ul></nav>'); return true; })()`);
     try {
     const sign = (what) => `(() => { const e = ${what}; const s = getComputedStyle(e); return JSON.stringify([s.backgroundImage, s.boxShadow, s.backdropFilter, s.borderTopColor, s.backgroundColor]); })()`;
     const PARTS = { card: `document.querySelector('.panels > section')`, dialog: `document.getElementById('prefs')`, row: `document.getElementById('probeRow')`, button: `document.getElementById('newChapter')` };
@@ -826,8 +880,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   });
 
   await t.test('real text over every look in every theme meets WCAG AA', async () => {
-    // Tall enough for the whole list of themes, so that every name in the pop-up is on show to be measured.
-    await app.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 1800, deviceScaleFactor: 1, mobile: false });
+    // Tall enough for the whole picker (26 colours, nine looks, every typeface), so that every name in the pop-up is on show to be measured.
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 3200, deviceScaleFactor: 1, mobile: false });
+    await wait(1000);        // the window is laid out and painted at its new size before the first picture of it
     // An explanation left open by the keyboard lies over the page, and would be measured as part of it. Its own words
     // are measured on their own, below.
     const set = (changes) => app.evaluate(`import('./ui.js').then((m) => m.change(${JSON.stringify(changes)})).then(() => { window.explain.hide(); return new Promise((r) => setTimeout(r, 60)); }).then(() => true)`);
@@ -849,12 +904,16 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       (held.has(theme) ? failures : underMargin).push(...r.thin.map((f) => `${what}: ${f}`));
     };
     const custom = [{}, { accent: '#e8590c', panel: '#12355b', background: '#4d1518' }, { accent: '#c2255c', panel: '#e6dcc8', background: '#e1e8f1' }];
+    // Every look is measured here over at least one light and one dark theme (and a coloured one each): the first four over every theme,
+    // the five others over Paper, Night, Forest and Blue, and every look over the two custom colourings. recon-theme's own tests
+    // measure every look on every theme.
+    const pairs = [];
+    const AFTER_THE_FIRST_FOUR = ['light', 'dark', 'forest', 'blue'];
     for (const [name, brand] of [...THEMES.slice(1).map((id) => [id, {}]), ['light', custom[1]], ['dark', custom[2]]]) {
       theme = name;
       for (const surface of LOOKS) {
-        // The five looks of recon-theme 0.6 are measured in every theme by that repo's own tests; here they are measured with
-        // the custom colours, on a light and a dark theme, to keep this test inside its time.
-        if (LOOKS.indexOf(surface) > 3 && !brand.panel) continue;
+        if (LOOKS.indexOf(surface) > 3 && !brand.panel && !AFTER_THE_FIRST_FOUR.includes(theme)) continue;
+        pairs.push(`${theme}${brand.panel ? ' (own colours)' : ''}/${surface}`);
         await set({ theme, surface, brand });
         const what = `${theme} ${surface}${brand.panel ? ` custom ${brand.panel}` : ''}`;
         await look(what, 'body');
@@ -876,6 +935,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       }
     }
     t.diagnostic(`measured ${measured} lines of text`);
+    t.diagnostic(`colour/look pairs measured (${pairs.length}): ${pairs.join(' ')}`);
+    for (const surface of LOOKS) assert.ok(['light', 'dark'].every((th) => pairs.includes(`${th}/${surface}`)), `${surface} was measured over a light and a dark theme`);
     t.diagnostic(`the ten, past AA but under the 4.7 margin: ${[...new Set(underMargin)].join('; ') || 'none'}`);
     // The measure has to be able to fail: a line made faint on purpose is caught.
     await set({ theme: 'light', surface: 'metallic', brand: {} });
@@ -885,7 +946,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`document.getElementById('takeFacts').style.color = ''; true`);
     assert.deepStrictEqual(failures.slice(0, 40), []);
     assert.ok(measured > 5000);
-    assert.ok(popUp > THEMES.length, `every theme's name was measured in the pop-up: ${popUp} lines`);
+    assert.ok(popUp > THEMES.length + LOOKS.length, `every colour, look and typeface was measured in the pop-up: ${popUp} lines`);
 
     // The looks stay flat for High Contrast and for the system's forced colours.
     const finish = () => app.evaluate(`getComputedStyle(document.querySelector('.toolbar')).backgroundImage + getComputedStyle(document.querySelector('.big-btn')).boxShadow`);
@@ -908,11 +969,11 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await set({ language });
       await app.until(`document.documentElement.lang === '${language}' && document.getElementById('record').textContent === ${JSON.stringify(record)}`, language);
       await app.namesAll(language);
-      assert.strictEqual(await app.evaluate(`document.querySelector('h1').textContent`), 'RT Audio Studio');
+      assert.strictEqual(await app.evaluate(`document.querySelector('h1').textContent`), 'Test', `${language}: the heading is the project’s name, not the app’s`);
       assert.ok(await app.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `${language}: nothing runs off the side`);
     }
     await set({ language: 'en' });
-    const sides = () => app.evaluate(`[document.querySelector('.sidebar').getBoundingClientRect().left < document.querySelector('.panels').getBoundingClientRect().left, document.documentElement.scrollWidth <= innerWidth]`);
+    const sides = () => app.evaluate(`[document.querySelector('.side').getBoundingClientRect().left < document.querySelector('.panels').getBoundingClientRect().left, document.documentElement.scrollWidth <= innerWidth]`);
     assert.deepStrictEqual(await sides(), [true, true]);
     await app.evaluate(`document.documentElement.dir = 'rtl'; true`);
     assert.deepStrictEqual(await sides(), [false, true], 'mirrored, with nothing off the side');
@@ -1463,7 +1524,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       const before = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.length;
       await app.tabTo('importAudio');
       await app.press('Enter');
-      await settled('the audiobook brought back in', `/Brought in back\.m4a/.test(document.getElementById('notice').textContent) || /is open/.test(document.getElementById('notice').textContent) && !document.getElementById('importAudio').disabled && document.querySelectorAll('.sidebar [data-id]').length > 0`, 60);
+      await settled('the audiobook brought back in', `/Brought in back\.m4a/.test(document.getElementById('notice').textContent) || /is open/.test(document.getElementById('notice').textContent) && !document.getElementById('importAudio').disabled && document.querySelectorAll('.side [data-id]').length > 0`, 60);
       for (let i = 0; i < 100 && JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.length === before; i++) await wait(100);
       const back = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).takes.at(-1);
       assert.ok(Math.abs(back.frames / back.sampleRate - format.duration) < 0.15, `${back.frames / back.sampleRate} s decoded, ${format.duration} s in the file`);

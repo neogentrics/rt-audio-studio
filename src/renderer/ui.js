@@ -1,5 +1,7 @@
 // The suite's side of the window: themes and looks, the theme button, Preferences, the command palette and the toolbar.
 import { appCss, FONT_CHOICES } from './shared/theme/brand.js';
+import { mountPicker, applyChoice } from './shared/theme/picker.js';
+import { createUserFonts } from './shared/theme/fonts-user.js';
 
 const $ = (id) => document.getElementById(id);
 const rt = window.rt;
@@ -11,12 +13,34 @@ document.adoptedStyleSheets = [custom];
 
 let ui = null;
 
+/**
+ * The shared lists with this app's words on the names we have them for (the picker draws from these). Colours, looks and
+ * typefaces come from the lists the theme ships, and a name with no words of ours here keeps the list's own.
+ */
+function listsOf() {
+  const labelled = (setting) => new Map(valuesFor(setting));
+  const themeNames = labelled('theme');
+  const lookNames = labelled('surface');
+  const fontNames = labelled('font');
+  const { themes, looks, fonts } = ui.shared;
+  return {
+    themes: { ...themes, groups: ui.themes.groups, themes: themes.themes.map((x) => ({ ...x, label: themeNames.get(x.id) ?? x.label })) },
+    looks: { ...looks, looks: looks.looks.map((x) => ({ ...x, label: lookNames.get(x.id) ?? x.label })) },
+    fonts: { ...fonts, defaults: fonts.defaults.map((x) => ({ ...x, label: fontNames.get(x.id) ?? x.label })) },
+  };
+}
+
+// Added fonts are kept by the main process, in this app's own data folder, and put back before the first screen.
+const userFonts = createUserFonts({ storage: window.reconFonts });
+await userFonts.loadAll();
+
 function applyTheme() {
   const s = ui.settings;
   // Auto is the suite's Night or Paper, as the computer is set. Every other theme, and each one's tone, is the list's.
   const theme = s.theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : s.theme;
-  const tone = ui.themes.themes.find((x) => x.id === theme)?.tone ?? 'light';
-  Object.assign(document.documentElement.dataset, { theme, tone, surface: s.surface, colors: s.colorSafe ? 'safe' : 'normal', font: s.font });
+  const { themes, looks } = listsOf();
+  applyChoice(document.documentElement, { theme, look: s.surface, crystal: s.crystal, font: s.font }, { themes, looks }, userFonts);
+  document.documentElement.dataset.colors = s.colorSafe ? 'safe' : 'normal';
   const font = s.brand.bodyFont ? `:root body { font-family: "${s.brand.bodyFont}", var(--font-sans); }` : '';
   custom.replaceSync(`${appCss(s.brand)}\n${font}`);
   // Frosted glass takes on the desk behind it: with a colour of your own for the panels or the desk, the body's cards stay solid.
@@ -26,84 +50,50 @@ function applyTheme() {
 const option = (value, label) => new Option(label, value);
 const valuesFor = (setting) => ui.commands.filter((c) => c.id.startsWith(`${setting}:`)).map((c) => [c.id.slice(setting.length + 1), c.label]);
 
-/** One button of the theme pop-up. `home` stays in the page when the buttons are made again, so the focus can go back. */
-function choiceButton(home, setting, value, label) {
-  const b = document.createElement('button');
-  b.textContent = label;
-  b.dataset.value = value;
-  b.classList.toggle('active', ui.settings[setting] === value);
-  b.setAttribute('aria-pressed', String(ui.settings[setting] === value));
-  b.addEventListener('click', async () => { await change({ [setting]: value }); home.querySelector(`[data-value="${value}"]`).focus(); });
-  return b;
-}
+// ---- The picker: colours, look and typeface, each chosen on its own (recon-theme's picker.js) ----
 
-/** Three of a theme's colours, as a small picture beside its name (RT Markdown Reader's `.theme-sw`). */
-function swatch(colours) {
-  const out = document.createElement('span');
-  out.className = 'theme-sw';
-  out.setAttribute('aria-hidden', 'true');
-  // Set through the style object, which the page's content policy allows; an inline style attribute it doesn't.
-  for (const [name, value] of [['--sw-desk', colours.desk], ['--sw-page', colours.page], ['--sw-accent', colours.accent]]) out.style.setProperty(name, value);
-  return out;
-}
+const pickers = [];        // one in the theme pop-up, one in Preferences
+let fontsSeen = '';
+const pickerChoice = () => ({ theme: ui.settings.theme, look: ui.settings.surface, crystal: ui.settings.crystal, font: ui.settings.font });
 
-/** A theme list, in the list's groups: Auto first, then each group under its name. */
-function themeGroupsOf(make) {
-  const labels = new Map(valuesFor('theme'));
-  return [
-    { auto: make('system', labels.get('system')) },
-    ...ui.themes.groups.map((g) => ({ group: g, items: ui.themes.themes.filter((x) => x.group === g.id).map((x) => make(x.id, labels.get(x.id), x)) })).filter((g) => g.items.length),
-  ];
-}
+/** The picker's own words, in the person's language. How an added font is licensed, and which formats it takes, are the theme's own words. */
+const pickerWords = () => ({
+  colours: t('prefs.pickerColours'), coloursHint: t('prefs.pickerColoursHint'), looks: t('prefs.pickerLooks'), looksHint: t('prefs.pickerLooksHint'),
+  flatHint: t('prefs.pickerFlatHint'), fonts: t('prefs.pickerFonts'), fontsHint: t('prefs.pickerFontsHint'), themeOwn: t('prefs.themeOwn'), themeOwnNote: t('prefs.pickerThemeOwnNote'),
+  easier: t('prefs.pickerEasier'), yourFonts: t('prefs.pickerYourFonts'), addFont: t('prefs.pickerAddFont'), remove: t('prefs.pickerRemove'), selected: t('prefs.pickerSelected'),
+});
 
-/**
- * The pop-up's themes, laid out as RT Markdown Reader's are: under each group's name, one plain grid of buttons (two to a
- * row, one if a name is long), a small swatch beside each name. Nothing in it scrolls: the pop-up does, as a whole, when the
- * window is too small for it.
- */
-function fillThemes() {
-  const home = $('themeChoices');
-  const grid = (buttons) => {
-    const div = document.createElement('div');
-    div.className = `seg seg-themes${buttons.some((b) => b.title.length > 14) ? ' one' : ''}`;
-    div.append(...buttons);
-    return div;
-  };
-  home.replaceChildren(...themeGroupsOf((value, label, theme) => {
-    const b = choiceButton(home, 'theme', value, label);
-    b.title = label;
-    const name = Object.assign(document.createElement('span'), { className: 'theme-name', textContent: label });
-    b.replaceChildren(...(theme ? [swatch(theme.swatch), name] : [name]));
-    return b;
-  }).flatMap((part) => {
-    if (part.auto) return [grid([part.auto])];
-    const heading = Object.assign(document.createElement('div'), { className: 'pop-label', id: `themes-${part.group.id}`, textContent: part.group.label });
-    const buttons = grid(part.items);
-    buttons.setAttribute('role', 'group');
-    buttons.setAttribute('aria-labelledby', heading.id);
-    return [heading, buttons];
-  }));
-}
-
-function fillChoices() {
-  fillThemes();
-  for (const box of document.querySelectorAll('#themePop .seg[data-choice]')) {
-    const setting = box.dataset.choice;
-    // The pop-up has room for the first four looks. All of them are in Preferences and the command palette.
-    const values = setting === 'surface' ? valuesFor(setting).slice(0, 4) : valuesFor(setting);
-    box.replaceChildren(...values.map(([value, label]) => choiceButton(box, setting, value, label)));
+function mountPickers() {
+  const lists = listsOf();
+  pickers.length = 0;
+  for (const host of [$('themeChoices'), $('prefsPicker')]) {
+    pickers.push(mountPicker(host, {
+      ...lists, userFonts, choice: pickerChoice(), auto: { id: 'system', label: t('prefs.auto') }, text: pickerWords(),
+      onChange: (c) => change({ theme: c.theme, surface: c.look, crystal: c.crystal, font: c.font }),
+    }));
+    // Each of its three sections has one eye, and covers the controls in it.
+    for (const [section, key] of [['colours', 'theme'], ['looks', 'look'], ['fonts', 'typeface']]) {
+      const box = host.querySelector(`[data-sec="${section}"]`);
+      box.dataset.explainedBy = key;
+      box.querySelector('h3').dataset.explain = key;
+    }
+    // The picker's file chooser is hidden, and "Add a font…" is the button that opens it; the chooser is named all the same.
+    host.querySelector('.rt-file')?.setAttribute('aria-label', t('prefs.pickerAddFont'));
+    window.explain.attach(host);
   }
-  for (const select of document.querySelectorAll('#prefs select[data-setting]')) {
-    if (select.dataset.setting === 'theme') {
-      select.replaceChildren(...themeGroupsOf((value, label) => option(value, label)).map((part) => {
-        if (part.auto) return part.auto;
-        const group = Object.assign(document.createElement('optgroup'), { label: part.group.label });
-        group.append(...part.items);
-        return group;
-      }));
-    } else select.replaceChildren(...valuesFor(select.dataset.setting).map(([v, label]) => option(v, label)));
-    select.value = ui.settings[select.dataset.setting];
-  }
+}
+
+/** A font added in one picker shows in the other. The list is redrawn only when it has changed, so the keyboard keeps its place. */
+async function syncFonts() {
+  const now = JSON.stringify((await userFonts.list()).map((f) => f.id));
+  if (now === fontsSeen) return;
+  fontsSeen = now;
+  await Promise.all(pickers.map((p) => p.refreshFonts()));
+}
+
+function fillChoices(rebuild) {
+  if (rebuild) mountPickers();
+  else { for (const p of pickers) p.update(pickerChoice()); syncFonts(); }
   $('colorSafe').checked = ui.settings.colorSafe;
   $('explainOn').checked = ui.settings.explain;
   for (const input of document.querySelectorAll('[data-brand]')) input.value = ui.settings.brand[input.dataset.brand] || '#3b5bdb';
@@ -194,7 +184,7 @@ function render(next, first = false) {
   ui = next;
   if (first || languageChanged) t.use(ui.pack);
   applyTheme();
-  fillChoices();
+  fillChoices(first || languageChanged);
   toolbar();
   window.studio.setEffectList(ui.effects);
   window.studio.redraw();
@@ -210,7 +200,7 @@ async function change(changes) { render(await rt.setSettings(changes)); }
 function showThemePop(show) {
   $('themePop').hidden = !show;
   $('themeButton').setAttribute('aria-expanded', String(show));
-  if (show) ($('themePop').querySelector('.active') || $('themePop').querySelector('.seg button')).focus();
+  if (show) $('themePop').querySelector('.rt-opt[aria-checked="true"]').focus();
 }
 
 // ---- The command palette ----
@@ -275,7 +265,8 @@ export function showPane(name) {
 export function focusPref(control) {
   const pane = control?.closest('.prefs-pane');
   if (pane) showPane($(`prefsTab-${pane.id.replace('prefsPane-', '')}`).dataset.pane);
-  control?.focus();
+  // The picker is not a control: the keyboard goes to what is chosen in it.
+  (control?.matches('#prefsPicker') ? control.querySelector('.rt-opt[aria-checked="true"]') : control)?.focus();
 }
 
 $('prefs').querySelector('[role=tablist]').addEventListener('keydown', (e) => {
@@ -353,7 +344,6 @@ $('themePop').addEventListener('keydown', (e) => { if (e.key !== 'Escape' && e.k
 $('themeButton').addEventListener('click', () => showThemePop($('themePop').hidden));
 $('customize').addEventListener('click', () => openPrefs('[data-brand="accent"]'));
 for (const b of $('tools').children) b.addEventListener('click', () => run(b.dataset.tool));
-for (const select of document.querySelectorAll('#prefs select[data-setting]')) select.addEventListener('change', () => change({ [select.dataset.setting]: select.value }));
 $('colorSafe').addEventListener('change', () => change({ colorSafe: $('colorSafe').checked }));
 $('explainOn').addEventListener('change', () => change({ explain: $('explainOn').checked }));
 for (const input of document.querySelectorAll('[data-brand]')) input.addEventListener('change', () => change({ brand: { ...ui.settings.brand, [input.dataset.brand]: input.value } }));

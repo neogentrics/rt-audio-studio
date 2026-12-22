@@ -1,0 +1,16 @@
+{
+ "title": ["Start here","Empezar aquí","Pour commencer","Hier beginnen"],
+ "lead": ["Open a project you made before, or start a new one.","Abre un proyecto que ya hiciste, o empieza uno nuevo.","Ouvrez un projet déjà fait, ou commencez-en un nouveau.","Öffnen Sie ein früheres Projekt oder beginnen Sie ein neues."],
+ "import": ["Import audio","Importar audio","Importer du son","Audio einlesen"],
+ "recent": ["Recent projects","Proyectos recientes","Projets récents","Zuletzt geöffnete Projekte"],
+ "noRecent": ["No recent projects yet. The ones you open or start will be listed here.","Todavía no hay proyectos recientes. Aquí aparecerán los que abras o empieces.","Aucun projet récent pour l’instant. Ceux que vous ouvrirez ou commencerez apparaîtront ici.","Noch keine zuletzt geöffneten Projekte. Die, die Sie öffnen oder beginnen, erscheinen hier."],
+ "notFound": ["{name} (the folder isn’t there any more)","{name} (la carpeta ya no existe)","{name} (le dossier n’existe plus)","{name} (der Ordner ist nicht mehr da)"],
+ "kindTitle": ["What is this project for?","¿Para qué es este proyecto?","À quoi sert ce projet ?","Wofür ist dieses Projekt?"],
+ "recording": ["Just a recording","Solo una grabación","Juste un enregistrement","Nur eine Aufnahme"],
+ "recordingText": ["Record, edit and save a finished file.","Graba, edita y guarda un archivo terminado.","Enregistrez, montez et enregistrez un fichier terminé.","Aufnehmen, bearbeiten und eine fertige Datei speichern."],
+ "audiobook": ["An audiobook","Un audiolibro","Un livre audio","Ein Hörbuch"],
+ "audiobookText": ["Chapters, the book’s details and cover, and the files a store asks for.","Capítulos, los datos y la portada del libro, y los archivos que pide una tienda.","Des chapitres, les détails et la couverture du livre, et les fichiers qu’une boutique demande.","Kapitel, die Angaben und das Titelbild des Buches und die Dateien, die ein Shop verlangt."],
+ "podcast": ["A podcast","Un pódcast","Un podcast","Ein Podcast"],
+ "podcastText": ["A show with its intro and outro, and an episode for each time you record.","Un programa con su entrada y su cierre, y un episodio cada vez que grabas.","Une émission avec son intro et son outro, et un épisode à chaque enregistrement.","Eine Sendung mit Intro und Outro und einer Folge für jede Aufnahme."],
+ "cancel": ["Cancel","Cancelar","Annuler","Abbrechen"]
+}

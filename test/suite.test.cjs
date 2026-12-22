@@ -9,7 +9,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { Disk } = require('../src/core/disk');
 const words = require('../src/core/words');
-const { clean, Settings, THEMES } = require('../src/core/settings');
+const { clean, Settings, THEMES, recentList, remembered } = require('../src/core/settings');
 const { COMMANDS, CHOICES, menuTemplate, named } = require('../src/core/commands');
 const { list: themeList, resolveTheme } = require('../src/core/themes');
 const installed = require('../src/core/installed');
@@ -85,7 +85,7 @@ test('every message the app itself can show has its translations', () => {
 });
 
 test('menus: short, Help in the suite’s order, and every command can be run by name', () => {
-  const menu = menuTemplate({ t: (k, v = {}) => english[k].replace('{version}', v.version), run: () => {}, settings: clean({}), version: '9.9.9' });
+  const menu = menuTemplate({ t: (k, v = {}) => (english[k] ?? k).replace('{version}', v.version), run: () => {}, settings: clean({}), version: '9.9.9' });
   assert.deepStrictEqual(menu.map((m) => m.label), ['File', 'Edit', 'View', 'Take', 'Clean up', 'Book', 'Podcast', 'Help']);
   const labels = (id) => menu.find((m) => m.id === id).submenu.filter((i) => i.type !== 'separator').map((i) => i.label);
   assert.ok(labels('file').length <= 20, 'the suite’s cap on File');
@@ -295,4 +295,22 @@ test('an early version is told about newer early ones, and a finished one isn’
   await checkForUpdate('1.0.0', async (url) => { asked.push(url); return { status: 404 }; });
   assert.match(asked.at(-1), /\/releases\/latest$/);
   assert.deepStrictEqual([newer('1.0.0-beta.1', '1.0.0-alpha.9'), newer('1.0.0-alpha.1', '1.0.0'), newer('1.0.1-alpha.1', '1.0.0'), newer('nonsense', '1.0.0')], [true, false, true, false]);
+});
+
+test('recent projects: newest first, each once, at most eight, a folder and a name, and the window can’t set them', () => {
+  const entry = (n) => ({ dir: `/projects/${n}.rtaudio`, name: `Project ${n}` });
+  let list = [];
+  for (let n = 1; n <= 10; n++) list = remembered(list, entry(n));
+  assert.strictEqual(list.length, 8);
+  assert.deepStrictEqual([list[0].name, list.at(-1).name], ['Project 10', 'Project 3']);
+  list = remembered(list, entry(5));
+  assert.deepStrictEqual([list.length, list[0].name, list.filter((r) => r.dir === entry(5).dir).length], [8, 'Project 5', 1]);
+  assert.deepStrictEqual(recentList([{ dir: '', name: 'x' }, { dir: 7 }, null, 'text', { dir: '/a', name: 'Line\nbreak' }, { dir: '/a', name: 'again' }]), [{ dir: '/a', name: 'Linebreak' }]);
+  assert.deepStrictEqual(clean({ recent: 'nope' }).recent, []);
+  // Kept between runs, in the settings file.
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-')), 'settings.json');
+  new Settings(new Disk(), file).set({ recent: remembered([], entry(1)) });
+  assert.deepStrictEqual(new Settings(new Disk(), file).value.recent, [entry(1)]);
+  // main.js drops `recent` from what the window asks to change.
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'main.js'), 'utf8'), /rt:setSettings.*recent: _recent/);
 });
