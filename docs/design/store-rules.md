@@ -122,4 +122,4 @@ Other sites suggest −19 LUFS for mono, and differ on Spotify. Those aren't con
 - Transcript tag: WebVTT is recommended, and HTML, JSON and SRT are also allowed. SRT is limited to 2 lines of 32 characters.
 - Chapters tag: a JSON file, with `version` and `chapters`, where each chapter needs `startTime` in seconds and may have a title, picture and link.
 
-The owner's shows are hosted on RSS.com. Whether it passes these tags through to the feed needs checking before v1.13.
+The owner's shows are hosted on RSS.com. Whether it passes these tags through to the feed needs checking before v1.14.
