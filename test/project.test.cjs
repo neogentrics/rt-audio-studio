@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { Disk } = require('../src/core/disk');
-const { Project, syncedFolder } = require('../src/core/project');
+const { Project, syncedFolder, recordStyle, purposeOf, PURPOSES } = require('../src/core/project');
 const { RecordSession } = require('../src/core/record-session');
 const { TakeReader, buildPeaks } = require('../src/core/take-reader');
 
@@ -183,4 +183,25 @@ test('a synced folder is noticed', () => {
   assert.strictEqual(syncedFolder('/home/a/Dropbox/Book.rtaudio'), 'Dropbox');
   assert.strictEqual(syncedFolder('C:\\Users\\a\\OneDrive - Home\\Book.rtaudio'), 'OneDrive - Home');
   assert.strictEqual(syncedFolder('/home/a/Documents/Book.rtaudio'), null);
+});
+
+test('a project is made for a recording or an audiobook, a podcast is a show, and one made before purposes has none and keeps everything', () => {
+  assert.deepStrictEqual(PURPOSES, ['recording', 'audiobook', 'podcast']);
+  const make = (purpose) => Project.create(new Disk(), tmp(), purpose === undefined ? {} : { purpose });
+  const recording = make('recording');
+  const book = make('audiobook');
+  const old = make();
+  assert.deepStrictEqual([purposeOf(recording), purposeOf(book), purposeOf(old)], ['recording', 'audiobook', null]);
+  // A podcast is written as a show (show.json), not as a purpose of its own; and a name that isn't one is not kept.
+  assert.strictEqual(purposeOf(make('podcast')), null);
+  assert.strictEqual(purposeOf(make('nonsense')), null);
+  assert.strictEqual('purpose' in old.data, false, 'nothing is written for a project with no purpose');
+  // It is kept in project.json, and reopening reads it back.
+  assert.strictEqual(purposeOf(Project.open(new Disk(), recording.dir)), 'recording');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(book.dir, 'project.json'), 'utf8')).purpose, 'audiobook');
+  // What suits each: a recording, a show or an episode is filed by date and time; a book and an older project chapter by chapter.
+  assert.deepStrictEqual([recordStyle(recording, null), recordStyle(book, null), recordStyle(old, null), recordStyle(old, 'show')], ['podcast', 'chapter', 'chapter', 'podcast']);
+  // The project's own choice still wins.
+  recording.data.recordStyle = 'chapter';
+  assert.strictEqual(recordStyle(recording, null), 'chapter');
 });

@@ -49,8 +49,7 @@ test('the chosen microphone, its input, and unplugging it in the middle of a tak
   const choose = (id, value) => app.evaluate(`(() => { const s = document.getElementById('${id}'); s.value = '${value}'; return s.dispatchEvent(new Event('change')); })()`);
 
   await app.evaluate(DEVICES);
-  await app.tabTo('newProject');
-  await app.press('Enter');
+  await app.newProjectAs('audiobook');
   await app.until(`document.querySelectorAll('#mic option').length === 3 && !document.getElementById('record').disabled`, 'the pretend devices');
   await app.namesAll('the input picker and details');
 

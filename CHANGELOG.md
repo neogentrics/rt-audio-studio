@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **A start screen.** With no project open there is a centred card with *Open project*, *New project* and *Import audio*, and
+  below them the projects you opened or started last (up to eight, newest first; a folder that has since gone is said to be
+  gone). *Import audio* starts a new recording project and then asks for the file.
+- **A new project asks what it is for** before it asks where to keep it: *Just a recording*, *An audiobook* or *A podcast*.
+  A recording has record, edit and export, with no chapters or book tools and files named by date and time. An audiobook has
+  chapters and the book's details, cover and files at once, and records chapter by chapter. A podcast is a show, with its
+  intro, outro, recipe and episodes. The answer is kept in the project (`purpose` in project.json).
+- Projects made before this have no purpose and keep everything they had.
+
 ### Changed
 - **The toolbar shows only what the moment needs.** With no project open it has New project, Open project and Help; with one
   open it has Import, Record, Play, Export and Help. Nothing is drawn twice: the two large New project and Open project buttons

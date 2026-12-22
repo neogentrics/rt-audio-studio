@@ -11,8 +11,22 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {
   theme: 'system', surface: 'solid', font: 'sans', colorSafe: false, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
-  tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
+  recent: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
 };
+
+const RECENT = 8;
+/** The projects last opened, newest first: a folder and a name, kept by the app only. */
+const recentList = (raw) => {
+  const out = [];
+  for (const r of Array.isArray(raw) ? raw : []) {
+    if (typeof r?.dir !== 'string' || !r.dir || r.dir.length > 1000 || out.some((x) => x.dir === r.dir)) continue;
+    out.push({ dir: r.dir, name: String(r.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 120) });
+    if (out.length === RECENT) break;
+  }
+  return out;
+};
+/** The list with this project first, and every other project once. */
+const remembered = (list, entry) => recentList([entry, ...list]);
 
 const one = (value, list, fallback) => (list.includes(value) ? value : fallback);
 
@@ -31,6 +45,7 @@ function clean(raw) {
     colorSafe: s.colorSafe === true,
     seenVersion: /^\d+\.\d+\.\d+$/.test(s.seenVersion ?? '') ? s.seenVersion : '',   // the version last shown What's new, kept by the app only
     appLink: s.appLink === true,              // off until the person turns it on, and only ever by choosing to
+    recent: recentList(s.recent),
     explain: s.explain !== false,            // on unless it's been turned off
     brand,
     language: one(s.language, ['system', 'en', 'es', 'fr', 'de'], 'system'),
@@ -68,4 +83,4 @@ class Settings {
   }
 }
 
-module.exports = { Settings, clean, THEMES, LOOKS, FONTS, TOOLS };
+module.exports = { Settings, clean, recentList, remembered, THEMES, LOOKS, FONTS, TOOLS };

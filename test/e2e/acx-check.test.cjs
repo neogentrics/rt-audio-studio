@@ -43,8 +43,7 @@ test('Check for ACX: the app’s chapter files, and a folder with faults, say wh
   let folder = null;
 
   await t.test('two chapters brought in, and exported as the book’s files', async () => {
-    await app.tabTo('newProject');
-    await app.press('Enter');
+    await app.newProjectAs('audiobook');
     await app.until(`!document.getElementById('workspace').hidden`, 'the project');
     for (const [n, db] of [[1, -15], [2, -2]]) {
       await app.tabTo('newChapter');
