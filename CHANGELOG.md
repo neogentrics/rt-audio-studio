@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-22
+
+Two things found on the first real use of 1.6.0, on a Mac. Tested on Windows, Mac and Linux by the automated tests; **the tooltip fix is my reading of the cause and has not been tried on a Mac**.
+
+### In short
+- **The eye icons sit where they should.** Beside the start buttons they were stretched and the icon was off to a corner.
+- **Tooltips no longer open by themselves.** Coming back to the window opened the box of the eye last used, and it stayed.
+
+### Fixed
+- **The eyes beside Open project, New project and Import audio** were drawn as ovals with the icon in a corner, because the padding meant for the big buttons was also given to them. They are round, 24 pixels, with the icon in the middle, like every other eye. A test now measures every eye on the start screen, in the question of what a project is for, and in an open project.
+- **A help box that opened with nobody near it and never closed.** After the window went to the background and came back (another app, a switch of windows), the eye that had held the keyboard got its focus back, which opened its box with the keyboard counted as "on" it, so it stayed. Now an eye lets go of the keyboard when the window goes to the background, and its box closes. Tested by making the window lose focus; **the cause is my reading of what the Mac showed and has not been tried on a Mac**.
+
 ## [1.6.0] - 2026-12-22
 
 A calmer interface: a start screen, a project that says what it is for, one toolbar, the shared theme at v0.7.0, and a What's new window that is easy to read. Tested on Windows, Mac and Linux by the automated tests; **not tried on real gear, with a real screen reader or on a real touch screen**.

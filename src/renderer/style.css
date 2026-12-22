@@ -49,7 +49,7 @@ body[data-project="none"] #tools [data-when="project"], body[data-project="open"
 .start-buttons > .explain-unit, .kinds > .explain-unit { display: flex; align-items: center; gap: 4px; justify-self: stretch; }
 .start-buttons > .explain-unit > button:not(.eye), .kinds > .explain-unit > button:not(.eye) { flex: 1; }
 .start .start-buttons > .explain-unit { flex: 1 1 10rem; }
-.start .start-buttons button { padding: 10px 14px; }
+.start .start-buttons button:not(.eye) { padding: 10px 14px; }
 .start h3 { margin-top: 4px; }
 .recent { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .recent li { display: flex; align-items: center; gap: 4px; }
