@@ -40,7 +40,7 @@ tags: [plan, decisions]
 
 ### 8. Encryption
 
-✅ **Chosen 6 November 2026:** A project is a plain folder of ordinary audio files, with an optional password lock in v1.15. All disk access goes through one layer from the start, so the lock isn't a rewrite. This is the one app in the suite that isn't encrypted by default, and the README should say so when it's released.
+✅ **Chosen 6 November 2026:** A project is a plain folder of ordinary audio files, with an optional password lock in v1.16. All disk access goes through one layer from the start, so the lock isn't a rewrite. This is the one app in the suite that isn't encrypted by default, and the README should say so when it's released.
 
 ## Approved with the plan, 17 November 2026
 
