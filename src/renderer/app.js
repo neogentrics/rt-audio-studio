@@ -1619,8 +1619,12 @@
   function askKind() {
     const dialog = $('kindDialog');
     return new Promise((resolve) => {
-      dialog.returnValue = '';
-      dialog.addEventListener('close', () => resolve(dialog.returnValue || null), { once: true });
+      let chosen = null;
+      const buttons = [...dialog.querySelectorAll('button[value]')];
+      const pick = (e) => { chosen = e.currentTarget.value || null; dialog.close(); };
+      for (const b of buttons) b.addEventListener('click', pick);
+      // Esc, Cancel and a press outside all leave it as null: nothing is started.
+      dialog.addEventListener('close', () => { for (const b of buttons) b.removeEventListener('click', pick); resolve(chosen); }, { once: true });
       dialog.showModal();
       $('kind-recording').focus();
     });
