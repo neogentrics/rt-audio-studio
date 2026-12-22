@@ -18,7 +18,7 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 
 **Legend:** 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
-**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. **1.0.0** is out and is all of v1.0: recording, editing, cleaning up and a book in chapters (decision 28). The release after it is **1.4.0**, so there is no 1.1, 1.2 or 1.3, and then **1.5.0** (released on 12 December 2026; the roadmap below it moved up one number to make room). Where an older page says v1.1, v1.2 or v1.3, it means a part of 1.0.0.
+**Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. For now 2.0 holds hired narrators, AI add-ons, a voice of your own and call-in guests (owner, 21 December 2026); it was otherwise kept for a change as big as a new kind of project. Also from the owner on that day: *Natural voices* stays in the 1.x line, with its number still to be settled, and 1.8 to 1.12 are being gone through and may be reorganised. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. **1.0.0** is out and is all of v1.0: recording, editing, cleaning up and a book in chapters (decision 28). The release after it is **1.4.0**, so there is no 1.1, 1.2 or 1.3, and then **1.5.0** (released on 12 December 2026; the roadmap below it moved up one number to make room). Where an older page says v1.1, v1.2 or v1.3, it means a part of 1.0.0.
 
 **Version 1.5.2 is released** ([GitHub](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.2), 21 December 2026), after 1.0.0, 1.4.0, 1.5.0 and 1.5.1, unsigned like the other apps' builds (decision 29). Before it came one alpha, `0.1.0-alpha.1`, with the same code. Not yet tried: a real microphone over a two-hour recording, and the Mac microphone permission. *Built* in the table means finished in the code and tested; *Released* means it has a tag and a page on the Releases list.
 
@@ -50,10 +50,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.13](#v113--send-it-on) | Send it on | Planned |
 | [v1.14](#v114--natural-voices) | Natural voices | Planned |
 | [v1.15](#v115--lock-a-project) | Lock a project | Planned |
-| [v1.16](#v116--hired-narrators) | Hired narrators | Planned |
-| [v1.17](#v117--ai-add-ons) | AI add-ons | Planned |
-| [v1.18](#v118--a-voice-of-your-own) | A voice of your own | Planned |
-| [v1.19](#v119--call-in-guests) | Call-in guests | Planned |
+| [v2.0](#v20--hired-narrators-ai-add-ons-a-voice-of-your-own-and-call-in-guests) | Hired narrators, AI add-ons, a voice of your own and call-in guests | Planned, for now |
 | [Later](#later--only-if-needed) | Only if needed | Ideas |
 | [Ongoing](#ongoing--polish--distribution) | Polish & distribution | Ongoing |
 
@@ -297,55 +294,42 @@ Unreleased work kept private, for those who want it (decision 8).
 
 **Test:** a locked project shows nothing in its folder to anyone without the password, and plays as smoothly as an unlocked one. App Link says nothing about it.
 
-## v1.16 — Hired narrators
+## v2.0 — Hired narrators, AI add-ons, a voice of your own and call-in guests
 
-🙋 Someone else reads the book, and you stay in charge of it.
-
-| Feature | Size | Details |
-|---|:-:|---|
-| 🙋 Narrator pack | M | One folder for a narrator: the script, the names and how to say them, the store's rules, and how to name the files. |
-| 🙋 Bring their files in | M | Each file lands on its chapter, and is checked against the store and the script. Their name goes on the release sheet. |
-| 🙋 Notes back | M | A list of fixes with times and the exact words, ready to send them. |
-| 🙋 A second narrator | S | Different narrators for different chapters, with their credits kept right. |
-
-**Test:** a pack made here, with files brought back in, gets through the checks and comes out with the right credits.
-
-## v1.17 — AI add-ons
-
-🙋 Off until you turn it on, with your choice of service, including a model on your own computer. The app is complete without it.
+🙋 Moved here from 1.16 to 1.19 by the owner on 21 December 2026, for now: they aren't part of the 1.x line. Nothing here is built, and each one is optional, labelled where it's synthesized, and off until you turn it on.
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🛡️ Your own AI service | M | Reader's service list: Claude, ChatGPT, Gemini, Mistral, OpenRouter, or Ollama and LM Studio on your computer. |
-| 🛡️ Writing help | S | Draft show notes, titles and chapter names from a transcript. You approve every word. |
-| 🛡️ 🙋 Other voice services | M | Use a voice service with your own key. Its audio is labelled and tracked as a machine voice, and a cloned voice there needs the same spoken consent as v1.18. |
+| 🙋 Hired narrators: Narrator pack | M | One folder for a narrator: the script, the names and how to say them, the store's rules, and how to name the files. |
+| 🙋 Hired narrators: Bring their files in | M | Each file lands on its chapter, and is checked against the store and the script. Their name goes on the release sheet. |
+| 🙋 Hired narrators: Notes back | M | A list of fixes with times and the exact words, ready to send them. |
+| 🙋 Hired narrators: A second narrator | S | Different narrators for different chapters, with their credits kept right. |
+| 🛡️ AI add-ons: Your own AI service | M | Reader's service list: Claude, ChatGPT, Gemini, Mistral, OpenRouter, or Ollama and LM Studio on your computer. |
+| 🛡️ AI add-ons: Writing help | S | Draft show notes, titles and chapter names from a transcript. You approve every word. |
+| 🛡️ 🙋 AI add-ons: Other voice services | M | Use a voice service with your own key. Its audio is labelled and tracked as a machine voice, and a cloned voice there needs the same spoken consent as v1.18. |
+| 🛡️ 🙋 A voice of your own: Consent, spoken live | M | The person reads a consent sentence and a short random passage into the microphone, in the app, even when it's you. That reading makes the voice and is kept with it. Clips from files are refused, so nobody's voice can be copied from a recording (decision 18). |
+| 🛡️ 🙋 A voice of your own: The voice reads the book | L | A local model reads the chapters in that voice, with names from the dictionary. First choice: Chatterbox, MIT for its code and model files, which runs on the same engine as the natural voices. |
+| 🙋 A voice of your own: Labelled and marked | M | Every file says it's a synthesized voice, carries an inaudible watermark, and counts as machine audio on the release sheet. Stores that want a human refuse it. |
+| 🙋 A voice of your own: Withdraw it | S | The person can withdraw consent, and the voice is deleted with everything made from it marked. |
+| 🛡️ 🙋 Call-in guests: Call a guest | L | A direct call between two computers, off unless you start one. How two computers find each other without a Recon Towers server gets its own design first. |
+| 🙋 Call-in guests: Full quality on both sides | M | Each side records itself to disk during the call. The call is only for talking, so a bad connection can't spoil the recording. |
+| Call-in guests: Tracks come back by themselves | M | After the call the guest's file comes over and lines up, using the work in v1.8. |
 
-**Test:** with AI off, no request leaves the computer, and every feature above says it's off. With a local model, nothing leaves either.
+**Hired narrators.** 🙋 Someone else reads the book, and you stay in charge of it.
 
-## v1.18 — A voice of your own
+**Hired narrators.** **Test:** a pack made here, with files brought back in, gets through the checks and comes out with the right credits.
 
-🙋 A voice made from one person's reading, run on your own computer. An optional add-on, and always labelled as a synthesized voice. Planned now, built later.
+**AI add-ons.** 🙋 Off until you turn it on, with your choice of service, including a model on your own computer. The app is complete without it.
 
-| Feature | Size | Details |
-|---|:-:|---|
-| 🛡️ 🙋 Consent, spoken live | M | The person reads a consent sentence and a short random passage into the microphone, in the app, even when it's you. That reading makes the voice and is kept with it. Clips from files are refused, so nobody's voice can be copied from a recording (decision 18). |
-| 🛡️ 🙋 The voice reads the book | L | A local model reads the chapters in that voice, with names from the dictionary. First choice: Chatterbox, MIT for its code and model files, which runs on the same engine as the natural voices. |
-| 🙋 Labelled and marked | M | Every file says it's a synthesized voice, carries an inaudible watermark, and counts as machine audio on the release sheet. Stores that want a human refuse it. |
-| 🙋 Withdraw it | S | The person can withdraw consent, and the voice is deleted with everything made from it marked. |
+**AI add-ons.** **Test:** with AI off, no request leaves the computer, and every feature above says it's off. With a local model, nothing leaves either.
 
-**Test:** a voice can't be made from an imported file. A book read by a cloned voice can't pass the ACX export, and goes to Google marked *Synthesized voice*.
+**A voice of your own.** 🙋 A voice made from one person's reading, run on your own computer. An optional add-on, and always labelled as a synthesized voice. Planned now, built later.
 
-## v1.19 — Call-in guests
+**A voice of your own.** **Test:** a voice can't be made from an imported file. A book read by a cloned voice can't pass the ACX export, and goes to Google marked *Synthesized voice*.
 
-🙋 Live calls, added last because they're the one thing that needs the internet.
+**Call-in guests.** 🙋 Live calls, added last because they're the one thing that needs the internet.
 
-| Feature | Size | Details |
-|---|:-:|---|
-| 🛡️ 🙋 Call a guest | L | A direct call between two computers, off unless you start one. How two computers find each other without a Recon Towers server gets its own design first. |
-| 🙋 Full quality on both sides | M | Each side records itself to disk during the call. The call is only for talking, so a bad connection can't spoil the recording. |
-| Tracks come back by themselves | M | After the call the guest's file comes over and lines up, using the work in v1.8. |
-
-**Test:** a one-hour call with the connection cut twice still gives two clean tracks.
+**Call-in guests.** **Test:** a one-hour call with the connection cut twice still gives two clean tracks.
 
 ## Later — only if needed
 

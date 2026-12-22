@@ -52,7 +52,7 @@
     },
     {
       "q": "Does a clone of my own voice count as human?",
-      "a": "Not at Voices by INaudio: its page counts a clone of your own voice as digital narration. A voice of your own, in v1.18, is always labelled as synthesized."
+      "a": "Not at Voices by INaudio: its page counts a clone of your own voice as digital narration. A voice of your own, in v2.0, is always labelled as synthesized."
     },
     {
       "q": "Why isn't there .m4b on Linux?",
@@ -80,7 +80,7 @@
     },
     {
       "q": "Can the app learn my voice and read the book in it?",
-      "a": "v1.18 makes a voice from a short reading, on your own computer, with Chatterbox, which is MIT for its code and model files. You read a consent sentence into the app first, every time, and the audio is always labelled as synthesized, so ACX won't take it."
+      "a": "v2.0 makes a voice from a short reading, on your own computer, with Chatterbox, which is MIT for its code and model files. You read a consent sentence into the app first, every time, and the audio is always labelled as synthesized, so ACX won't take it."
     },
     {
       "q": "Can I reuse my ACX recordings elsewhere?",
