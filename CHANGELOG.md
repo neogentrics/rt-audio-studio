@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **The help boxes from the eye icons go away.** After pressing an eye with the mouse, its box stayed on screen however far the
+  mouse went, because the press left the keyboard's focus on the eye and a focused eye was counted as still being looked at. Now
+  the box goes about eight seconds after the pointer has left, and `Esc` closes it at once. A box opened and left by the
+  keyboard behaves as before: it stays while the keyboard is on its eye. Tested with a real pointer in the app (moved onto
+  an eye, pressed, then moved away; failed before the change); **not tried on a real touch screen or with a real screen reader**.
+
 ## [1.5.2] - 2026-12-20
 
 External microphones and audio interfaces, and the first things for 1.6: a What's new window, recording chapter by chapter,
