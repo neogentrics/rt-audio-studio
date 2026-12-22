@@ -8,7 +8,7 @@ const PARTS = [
   ['.panels > section, .side, #tutorial', ['popover']],
   // A button in the body of the page or of a window. The toolbar's, a window's main button, an explain eye, a list row, a
   // switch in a row of switches, a section's tab, the palette's rows and the update card's buttons are named already.
-  ['button:not(.tb-btn, .big-btn, .eye, .tab, [role=tab], [role=option], .seg button, #paletteList button, [class*="rt-update"])', ['tb-btn']],
+  ['button:not(.tb-btn, .big-btn, .eye, .tab, [role=tab], [role=option], .seg button, .rt-picker button, #paletteList button, [class*="rt-update"])', ['tb-btn']],
   // The tabs down the side of Preferences are rows too.
   ['.prefs-nav [role=tab]', ['tab']],
 ];

@@ -14,3 +14,10 @@ rt.onProgress = (cb) => ipcRenderer.on('rt:progress', (_e, fraction) => cb(fract
 rt.onCommand = (cb) => ipcRenderer.on('rt:command', (_e, id) => cb(id));
 rt.onUpdate = (cb) => ipcRenderer.on('rt:update', (_e, status) => cb(status));
 contextBridge.exposeInMainWorld('rt', rt);
+// The fonts a person adds, for the theme's fonts-user.js (theme/README.md, section 8).
+contextBridge.exposeInMainWorld('reconFonts', {
+  list: () => ipcRenderer.invoke('fonts:list'),
+  read: (id) => ipcRenderer.invoke('fonts:read', id),
+  write: (meta, bytes) => ipcRenderer.invoke('fonts:write', meta, bytes),
+  remove: (id) => ipcRenderer.invoke('fonts:remove', id),
+});

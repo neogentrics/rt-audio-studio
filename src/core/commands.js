@@ -1,7 +1,8 @@
 'use strict';
 // Every command, once. The menus, the command palette (Ctrl+K) and the toolbar are all made from this list, so a
 // command added here can be run by name.
-const { LOOKS, FONTS } = require('./settings');
+const { list: looks } = require('./looks');
+const { list: fonts, THEME_OWN } = require('./fonts');
 const { list, AUTO } = require('./themes');
 const { ORDER } = require('./effects');
 
@@ -103,8 +104,10 @@ const COMMANDS = [
 const CHOICES = [
   { id: `theme:${AUTO}`, group: 'theme', key: 'prefs.auto', change: { theme: AUTO } },
   ...list.themes.map((theme) => ({ id: `theme:${theme.id}`, group: 'theme', key: `prefs.theme.${theme.id}`, name: theme.label, themeGroup: theme.group, change: { theme: theme.id } })),
-  ...LOOKS.map((v) => ({ id: `surface:${v}`, group: 'look', key: `prefs.${v}`, change: { surface: v } })),
-  ...FONTS.map((v) => ({ id: `font:${v}`, group: 'typeface', key: `prefs.${v}`, change: { font: v } })),
+  ...looks.looks.map((look) => ({ id: `surface:${look.id}`, group: 'look', key: `prefs.${look.id}`, name: look.label, change: { surface: look.id } })),
+  ...fonts.defaults.map((font) => ({ id: `font:${font.id}`, group: 'typeface', key: `prefs.${font.id}`, name: font.label, change: { font: font.id } })),
+  { id: `font:${THEME_OWN}`, group: 'typeface', key: 'prefs.themeOwn', name: 'The theme’s own', change: { font: THEME_OWN } },
+  ...fonts.families.map((font) => ({ id: `font:${font.id}`, group: 'typeface', key: `prefs.font.${font.id}`, name: font.label, change: { font: font.id } })),
 ];
 
 /** Words for something from the shared list: the app's own, in the person's language, or else the list's name. */

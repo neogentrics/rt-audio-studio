@@ -46,6 +46,9 @@ function unexplained(html) {
     .map((el) => el.attrs.id || el.attrs['data-t'] || el.tag);
 }
 
+/** The picker's three sections (colours, look, typeface) are built by the theme's picker.js; the app gives each one an eye, in ui.js. */
+const pickerKeys = ['theme', 'look', 'typeface'];
+
 /** The explanations the effects' controls ask for, which the app builds while it runs. */
 const effectKeys = () => effects.ORDER.flatMap((name) => [`fx-${name}`, ...Object.keys(effects.EFFECTS[name]).map((key) => `fx-${name}-${key}`)]);
 
@@ -66,7 +69,7 @@ test('the check can fail: a control with no explanation is named', () => {
 
 test('every explanation asked for is written, in all four languages, and none is left over', () => {
   const page = elements(PAGE);
-  const eyes = new Set([...page.map((el) => el.attrs['data-explain']).filter(Boolean), ...effectKeys()]);
+  const eyes = new Set([...page.map((el) => el.attrs['data-explain']).filter(Boolean), ...effectKeys(), ...pickerKeys]);
   // A group is covered only if its eye is somewhere on the page.
   for (const el of page) {
     const by = el.attrs['data-explained-by'];
@@ -85,6 +88,14 @@ test('the app builds its effect controls with their explanations asked for', () 
   assert.match(source, /on\.dataset\.explain = on\.id;/);
   assert.match(source, /input\.dataset\.explain = input\.id;/);
   assert.match(source, /window\.explain\.attach\(\$\('fxList'\)\);/);
+});
+
+test('the app gives each section of the theme picker its eye, and the eye covers what is in it', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'ui.js'), 'utf8');
+  assert.match(source, /\[\['colours', 'theme'\], \['looks', 'look'\], \['fonts', 'typeface'\]\]/);
+  assert.match(source, /box\.dataset\.explainedBy = key;/);
+  assert.match(source, /box\.querySelector\('h3'\)\.dataset\.explain = key;/);
+  assert.match(source, /window\.explain\.attach\(host\);/);
 });
 
 test('each explanation is short enough to read before it goes', () => {
