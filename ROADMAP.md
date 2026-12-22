@@ -20,7 +20,7 @@ a real job. The owner approved this plan on 17 November 2026, and step zero is u
 
 **Version numbers:** new features are 1.x releases (1.9 is followed by 1.10, 1.11…), the same as the other Recon Towers apps. The next major version, 2.0, is kept for a change as big as a new kind of project. A release is only a release once it has a tag and a page on GitHub's Releases list, and then the table says *Released* with its version and a link, as the other roadmaps do. **1.0.0** is out and is all of v1.0: recording, editing, cleaning up and a book in chapters (decision 28). The release after it is **1.4.0**, so there is no 1.1, 1.2 or 1.3, and then **1.5.0** (released on 12 December 2026; the roadmap below it moved up one number to make room). Where an older page says v1.1, v1.2 or v1.3, it means a part of 1.0.0.
 
-**Version 1.4.0 is released** ([GitHub](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0)), after 1.0.0, unsigned like the other apps' builds (decision 29). Before it came one alpha, `0.1.0-alpha.1`, with the same code. Not yet tried: a real microphone over a two-hour recording, and the Mac microphone permission. *Built* in the table means finished in the code and tested; *Released* means it has a tag and a page on the Releases list.
+**Version 1.5.2 is released** ([GitHub](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.2), 21 December 2026), after 1.0.0, 1.4.0, 1.5.0 and 1.5.1, unsigned like the other apps' builds (decision 29). Before it came one alpha, `0.1.0-alpha.1`, with the same code. Not yet tried: a real microphone over a two-hour recording, and the Mac microphone permission. *Built* in the table means finished in the code and tested; *Released* means it has a tag and a page on the Releases list.
 
 **The order:** 1.0 is shared by books and shows. After that, audiobook and podcast releases take turns (decision 5).
 
@@ -39,8 +39,8 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.0](#v10--record-edit-clean-up-and-a-book) | Record, edit, clean up and a book | ✅ Released ([1.0.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0)) |
 | [First alpha](docs/alpha-plan.md) | A test build of everything in v1.0 for the owner and a friend, `0.1.0-alpha.1` | ✅ Published as a [pre-release](https://github.com/neogentrics/rt-audio-studio/releases/tag/v0.1.0-alpha.1), now replaced by 1.0.0 |
 | [v1.4](#v14--a-show-in-episodes-and-help-on-every-control) | A show in episodes, and help on every control | ✅ Released ([1.4.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0)) |
-| [v1.5](#v15--app-link-the-update-card-and-themes-v050) | App Link, the shared update card and themes v0.5.0 | ✅ Released ([1.5.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.0), fixed in [1.5.1](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.1)) |
-| [v1.6](#v16--store-checks) | Store checks | Planned |
+| [v1.5](#v15--app-link-the-update-card-and-themes-v050) | App Link, the shared update card and themes v0.5.0 | ✅ Released ([1.5.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.0), fixed in [1.5.1](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.1), with microphones and the first store check in [1.5.2](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.2)) |
+| [v1.6](#v16--a-calmer-interface-and-store-checks) | A calmer interface, and store checks | 🚧 Working on now |
 | [v1.7](#v17--the-page) | The page | Planned |
 | [v1.8](#v18--more-than-one-voice) | More than one voice | Planned |
 | [v1.9](#v19--local-transcripts) | Local transcripts | Planned |
@@ -133,7 +133,7 @@ Not a release. Recording that can't lose a word is the whole promise, so the ris
 
 ## v1.5 — App Link, the update card and themes v0.5.0
 
-The three things the suite needed before its apps could work together. **Released as 1.5.0** on 12 December 2026, built and tested on Windows, Mac and Linux. Nothing here is store checking: that is v1.6. **[1.5.1](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.1)**, 16 December 2026, fixed the looks so they reach the whole window, not only the top bar, and made the theme picker one plain list.
+The three things the suite needed before its apps could work together. **Released as 1.5.0** on 12 December 2026, built and tested on Windows, Mac and Linux. Nothing here is store checking: that is v1.6. **[1.5.1](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.1)**, 16 December 2026, fixed the looks so they reach the whole window, not only the top bar, and made the theme picker one plain list. **[1.5.2](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.5.2)**, 21 December 2026, added external microphones and audio interfaces with *Test this microphone*, the Windows installer that copes with the app being open, updating the way RT Markdown Reader does, the What's new window, recording chapter by chapter and the first store check (ACX). None of the 1.5.2 additions has been tried on real gear or in a real ACX submission.
 
 | Feature | Size | Details |
 |---|:-:|---|
@@ -144,7 +144,7 @@ The three things the suite needed before its apps could work together. **Release
 
 **Test:** App Link off means no listener and no file; on means it listens and links; a link survives an update; Link all asks once. The card is checked in every theme and look. All run on Windows, Mac and Linux.
 
-## v1.6 — Store checks
+## v1.6 — A calmer interface, and store checks
 
 🙋 Know a book will pass before you send it. This is what the app is most careful about, so it's a release of its own.
 
@@ -160,6 +160,11 @@ The three things the suite needed before its apps could work together. **Release
 | The release sheet | M | One page for the book: every chapter, every check, who narrated it, and which stores it can go to. Save it with the book. |
 | Export for a store | S | One step makes the files the way that store wants them, with the right names, format and layout. |
 | 🙋 What's new after an update | S | Owner and hub, 12 December 2026. **Built, in 1.5.2.** A window after each update that says what changed, shown once per version, in four languages, reachable and closable by keyboard. Taken from the release notes already in the app, which are in English. |
+| 🙋 What's new, made readable | S | Owner, 21 December 2026, after using 1.5.2. The window is hard to read and doesn't stand out, it stays one size when the app is maximised, and the notes are one block of text. It should keep the theme but be easy to read, grow and shrink with the window, and lead with a few plain points a normal user can take in, with the full notes one click away. Every Recon Towers app is to get this window, so it is built to be shared. **Not started.** |
+| 🙋 A start screen | M | Owner, 21 December 2026. With no project open the window is blank, with *New project* and *Open project* at the top left. It should be a centred card like RT Press's, asking what you're making: a recording on its own, an audiobook or a podcast, with recent projects listed below, and then the save-place question. This is the question *Book, podcast, or just recording?* that v1.7 planned, brought forward. **Not started.** |
+| 🙋 The themes list | M | Owner, 21 December 2026. The list opens as a narrow strip at the right edge, its buttons look the same as the background, and the icons can't be told apart. It should open wider, show each theme as a colour sample with its name and a tick, and say what each does. The *Customize colours and fonts* button leads to a sparse page, and there are only three typefaces. What belongs there is still to be decided with the owner. **Not started.** |
+| 🙋 Tooltips that go away | S | Owner, 21 December 2026. The help boxes from the eye icons stay on screen after the mouse moves off them. They are meant to go about eight seconds after you leave, and `Esc` closes them. Found on real use, so it also needs a test that moves a real pointer away. **Not started.** |
+| 🙋 The project screen | M | Owner, 21 December 2026. The Record panel is pale while the chapter list is dark, buttons come in several colours at once, and the toolbar's *New project* and *Open project* stay after a project is open. To be gone through with the owner. **Not started; he is still looking.** |
 | 🙋 Record chapter by chapter | S | Owner and hub, 12 December 2026. **Built, in 1.5.2.** A setting: each recording made into a chapter gets a file named for the chapter (the way audiobooks are made, since nobody records a whole book as one file), or podcast style, by date and time. A book starts chapter by chapter; a show or an episode starts podcast style. |
 
 **Test:** a set of test chapters, each failing one rule on purpose, is caught with the right time. A clean book passes, and a real ACX submission and one replaced Google audiobook are the final proof.
