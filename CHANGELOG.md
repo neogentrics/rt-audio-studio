@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-22
+
 ### Added
 - **A start screen.** With no project open there is a centred card with *Open project*, *New project* and *Import audio*, and
   below them the projects you opened or started last (up to eight, newest first; a folder that has since gone is said to be
