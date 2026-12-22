@@ -1,8 +1,12 @@
 {
   "now": {
-    "title": "1.5.2 is out. 1.6 is being built.",
-    "note": "1.5.2 is released for Windows, Mac and Linux (21 December 2026): external microphones, a Windows installer that copes with the app being open, updating like RT Markdown Reader, a What's new window, recording chapter by chapter and the first store check, for ACX. None of it has been tried on real gear or in a real ACX submission. The builds are unsigned, so your computer warns you the first time.",
+    "title": "1.6.0 is out. 1.7, the tabbed workspace, is next.",
+    "note": "1.6.0 is released for Windows, Mac and Linux (22 December 2026): a start screen, a project that says what it is for, one toolbar, a calmer project screen, tooltips that go away, a readable What's new window, and the shared theme at v0.7.0 with every look across the whole window, six typefaces and adding your own font. It is tested by the automated tests only: not tried on a real Windows or Mac screen, with a real screen reader or on a real touch screen. The builds are unsigned, so your computer warns you the first time.",
     "items": [
+      {
+        "title": "Next: 1.7, tabs and a quiet room",
+        "text": "Once a project is open, the workspace becomes tabs (Record, Recordings, Edit, Compare, Clean up, Export); a quiet microphone until you say you're ready; room tone first; plain units instead of dB. Planned from your notes of 21 December; nothing is built yet."
+      },
       {
         "title": "Asked for, not started: recording several inputs",
         "text": "Record from several microphones or capture devices at once, each on its own track, and keep two voices from landing on the same track. Today the app records one input into one take. With separate microphones this is straightforward. Pulling overlapping voices apart from a single microphone is hard, so it gets research first (quality, speed and licences, with no GPL or AGPL) and nothing is promised until that is done. Bugs come first."
@@ -12,8 +16,8 @@
         "text": "Crystal, Glass, Metallic and Solid now reach the whole window, not only the top bar, and the theme picker is one plain list with no scroll boxes inside it. The five newer looks from the shared themes came with it."
       },
       {
-        "title": "Being built now: 1.6, a calmer interface",
-        "text": "From your first use of 1.5.2, built one small piece at a time: tooltips that go away, a readable What's new window that resizes, a cleaner toolbar and project name, a start screen that asks whether it's a recording, an audiobook or a podcast, a consistent project screen, a wider themes picker, Crystal and the other looks across the whole window, and adding your own font. More open fonts come with the next shared theme (0.7.0). Nothing is released yet."
+        "title": "Released in 1.6.0 (22 December 2026): a calmer interface",
+        "text": "A start screen that asks whether it's a recording, an audiobook or a podcast, one toolbar that shows what the moment needs, a consistent project screen, tooltips that go away, a readable What's new window, every look across the whole window, six typefaces and adding your own font. The store rows marked After 1.6.0 (the other stores, the rights check, fixes, the release sheet) are not in it."
       },
       {
         "title": "Asked for, not started",
