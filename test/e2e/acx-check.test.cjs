@@ -100,7 +100,8 @@ test('Check for ACX: the app’s chapter files, and a folder with faults, say wh
       await app.evaluate(`import('./ui.js').then((m) => m.change({ language: ${JSON.stringify(language)}, theme: ${JSON.stringify(theme)} })).then(() => true)`);
       await app.until(`document.getElementById('acxFiles').textContent.includes(${JSON.stringify(word)})`, language);
       await app.namesAll(`the report, ${language}`);
-      assert.deepStrictEqual((await unreadable(app, '#bookPanel')).failed, [], `${language} ${theme}`);
+      const where = await app.evaluate(`JSON.stringify({ w: innerWidth, h: innerHeight, y: scrollY, page: document.documentElement.scrollHeight, panel: document.getElementById('bookPanel').getBoundingClientRect().toJSON(), over: [...document.querySelectorAll('dialog[open], #tutorial:not([hidden]), #explainBox:popover-open')].map((e) => e.id) })`);
+      assert.deepStrictEqual((await unreadable(app, '#bookPanel')).failed, [], `${language} ${theme} ${where}`);
     }
     assert.deepStrictEqual(app.problems.filter((p) => !/sound|decode|input/i.test(p)), []);
     if (process.env.RTAS_SHOT) {
