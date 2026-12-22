@@ -59,15 +59,8 @@ test('the start screen: a card with Open, New and Import and the recent projects
   });
 
   await t.test('just a recording: record, edit and export, with no chapters and no book tools', async () => {
-    // Windows only has left the question open here after Enter on the button it opens on; this says what the page saw.
-    await app.evaluate(`window.__log = []; for (const type of ['keydown', 'keypress', 'keyup', 'click', 'close']) document.addEventListener(type, (e) => window.__log.push(type + ':' + (e.key || '') + ':' + (e.target.id || e.target.tagName) + ':' + (document.activeElement?.id || '')), true); true`);
-    try {
-      await app.newProjectAs('recording');
-      await opened();
-    } catch (err) {
-      err.message += `\nevents: ${JSON.stringify(await app.evaluate('window.__log'))}`;
-      throw err;
-    }
+    await app.newProjectAs('recording');
+    await opened();
     assert.strictEqual(json(dir).purpose, 'recording');
     assert.strictEqual(await seen('chaptersGroup'), false);
     assert.strictEqual(await seen('bookPanel'), false);

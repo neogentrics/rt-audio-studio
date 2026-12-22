@@ -78,47 +78,76 @@ const LINES = `((scope) => {
 /**
  * The lines inside `scope` that don't reach WCAG AA over what's really behind them (`failed`), and how many were
  * measured. With a `margin`, also the lines that reach AA by less than that (`thin`).
+ *
+ * What is measured is what is on show. A scope taller than the window (a panel, in a longer language) is read a window at a
+ * time: the page is scrolled down it and each window is photographed as it lies, so every picture is of the page as a person
+ * sees it. (A picture of the whole page at once is laid out for a taller window than there is, and its lines are not where the
+ * lines measured are.)
  */
 async function unreadable({ send, evaluate }, scope, margin = 0) {
-  const lines = await evaluate(`${LINES}(${JSON.stringify(scope)})`);
-  await evaluate(`(() => { const s = new CSSStyleSheet(); s.replaceSync('*, *::before, *::after, *::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; }');
-    window.__hide = s; document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))); })()`);
-  // A line below the bottom of the window is read from a picture of the whole page, as the page lies at this scroll position,
-  // so a panel taller than the screen (German is longer than English) is measured where it is, not where the picture ends.
-  const view = await evaluate('[innerHeight, scrollY, document.documentElement.scrollHeight]');
-  const below = lines.some((line) => line.box[3] > view[0]);
-  if (below) for (const line of lines) { line.box[1] += view[1]; line.box[3] += view[1]; }
-  const picture = async () => png(Buffer.from((await send('Page.captureScreenshot', below ? { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: await evaluate('innerWidth'), height: view[2], scale: 1 } } : { format: 'png' })).data, 'base64'));
-  const scale0 = await evaluate('innerWidth');
-  // Each line's worst ratio over what is behind it, from a picture taken once the letters are hidden.
-  const measure = (shot) => {
-    const scale = shot.width / scale0;
-    return lines.map((line) => {
-      const [l, t, r, b] = line.box;
-      let worst = Infinity;
-      for (let i = 0; i <= 12; i++) {
-        for (let j = 0; j <= 4; j++) {
-          const under = shot.pixel(Math.min(shot.width - 1, Math.floor((l + 1 + ((r - l - 2) * i) / 12) * scale)), Math.min(shot.height - 1, Math.floor((t + 2 + ((b - t - 4) * j) / 4) * scale)));
-          const alpha = line.color[3] / 255;
-          const ink = under.map((v, c) => line.color[c] * alpha + v * (1 - alpha));
-          worst = Math.min(worst, ratio(ink, under));
-        }
-      }
-      return worst;
-    });
-  };
-  let worsts = measure(await picture());
-  // A line as dark as its own letters (1:1) is a picture taken before the letters were hidden (a Mac's did, once, below the window):
-  // the page is given a moment and photographed again, once. A line that is really that unreadable is still reported.
-  if (worsts.some((w) => w < 1.3)) { await wait(700); worsts = measure(await picture()); }
-  await evaluate(`document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.__hide); true`);
+  const here = await evaluate(`(() => { const r = document.querySelector(${JSON.stringify(scope)}).getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY, scrollY, innerHeight, document.documentElement.scrollHeight, innerWidth]; })()`);
+  const [top, bottom, was, height, total, width] = here;
+  const positions = [];
+  if (scope === 'body' || (top >= was && bottom <= was + height)) positions.push(null);        // all of it is on show where the page is
+  else for (let y = Math.max(0, top - 8); ; y += height - 60) { positions.push(Math.min(y, Math.max(0, total - height))); if (y + height >= bottom) break; }
+
   const failed = [];
   const thin = [];
-  lines.forEach((line, n) => {
-    const worst = worsts[n];
-    if (worst < line.least + margin) (worst < line.least ? failed : thin).push(`“${line.text}” ${worst.toFixed(2)}`);
-  });
-  return { failed, thin, measured: lines.length };
+  let measured = 0;
+  // The letters are hidden, and any box opened by the pointer (the page moves under it as it scrolls) is put away unless it is the
+  // box being measured, before the page is scrolled, so that what is drawn as it scrolls into view is drawn without them.
+  await evaluate(`(() => { window.explain?.hide(); const s = new CSSStyleSheet();
+    s.replaceSync('*, *::before, *::after, *::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; } ${scope === '#explainBox' ? '' : '#explainBox { display: none !important; }'}');
+    window.__hide = s; document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))); })()`);
+  try {
+    for (const to of positions) {
+      if (to !== null) {
+        await evaluate(`window.scrollTo({ top: ${to}, behavior: 'instant' }); new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`);
+        await wait(150);
+      }
+      // Each line's worst ratio over what is behind it, from a picture taken once the letters are hidden.
+      const measure = (lines, shot, width) => {
+        const scale = shot.width / width;
+        return lines.map((line) => {
+          const [l, t, r, b] = line.box;
+          let worst = Infinity;
+          for (let i = 0; i <= 12; i++) {
+            for (let j = 0; j <= 4; j++) {
+              const under = shot.pixel(Math.min(shot.width - 1, Math.floor((l + 1 + ((r - l - 2) * i) / 12) * scale)), Math.min(shot.height - 1, Math.floor((t + 2 + ((b - t - 4) * j) / 4) * scale)));
+              const alpha = line.color[3] / 255;
+              const ink = under.map((v, c) => line.color[c] * alpha + v * (1 - alpha));
+              worst = Math.min(worst, ratio(ink, under));
+            }
+          }
+          return worst;
+        });
+      };
+      // The lines are listed, photographed, and listed again: a picture is trusted only if the lines were still where they were
+      // listed when it was taken (a typeface arriving late, or the page settling after a language or colour change, moves them).
+      // A picture that was not steady is taken again, with the lines listed again, a few times. A line that is really that
+      // unreadable is still reported.
+      let lines;
+      let worsts;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        if (attempt) await wait(300 * attempt);
+        lines = await evaluate(`${LINES}(${JSON.stringify(scope)})`);
+        const shot = png(Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+        const after = await evaluate(`${LINES}(${JSON.stringify(scope)})`);
+        const steady = after.length === lines.length && after.every((l, i) => l.text === lines[i].text && l.box.every((v, k) => Math.abs(v - lines[i].box[k]) < 0.5) && l.color.every((v, k) => v === lines[i].color[k]));
+        worsts = measure(lines, shot, width);
+        if (steady && !worsts.some((w) => w < 1.3)) break;
+      }
+      lines.forEach((line, n) => {
+        const worst = worsts[n];
+        if (worst < line.least + margin) (worst < line.least ? failed : thin).push(`“${line.text}” ${worst.toFixed(2)}`);
+      });
+      measured += lines.length;
+    }
+  } finally {
+    await evaluate(`document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.__hide); true`);
+  }
+  if (positions[0] !== null) await evaluate(`window.scrollTo({ top: ${was}, behavior: 'instant' }); true`);
+  return { failed, thin, measured };
 }
 
 module.exports = { unreadable, png };
