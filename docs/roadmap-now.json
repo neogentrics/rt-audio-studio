@@ -1,7 +1,7 @@
 {
   "now": {
-    "title": "1.5.2 is out, and 1.6 is the next release",
-    "note": "Version 1.5.2 is released for Windows, Mac and Linux (21 December 2026). It adds external microphones and audio interfaces with Test this microphone, a Windows installer that copes with the app being open, updating like RT Markdown Reader, a What's new window, recording chapter by chapter and the first store check, for ACX. None of that has been tried on real gear or in a real ACX submission. Everything in it, including what came with 1.4.0: shows and episodes with one level and show notes, music under speech, chapters inside the MP3, smart noise removal as an optional download, help icons on the controls, a fuller tutorial, updating itself (the Windows installed app and the Linux AppImage) and the suite's themes and looks. The builds are unsigned, so your computer warns you the first time. The audiobook file is made on Windows and Mac; on Linux the app says why it isn't.",
+    "title": "1.5.2 is out. 1.6 is being built.",
+    "note": "1.5.2 is released for Windows, Mac and Linux (21 December 2026): external microphones, a Windows installer that copes with the app being open, updating like RT Markdown Reader, a What's new window, recording chapter by chapter and the first store check, for ACX. None of it has been tried on real gear or in a real ACX submission. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {
         "title": "Asked for, not started: recording several inputs",
@@ -12,8 +12,8 @@
         "text": "Crystal, Glass, Metallic and Solid now reach the whole window, not only the top bar, and the theme picker is one plain list with no scroll boxes inside it. The five newer looks from the shared themes came with it."
       },
       {
-        "title": "Working on now: 1.6, a calmer interface",
-        "text": "After using 1.5.2 on 21 December 2026 you asked for a rework of the first screens: a readable What's new window that resizes, a start screen like RT Press's that asks whether you're recording on its own, for a book or for a podcast, a themes list that is wider and easier to tell apart, and help boxes that go away. These move the next release from a patch to 1.6, which also carries the other store checks. You are still looking, so the list isn't closed. Nothing is built yet."
+        "title": "Being built now: 1.6, a calmer interface",
+        "text": "From your first use of 1.5.2, built one small piece at a time: tooltips that go away, a readable What's new window that resizes, a cleaner toolbar and project name, a start screen that asks whether it's a recording, an audiobook or a podcast, a consistent project screen, a wider themes picker, Crystal and the other looks across the whole window, and adding your own font. More open fonts come with the next shared theme (0.7.0). Nothing is released yet."
       },
       {
         "title": "Asked for, not started",
