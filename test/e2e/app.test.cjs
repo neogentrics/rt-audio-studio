@@ -373,6 +373,34 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('update').open`, 'it to close');
   });
 
+  await t.test('Explain it, as it is really used: pressing an eye with the pointer and moving away, the box goes about eight seconds later, and Esc closes it at once', async () => {
+    const box = () => app.evaluate(`(() => { const b = document.getElementById('explainBox'); return b.matches(':popover-open') && b.checkVisibility() ? b.textContent : null; })()`);
+    const move = (x, y) => app.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    const press = async (x, y) => { await app.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }); await app.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); };
+    const centre = (selector) => app.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    await app.evaluate(`document.activeElement.blur(); true`);
+    await move(1, 1);
+    // A person points at an eye and presses it, which leaves the keyboard's focus on it. Moving the pointer away must still end it.
+    const [x, y] = await centre('.eye[data-for="record"]');
+    await move(x, y);
+    await app.until(`document.getElementById('explainBox').matches(':popover-open')`, 'the box to open', 3);
+    await press(x, y);
+    assert.ok(await box(), 'open after the press');
+    assert.strictEqual(await app.evaluate(`document.activeElement.classList.contains('eye')`), true, 'the press leaves the focus on the eye, as it does in use');
+    await move(1, 1);
+    await wait(6800);
+    assert.ok(await box(), 'still open just under seven seconds after the pointer left');
+    await wait(2400);
+    assert.strictEqual(await box(), null, 'gone a little over nine seconds after the pointer left');
+    // Esc closes it at once, wherever the pointer is.
+    await move(x, y);
+    await app.until(`document.getElementById('explainBox').matches(':popover-open')`, 'the box to open again', 3);
+    await move(1, 1);
+    await app.press('Escape');
+    assert.strictEqual(await box(), null, 'Esc closed it');
+    await app.evaluate(`document.activeElement.blur(); true`);
+  });
+
   await t.test('Explain it: eyes by keyboard and pointer, staying while it is on them, closed by Esc or eight seconds after it leaves, and turned off and on', async () => {
     const WORDS = require('../../src/words/explain.json');
     // What the box says, or null while it isn't on screen.

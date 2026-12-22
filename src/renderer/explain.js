@@ -8,6 +8,10 @@
 // The box opens when the pointer or the keyboard reaches an eye. It stays for as long as either is on the eye or on the
 // box (WCAG 1.4.13), goes by itself eight seconds after both have left, and Esc closes it at once. A screen reader
 // hears the same words as the eye's description.
+//
+// "The keyboard is on the eye" means a keyboard put it there. Pressing an eye with the pointer leaves the focus on it too,
+// and that must not keep the box open once the pointer has gone: it was found in use (v1.6) that the box then stayed until
+// something else was pressed.
 (() => {
   const STAYS = 8000;          // how long it stays once the pointer and the keyboard have both left
   const OPENS_AFTER = 120;     // so a pointer on its way past opens nothing
@@ -73,7 +77,10 @@
     settle();
   }
 
-  const stillOn = () => overBox || overEye === shown || document.activeElement === shown;
+  // :focus-visible is what the browser says of focus a keyboard (or a script, as the tests' keyboard does) has made, and not
+  // of focus a press of the pointer has made.
+  const keyboardOn = () => document.activeElement === shown && shown.matches(':focus-visible');
+  const stillOn = () => overBox || overEye === shown || keyboardOn();
 
   /** The pointer or the keyboard has come or gone: count down only while neither is on the eye or the box. */
   function settle() {
