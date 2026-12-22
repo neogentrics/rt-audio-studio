@@ -84,8 +84,8 @@ over two hours, haven't been tried yet.*
 
 ## What's next
 
-**1.5.0** is what is released (App Link, Crystal and the one update card, on top of everything in 1.4.0). After it come checks against each store's rules in 1.6, more
-than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
+**1.6.0** is what is released (a start screen, one toolbar, a calmer project screen, a readable What's new window and the shared theme at v0.7.0, on top of everything in 1.5.2). After it come
+tabs once a project is open, a quiet room and a calmer record screen in 1.7, then checks against each store's rules, more than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).
 
