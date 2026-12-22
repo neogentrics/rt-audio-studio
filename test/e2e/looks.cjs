@@ -82,7 +82,12 @@ async function unreadable({ send, evaluate }, scope, margin = 0) {
   const lines = await evaluate(`${LINES}(${JSON.stringify(scope)})`);
   await evaluate(`(() => { const s = new CSSStyleSheet(); s.replaceSync('*, *::before, *::after, *::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; }');
     window.__hide = s; document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))); })()`);
-  const shot = png(Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  // A line below the bottom of the window is read from a picture of the whole page, as the page lies at this scroll position,
+  // so a panel taller than the screen (German is longer than English) is measured where it is, not where the picture ends.
+  const view = await evaluate('[innerHeight, scrollY, document.documentElement.scrollHeight]');
+  const below = lines.some((line) => line.box[3] > view[0]);
+  if (below) for (const line of lines) { line.box[1] += view[1]; line.box[3] += view[1]; }
+  const shot = png(Buffer.from((await send('Page.captureScreenshot', below ? { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: await evaluate('innerWidth'), height: view[2], scale: 1 } } : { format: 'png' })).data, 'base64'));
   await evaluate(`document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.__hide); true`);
   const scale = shot.width / (await evaluate('innerWidth'));
   const failed = [];
