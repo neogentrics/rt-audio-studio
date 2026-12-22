@@ -82,7 +82,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   const toolbarNow = () => app.evaluate(`(() => {
     const seen = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-    const tools = [...document.querySelectorAll('#tools [data-tool]')].filter(seen).map((b) => b.dataset.tool);
+    const tools = [...document.querySelectorAll('.toolbar [data-tool]')].filter(seen).map((b) => b.dataset.tool);
     const h1 = document.querySelector('h1').getBoundingClientRect();
     return { tools, name: document.querySelector('h1').textContent, h1Count: document.querySelectorAll('h1').length,
       startButtons: seen(document.getElementById('newProject')) || seen(document.getElementById('openProject')),
@@ -108,9 +108,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(fs.existsSync(path.join(dir, 'project.json')));
   });
 
-  await t.test('the toolbar with a project open: Import, Record, Play, Export; no New or Open, no second pair of buttons, the name in the middle', async () => {
+  await t.test('the toolbar with a project open: Import, Record, Play, Export (beside the themes button); no New or Open, no second pair of buttons, the name in the middle', async () => {
     const now = await toolbarNow();
-    assert.deepStrictEqual(now.tools, ['import', 'record', 'play', 'export', 'helpCenter']);
+    assert.deepStrictEqual(now.tools, ['import', 'record', 'play', 'helpCenter', 'export']);
     assert.strictEqual(now.name, 'Test');
     assert.strictEqual(now.startButtons, false, 'New project and Open project are not drawn twice, or at all, with a project open');
     assert.ok(now.offCentre < 4, `the name sits in the middle of the window (${now.offCentre}px off)`);

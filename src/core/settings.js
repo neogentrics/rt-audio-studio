@@ -6,7 +6,7 @@ const { list, resolveTheme, AUTO } = require('./themes');
 const THEMES = [AUTO, ...list.themes.map((theme) => theme.id)];
 const { LOOKS } = require('./looks');
 const { FONTS, resolveFont } = require('./fonts');
-const TOOLS = ['newProject', 'openProject', 'import', 'record', 'play', 'export', 'helpCenter'];
+const TOOLS = ['newProject', 'openProject', 'import', 'record', 'play', 'helpCenter'];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {

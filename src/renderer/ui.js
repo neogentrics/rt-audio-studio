@@ -343,7 +343,7 @@ $('themePop').addEventListener('keydown', (e) => { if (e.key !== 'Escape' && e.k
 
 $('themeButton').addEventListener('click', () => showThemePop($('themePop').hidden));
 $('customize').addEventListener('click', () => openPrefs('[data-brand="accent"]'));
-for (const b of $('tools').children) b.addEventListener('click', () => run(b.dataset.tool));
+for (const b of [...$('tools').children, $('exportTool')]) b.addEventListener('click', () => run(b.dataset.tool));
 $('colorSafe').addEventListener('change', () => change({ colorSafe: $('colorSafe').checked }));
 $('explainOn').addEventListener('change', () => change({ explain: $('explainOn').checked }));
 for (const input of document.querySelectorAll('[data-brand]')) input.addEventListener('change', () => change({ brand: { ...ui.settings.brand, [input.dataset.brand]: input.value } }));

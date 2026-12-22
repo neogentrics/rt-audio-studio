@@ -1,0 +1,19 @@
+{
+ "label": ["Parts of the project","Partes del proyecto","Parties du projet","Teile des Projekts"],
+ "record": ["Record","Grabar","Enregistrer","Aufnehmen"],
+ "recordings": ["Recordings","Grabaciones","Enregistrements","Aufnahmen"],
+ "edit": ["Edit","Editar","Modifier","Bearbeiten"],
+ "cleanup": ["Clean up","Limpiar","Nettoyer","Bereinigen"],
+ "details": ["Details","Detalles","Détails","Details"],
+ "book": ["Book","Libro","Livre","Buch"],
+ "show": ["Show","Programa","Émission","Sendung"],
+ "episode": ["Episode","Episodio","Épisode","Folge"],
+ "export": ["Export","Exportar","Exporter","Exportieren"],
+ "hint": ["Choose a part of the work","Elige una parte del trabajo","Choisissez une partie du travail","Wählen Sie einen Teil der Arbeit"],
+ "empty.record": ["Nothing to show here yet.","Aún no hay nada que mostrar aquí.","Rien à afficher ici pour le moment.","Hier gibt es noch nichts zu zeigen."],
+ "empty.recordings": ["Nothing to show here yet.","Aún no hay nada que mostrar aquí.","Rien à afficher ici pour le moment.","Hier gibt es noch nichts zu zeigen."],
+ "empty.edit": ["Choose a take on the Recordings tab, and its edits are here.","Elige una toma en la pestaña Grabaciones y sus ediciones estarán aquí.","Choisissez une prise dans l’onglet Enregistrements, et ses modifications seront ici.","Wählen Sie auf dem Reiter Aufnahmen eine Aufnahme, dann sind ihre Änderungen hier."],
+ "empty.cleanup": ["Choose a take on the Recordings tab, and its clean-up is here.","Elige una toma en la pestaña Grabaciones y su limpieza estará aquí.","Choisissez une prise dans l’onglet Enregistrements, et son nettoyage sera ici.","Wählen Sie auf dem Reiter Aufnahmen eine Aufnahme, dann ist ihre Bereinigung hier."],
+ "empty.details": ["Nothing to show here yet.","Aún no hay nada que mostrar aquí.","Rien à afficher ici pour le moment.","Hier gibt es noch nichts zu zeigen."],
+ "empty.export": ["Choose a take on the Recordings tab, and saving it as a file is here.","Elige una toma en la pestaña Grabaciones y aquí podrás guardarla como archivo.","Choisissez une prise dans l’onglet Enregistrements, et son enregistrement en fichier sera ici.","Wählen Sie auf dem Reiter Aufnahmen eine Aufnahme, dann können Sie sie hier als Datei speichern."]
+}

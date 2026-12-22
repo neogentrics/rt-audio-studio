@@ -33,7 +33,7 @@ input[type="checkbox"] { accent-color: var(--accent); } input[type="color"] { pa
 .toolbar-start { grid-column: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .toolbar-end { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 4px; }
 /* Only what the project in hand needs: no Record or Play with nothing open, no New or Open once one is. */
-body[data-project="none"] #tools [data-when="project"], body[data-project="open"] #tools [data-when="none"], body[data-project="open"] #startCard { display: none !important; }
+body[data-project="none"] .toolbar [data-when="project"], body[data-project="open"] .toolbar [data-when="none"], body[data-project="open"] #startCard { display: none !important; }
 @media (max-width: 720px) { .toolbar { grid-template-columns: 1fr auto; } .toolbar h1 { grid-column: 1 / -1; grid-row: 2; } .toolbar-end { grid-column: 2; grid-row: 1; } }
 #tools { display: flex; flex-wrap: wrap; gap: 4px; }
 .toolbar .tb-btn, #prefsX { display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; background: transparent; border-color: transparent; color: var(--text); }
@@ -213,3 +213,13 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 #acxFiles, #acxMissing { margin: 4px 0; padding-inline-start: 1.2em; display: grid; gap: 6px; }
 #acxFiles ul { margin: 2px 0; padding-inline-start: 1.2em; }
 #acxReport { display: grid; gap: 6px; justify-items: start; }
+
+/* The tabs of an open project. Each part of the window says which tab it belongs to (data-tab); the others are off. */
+.tab-row { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.work-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.work-tabs [role="tab"] { padding: 8px 18px; }
+.work-tabs [role="tab"][aria-selected="true"] { border: 2px solid var(--accent); font-weight: 600; }
+.tab-empty { grid-column: 1 / -1; margin: 0; padding: 14px 16px; color: var(--text); background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--page-shadow); }
+.off-tab { display: none !important; }
+/* Away from the list of takes the parts have the whole width. */
+main[data-tab-now]:not([data-tab-now="recordings"]) { grid-template-columns: minmax(0, 1fr); }
