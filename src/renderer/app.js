@@ -56,6 +56,10 @@
     $('workspace').hidden = !project;
     // The page says whether a project is open; the toolbar and the start buttons follow it (style.css).
     document.body.dataset.project = project ? 'open' : 'none';
+    // What the project is for decides the tools: a plain recording has no chapters or book tools. A project made before
+    // purposes (none) keeps everything, as a book does.
+    $('chaptersGroup').hidden = project?.purpose === 'recording';
+    if (!project) showRecent().catch(fail);
     showCheck();
     $('projectName').textContent = project ? project.name : t('app.noProject');
     if (!project) return;
@@ -599,7 +603,7 @@
       }
       $(`${c}Credits`).replaceChildren(...parts);
     }
-    showBook(hasBook || !!project.kind);
+    showBook(project.purpose !== 'recording' && (hasBook || !!project.kind || project.purpose === 'audiobook'));
     $('recordStyle').value = project.recordStyle;
     showPodcast();
     $('noChapters').hidden = list.length > 0;
@@ -1611,7 +1615,56 @@
 
   // ---- Buttons and keys ----
 
-  $('newProject').addEventListener('click', () => switchProject(rt.newProject).catch(fail));
+  /** What the new project is for: one of three, or null when the question is closed. */
+  function askKind() {
+    const dialog = $('kindDialog');
+    return new Promise((resolve) => {
+      let chosen = null;
+      const buttons = [...dialog.querySelectorAll('button[value]')];
+      const pick = (e) => { chosen = e.currentTarget.value || null; dialog.close(); };
+      // A close event can arrive after the question has been opened again (the last one's, a moment late: seen on Windows). It
+      // says nothing about this question while the dialog is open, so only a close that finds it closed ends it.
+      const done = () => {
+        if (dialog.open) return;
+        dialog.removeEventListener('close', done);
+        for (const b of buttons) b.removeEventListener('click', pick);
+        resolve(chosen);
+      };
+      for (const b of buttons) b.addEventListener('click', pick);
+      // Esc, Cancel and a press outside all leave it as null: nothing is started.
+      dialog.addEventListener('close', done);
+      dialog.showModal();
+      $('kind-recording').focus();
+    });
+  }
+  async function newProject() {
+    const purpose = await askKind();
+    if (purpose) await switchProject(() => rt.newProject({ purpose }));
+  }
+  $('newProject').addEventListener('click', () => newProject().catch(fail));
+  // Import with no project open: a new recording project, then the file.
+  $('importStart').addEventListener('click', async () => {
+    await switchProject(() => rt.newProject({ purpose: 'recording' })).catch(fail);
+    if (project) $('importAudio').click();
+  });
+  async function showRecent() {
+    const list = await rt.recentList();
+    $('noRecent').hidden = list.length > 0;
+    $('recentList').replaceChildren(...list.map((one) => {
+      const li = document.createElement('li');
+      if (!one.exists) { li.className = 'gone'; li.textContent = t('start.notFound', { name: one.name || one.dir }); return li; }
+      const b = document.createElement('button');
+      b.dataset.dir = one.dir;
+      const name = document.createElement('strong');
+      name.textContent = one.name || one.dir;
+      const where = document.createElement('small');
+      where.textContent = one.dir;
+      b.append(name, where);
+      b.addEventListener('click', () => switchProject(() => rt.openRecent({ dir: one.dir })).catch(fail));
+      li.append(b);
+      return li;
+    }));
+  }
   $('openProject').addEventListener('click', () => switchProject(rt.openProject).catch(fail));
   $('mic').addEventListener('change', () => {
     wanted = $('mic').value ? { id: $('mic').value, label: $('mic').selectedOptions[0].text } : null;

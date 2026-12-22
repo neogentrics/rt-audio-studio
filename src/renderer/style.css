@@ -31,7 +31,7 @@ input[type="checkbox"] { accent-color: var(--accent); } input[type="color"] { pa
 .toolbar-start { grid-column: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .toolbar-end { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 4px; }
 /* Only what the project in hand needs: no Record or Play with nothing open, no New or Open once one is. */
-body[data-project="none"] #tools [data-when="project"], body[data-project="open"] #tools [data-when="none"], body[data-project="open"] #startActions { display: none !important; }
+body[data-project="none"] #tools [data-when="project"], body[data-project="open"] #tools [data-when="none"], body[data-project="open"] #startCard { display: none !important; }
 @media (max-width: 720px) { .toolbar { grid-template-columns: 1fr auto; } .toolbar h1 { grid-column: 1 / -1; grid-row: 2; } .toolbar-end { grid-column: 2; grid-row: 1; } }
 #tools { display: flex; flex-wrap: wrap; gap: 4px; }
 .toolbar .tb-btn, #prefsX { display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; background: transparent; border-color: transparent; color: var(--text); }
@@ -40,7 +40,25 @@ body[data-project="none"] #tools [data-when="project"], body[data-project="open"
 #tools.names .tb-btn span { display: inline; }
 #tools.small .tb-btn { padding: 2px 4px; } #tools.small svg { width: 15px; height: 15px; }
 
-.actions { padding: 8px 16px 0; }
+/* The start card: in the middle of the window while no project is open. */
+.start { max-width: 34rem; margin: clamp(16px, 8vh, 72px) auto 0; padding: 20px 24px 24px; }
+.start h2 { font-size: 1.25rem; }
+.start .start-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 18px; }
+.start-buttons > .explain-unit, .kinds > .explain-unit { display: flex; align-items: center; gap: 4px; justify-self: stretch; }
+.start-buttons > .explain-unit > button:not(.eye), .kinds > .explain-unit > button:not(.eye) { flex: 1; }
+.start .start-buttons > .explain-unit { flex: 1 1 10rem; }
+.start .start-buttons button { padding: 10px 14px; }
+.start h3 { margin-top: 4px; }
+.recent { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.recent li { display: flex; align-items: center; gap: 4px; }
+.recent button { flex: 1; display: grid; text-align: start; gap: 2px; }
+.recent button small { opacity: .8; overflow-wrap: anywhere; }
+.recent .gone { color: var(--muted); }
+.kind-dialog { max-width: min(36rem, 92vw); }
+.kind-dialog h2 { margin-bottom: 10px; }
+.kinds { display: grid; gap: 8px; margin-bottom: 12px; }
+.kind { display: grid; gap: 2px; text-align: start; padding: 10px 14px; }
+.kind span { font-size: .9em; opacity: .9; }
 #notice { margin: 8px 16px 0; padding: 4px 10px; background: var(--page); border: 1px solid var(--rule); border-radius: 7px; width: fit-content; }
 #notice:empty { display: none; }
 main { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: 14px; padding: 12px 16px; }

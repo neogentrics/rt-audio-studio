@@ -86,7 +86,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const h1 = document.querySelector('h1').getBoundingClientRect();
     return { tools, name: document.querySelector('h1').textContent, h1Count: document.querySelectorAll('h1').length,
       startButtons: seen(document.getElementById('newProject')) || seen(document.getElementById('openProject')),
-      offCentre: Math.abs((h1.left + h1.right) / 2 - innerWidth / 2), bar: document.querySelector('.toolbar').textContent };
+      offCentre: Math.abs((h1.left + h1.right) / 2 - document.documentElement.clientWidth / 2), bar: document.querySelector('.toolbar').textContent };
   })()`);
 
   await t.test('the toolbar shows only what the moment needs: with no project, New and Open and no Record or Play', async () => {
@@ -102,8 +102,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   await t.test('a new project, from the keyboard', async () => {
     await app.namesAll('at the start');
-    await app.tabTo('newProject');
-    await app.press('Enter');
+    await app.newProjectAs('audiobook');
     await app.until(`!document.getElementById('workspace').hidden && /Peak/.test(document.getElementById('meterText').textContent)`, 'the microphone level');
     await app.namesAll('project open');
     assert.ok(fs.existsSync(path.join(dir, 'project.json')));

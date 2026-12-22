@@ -28,6 +28,8 @@ function recording(file, peakDb) {
 test('Check for ACX: the app’s chapter files, and a folder with faults, say what meets the rules and where it doesn’t', { timeout: 300000 }, async (t) => {
   const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-acx-'));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
+  // The tutorial's offer is a card over the page; here it would sit over the report's words and be measured with them.
+  fs.writeFileSync(path.join(profile, 'settings.json'), JSON.stringify({ seenVersion: require('../../package.json').version, tutorial: { done: true, offered: true, step: 0 } }));
   const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
   const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(micSound(path.join(dialogs, 'mic.wav'), -9))], env, [DEVTOOLS]);
   const app = await drive(child, port);
@@ -43,8 +45,7 @@ test('Check for ACX: the app’s chapter files, and a folder with faults, say wh
   let folder = null;
 
   await t.test('two chapters brought in, and exported as the book’s files', async () => {
-    await app.tabTo('newProject');
-    await app.press('Enter');
+    await app.newProjectAs('audiobook');
     await app.until(`!document.getElementById('workspace').hidden`, 'the project');
     for (const [n, db] of [[1, -15], [2, -2]]) {
       await app.tabTo('newChapter');
@@ -101,7 +102,8 @@ test('Check for ACX: the app’s chapter files, and a folder with faults, say wh
       await app.evaluate(`import('./ui.js').then((m) => m.change({ language: ${JSON.stringify(language)}, theme: ${JSON.stringify(theme)} })).then(() => true)`);
       await app.until(`document.getElementById('acxFiles').textContent.includes(${JSON.stringify(word)})`, language);
       await app.namesAll(`the report, ${language}`);
-      assert.deepStrictEqual((await unreadable(app, '#bookPanel')).failed, [], `${language} ${theme}`);
+      const where = await app.evaluate(`JSON.stringify({ w: innerWidth, h: innerHeight, y: scrollY, page: document.documentElement.scrollHeight, panel: document.getElementById('bookPanel').getBoundingClientRect().toJSON(), over: [...document.querySelectorAll('dialog[open], #tutorial:not([hidden]), #explainBox:popover-open')].map((e) => e.id) })`);
+      assert.deepStrictEqual((await unreadable(app, '#bookPanel')).failed, [], `${language} ${theme} ${where}`);
     }
     assert.deepStrictEqual(app.problems.filter((p) => !/sound|decode|input/i.test(p)), []);
     if (process.env.RTAS_SHOT) {

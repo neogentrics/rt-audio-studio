@@ -11,7 +11,7 @@ const { createUpdater, canSelfUpdate } = require('./updater');
 const { createLinking, linkAllFrom } = require('./link');
 const api = require('./api');
 const words = require('../core/words');
-const { Settings } = require('../core/settings');
+const { Settings, remembered } = require('../core/settings');
 const whatsNew = require('../core/whats-new');
 const { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups } = require('../core/commands');
 const { list: themeList } = require('../core/themes');
@@ -158,6 +158,8 @@ function open() {
       if (!res.ok) throw new Error(`The download answered ${res.status}`);
       return Buffer.from(await res.arrayBuffer());
     },
+    // The projects opened last, kept in the settings file by the app only (the window can't set them).
+    recent: { list: () => settings.value.recent, add: (entry) => settings.set({ recent: remembered(settings.value.recent, entry) }) },
     keepAwake: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); },
   });
   for (const [name, handler] of Object.entries(service.calls)) {
@@ -244,7 +246,7 @@ function open() {
   ipcMain.handle('rt:updateStatus', trusted(() => fakeUpdate ?? updater.status()));
   // The new version starts while this one is still closing, so this one stops claiming to be the only one running.
   ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
-  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, ...changes }) => { settings.set(changes); return ui(); }));
+  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, recent: _recent, ...changes }) => { settings.set(changes); return ui(); }));
   // What's new. After an update, once for each version: the notes of the versions since the one last shown. A first run has
   // nothing to be new since, and is only noted. `onStart` is the window asking after it opens; without it, it is the person
   // asking for this version's notes again (About), which changes nothing.

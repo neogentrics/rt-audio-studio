@@ -39,8 +39,7 @@ test('a book is recorded chapter by chapter, each file named for its chapter, an
   const hint = () => app.evaluate(`!document.getElementById('recordStyleHint').hidden`);
 
   await t.test('a new book starts chapter by chapter', async () => {
-    await app.tabTo('newProject');
-    await app.press('Enter');
+    await app.newProjectAs('audiobook');
     await app.until(`!document.getElementById('workspace').hidden`, 'the project');
     assert.strictEqual(await app.evaluate(`document.getElementById('recordStyle').value`), 'chapter');
     assert.strictEqual(await hint(), false, 'no chapters yet, so nothing to choose');
