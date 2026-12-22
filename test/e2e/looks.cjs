@@ -2,6 +2,7 @@
 // Real text over each look, measured from a picture of the window, as RT Markdown Reader's metallic.e2e.cjs does:
 // hide the letters, photograph what's behind them, and compare each line's own colour with the worst pixel under it.
 const zlib = require('node:zlib');
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** The pixels of a PNG, as Chrome writes them: 8 bits a channel, not interlaced. */
 function png(buf) {
@@ -87,24 +88,36 @@ async function unreadable({ send, evaluate }, scope, margin = 0) {
   const view = await evaluate('[innerHeight, scrollY, document.documentElement.scrollHeight]');
   const below = lines.some((line) => line.box[3] > view[0]);
   if (below) for (const line of lines) { line.box[1] += view[1]; line.box[3] += view[1]; }
-  const shot = png(Buffer.from((await send('Page.captureScreenshot', below ? { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: await evaluate('innerWidth'), height: view[2], scale: 1 } } : { format: 'png' })).data, 'base64'));
+  const picture = async () => png(Buffer.from((await send('Page.captureScreenshot', below ? { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: await evaluate('innerWidth'), height: view[2], scale: 1 } } : { format: 'png' })).data, 'base64'));
+  const scale0 = await evaluate('innerWidth');
+  // Each line's worst ratio over what is behind it, from a picture taken once the letters are hidden.
+  const measure = (shot) => {
+    const scale = shot.width / scale0;
+    return lines.map((line) => {
+      const [l, t, r, b] = line.box;
+      let worst = Infinity;
+      for (let i = 0; i <= 12; i++) {
+        for (let j = 0; j <= 4; j++) {
+          const under = shot.pixel(Math.min(shot.width - 1, Math.floor((l + 1 + ((r - l - 2) * i) / 12) * scale)), Math.min(shot.height - 1, Math.floor((t + 2 + ((b - t - 4) * j) / 4) * scale)));
+          const alpha = line.color[3] / 255;
+          const ink = under.map((v, c) => line.color[c] * alpha + v * (1 - alpha));
+          worst = Math.min(worst, ratio(ink, under));
+        }
+      }
+      return worst;
+    });
+  };
+  let worsts = measure(await picture());
+  // A line as dark as its own letters (1:1) is a picture taken before the letters were hidden (a Mac's did, once, below the window):
+  // the page is given a moment and photographed again, once. A line that is really that unreadable is still reported.
+  if (worsts.some((w) => w < 1.3)) { await wait(700); worsts = measure(await picture()); }
   await evaluate(`document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.__hide); true`);
-  const scale = shot.width / (await evaluate('innerWidth'));
   const failed = [];
   const thin = [];
-  for (const line of lines) {
-    const [l, t, r, b] = line.box;
-    let worst = Infinity;
-    for (let i = 0; i <= 12; i++) {
-      for (let j = 0; j <= 4; j++) {
-        const under = shot.pixel(Math.min(shot.width - 1, Math.floor((l + 1 + ((r - l - 2) * i) / 12) * scale)), Math.min(shot.height - 1, Math.floor((t + 2 + ((b - t - 4) * j) / 4) * scale)));
-        const alpha = line.color[3] / 255;
-        const ink = under.map((v, c) => line.color[c] * alpha + v * (1 - alpha));
-        worst = Math.min(worst, ratio(ink, under));
-      }
-    }
+  lines.forEach((line, n) => {
+    const worst = worsts[n];
     if (worst < line.least + margin) (worst < line.least ? failed : thin).push(`“${line.text}” ${worst.toFixed(2)}`);
-  }
+  });
   return { failed, thin, measured: lines.length };
 }
 
