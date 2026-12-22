@@ -30,10 +30,10 @@ carries over and some of it falls short. Copied files note the Reader version th
 Reader's Whisper is built for dictating a sentence. For a ten-hour book:
 
 - **It stops at 30 seconds.** Long files have to be split where someone isn't speaking, which is what Silero VAD is for.
-- **It gives no times.** The code asks the model for no timestamps, and every feature from v1.10 on needs a time on every word.
+- **It gives no times.** The code asks the model for no timestamps, and every feature from v1.11 on needs a time on every word.
 - **Its sound step is slow.** It works out frequencies the direct way, with no FFT. That's fine for a sentence and far too slow for a book.
 - **It's the small model.** `whisper-base` at about 80 MB is fine for dictating. Invented names and a check against the book need better. The `whisper-small` int8 files are about 250 MB, and `large-v3-turbo` at 4-bit about 760 MB. Step zero times them.
-- **It takes no hints.** Names can't be passed to the model yet, which v1.13 needs.
+- **It takes no hints.** Names can't be passed to the model yet, which v1.14 needs.
 - **It runs on WebAssembly, with up to four threads.** Native ONNX Runtime may be much quicker, and step zero measures that.
 
 ## What Reader doesn't have at all
