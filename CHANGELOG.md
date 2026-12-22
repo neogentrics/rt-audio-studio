@@ -8,13 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [1.6.1] - 2026-12-22
 
-Two things found on the first real use of 1.6.0, on a Mac. Tested on Windows, Mac and Linux by the automated tests; **the tooltip fix is my reading of the cause and has not been tried on a Mac**.
+Four things found on the first real use of 1.6.0, on a Mac. Tested on Windows, Mac and Linux by the automated tests; **the tooltip fix is my reading of the cause and has not been tried on a Mac**.
 
 ### In short
 - **The eye icons sit where they should.** Beside the start buttons they were stretched and the icon was off to a corner.
 - **Tooltips no longer open by themselves.** Coming back to the window opened the box of the eye last used, and it stayed.
+- **The list of chapters and takes fits its card.** Its choice of file names and *Bring in audio* ran out of it and were cut off.
+- **The text grows with the window**, from the size it was on a small window up to a third larger on a big one.
 
 ### Fixed
+- **The list of chapters and takes** (the card on the left of an open project) is as wide as its column and no wider: *Recording files* and *Bring in audio* ran out of it in a wide typeface and were cut off by the panel beside it, eyes and all. Its choices stack above their boxes. A test measures that nothing in it passes its edge.
+- **The text grows with a bigger window.** It stays at its old size on a small window and rises smoothly to about a third larger on a big one, and the headings follow it. The layout of the panels does not change here: that is the tabbed workspace in 1.7.
 - **The eyes beside Open project, New project and Import audio** were drawn as ovals with the icon in a corner, because the padding meant for the big buttons was also given to them. They are round, 24 pixels, with the icon in the middle, like every other eye. A test now measures every eye on the start screen, in the question of what a project is for, and in an open project.
 - **A help box that opened with nobody near it and never closed.** After the window went to the background and came back (another app, a switch of windows), the eye that had held the keyboard got its focus back, which opened its box with the keyboard counted as "on" it, so it stayed. Now an eye lets go of the keyboard when the window goes to the background, and its box closes. Tested by making the window lose focus; **the cause is my reading of what the Mac showed and has not been tried on a Mac**.
 

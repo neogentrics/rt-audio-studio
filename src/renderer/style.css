@@ -2,14 +2,14 @@
    the Metallic, Glass and Crystal looks after it, and the buttons last of all. Sides are given as start and end, so a right-to-left language mirrors. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-height: 100vh; font: 14.5px/1.5 var(--font-sans); background: var(--desk-fill); background-attachment: fixed; color: var(--text); }
+body { margin: 0; min-height: 100vh; font: clamp(14.5px, .7vw + 6px, 20px)/1.5 var(--font-sans); background: var(--desk-fill); background-attachment: fixed; color: var(--text); }
 :root[data-font="serif"] body { font-family: var(--font-serif); }
 :root[data-font="mono"] body { font-family: var(--font-mono); }
 /* A typeface from the theme's list, or one the person added, reads the whole window. */
 :root[data-font]:not([data-font="sans"], [data-font="serif"], [data-font="mono"]) body { font-family: var(--font-reading); }
 .row, form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0; }
 p { margin: 0; } p:empty { display: none; }
-h1, h2, h3 { margin: 0; color: var(--heading); } h1 { font-size: 16px; } h2 { font-size: 15px; } h3 { font-size: 14px; margin-top: 6px; }
+h1, h2, h3 { margin: 0; color: var(--heading); } h1 { font-size: 1.1em; } h2 { font-size: 1.03em; } h3 { font-size: .97em; margin-top: 6px; }
 a { color: var(--link); }
 
 button, select, input { font: inherit; color: var(--text); background: var(--page); border: 1px solid var(--rule-strong); border-radius: 7px; padding: 5px 10px; }
@@ -213,3 +213,11 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 #acxFiles, #acxMissing { margin: 4px 0; padding-inline-start: 1.2em; display: grid; gap: 6px; }
 #acxFiles ul { margin: 2px 0; padding-inline-start: 1.2em; }
 #acxReport { display: grid; gap: 6px; justify-items: start; }
+
+/* The list of chapters and takes holds what is in it. In a wide typeface the "Recording files" choice and "Bring in audio" ran out
+   of the card and were cut off by the panel beside it, with their eyes. */
+.side { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.side > .explain-unit:has(> label) { display: flex; justify-self: stretch; }
+.side > .explain-unit > label { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.side select, .side input { width: 100%; min-width: 0; max-width: 100%; }
+.side #recordStyleLabel { display: grid; gap: 4px; }

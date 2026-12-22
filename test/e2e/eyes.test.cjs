@@ -46,6 +46,25 @@ test('the eyes are round with the icon in the middle, and the window going to th
     round(await eyes(), 'the project');
   });
 
+  await t.test('nothing in the list of chapters and takes runs out of its card, in a wide typeface too', async () => {
+    await app.evaluate(`import('./ui.js').then((m) => m.change({ font: 'mono' })).then(() => new Promise((r) => setTimeout(r, 200)))`);
+    const out = await app.evaluate(`(() => { const side = document.querySelector('.side').getBoundingClientRect();
+      return [...document.querySelectorAll('.side *')].filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().right > side.right + 1).map((e) => (e.id || e.className || e.tagName) + ' ' + Math.round(e.getBoundingClientRect().right - side.right)); })()`);
+    assert.deepStrictEqual(out, [], 'parts of the list are cut off by the panel beside it');
+    await app.evaluate(`import('./ui.js').then((m) => m.change({ font: 'sans' })).then(() => true)`);
+  });
+
+  await t.test('the text grows with the window: larger in a wide window than in a narrow one', async () => {
+    const size = () => app.evaluate(`parseFloat(getComputedStyle(document.body).fontSize)`);
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 900, height: 700, deviceScaleFactor: 1, mobile: false });
+    const narrow = await size();
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 1800, height: 900, deviceScaleFactor: 1, mobile: false });
+    const wide = await size();
+    await app.send('Emulation.clearDeviceMetricsOverride', {});
+    assert.strictEqual(narrow, 14.5, 'a small window keeps the size it had');
+    assert.ok(wide > narrow + 3 && wide <= 20, `a wide window reads larger (${narrow} → ${wide})`);
+  });
+
   await t.test('an eye that holds the keyboard when the window goes to the background lets go, and its box closes', async () => {
     await app.evaluate(`document.querySelector('#workspace .eye').focus(); true`);
     await app.until(`!!document.querySelector('[popover]:popover-open')`, 'the box open on the focused eye');
