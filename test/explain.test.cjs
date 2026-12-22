@@ -46,6 +46,14 @@ function unexplained(html) {
     .map((el) => el.attrs.id || el.attrs['data-t'] || el.tag);
 }
 
+/** The explanations a self-contained part (src/renderer/parts) asks for: it builds its own window, so the page doesn't show them. */
+function partKeys() {
+  const dir = path.join(ROOT, 'src', 'renderer', 'parts');
+  const source = fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  const asked = (name) => [...source.matchAll(new RegExp(`dataset\\.${name}\\s*=\\s*'([\\w-]+)'`, 'g'))].map((m) => m[1]);
+  return { eyes: asked('explain'), covered: asked('explainedBy') };
+}
+
 /** The explanations the effects' controls ask for, which the app builds while it runs. */
 const effectKeys = () => effects.ORDER.flatMap((name) => [`fx-${name}`, ...Object.keys(effects.EFFECTS[name]).map((key) => `fx-${name}-${key}`)]);
 
@@ -66,12 +74,14 @@ test('the check can fail: a control with no explanation is named', () => {
 
 test('every explanation asked for is written, in all four languages, and none is left over', () => {
   const page = elements(PAGE);
-  const eyes = new Set([...page.map((el) => el.attrs['data-explain']).filter(Boolean), ...effectKeys()]);
+  const eyes = new Set([...page.map((el) => el.attrs['data-explain']).filter(Boolean), ...effectKeys(), ...partKeys().eyes]);
   // A group is covered only if its eye is somewhere on the page.
   for (const el of page) {
     const by = el.attrs['data-explained-by'];
     if (by) assert.ok(eyes.has(by), `nothing gives an eye for "${by}"`);
   }
+  for (const by of partKeys().covered) assert.ok(eyes.has(by), `nothing gives an eye for "${by}"`);
+  assert.ok(partKeys().eyes.length >= 3, 'the parts’ eyes are found');
   assert.deepStrictEqual([...eyes].filter((key) => !TABLE[key]), [], 'asked for and not written');
   assert.deepStrictEqual(Object.keys(TABLE).filter((key) => key !== 'eye' && !eyes.has(key)), [], 'written and never used');
   for (const [key, row] of Object.entries(TABLE)) {

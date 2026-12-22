@@ -40,6 +40,8 @@ const FILES = new Map([
   ['/look-parts.js', path.join(RENDERER, 'look-parts.js')],
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
+  // The What's new window, a self-contained part that other apps carry too.
+  ...['whats-new.js', 'whats-new.css'].map((name) => [`/parts/whats-new/${name}`, path.join(RENDERER, 'parts', 'whats-new', name)]),
   // The shared update card, as copied from recon-core at a tag (core.lock), and the line that lets its plain script load.
   ['/notice-shim.js', path.join(RENDERER, 'notice-shim.js')],
   ...['update-notice.js', 'update-notice.css'].map((name) => [`/core/update-notice/${name}`, path.join(RENDERER, 'core', 'update-notice', name)]),

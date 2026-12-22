@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { older, sections, notesFor, notesSince } = require('../src/core/whats-new');
+const { older, sections, notesFor, entryFor, notesSince } = require('../src/core/whats-new');
 const { clean } = require('../src/core/settings');
 
 const LOG = [
@@ -58,4 +58,29 @@ test('the version last shown is kept only when it is a version', () => {
   assert.strictEqual(clean({ seenVersion: '1.5.0' }).seenVersion, '1.5.0');
   assert.strictEqual(clean({ seenVersion: 'newest' }).seenVersion, '');
   assert.strictEqual(clean({}).seenVersion, '');
+});
+
+test('a version’s plain points lead: its In short list as headline and sentence, the rest as notes for the one click', () => {
+  const log = ['## [2.0.0] - 2027-02-01', '', 'The opening.', '', '### In short', '- **Calmer screen.** The tips go away by themselves.', '- A point with no headline.', '', '### Added', '- **Thing**, with more words', '  over two lines.', ''].join('\n');
+  const one = entryFor(log, '2.0.0');
+  assert.deepStrictEqual(one.points, [{ title: 'Calmer screen.', text: 'The tips go away by themselves.' }, { title: '', text: 'A point with no headline.' }]);
+  assert.strictEqual(one.lead, 'The opening.');
+  assert.deepStrictEqual(one.blocks.map((b) => b.type), ['p', 'h4', 'ul'], 'the notes keep the opening and the lists, and not the In short list twice');
+  assert.doesNotMatch(words(one.blocks), /Calmer screen/);
+  assert.match(words(one.blocks), /with more words over two lines/);
+  // A version with no In short list has no points, and all its notes.
+  const plain = entryFor(LOG, '1.9.0');
+  assert.deepStrictEqual([plain.points, plain.blocks.length > 0], [[], true]);
+  assert.strictEqual(entryFor(LOG, '9.9.9'), null);
+  assert.deepStrictEqual(notesSince(LOG, '1.8.0', '1.10.0').entries.map((e) => e.version), ['1.10.0', '1.9.0']);
+});
+
+test('the app’s own changelog has a few short plain points for the version it is', () => {
+  const changelog = fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
+  const one = entryFor(changelog, require('../package.json').version);
+  assert.ok(one.points.length >= 2 && one.points.length <= 6, 'a few points');
+  for (const p of one.points) {
+    assert.ok(p.title, 'each has a headline');
+    assert.ok(`${p.title} ${p.text}`.length <= 160, `short: ${p.title}`);
+  }
 });
