@@ -94,6 +94,9 @@ async function unreadable({ send, evaluate }, scope, margin = 0) {
   const failed = [];
   const thin = [];
   let measured = 0;
+  // The pointer is taken off the page, so that nothing is measured under it: a button the pointer was left over by an earlier test is
+  // drawn in its hovered state (Crystal shades the lit one), which is not how the page is at rest.
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 });
   // The letters are hidden, and any box opened by the pointer (the page moves under it as it scrolls) is put away unless it is the
   // box being measured, before the page is scrolled, so that what is drawn as it scrolls into view is drawn without them.
   await evaluate(`(() => { window.explain?.hide(); const s = new CSSStyleSheet();
