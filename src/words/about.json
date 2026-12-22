@@ -34,5 +34,8 @@
  "whatsNewTitle": ["What’s new in {name} {version}","Novedades de {name} {version}","Nouveautés de {name} {version}","Neu in {name} {version}"],
  "whatsNewOnline": ["Read all the release notes online","Leer todas las notas de versión en línea","Lire toutes les notes de version en ligne","Alle Versionshinweise online lesen"],
  "whatsNewNone": ["No release notes came with this copy of the app.","Esta copia de la aplicación no incluye notas de versión.","Cette copie de l’application n’inclut pas de notes de version.","Diese Kopie der App enthält keine Versionshinweise."],
+ "whatsNewVersion": ["Version {version}","Versión {version}","Version {version}","Version {version}"],
+ "whatsNewMore": ["Show every change","Mostrar todos los cambios","Afficher tous les changements","Alle Änderungen zeigen"],
+ "whatsNewLess": ["Show the short list","Mostrar la lista corta","Afficher la liste courte","Kurze Liste zeigen"],
  "whatsNewIn": ["The notes are written in English.","Las notas están escritas en inglés.","Les notes sont rédigées en anglais.","Die Hinweise sind auf Englisch geschrieben."]
 }
