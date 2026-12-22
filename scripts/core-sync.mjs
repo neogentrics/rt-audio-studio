@@ -40,6 +40,9 @@ function filesUnder(dir, prefix = '') {
     .sort();
 }
 
+/** Where a piece's files sit under `into` (and in the clone): its own name, unless the module says every piece shares one folder. */
+const folderOf = (module, piece) => (module.folder ? module.folder(piece) : piece);
+
 /** One hash for the lot: each file's path and hash, in order. */
 export function combinedHash(hashes) {
   return sha256(Object.keys(hashes).sort().map((name) => `${name} ${hashes[name]}\n`).join(''));
@@ -53,7 +56,7 @@ export function verify(root, module = CORE) {
   const problems = [];
   const listed = {};
   for (const [piece, entry] of Object.entries(lock.pieces || {})) {
-    for (const [name, hash] of Object.entries(entry.files || {})) listed[`${piece}/${name}`] = hash;
+    for (const [name, hash] of Object.entries(entry.files || {})) listed[`${folderOf(module, piece)}/${name}`] = hash;
   }
   for (const piece of PIECES) if (!lock.pieces?.[piece]) problems.push(`${LOCK} doesn’t list ${piece}`);
   const here = {};
@@ -90,7 +93,8 @@ function git(args) {
 }
 
 /** The tag's files, read from a fresh clone: { commit, pieces: { name: { dependencies, files: { name: bytes } } } }. */
-function fetchTag(tag, source, { repository: REPOSITORY, pieces: PIECES }) {
+function fetchTag(tag, source, module) {
+  const { repository: REPOSITORY, pieces: PIECES } = module;
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error(`“${tag}” isn’t a tag like v1.2.3. Shared code is only taken in at a tag.`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'core-sync-'));
   try {
@@ -107,8 +111,9 @@ function fetchTag(tag, source, { repository: REPOSITORY, pieces: PIECES }) {
       if (!entry?.files?.length) throw new Error(`${tag} has no ${piece}`);
       const files = {};
       for (const name of [...entry.files].sort()) {
-        if (!/^[A-Za-z0-9][\w.-]*$/.test(name)) throw new Error(`${piece}: “${name}” isn’t a plain file name`);
-        const file = path.join(dir, piece, name);
+        // Sub-folders are allowed (a typeface's files), but every part of the path is a plain name: no "..", no leading dot.
+        if (!name.split('/').every((part) => /^[A-Za-z0-9][\w.-]*$/.test(part))) throw new Error(`${piece}: “${name}” isn’t a plain file name`);
+        const file = path.join(dir, folderOf(module, piece), name);
         if (!fs.lstatSync(file).isFile()) throw new Error(`${piece}/${name} isn’t an ordinary file`);
         files[name] = fs.readFileSync(file);
       }
@@ -120,12 +125,13 @@ function fetchTag(tag, source, { repository: REPOSITORY, pieces: PIECES }) {
   }
 }
 
-function lockFor(tag, { commit, pieces }, { repository, into }) {
+function lockFor(tag, { commit, pieces }, module) {
+  const { repository, into } = module;
   const all = {};
   const out = {};
   for (const [piece, { dependencies, files }] of Object.entries(pieces)) {
     const hashes = Object.fromEntries(Object.entries(files).map(([name, bytes]) => [name, sha256(bytes)]));
-    for (const [name, hash] of Object.entries(hashes)) all[`${piece}/${name}`] = hash;
+    for (const [name, hash] of Object.entries(hashes)) all[`${folderOf(module, piece)}/${name}`] = hash;
     out[piece] = { dependencies, files: hashes };
   }
   return { source: repository, tag, commit, into, pieces: out, hash: combinedHash(all) };
@@ -146,11 +152,14 @@ export function sync({ root, tag, source, check = false, module = CORE }) {
     if (JSON.stringify(before) !== JSON.stringify(lock)) problems.push(`${LOCK} isn’t what ${tag} gives`);
     return { lock, problems };
   }
+  // Pieces that share a folder are cleared once, together, then written; a file in a sub-folder makes its folder.
+  for (const folder of new Set(Object.keys(got.pieces).map((piece) => folderOf(module, piece)))) fs.rmSync(path.join(root, INTO, folder), { recursive: true, force: true });
   for (const [piece, { files }] of Object.entries(got.pieces)) {
-    const to = path.join(root, INTO, piece);
-    fs.rmSync(to, { recursive: true, force: true });
-    fs.mkdirSync(to, { recursive: true });
-    for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(to, name), bytes);
+    const to = path.join(root, INTO, folderOf(module, piece));
+    for (const [name, bytes] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(to, name)), { recursive: true });
+      fs.writeFileSync(path.join(to, name), bytes);
+    }
   }
   fs.writeFileSync(path.join(root, LOCK), `${JSON.stringify(lock, null, 2)}\n`);
   return { lock, problems: verify(root, module) };
