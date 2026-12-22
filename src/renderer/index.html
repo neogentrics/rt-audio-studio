@@ -16,20 +16,23 @@
 <link rel="stylesheet" href="shared/theme/carbon.css">
 <link rel="stylesheet" href="shared/theme/buttons.css">
 </head>
-<body>
+<body data-project="none">
 <header class="toolbar">
+  <div class="toolbar-start">
   <div id="tools" data-explain="toolbar" data-explained-by="toolbar" role="toolbar" data-t-label="app.toolbar">
-    <button class="tb-btn" data-tool="newProject" data-t-label="menu.newProject" data-t-title="menu.newProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span data-t="menu.newProject"></span></button>
-    <button class="tb-btn" data-tool="openProject" data-t-label="menu.openProject" data-t-title="menu.openProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg><span data-t="menu.openProject"></span></button>
-    <button class="tb-btn" data-tool="import" data-t-label="menu.import" data-t-title="menu.import"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4M4 17v4h16v-4"/></svg><span data-t="menu.import"></span></button>
-    <button class="tb-btn" data-tool="record" data-t-label="menu.record" data-t-title="menu.record"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg><span data-t="menu.record"></span></button>
-    <button class="tb-btn" data-tool="play" data-t-label="menu.play" data-t-title="menu.play"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></svg><span data-t="menu.play"></span></button>
-    <button class="tb-btn" data-tool="export" data-t-label="menu.export" data-t-title="menu.export"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M4 17v4h16v-4"/></svg><span data-t="menu.export"></span></button>
+    <button class="tb-btn" data-tool="newProject" data-when="none" data-t-label="menu.newProject" data-t-title="menu.newProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span data-t="menu.newProject"></span></button>
+    <button class="tb-btn" data-tool="openProject" data-when="none" data-t-label="menu.openProject" data-t-title="menu.openProject"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg><span data-t="menu.openProject"></span></button>
+    <button class="tb-btn" data-tool="import" data-when="project" data-t-label="menu.import" data-t-title="menu.import"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4M4 17v4h16v-4"/></svg><span data-t="menu.import"></span></button>
+    <button class="tb-btn" data-tool="record" data-when="project" data-t-label="menu.record" data-t-title="menu.record"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg><span data-t="menu.record"></span></button>
+    <button class="tb-btn" data-tool="play" data-when="project" data-t-label="menu.play" data-t-title="menu.play"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></svg><span data-t="menu.play"></span></button>
+    <button class="tb-btn" data-tool="export" data-when="project" data-t-label="menu.export" data-t-title="menu.export"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M4 17v4h16v-4"/></svg><span data-t="menu.export"></span></button>
     <button class="tb-btn" data-tool="helpCenter" data-t-label="menu.helpCenter" data-t-title="menu.helpCenter"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.700M12 17v.5"/></svg><span data-t="menu.helpCenter"></span></button>
   </div>
-  <h1 translate="no">RT Audio Studio</h1>
-  <p id="projectName"></p>
+  </div>
+  <h1 id="projectName"></h1>
+  <div class="toolbar-end">
   <button id="themeButton" data-explain="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </div>
 </header>
 <div id="themePop" class="popover" role="dialog" data-t-label="prefs.themeButton" hidden>
   <h2 data-t="menu.theme" data-explain="theme"></h2><div id="themeChoices" data-explained-by="theme"></div>
@@ -37,7 +40,7 @@
   <h2 data-t="menu.typeface" data-explain="typeface"></h2><div class="seg" data-choice="font" data-explained-by="typeface"></div>
   <button id="customize" data-explain="customize" data-t="prefs.customize"></button>
 </div>
-<div class="row actions">
+<div class="row actions" id="startActions">
   <button id="newProject" data-explain="newProject" data-t="menu.newProject"></button>
   <button id="openProject" data-explain="openProject" data-t="menu.openProject"></button>
 </div>

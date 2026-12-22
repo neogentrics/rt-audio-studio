@@ -80,6 +80,26 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     if (process.platform !== 'win32') assert.deepStrictEqual(fs.readdirSync(profile).filter((name) => /\.sock$|^app-link/.test(name)), [], 'and no socket in the app’s own folder');
   });
 
+  const toolbarNow = () => app.evaluate(`(() => {
+    const seen = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const tools = [...document.querySelectorAll('#tools [data-tool]')].filter(seen).map((b) => b.dataset.tool);
+    const h1 = document.querySelector('h1').getBoundingClientRect();
+    return { tools, name: document.querySelector('h1').textContent, h1Count: document.querySelectorAll('h1').length,
+      startButtons: seen(document.getElementById('newProject')) || seen(document.getElementById('openProject')),
+      offCentre: Math.abs((h1.left + h1.right) / 2 - innerWidth / 2), bar: document.querySelector('.toolbar').textContent };
+  })()`);
+
+  await t.test('the toolbar shows only what the moment needs: with no project, New and Open and no Record or Play', async () => {
+    const now = await toolbarNow();
+    assert.deepStrictEqual(now.tools, ['newProject', 'openProject', 'helpCenter']);
+    assert.strictEqual(now.name, 'No project open');
+    assert.strictEqual(now.h1Count, 1);
+    assert.strictEqual(now.startButtons, true, 'the two big buttons under the toolbar are there to start from');
+    assert.ok(now.offCentre < 4, `the name sits in the middle of the window (${now.offCentre}px off)`);
+    assert.ok(!/RT Audio Studio/.test(now.bar), 'the app’s name is in the window title, not here');
+    assert.strictEqual(await app.evaluate(`document.title`), 'RT Audio Studio');
+  });
+
   await t.test('a new project, from the keyboard', async () => {
     await app.namesAll('at the start');
     await app.tabTo('newProject');
@@ -87,6 +107,22 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('workspace').hidden && /Peak/.test(document.getElementById('meterText').textContent)`, 'the microphone level');
     await app.namesAll('project open');
     assert.ok(fs.existsSync(path.join(dir, 'project.json')));
+  });
+
+  await t.test('the toolbar with a project open: Import, Record, Play, Export; no New or Open, no second pair of buttons, the name in the middle', async () => {
+    const now = await toolbarNow();
+    assert.deepStrictEqual(now.tools, ['import', 'record', 'play', 'export', 'helpCenter']);
+    assert.strictEqual(now.name, 'Test');
+    assert.strictEqual(now.startButtons, false, 'New project and Open project are not drawn twice, or at all, with a project open');
+    assert.ok(now.offCentre < 4, `the name sits in the middle of the window (${now.offCentre}px off)`);
+    assert.ok(!/RT Audio Studio/.test(now.bar));
+    // Neither can be reached by Tab any more, and the keyboard way to them stays.
+    assert.strictEqual(await app.evaluate(`['newProject', 'openProject'].some((id) => { document.getElementById(id).focus(); return document.activeElement.id === id; })`), false);
+    assert.strictEqual(await app.evaluate(`import('./ui.js').then((m) => Object.keys(window.studio.commands).includes('newProject') && Object.keys(window.studio.commands).includes('openProject'))`), true, 'File menu, Ctrl+N and Ctrl+O still start and open projects');
+    // A narrow window keeps the name on a row of its own and nothing runs off the side.
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 800, deviceScaleFactor: 1, mobile: false });
+    assert.ok(await app.evaluate(`document.documentElement.scrollWidth <= innerWidth`), 'nothing off the side at 640px');
+    await app.send('Emulation.clearDeviceMetricsOverride');
   });
 
   await t.test('recording a take, with a meter and a waveform', async () => {
@@ -601,8 +637,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`document.getElementById('tutorial').hidden`, 'the end');
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'))).tutorial.done, true);
     // Back to the test's own project.
-    await app.tabTo('openProject');
-    await app.press('Enter');
+    await app.press('o', { ctrl: true });  // the buttons for New and Open are gone with a project open; the shortcut is not
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
     await app.evaluate(`document.querySelector('#takes button').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
@@ -752,8 +787,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'chapters.json'), 'utf8')).chapters, []);
 
     // Back to the test's own project.
-    await app.tabTo('openProject');
-    await app.press('Enter');
+    await app.press('o', { ctrl: true });  // the buttons for New and Open are gone with a project open; the shortcut is not
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
     await app.evaluate(`document.querySelector('#takes button').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
@@ -880,7 +914,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await set({ language });
       await app.until(`document.documentElement.lang === '${language}' && document.getElementById('record').textContent === ${JSON.stringify(record)}`, language);
       await app.namesAll(language);
-      assert.strictEqual(await app.evaluate(`document.querySelector('h1').textContent`), 'RT Audio Studio');
+      assert.strictEqual(await app.evaluate(`document.querySelector('h1').textContent`), 'Test', `${language}: the heading is the project’s name, not the app’s`);
       assert.ok(await app.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `${language}: nothing runs off the side`);
     }
     await set({ language: 'en' });

@@ -54,6 +54,8 @@
     if (state.project?.dir !== project?.dir) { acx = null; $('acxState').textContent = ''; }
     project = state.project;
     $('workspace').hidden = !project;
+    // The page says whether a project is open; the toolbar and the start buttons follow it (style.css).
+    document.body.dataset.project = project ? 'open' : 'none';
     showCheck();
     $('projectName').textContent = project ? project.name : t('app.noProject');
     if (!project) return;

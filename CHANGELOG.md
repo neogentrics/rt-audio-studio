@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **The toolbar shows only what the moment needs.** With no project open it has New project, Open project and Help; with one
+  open it has Import, Record, Play, Export and Help. Nothing is drawn twice: the two large New project and Open project buttons
+  under the toolbar are gone once a project is open. New and Open are still in the File menu, the command palette and on
+  Ctrl+N and Ctrl+O. What you chose to show in *Preferences* still decides which of these appear.
+- **The project's name is in the middle of the window**, as the page heading, with no second copy of the app's name (the
+  window's title bar already has it). With no project open it says "No project open". On a narrow window the name moves to a
+  row of its own.
+
 ## [1.5.2] - 2026-12-20
 
 External microphones and audio interfaces, and the first things for 1.6: a What's new window, recording chapter by chapter,
