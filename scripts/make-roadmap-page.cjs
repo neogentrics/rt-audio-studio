@@ -126,7 +126,10 @@ const open = allDecisions.filter((item) => !item.chosen);
 const decided = allDecisions.filter((item) => item.chosen);
 
 const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-const next = coming.find((release) => /working on now/i.test(release.status)) ?? coming[0];
+const next = coming.find((release) => /working on now/i.test(release.status)) ?? coming.find((release) => release.id !== 'Step zero') ?? coming[0];
+const stepZero = coming.find((release) => release.id === 'Step zero');
+const comingRest = coming.filter((release) => release !== next && release !== stepZero);
+const railVersions = versions.filter((release) => release !== stepZero);
 
 const css = `
 :root { --bg:#f0eef6; --surface:#fff; --ink:#1f1b2b; --ink-soft:#4f4963; --muted:#6c6680; --line:#e0dbea; --accent:#5b3fd6; --on-accent:#fff; --accent-soft:#ece8fb;
@@ -254,21 +257,14 @@ const html = `<!DOCTYPE html>
   <nav aria-label="Sections"><a class="lead" href="#now">Now</a><a href="#coming">Coming up</a><a href="#later">Later</a><a href="#decisions">Decisions</a><a href="#questions">Your questions</a></nav>
 </div></div>
 <div class="wrap">
-<section class="now" id="now" aria-labelledby="nowh">
-  <div class="kicker"><span class="pulse" aria-hidden="true"></span>Working on now</div>
-  <h1 id="nowh">${inline(page.now.title)}</h1>
-  <p>${inline(page.now.note)}</p>
-  <ul>${page.now.items.map((item) => `<li><b>${inline(item.title)}</b><span>${inline(item.text)}</span></li>`).join('')}</ul>
+<section id="now" aria-labelledby="nowh">
+  <div class="section-head"><h2 id="nowh">Working on now</h2><p>${inline(page.now.title)}</p></div>
+  <div class="list">${releaseHtml(next, { open: true, first: true })}</div>
 </section>
-<div class="glance">
-  <div class="card next"><span class="label">Working on now</span><b><a href="#${anchor(next.id)}">${escape(next.id)}: ${inline(next.theme)}</a></b><p>${inline(next.intro)}</p></div>
-  <div class="card ok"><span class="label">Then the first release</span><b><a href="#${anchor(coming[1].id)}">${escape(coming[1].id)}: ${inline(coming[1].theme)}</a></b><p>${inline(coming[1].intro)}</p></div>
-  <div class="card you"><span class="label">Waiting on you</span><b>${escape(page.waiting.title.replace('{decisions}', String(open.length)))}</b><p>${inline(page.waiting.text)}</p></div>
-</div>
 <section aria-labelledby="railh">
   <div class="section-head"><h2 id="railh">Every version</h2></div>
   <div class="rail">
-    ${railGroup('1.x', versions)}
+    ${railGroup('1.x', railVersions)}
     <div class="key"><span><i class="k-done"></i>Released</span><span><i class="k-now"></i>Working on now</span><span><i class="k-plan"></i>Planned</span></div>
   </div>
 </section>
@@ -280,11 +276,11 @@ const html = `<!DOCTYPE html>
 <p class="empty" id="none" hidden>Nothing matches that.</p>
 <section id="coming" aria-labelledby="comingh">
   <div class="section-head"><h2 id="comingh">Coming up</h2><p>In order. Open one to see what's in it.</p></div>
-  <div class="list">${coming.map((release, at) => releaseHtml(release, { open: at === 0, first: at === 0 })).join('\n')}</div>
+  <div class="list">${comingRest.map((release) => releaseHtml(release)).join('\n')}</div>
 </section>
 <section id="later" aria-labelledby="laterh">
-  <div class="section-head"><h2 id="laterh">Later and ongoing</h2></div>
-  <div class="list">${others.map((release) => releaseHtml({ ...release, kind: 'idea' })).join('\n')}</div>
+  <div class="section-head"><h2 id="laterh">Earlier work, later ideas, and ongoing</h2></div>
+  <div class="list">${[stepZero, ...others].filter(Boolean).map((release) => releaseHtml(release === stepZero ? release : { ...release, kind: 'idea' })).join('\n')}</div>
 </section>
 <section id="decisions" aria-labelledby="decisionsh">
   <div class="section-head"><h2 id="decisionsh">Decisions</h2><p>${open.length} waiting for you.</p></div>
