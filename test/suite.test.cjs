@@ -32,7 +32,8 @@ test('every line is there in all four languages, with the same places to fill', 
       for (const text of row.slice(1)) assert.strictEqual(values(text), values(row[0]), `${feature}.${key}: ${text}`);
     }
   }
-  assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'src', 'words')).sort(), words.FEATURES.map((f) => `${f}.json`).sort());
+  // segment.json is not a table of its own: each of its lines takes the place of one of those for a podcast.
+  assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'src', 'words')).sort(), [...words.FEATURES, 'segment'].map((f) => `${f}.json`).sort());
 });
 
 test('product names are marked, so no translation can change them', () => {
@@ -313,4 +314,37 @@ test('recent projects: newest first, each once, at most eight, a folder and a na
   assert.deepStrictEqual(new Settings(new Disk(), file).value.recent, [entry(1)]);
   // main.js drops `recent` from what the window asks to change.
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'main.js'), 'utf8'), /rt:setSettings.*recent: _recent/);
+});
+
+test('a podcast’s words replace lines that exist, in all four languages, with the same places to fill', () => {
+  const podcast = words.loadPodcast(new Disk());
+  for (const [key, row] of Object.entries(podcast)) {
+    const at = key.indexOf('.');
+    const base = tables[key.slice(0, at)]?.[key.slice(at + 1)];
+    assert.ok(base, `${key} replaces nothing`);
+    assert.strictEqual(row.length, 4, key);
+    for (const [i, text] of row.entries()) {
+      assert.ok(typeof text === 'string' && text.trim(), `${key} is empty`);
+      // It may leave out a place the book's line fills (a store's name), never add one the window won't fill.
+      for (const hole of holes(text).split(',').filter(Boolean)) assert.ok(words.PRODUCTS[hole] || holes(base[0]).split(',').includes(hole), `${key}: ${text}`);
+      if (key.startsWith('explain.')) assert.ok(text.length <= (i ? 175 : 140), `${key} is too long: ${text.length}`);
+    }
+  }
+  const said = words.flatten(tables, 'en', podcast);
+  assert.strictEqual(said['chapters.new'], 'New segment');
+  assert.strictEqual(said['book.opening'], 'Intro');
+  assert.doesNotMatch(Object.keys(podcast).map((k) => said[k]).join(' '), /chapter/i);
+});
+
+test('the menus offer what the open project is for', () => {
+  const ids = (purpose, open = true) => menuTemplate({ t: (k) => k, run: () => {}, settings: clean({}), version: '1', open, purpose })
+    .filter((m) => m.submenu).map((m) => [m.id, m.submenu.map((i) => i.id).filter(Boolean)]);
+  const of = (purpose, open) => Object.fromEntries(ids(purpose, open));
+  assert.ok(!('show' in of('audiobook')) && of('audiobook').book.includes('exportAudiobook'));
+  assert.ok(!('show' in of('recording')) && !('book' in of('recording')));
+  const podcast = of('podcast');
+  assert.ok(podcast.book.includes('newChapter') && !podcast.book.includes('exportAudiobook') && !podcast.book.includes('checkAcx'));
+  assert.ok(podcast.show.includes('chooseCover') && !podcast.book.includes('chooseCover'));
+  assert.ok(of(null).book.includes('exportAudiobook') && of(null).show.includes('exportEpisode'));
+  assert.ok(of('audiobook').file.includes('closeProject') && !of(null, false).file.includes('closeProject'));
 });

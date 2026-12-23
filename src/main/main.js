@@ -14,7 +14,7 @@ const api = require('./api');
 const words = require('../core/words');
 const { Settings, remembered } = require('../core/settings');
 const whatsNew = require('../core/whats-new');
-const { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups } = require('../core/commands');
+const { COMMANDS, CHOICES, menuTemplate, forProject, withUpdate, named, themeGroups } = require('../core/commands');
 const { list: themeList } = require('../core/themes');
 const { list: lookList } = require('../core/looks');
 const { list: fontList } = require('../core/fonts');
@@ -169,6 +169,7 @@ function open() {
     choose: chooser(),
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
     practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
+    draftsDir: path.join(app.getPath('userData'), 'drafts'),
     // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.
     // Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy is.
     fetchFile: async (url) => {
@@ -196,6 +197,7 @@ function open() {
 
   const settings = new Settings(api.disk, path.join(app.getPath('userData'), 'settings.json'));
   const tables = words.load(api.disk);
+  const podcast = words.loadPodcast(api.disk);
   // App Link. Under test, and never in a built app, RTAS_LINK_ANSWER answers its questions as a person would: yes or no.
   const answers = !app.isPackaged && ['yes', 'no'].includes(process.env.RTAS_LINK_ANSWER) ? { answer: process.env.RTAS_LINK_ANSWER, plainKeys: true } : null;
   const say = (key, values = {}) => {
@@ -213,13 +215,14 @@ function open() {
   const ui = () => {
     const value = settings.value;
     const lang = words.pickLanguage(value.language, app.getLocale());
-    const flat = words.flatten(tables, lang);
+    const project = service.openKind();
+    const flat = words.flatten(tables, lang, project.purpose === 'podcast' ? podcast : {});
     const t = (key, values = {}) => (flat[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
     const version = app.getVersion();
     const update = updater?.status() ?? null;
-    Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ t, run, settings: value, version, update, mac: process.platform === 'darwin' })));
+    Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ t, run, settings: value, version, update, mac: process.platform === 'darwin', ...project })));
     const commands = [
-      ...COMMANDS.filter(Boolean).map((command) => withUpdate(command, update, t)).map(([id, menu, key, keys, label]) => ({ id, label: label ?? t(key, { version }), group: t(`menu.${menu}`), keys: keys?.replace('CmdOrCtrl', process.platform === 'darwin' ? '⌘' : 'Ctrl') ?? '' })),
+      ...COMMANDS.filter(Boolean).map((command) => forProject(command, project)).filter(Boolean).map((command) => withUpdate(command, update, t)).map(([id, menu, key, keys, label]) => ({ id, label: label ?? t(key, { version }), group: t(`menu.${menu}`), keys: keys?.replace('CmdOrCtrl', process.platform === 'darwin' ? '⌘' : 'Ctrl') ?? '' })),
       ...CHOICES.map((c) => ({ id: c.id, label: named(t, c.key, c.name), group: t(`menu.${c.group}`), keys: '' })),
       { id: 'colorSafe', label: t('menu.colorSafe'), group: t('menu.view'), keys: '' },
       { id: 'explain', label: t('menu.explain'), group: t('menu.view'), keys: '' },
@@ -227,7 +230,7 @@ function open() {
     const themes = { groups: themeGroups(t), themes: themeList.themes.map(({ id, group, tone, swatch }) => ({ id, group, tone, swatch })) };
     // The shared lists, whole, for the picker: it draws the colours, looks and typefaces from them (README, section 9).
     const shared = { themes: themeList, looks: lookList, fonts: fontList };
-    return { settings: value, version, commands, themes, shared, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english } };
+    return { settings: value, version, commands, themes, shared, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english, podcast: project.purpose === 'podcast' } };
   };
   const trusted = (handler) => (event, ...args) => {
     if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed');

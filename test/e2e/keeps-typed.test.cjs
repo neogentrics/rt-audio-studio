@@ -108,6 +108,18 @@ test('what is typed is kept on every way out, and outside changes are not writte
     assert.strictEqual(details().author, 'Quit Author');
   });
 
+  // Signing out of Linux ends the app with no close event: ending it outright is the same as far as the app can tell.
+  await t.test('ended with no chance to save, the words are back at the next start', async () => {
+    await openAgain();
+    await typeIn('detail-author', 'Signed Out');
+    await eventually(() => fs.readdirSync(path.join(profile, 'drafts')).some((n) => n.endsWith('.json')), 'the copy');
+    await app.kill();
+    await launch();
+    await app.until(`document.getElementById('detail-author').value === 'Signed Out' && !document.getElementById('workspace').hidden`, 'the words, back');
+    assert.strictEqual(details().author, 'Signed Out');
+    await closed(closeWindow, 'after they are back');
+  });
+
   await t.test('when it can’t be saved the window stays open and says why', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
     await openAgain();
     await typeIn('detail-narrator', 'Held');

@@ -8,6 +8,7 @@
  "help": ["Help","Ayuda","Aide","Hilfe"],
  "newProject": ["New project","Proyecto nuevo","Nouveau projet","Neues Projekt"],
  "openProject": ["Open project","Abrir proyecto","Ouvrir un projet","Projekt öffnen"],
+ "closeProject": ["Close project","Cerrar el proyecto","Fermer le projet","Projekt schließen"],
  "import": ["Bring in audio","Importar audio","Importer de l’audio","Audio einlesen"],
  "export": ["Export","Exportar","Exporter","Exportieren"],
  "preferences": ["Preferences…","Preferencias…","Préférences…","Einstellungen…"],

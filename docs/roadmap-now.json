@@ -1,7 +1,7 @@
 {
   "now": {
-    "title": "1.6.0 is out. 1.7, the tabbed workspace, is next.",
-    "note": "1.6.0 is released for Windows, Mac and Linux (22 December 2026): a start screen, a project that says what it is for, one toolbar, a calmer project screen, tooltips that go away, a readable What's new window, and the shared theme at v0.7.0 with every look across the whole window, six typefaces and adding your own font. It is tested by the automated tests only: not tried on a real Windows or Mac screen, with a real screen reader or on a real touch screen. The builds are unsigned, so your computer warns you the first time.",
+    "title": "1.6.3 is out. 1.7, the tabbed workspace, is next.",
+    "note": "1.6.3 is released for Windows, Mac and Linux (23 December 2026): a podcast project that looks like a podcast (segments, intro and outro, no audiobook sections), File → Close project, i buttons whose boxes close when you move away, a Help Center that grows with the window, and an .rpm for Fedora. It is tested by the automated tests only: not tried on a real Windows or Mac screen, with a real screen reader or on a real touch screen. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {
         "title": "Next: 1.7, tabs and a quiet room",
@@ -10,6 +10,18 @@
       {
         "title": "Asked for, not started: recording several inputs",
         "text": "Record from several microphones or capture devices at once, each on its own track, and keep two voices from landing on the same track. Today the app records one input into one take. With separate microphones this is straightforward. Pulling overlapping voices apart from a single microphone is hard, so it gets research first (quality, speed and licences, with no GPL or AGPL) and nothing is promised until that is done. Bugs come first."
+      },
+      {
+        "title": "Fixed in 1.6.3 (23 December 2026)",
+        "text": "Your five notes from Windows: the i instead of the eye, pop-ups that close when you leave them, the Theme button, the Help Center at full screen, and a podcast screen with nothing of the audiobook’s on it."
+      },
+      {
+        "title": "Fixed in 1.6.2 (23 December 2026)",
+        "text": "Nothing you type is lost: it saves as you go, the window stays open if it can’t save, and a file changed outside the app is kept as a copy instead of being written over."
+      },
+      {
+        "title": "Next fixes, 1.6.4",
+        "text": "The shared close guard, so signing out of or shutting down Windows also waits for your work to be saved, and the shared check that says which Windows versions are supported."
       },
       {
         "title": "Fixed in 1.5.1 (released 16 December 2026)",

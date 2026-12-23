@@ -180,7 +180,8 @@ function toolbar() {
 }
 
 function render(next, first = false) {
-  const languageChanged = ui && ui.pack.lang !== next.pack.lang;
+  // A podcast has words of its own, so moving to or from one redraws them as a change of language does.
+  const languageChanged = ui && (ui.pack.lang !== next.pack.lang || ui.pack.podcast !== next.pack.podcast);
   ui = next;
   if (first || languageChanged) t.use(ui.pack);
   applyTheme();
@@ -194,6 +195,8 @@ function render(next, first = false) {
 }
 
 async function change(changes) { render(await rt.setSettings(changes)); }
+// Another project, or another kind of one: the menus, the palette and the words follow it.
+document.addEventListener('rt:kind', async () => render(await rt.ui()));
 
 // ---- The theme button ----
 

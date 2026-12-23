@@ -29,8 +29,11 @@ function pickLanguage(setting, systemLocale = '') {
   return has(base) ? base : 'en';
 }
 
-/** One language as { 'feature.key': text }, with product names filled in. */
-function flatten(tables, lang) {
+/** The words a podcast uses in place of a book's: segments for chapters, intro and outro for the credits. */
+const loadPodcast = (disk, dir = path.join(__dirname, '..', 'words')) => JSON.parse(disk.readFile(path.join(dir, 'segment.json')).toString('utf8'));
+
+/** One language as { 'feature.key': text }, with product names filled in. `over` replaces lines by their full key. */
+function flatten(tables, lang, over = {}) {
   const at = Math.max(0, LANGUAGES.findIndex((l) => l.code === lang));
   const out = {};
   for (const [feature, table] of Object.entries(tables)) {
@@ -38,9 +41,10 @@ function flatten(tables, lang) {
       out[`${feature}.${key}`] = row[at].replace(/\{(\w+)\}/g, (whole, name) => PRODUCTS[name] ?? whole);
     }
   }
+  for (const [key, row] of Object.entries(over)) out[key] = row[at].replace(/\{(\w+)\}/g, (whole, name) => PRODUCTS[name] ?? whole);
   return out;
 }
 
 const direction = (lang) => (RIGHT_TO_LEFT.has(lang) ? 'rtl' : 'ltr');
 
-module.exports = { LANGUAGES, FEATURES, PRODUCTS, load, pickLanguage, flatten, direction };
+module.exports = { LANGUAGES, FEATURES, PRODUCTS, load, loadPodcast, pickLanguage, flatten, direction };

@@ -39,6 +39,7 @@ body[data-project="none"] .toolbar [data-when="project"], body[data-project="ope
 .toolbar .tb-btn, #prefsX { display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; background: transparent; border-color: transparent; color: var(--text); }
 .toolbar .tb-btn svg, #prefsX svg { width: 20px; height: 20px; flex: none; }
 .toolbar .tb-btn span { display: none; }
+#themeButton span { display: inline !important; }
 #tools.names .tb-btn span { display: inline; }
 #tools.small .tb-btn { padding: 2px 4px; } #tools.small svg { width: 15px; height: 15px; }
 
@@ -117,7 +118,13 @@ fieldset { border: 1px solid var(--rule); border-radius: 7px; margin: 0; }
 #toolList li { display: flex; gap: 6px; align-items: center; } #toolList label { margin-inline-end: auto; }
 
 #tutorial { margin: 8px 16px 0; padding: 10px 14px; background: var(--page); border: 2px solid var(--accent); border-radius: var(--radius); display: grid; gap: 8px; }
-.helpColumns { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 12px; }
+/* The Help Center takes the window's room: the topics and the page each scroll on their own. */
+#help { width: min(1200px, 94vw); height: 88vh; max-height: 88vh; }
+#help[open] { display: flex; flex-direction: column; align-items: stretch; overflow: hidden; }
+#help > form { align-self: start; }
+.helpColumns { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(180px, 300px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+#helpList, #helpPage { overflow: auto; min-height: 0; padding: 2px; }
+#helpPage p, #helpPage li { max-width: 80ch; }
 #helpList { display: grid; gap: 4px; align-content: start; } #helpList button { text-align: start; }
 #helpPage { display: grid; gap: 8px; align-content: start; }
 #helpPage div { display: grid; gap: 6px; justify-items: start; } #helpPage ul, #helpPage ol { margin: 0; padding-inline-start: 20px; }

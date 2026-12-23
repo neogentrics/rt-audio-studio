@@ -35,7 +35,7 @@
   <h1 id="projectName"></h1>
   <div class="toolbar-end">
   <button id="exportTool" class="tb-btn" data-explained-by="toolbar" data-tool="export" data-when="project" data-t-label="menu.export" data-t-title="menu.export"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M4 17v4h16v-4"/></svg><span data-t="menu.export"></span></button>
-  <button id="themeButton" data-explain="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  <button id="themeButton" data-explain="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span data-t="prefs.themeWord">Theme</span></button>
   </div>
 </header>
 <div id="themePop" class="popover" role="dialog" data-t-label="prefs.themeButton" hidden>
@@ -286,6 +286,8 @@
     </section>
     <section id="bookPanel" data-tab="details" aria-labelledby="bookTitleHeading" hidden>
       <h2 id="bookTitleHeading" data-explain="bookPanel" data-t="book.title"></h2>
+      <span id="detailsHome" hidden></span>
+      <div id="detailsBlock">
       <div class="row">
         <label><span data-t="book.bookTitle"></span> <input id="detail-title" data-explain="detail-title" data-detail="title" maxlength="120"></label>
         <label><span data-t="book.author"></span> <input id="detail-author" data-explain="detail-author" data-detail="author" maxlength="120"></label>
@@ -294,17 +296,21 @@
         <button id="saveDetails" data-explain="saveDetails" data-t="book.saveDetails"></button>
       </div>
       <p id="detailsState" class="small" aria-live="polite"></p>
+      </div>
       <div id="reminders">
         <p data-t="book.openingSay"></p>
         <p data-t="book.closingSay"></p>
         <p id="yourDetails"></p>
         <p data-t="book.howCredits"></p>
       </div>
+      <span id="coverHome" hidden></span>
+      <div id="coverBlock">
       <h3 data-t="book.cover" data-explain="cover"></h3>
       <div class="row">
         <button id="coverChoose" data-explain="coverChoose" data-t="book.coverChoose"></button>
         <button id="coverRemove" data-explain="coverRemove" data-t="book.coverRemove"></button>
         <span id="coverState" aria-live="polite"></span>
+      </div>
       </div>
       <h3 data-t="book.sample" data-explain="sample"></h3>
       <p data-t="book.sampleSay"></p>
@@ -350,6 +356,7 @@
     <section id="showPanel" data-tab="details" aria-labelledby="showTitle" hidden>
       <h2 id="showTitle" data-explain="showTitle" data-t="show.title"></h2>
       <p data-t="show.say"></p>
+      <span class="panel-end" hidden></span>
       <div class="row">
         <span id="introState" aria-live="polite"></span>
         <button id="introChoose" data-explain="introChoose" data-t="show.introChoose"></button>
@@ -378,6 +385,7 @@
       <div><label for="episodeNotes" data-t="episode.notes"></label></div>
       <textarea id="episodeNotes" data-explain="episodeNotes" data-explain-name="episode.notes" rows="5" cols="70" maxlength="20000"></textarea>
       <div class="row"><button id="saveNotes" data-explain="saveNotes" data-t="episode.saveNotes"></button> <span id="notesState" class="small" aria-live="polite"></span></div>
+      <span class="panel-end" hidden></span>
       <h3 data-t="show.musicTitle" data-explain="musicTitle"></h3>
       <p class="small" data-t="show.musicSay"></p>
       <div class="row">

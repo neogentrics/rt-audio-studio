@@ -136,6 +136,8 @@ Waiting for the owner. The suite proposes that `hello` also returns `kinds`, so 
 
 ✅ **Chosen 1 December 2026:** the box's eight seconds start only when the pointer and the keyboard focus have both left it, because WCAG 1.4.13 says words shown on hover or focus must stay until the person moves away or dismisses them; `Esc` still closes it at once.
 
+**Changed 23 December 2026 (1.6.3):** the owner found the eight seconds looked stuck. The box now closes as soon as both have left it, after the moment it takes to move from the button onto the box, so it still stays while either is on it; a click anywhere else closes it too. The buttons show a letter i, not an eye.
+
 ### 31. Two kinds of copy update themselves
 
 ✅ **Chosen 1 December 2026:** the installed Windows app and the Linux AppImage update themselves, with `electron-updater` as RT Markdown Reader does. The Windows Portable file, the `.deb` and the Mac app keep *Check for Updates* and a download link, because macOS only lets a signed app replace itself. A finished version is never updated to a pre-release. Two things are this app's own: it won't restart while recording or writing a file, and it sends a blank ID with every check in place of the random one the library keeps. See [the library record](design/audio-libraries.md).

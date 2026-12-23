@@ -1,7 +1,7 @@
 {
   "name": "rt-audio-studio",
   "productName": "RT Audio Studio",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Make audiobooks and podcasts on your own computer, for Windows, macOS and Linux.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -104,12 +104,21 @@
         "dmg"
       ]
     },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "rpm": {
+      "fpm": [
+        "--rpm-rpmbuild-define=_build_id_links none"
+      ]
+    },
     "linux": {
       "icon": "build/icon.png",
       "category": "AudioVideo",
       "target": [
         "AppImage",
-        "deb"
+        "deb",
+        "rpm"
       ],
       "artifactName": "RTAudioStudio-${version}-linux-${arch}.${ext}",
       "maintainer": "Recon Towers Dev Department <author@neogentrics.com>",
