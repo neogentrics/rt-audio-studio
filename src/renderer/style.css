@@ -223,6 +223,10 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 .off-tab { display: none !important; }
 /* Away from the list of takes the parts have the whole width. */
 main[data-tab-now]:not([data-tab-now="recordings"]) { grid-template-columns: minmax(0, 1fr); }
+/* One tab's parts at a time, so each has the whole width: in two columns a part on its own left half the window empty.
+   Sentences stay a readable length. */
+main[data-tab-now] .panels > section { grid-column: 1 / -1; }
+main[data-tab-now] .panels > section p { max-width: 90ch; }
 /* The list of chapters and takes holds what is in it. In a wide typeface the "Recording files" choice and "Bring in audio" ran out
    of the card and were cut off by the panel beside it, with their eyes. */
 .side { min-width: 0; grid-template-columns: minmax(0, 1fr); }
