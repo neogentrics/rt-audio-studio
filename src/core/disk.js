@@ -5,14 +5,62 @@
 // Pass a different `fs` to test failures: a full disk, a file that won't open, a write that stops part-way.
 const nodeFs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
+
+const digest = (data) => crypto.createHash('sha256').update(data).digest('hex');
+const two = (n) => String(n).padStart(2, '0');
 
 class Disk {
   constructor({ fs = nodeFs } = {}) {
     this.fs = fs;
+    this.guarded = null;          // the open project's folder, whose .json files are watched for changes made outside
+    this.seen = new Map();        // file → what it held when the app first read it, or last wrote it
+    this.onOutside = null;        // told { file, copy } when such a change is found and kept
+  }
+
+  /**
+   * Watch the project files in `dir` (v1.6.2), so that a change made outside the app is never written over without being
+   * kept. Watching a folder again starts afresh.
+   */
+  guard(dir) {
+    this.guarded = dir ? path.resolve(dir) + path.sep : null;
+    this.seen.clear();
+  }
+
+  watched(file) {
+    return !!this.guarded && file.endsWith('.json') && path.resolve(file).startsWith(this.guarded);
   }
 
   readFile(file) {
-    return this.fs.readFileSync(file);
+    const data = this.fs.readFileSync(file);
+    if (this.watched(file) && !this.seen.has(path.resolve(file))) this.seen.set(path.resolve(file), digest(data));
+    return data;
+  }
+
+  /**
+   * Before a watched file is replaced: if it has changed since the app saw it, put what it holds now beside it, under a
+   * name of its own. If that copy can't be made, nothing is replaced.
+   */
+  keepOutsideChange(file, next) {
+    if (!this.seen.has(file)) return null;
+    let now;
+    try { now = this.fs.readFileSync(file); } catch (err) { if (err.code === 'ENOENT') return null; throw err; }
+    if (digest(now) === this.seen.get(file) || now.equals(Buffer.from(next))) return null;
+    const { dir, name, ext } = path.parse(file);
+    const d = new Date();
+    const when = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`;
+    for (let n = 1; ; n++) {
+      const copy = path.join(dir, `${name} (changed outside ${when}${n > 1 ? ` ${n}` : ''})${ext}`);
+      let fd;
+      try { fd = this.fs.openSync(copy, 'wx'); } catch (err) { if (err.code === 'EEXIST' && n < 100) continue; throw err; }
+      try {
+        this.fs.writeFileSync(fd, now);
+        this.fs.fsyncSync(fd);
+      } finally {
+        this.fs.closeSync(fd);
+      }
+      return { file, copy };
+    }
   }
 
   exists(file) {
@@ -66,6 +114,8 @@ class Disk {
    * A crash leaves either the old file or the new one, never half of each.
    */
   writeFileAtomic(file, data) {
+    const key = this.watched(file) ? path.resolve(file) : null;
+    const kept = key ? this.keepOutsideChange(key, data) : null;
     const tmp = `${file}.${process.pid}.tmp`;
     const fd = this.fs.openSync(tmp, 'w');
     try {
@@ -76,6 +126,8 @@ class Disk {
     }
     this.fs.renameSync(tmp, file);
     this.syncDir(path.dirname(file));
+    if (key) this.seen.set(key, digest(data));
+    if (kept) this.onOutside?.(kept);
   }
 
   /** Flush a folder's list of files, where the system allows it (not on Windows). */

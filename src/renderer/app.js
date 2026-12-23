@@ -84,6 +84,8 @@
   }
 
   async function switchProject(make) {
+    // What was typed stays with the project it was typed in: if it can't be saved, that project stays open.
+    if (!(await saveTyped())) return;
     const state = await make();
     if (!state) return;
     await closeTake();
@@ -668,7 +670,7 @@
     for (const id of ['chapterName', 'renameChapter', 'chapterUp', 'chapterDown', 'joinChapter', 'deleteChapter']) {
       ($(id).closest('label') ?? $(id)).hidden = isCredits(chapter);
     }
-    if (document.activeElement !== $('chapterName')) $('chapterName').value = chapter.name;
+    fill($('chapterName'), chapter.name, chapter.id);
     $('chapterUp').disabled = index <= 0;
     $('chapterDown').disabled = index >= project.chapters.length - 1;
     $('joinChapter').disabled = index >= project.chapters.length - 1;
@@ -688,13 +690,13 @@
   function showBook(hasBook) {
     $('bookPanel').hidden = !hasBook;
     if (!hasBook) return;
-    for (const input of document.querySelectorAll('[data-detail]')) if (document.activeElement !== input) input.value = project.details?.[input.dataset.detail] ?? '';
+    for (const input of document.querySelectorAll('[data-detail]')) fill(input, project.details?.[input.dataset.detail] ?? '');
     $('yourDetails').textContent = yourDetails();
     $('sampleChapter').replaceChildren(...project.chapters.map((c) => new Option(c.name, c.id)));
     if (project.sample?.chapter) {
       $('sampleChapter').value = project.sample.chapter;
-      $('sampleStart').value = String(project.sample.start);
-      $('sampleLength').value = String(project.sample.seconds);
+      if (document.activeElement !== $('sampleStart')) $('sampleStart').value = String(project.sample.start);
+      if (document.activeElement !== $('sampleLength')) $('sampleLength').value = String(project.sample.seconds);
     }
     bookChoices();
     $('coverState').textContent = project.cover ? t('book.coverIs', { width: project.cover.width, height: project.cover.height }) : t('book.coverNone');
@@ -750,8 +752,9 @@
   function bookChoices() { $('bookKbpsLabel').hidden = $('bookFormat').value !== 'mp3'; }
 
   async function saveDetails() {
-    const details = Object.fromEntries([...document.querySelectorAll('[data-detail]')].map((i) => [i.dataset.detail, i.value]));
-    if (await chapterChange('details', { details }, { focus: 'saveDetails' })) $('detailsState').textContent = t('book.saved');
+    if (!(await saveTyped())) return;
+    $('detailsState').textContent = t('book.saved');
+    $('saveDetails').focus();
   }
   const saveSample = () => chapterChange('sample', { sample: { chapter: $('sampleChapter').value, start: Number($('sampleStart').value), seconds: Number($('sampleLength').value) } });
 
@@ -900,7 +903,11 @@
     say(t('chapters.moved', { name: moved.name, n: to + 1, total: project.chapters.length }));
   }
   const shift = (by) => { const c = selected(); if (c) moveChapter(c.id, project.chapters.indexOf(c) + by); };
-  const renameChapter = () => { if (selected()) chapterChange('rename', { id: chapterId, name: $('chapterName').value }); };
+  const renameChapter = () => {
+    if (!selected()) return;
+    if ($('chapterName').value.trim()) saveTyped();
+    else chapterChange('rename', { id: chapterId, name: '' });      // which says a chapter needs a name
+  };
   const addOpenTake = () => { if (selected() && take) chapterChange('addTake', { id: chapterId, take: take.id }, { reopen: true }); };
   const takeOutOpen = () => { if (take) chapterChange('takeOut', { clip: take.id }, { reopen: true }); };
   const joinChapter = async () => {
@@ -1487,7 +1494,7 @@
     }
     if (kind === 'episode') {
       $('episodeFrom').textContent = t('episode.from', { show: project.showName });
-      if (document.activeElement !== $('episodeNotes')) $('episodeNotes').value = project.notes;
+      fill($('episodeNotes'), project.notes);
       // Mono recordings are offered the mono level to begin with, once for each episode opened.
       if ($('episodeLevel').dataset.for !== project.dir) {
         $('episodeLevel').dataset.for = project.dir;
@@ -1552,11 +1559,106 @@
   }
 
   async function saveNotes() {
-    try {
-      showProject(await rt.episodeNotes($('episodeNotes').value));
-      $('notesState').textContent = t('episode.notesSaved');
-    } catch (err) { fail(err); }
+    if (await saveTyped()) $('notesState').textContent = t('episode.notesSaved');
   }
+
+  // ---- What's typed is kept (v1.6.2) ----
+  // The book's details, a chapter's name and the show notes are saved a moment after typing stops, on leaving the box, and
+  // before anything that would drop them: another project, restarting to update, closing the window.
+
+  const typedBoxes = () => [...document.querySelectorAll('[data-detail]'), $('chapterName'), $('episodeNotes')];
+  let typedTimer = 0;
+
+  /** Whether a box holds typing that isn't saved yet, in the project that's open. */
+  const unsaved = (box) => !!project && box.dataset.dir === project.dir && box.value !== box.dataset.kept;
+
+  /** Put the kept words in a box, unless it's being typed in or holds typing still to be saved. `of` is which chapter's. */
+  function fill(box, value, of = '') {
+    if (box.dataset.dir === project.dir && box.dataset.of === of) {
+      if (document.activeElement === box || unsaved(box)) return;
+    } else if (unsaved(box)) saveTyped();       // another chapter is about to be shown: its name box is wanted
+    box.value = value;
+    Object.assign(box.dataset, { kept: box.value, dir: project.dir, of });
+  }
+
+  /** What's typed and not saved, as the main process takes it, or null. */
+  function pendingTyped() {
+    const changes = {};
+    const details = [...document.querySelectorAll('[data-detail]')].filter(unsaved);
+    if (details.length) changes.details = Object.fromEntries(details.map((i) => [i.dataset.detail, i.value]));
+    // A chapter with its name box empty keeps the name it has, and one that's gone has no name to keep.
+    const name = $('chapterName');
+    if (unsaved(name) && name.value.trim() && project.chapters.some((c) => c.id === name.dataset.of)) changes.chapter = { id: name.dataset.of, name: name.value };
+    if (unsaved($('episodeNotes')) && project.kind === 'episode') changes.notes = $('episodeNotes').value;
+    return Object.keys(changes).length ? { dir: project.dir, ...changes } : null;
+  }
+
+  /** Save it now. False if it couldn't be, which has then been said. */
+  async function saveTyped() {
+    clearTimeout(typedTimer);
+    const changes = pendingTyped();
+    if (!changes) return true;
+    const sent = typedBoxes().filter(unsaved).map((box) => [box, box.value]);
+    try {
+      const state = await rt.fields(changes);
+      for (const [box, value] of sent) box.dataset.kept = value;
+      afterPointer(() => { if (state.project?.dir === project?.dir) redrawKept(state); });
+      return true;
+    } catch (err) {
+      say(t('project.notSaved', { why: reason(err) }));
+      return false;
+    }
+  }
+
+  // Redrawing replaces the buttons in the lists: not while one is being pressed, and the keyboard stays where it was.
+  let pointerHeld = false;
+  let waiting = null;
+  function afterPointer(work) {
+    if (pointerHeld) waiting = work;
+    else work();
+  }
+  addEventListener('pointerdown', () => { pointerHeld = true; }, true);
+  for (const type of ['pointerup', 'pointercancel']) {
+    addEventListener(type, () => {
+      pointerHeld = false;
+      const work = waiting;
+      waiting = null;
+      if (work) setTimeout(work);
+    }, true);
+  }
+  function redrawKept(state) {
+    const had = document.activeElement;
+    const { chapter, id } = had?.dataset ?? {};
+    showProject(state);
+    if (had && !had.isConnected) document.querySelector(chapter ? `[data-chapter="${chapter}"]` : `[data-id="${id}"]`)?.focus();
+  }
+
+  // ---- Project files changed outside the app, and closing ----
+
+  const changedOutside = [];
+  function showOutside(list) {
+    for (const one of list) if (!changedOutside.some((o) => o.copy === one.copy)) changedOutside.push(one);
+    if (!changedOutside.length) return;
+    $('outsideText').textContent = changedOutside.map((one) => t('project.changedOutside', one)).join(' ');
+    $('outsideNotice').hidden = false;
+    rt.outsideSeen(list.map((one) => one.copy));
+  }
+  rt.onOutside((one) => showOutside([one]));
+  $('outsideOk').addEventListener('click', () => { changedOutside.length = 0; $('outsideNotice').hidden = true; });
+
+  // However the window is closed, or the app quit, it goes only when what was typed is saved.
+  addEventListener('beforeunload', (event) => {
+    clearTimeout(typedTimer);
+    // A number box saves what's in it on losing the keyboard. The typed boxes are handed over here instead.
+    if (!typedBoxes().includes(document.activeElement)) document.activeElement?.blur?.();
+    const answer = rt.closing(pendingTyped());
+    if (answer.close) return;
+    event.preventDefault();
+    event.returnValue = false;
+    showOutside(answer.outside);
+    if (answer.why) say(t('project.notClosed', { why: reason(answer.why) }));
+    if (answer.stopped) setTimeout(() => stopRecording().catch(fail));
+  });
 
   async function copyText(text) {
     if (!text) return;
@@ -1763,6 +1865,10 @@
   $('showRecipe').addEventListener('change', () => rt.showSet({ recipe: $('showRecipe').value }).then(showProject).catch(fail));
   $('saveNotes').addEventListener('click', () => saveNotes());
   $('episodeNotes').addEventListener('change', () => saveNotes());
+  for (const box of typedBoxes()) {
+    box.addEventListener('input', () => { clearTimeout(typedTimer); typedTimer = setTimeout(saveTyped, 1000); });
+    if (box !== $('episodeNotes')) box.addEventListener('change', () => saveTyped());
+  }
   $('episodeFormat').addEventListener('change', episodeChoices);
   $('exportEpisode').addEventListener('click', () => exportEpisode());
   $('copyTimes').addEventListener('click', () => copyText(notesTimes));
@@ -1931,6 +2037,7 @@
       if (take) { clearReadings(); showRecipes(); showFacts(); showEdits(); exportChoices(); showPosition(true); }
     },
     /** Open another project, as the tutorial does for its practice one. */
+    saveTyped,
     show: async (state) => { await switchProject(async () => state); if (state.project.takes[0]) await selectTake(state.project.takes[0].id); },
   };
 })();

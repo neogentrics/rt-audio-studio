@@ -186,6 +186,11 @@ function open() {
       return handler(...args);
     });
   }
+  // Asked and answered at once, so the window can't go before what was typed in it is saved.
+  ipcMain.on('rt:closing', (event, changes) => {
+    if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) { event.returnValue = { close: true }; return; }
+    try { event.returnValue = service.closing(changes); } catch (err) { console.error(err); event.returnValue = { close: false, why: err.message, outside: [] }; }
+  });
   ipcMain.on('rt:recChunk', (event, samples) => { if (event.senderFrame?.url.startsWith(`${ORIGIN}/`)) service.recChunk(samples); });
   ipcMain.handle('rt:micAccess', () => (process.platform === 'darwin' && !fakeAudio() ? systemPreferences.askForMediaAccess('microphone') : true));
 
@@ -312,14 +317,16 @@ function open() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   // However the window goes, a take being recorded is finished and kept first.
-  win.on('close', () => service.shutDown());
+  // The window itself asks first (rt:closing). This is for a window that went without asking.
+  win.on('closed', () => service.shutDown());
   win.webContents.on('render-process-gone', () => service.shutDown());
-  app.on('before-quit', () => service.shutDown());
+  // Not before-quit: that comes before the window has had its say, and a quit it stops must leave a take running.
+  app.on('will-quit', () => service.shutDown());
   win.loadURL(`${ORIGIN}/index.html`);
   updater.start();
   // On only if the person turned it on before. Then, if another app's Link all started this one, it's asked about.
   linking.start().catch((err) => console.error(`App Link: ${err.message}`));
-  app.on('before-quit', () => { linking.stop(); });
+  app.on('will-quit', () => { linking.stop(); });
   const startedByLinkAll = linkAllFrom(process.argv);
   if (startedByLinkAll.asked) win.webContents.once('did-finish-load', () => { linking.linkAllAsked(startedByLinkAll).catch((err) => console.error(`App Link: ${err.message}`)); });
   if (process.env.RTAS_SMOKE) win.webContents.once('did-finish-load', () => { console.log('rtas: window loaded'); app.quit(); });
