@@ -1332,6 +1332,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Taken off again: it can't be switched on until it is fetched again.
     await app.tabTo('smartRemove');
     await app.press('Enter');
+    // The removal is asked of the main process: the buttons change once it is done.
+    await app.until(`!document.getElementById('smartGet').hidden`, 'smart noise removal taken off');
     assert.deepStrictEqual(fs.readdirSync(engines), []);
     assert.deepStrictEqual([await shown('smartGet'), await shown('smartRemove')], [true, false]);
     assert.strictEqual(await app.evaluate(`document.getElementById('fx-denoise').disabled`), true);
