@@ -1600,7 +1600,7 @@
       afterPointer(() => { if (state.project?.dir === project?.dir) redrawKept(state); });
       return true;
     } catch (err) {
-      fail(err);
+      say(t('project.notSaved', { why: reason(err) }));
       return false;
     }
   }
@@ -1644,7 +1644,8 @@
   // However the window is closed, or the app quit, it goes only when what was typed is saved.
   addEventListener('beforeunload', (event) => {
     clearTimeout(typedTimer);
-    document.activeElement?.blur?.();           // a number box saves what's in it on losing the keyboard
+    // A number box saves what's in it on losing the keyboard. The typed boxes are handed over here instead.
+    if (!typedBoxes().includes(document.activeElement)) document.activeElement?.blur?.();
     const answer = rt.closing(pendingTyped());
     if (answer.close) return;
     event.preventDefault();
