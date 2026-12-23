@@ -833,7 +833,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const probe = spawnSync('ffprobe', ['-v', 'error', '-show_chapters', '-of', 'json', mp3], { encoding: 'utf8' });
     if (probe.status === 0) {
       const found = JSON.parse(probe.stdout).chapters;
-      assert.deepStrictEqual(found.map((c) => c.tags.title), ['Intro', 'Chapter 1', 'Chapter 2', 'Outro']);
+      assert.deepStrictEqual(found.map((c) => c.tags.title), ['Intro', 'Segment 1', 'Segment 2', 'Outro']);
       found.forEach((c, i) => { near(Number(c.start_time) * 1000, chapters[i][0]); near(Number(c.end_time) * 1000, chapters[i][1]); });
       t.diagnostic('ffprobe read the same four chapters');
     } else assert.ok(!process.env.RTAS_REQUIRE_FFPROBE, 'ffprobe is required here and is not installed');
