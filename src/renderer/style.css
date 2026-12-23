@@ -217,7 +217,12 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 /* The tabs of an open project. Each part of the window says which tab it belongs to (data-tab); the others are off. */
 .tab-row { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .work-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.work-tabs [role="tab"] { padding: 8px 18px; }
+.work-tabs [role="tab"] { padding: 8px 18px; position: relative; }
+/* Where a dragged tab will land. */
+.work-tabs [role="tab"].drop-before::before, .work-tabs [role="tab"].drop-after::after { content: ""; position: absolute; top: -3px; bottom: -3px; width: 4px; border-radius: 2px; background: var(--accent); }
+.work-tabs [role="tab"].drop-before::before { inset-inline-start: -6px; }
+.work-tabs [role="tab"].drop-after::after { inset-inline-end: -6px; }
+@media (forced-colors: active) { .work-tabs [role="tab"].drop-before::before, .work-tabs [role="tab"].drop-after::after { background: Highlight; forced-color-adjust: none; } }
 .work-tabs [role="tab"][aria-selected="true"] { border: 2px solid var(--accent); font-weight: 600; }
 .tab-empty { grid-column: 1 / -1; margin: 0; padding: 14px 16px; color: var(--text); background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--page-shadow); }
 .off-tab { display: none !important; }

@@ -60,6 +60,32 @@ test('an open project has tabs: Record first and Export last, one part at a time
     assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#workTabs [role="tab"]')].map((b) => b.getAttribute('aria-selected') + b.getAttribute('tabindex'))`).then((a) => a.filter((x) => x === 'true0').length), 1);
   });
 
+  await t.test('a tab can be dragged to another place, with a mark where it lands, and moved with Ctrl+Shift and an arrow', async () => {
+    const order = () => app.evaluate(`[...document.querySelectorAll('#workTabs [role="tab"]')].map((b) => b.dataset.go).join(' ')`);
+    const usual = 'record recordings edit cleanup details export';
+    // Drag Export over the left half of Record, look for the mark, then let go.
+    const marked = await app.evaluate(`(() => {
+      const from = document.getElementById('tab-export'), over = document.getElementById('tab-record'), data = new DataTransfer(), box = over.getBoundingClientRect();
+      const send = (el, type) => el.dispatchEvent(new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true, clientX: box.left + 2, clientY: box.top + 2 }));
+      send(from, 'dragstart'); send(over, 'dragover');
+      const mark = [over.className, getComputedStyle(over, '::before').width];
+      send(over, 'drop'); send(from, 'dragend');
+      return [...mark, document.querySelectorAll('.drop-before, .drop-after').length];
+    })()`);
+    assert.deepStrictEqual(marked, ['drop-before', '4px', 0]);
+    assert.strictEqual(await order(), 'export record recordings edit cleanup details');
+    assert.strictEqual(await app.evaluate(`localStorage.getItem('rtas-tab-order')`), JSON.stringify((await order()).split(' ')));
+    await app.evaluate(`document.getElementById('tab-record').click(); document.getElementById('tab-record').focus(); true`);
+    await app.press('ArrowLeft', { ctrl: true, shift: true });
+    assert.strictEqual(await order(), 'record export recordings edit cleanup details');
+    assert.strictEqual(await app.evaluate(`document.activeElement.id`), 'tab-record');
+    assert.strictEqual(await tabNow(), 'record');
+    await app.evaluate(`document.getElementById('tab-export').click(); document.getElementById('tab-export').focus(); true`);
+    for (let i = 0; i < 6; i++) await app.press('ArrowRight', { ctrl: true, shift: true });
+    assert.strictEqual(await order(), usual);
+    await app.evaluate(`document.getElementById('tab-record').click(); true`);
+  });
+
   await t.test('Export is a button beside the themes button, and the toolbar’s own row of tools no longer has a second one', async () => {
     const place = await app.evaluate(`(() => { const e = document.getElementById('exportTool'); const th = document.getElementById('themeButton'); return [e.closest('.toolbar-end') === th.closest('.toolbar-end'), !!(e.compareDocumentPosition(th) & Node.DOCUMENT_POSITION_FOLLOWING), e.getClientRects().length > 0, !!document.querySelector('#tools [data-tool="export"]')]; })()`);
     assert.deepStrictEqual(place, [true, true, true, false]);

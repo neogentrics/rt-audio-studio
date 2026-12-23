@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { TABS, tabsFor, resolve, move, belongs } = require('../src/renderer/tabs.js');
+const { TABS, tabsFor, resolve, move, belongs, arrange, place, nudge } = require('../src/renderer/tabs.js');
 const { load, flatten, LANGUAGES } = require('../src/core/words');
 
 test('the tabs come in the order Record, Recordings, Edit, Clean up, details, Export last; details only when there are some', () => {
@@ -71,4 +71,22 @@ test('every script and stylesheet the page asks for is one the app serves (one l
   // The shared parts and the vendor files are listed by name in their own lists.
   const own = asked.filter((file) => !file.includes('/'));
   for (const file of own) assert.ok(main.includes(`['/${file}',`), `${file} is served`);
+});
+
+test('a saved order is made whole: unknown and repeated names go, and a tab it lacks sits by its usual neighbour', () => {
+  assert.deepStrictEqual(arrange(null), TABS);
+  assert.deepStrictEqual(arrange('nonsense'), TABS);
+  assert.deepStrictEqual(arrange(['export', 'record', 'record', 'gone']), ['export', 'record', 'recordings', 'edit', 'cleanup', 'details']);
+});
+
+test('a tab can be put beside another, or stepped along the ones on screen, and the arrows then follow that order', () => {
+  const moved = place(TABS, 'export', 'record', false);
+  assert.deepStrictEqual(moved, ['export', 'record', 'recordings', 'edit', 'cleanup', 'details']);
+  assert.strictEqual(move('export', 'ArrowRight', true, moved), 'record');
+  assert.strictEqual(move('edit', 'Home', true, moved), 'export');
+  assert.strictEqual(place(TABS, 'edit', 'edit', true), TABS);
+  assert.deepStrictEqual(nudge(TABS, 'cleanup', 'ArrowRight', false), ['record', 'recordings', 'edit', 'details', 'export', 'cleanup']);
+  assert.strictEqual(nudge(TABS, 'record', 'ArrowLeft', true), TABS);
+  assert.strictEqual(nudge(TABS, 'export', 'ArrowRight', true), TABS);
+  assert.strictEqual(nudge(TABS, 'edit', 'Home', true), TABS);
 });
