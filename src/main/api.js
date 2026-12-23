@@ -20,7 +20,7 @@ const words = require('../core/words');
 const { M4bWriter, MAX_CHAPTERS } = require('../core/m4b');
 const M4B_KBPS = [96, 128, 160, 192];
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
-const { measure, InputCheck, LevelTotal, QUIET_DB } = require('../core/levels');
+const { measure, InputCheck, LevelTotal, QUIET_DB: SPEECH_DB } = require('../core/levels');
 const practiceBook = require('../core/practice');
 const shows = require('../core/show');
 const episodes = require('../core/episode');
@@ -248,7 +248,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const seconds = done.frames / done.take.sampleRate;
       if (chapter && done.frames && done.take.source === 'recorded') intoChapter(chapter, done.take.id);
       if (done.frames && done.take.source === 'recorded') applyShowRecipe(done.take);
-      const roomHeard = !!hush && hush.peakDb >= QUIET_DB;
+      const roomHeard = !!hush && hush.peakDb >= SPEECH_DB;
       if (done.take.source === 'roomtone' && seconds >= 1 && !roomHeard) {
         project.data.roomTone = done.take.id;
         try { project.save(); } catch { /* chosen until the project is closed */ }
