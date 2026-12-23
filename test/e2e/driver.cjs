@@ -120,6 +120,8 @@ async function drive(child, port) {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base, modifiers });
   };
   const type = async (text) => { for (const c of text) await press(c); };
+  /** Put the keyboard on an element (given as script), showing the tab it is on first, as a person would. */
+  const focus = (element) => evaluate(`(() => { const e = ${element}; window.Tabs?.reveal(e); e.focus(); return true; })()`);
   /** Move to a control with Tab alone. */
   const tabTo = async (id) => {
     await evaluate(`window.Tabs?.reveal(document.getElementById(${JSON.stringify(id)})); true`);
@@ -155,7 +157,7 @@ async function drive(child, port) {
     else { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }
   };
   const gone = new Promise((resolve) => (child.exitCode === null ? child.once('exit', resolve) : resolve(child.exitCode)));
-  return { send, evaluate, until, press, type, tabTo, newProjectAs, namesAll, problems, child, gone, close, kill: async () => { kill(); await gone; close(); } };
+  return { send, evaluate, until, press, type, tabTo, focus, newProjectAs, namesAll, problems, child, gone, close, kill: async () => { kill(); await gone; close(); } };
 }
 
 /** Every frame of an MP3: its bit rate and sample rate, and how many bytes after the tag belong to no frame. */
