@@ -12,5 +12,7 @@
  "isOpen": ["{name} is open.","{name} está abierta.","{name} est ouverte.","{name} ist geöffnet."],
  "bringingIn": ["Bringing in {name}.","Importando {name}.","Importation de {name}.","{name} wird eingelesen."],
  "broughtIn": ["Brought in {name} as a new take.","{name} se importó como toma nueva.","{name} a été importé comme nouvelle prise.","{name} wurde als neue Aufnahme eingelesen."],
- "importFailed": ["That file couldn’t be brought in. {why}","No se pudo importar el archivo. {why}","Impossible d’importer ce fichier. {why}","Diese Datei konnte nicht eingelesen werden. {why}"]
+ "importFailed": ["That file couldn’t be brought in. {why}","No se pudo importar el archivo. {why}","Impossible d’importer ce fichier. {why}","Diese Datei konnte nicht eingelesen werden. {why}"],
+ "changedOutside": ["{file} was changed outside this app. That version is kept in the project folder as “{copy}”, and your work was saved.","{file} se cambió fuera de esta aplicación. Esa versión se guarda en la carpeta del proyecto como «{copy}», y tu trabajo se ha guardado.","{file} a été modifié hors de cette application. Cette version est conservée dans le dossier du projet sous « {copy} », et votre travail a été enregistré.","{file} wurde außerhalb dieser App geändert. Diese Fassung liegt im Projektordner als „{copy}“, und deine Arbeit wurde gespeichert."],
+ "notClosed": ["Not closed, because what you typed couldn’t be saved. {why}","No se ha cerrado porque no se pudo guardar lo que escribiste. {why}","L’application reste ouverte, car votre saisie n’a pas pu être enregistrée. {why}","Nicht geschlossen, weil deine Eingabe nicht gespeichert werden konnte. {why}"]
 }

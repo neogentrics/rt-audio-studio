@@ -55,6 +55,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   let audiobook = null;          // an .m4b being made
   let batch = null;              // a book's files being exported: { folder, options, items, details }
   let checking = null;           // a folder being checked against a store: { folder, files, results, file }
+  const outside = [];            // project files changed outside the app, and kept, that the window hasn't said yet
+  disk.onOutside = ({ file, copy }) => {
+    const one = { file: path.basename(file), copy: path.basename(copy) };
+    outside.push(one);
+    send('rt:outside', one);
+  };
   const finishedPeaks = new Map();
   const gains = new Map();       // the loudness step's gain for a take as it stands, so it's worked out once
 
@@ -157,6 +163,9 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   function adopt(next) {
     closeProject();
     project = next;
+    // From here, what's in its files is remembered, so that a change made outside the app isn't written over unseen.
+    disk.guard(next.dir);
+    try { disk.readFile(path.join(next.dir, 'project.json')); } catch (err) { console.error(err.message); }
     try { recent.add({ dir: next.dir, name: next.data.name }); } catch (err) { console.error(err.message); }
     return { ...state(), recovered: (next.recovered || []).map((t) => ({ name: t.name, seconds: t.frames / t.sampleRate })) };
   }
@@ -474,6 +483,22 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       idle();
       shows.setMusic(disk, needProject(), music.checked(raw));
       return state();
+    },
+    /**
+     * What was typed and not yet saved (v1.6.2): only what changed. Unlike the other changes it may come while recording
+     * or exporting, since it touches no sound and nothing those are reading.
+     */
+    fields({ dir, details, chapter, notes } = {}) {
+      const p = needProject();
+      if (dir !== p.dir) throw new Error('That project isn’t open any more');
+      if (details) Book.load(disk, p).setDetails(details);
+      if (chapter) Book.load(disk, p).rename(chapter.id, chapter.name);
+      if (typeof notes === 'string') shows.setNotes(disk, p, notes);
+      return state();
+    },
+    /** The window has said these. */
+    outsideSeen(copies) {
+      for (let i = outside.length - 1; i >= 0; i--) if (copies.includes(outside[i].copy)) outside.splice(i, 1);
     },
     episodeNotes(text) {
       idle();
@@ -1032,6 +1057,21 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
 
   return {
     calls,
+    /**
+     * The window is about to go, and hands over what was typed and not yet saved (v1.6.2). It may go only if that is
+     * saved and nothing is left to tell; otherwise it stays, and says why.
+     */
+    closing(changes) {
+      try {
+        if (changes) calls.fields(changes);
+      } catch (err) {
+        return { close: false, why: err.message, outside: [...outside] };
+      }
+      if (outside.length) return { close: false, outside: [...outside] };
+      const stopped = !!recording;
+      this.shutDown();
+      return outside.length ? { close: false, outside: [...outside], stopped } : { close: true };
+    },
     /** What mustn't be cut off by a restart: 'recording', 'busy' with a file, or null. */
     busy: () => (recording ? 'recording' : exporting || importing || audiobook || batch ? 'busy' : null),
     recChunk(samples) {

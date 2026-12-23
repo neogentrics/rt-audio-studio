@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-23
+
+Nothing typed is lost, and a change made to your project outside the app isn't written over. Tested on Linux by the automated tests; **not tried on a Mac or on Windows by hand**.
+
+### In short
+- **What you type is kept.** Book details, chapter names and show notes save as you type, and when you close the app.
+- **Changes made outside are kept.** If another program changes a project file, its version is saved beside yours, and you're told.
+
+### Fixed
+- **Typed book details were lost on closing**, on opening another project, and on restarting to update, unless Enter or *Save* had been pressed; recording a take could put the old words back over them. They're now saved a second after you stop typing, on leaving the box, and before any of those. The same goes for a chapter's name and an episode's show notes.
+- **The window doesn't close over typing it can't save** (a full or read-only disk, or a drive that's gone). It stays open and says why.
+- **A project file changed outside the app** (a sync service, another computer, an editor) was silently written over by the app's next save. Now the changed version is first copied beside it, as `name (changed outside date time).json`, and a message says so. The app does not merge the two.
+
 ## [1.6.1] - 2026-12-22
 
 Four things found on the first real use of 1.6.0, on a Mac. Tested on Windows, Mac and Linux by the automated tests; **the tooltip fix is my reading of the cause and has not been tried on a Mac**.
