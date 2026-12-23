@@ -142,6 +142,10 @@ function unpackLinux(release, into) {
       const dir = fs.mkdtempSync(path.join(into, 'deb-'));
       run('dpkg-deb', ['-x', full, dir]);
       out.push({ label: file, dir: path.join(dir, 'opt', NAME) });
+    } else if (file.endsWith('.rpm')) {
+      const dir = fs.mkdtempSync(path.join(into, 'rpm-'));
+      run('sh', ['-c', 'rpm2cpio "$1" | cpio -idm --quiet', 'sh', full], dir);
+      out.push({ label: file, dir: path.join(dir, 'opt', NAME) });
     }
   }
   return out;

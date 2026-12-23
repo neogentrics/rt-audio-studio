@@ -111,16 +111,18 @@ Applications. The app isn't code-signed, so macOS stops it at first. On macOS 15
 **System Settings → Privacy & Security** and choose **Open Anyway**. Before macOS 15, right-click the app and choose **Open**.
 The first time you record, macOS asks to let the app use the microphone.
 
-**Linux.** Download `…-linux-x86_64.AppImage`, or the `.deb` for Debian, Ubuntu and related systems:
+**Linux.** Download `…-linux-x86_64.AppImage`, the `.deb` for Debian, Ubuntu and related systems, or the `.rpm` for Fedora:
 
 ```bash
 sudo apt install ./RTAudioStudio-<version>-linux-amd64.deb
 ```
 
-The AppImage needs FUSE 2 on Ubuntu 24.04: `sudo apt install libfuse2t64`.
+```bash
+sudo dnf install ./RTAudioStudio-<version>-linux-x86_64.rpm
+```
 
 **Updates.** From 1.4.0, the Windows Setup install and the Linux AppImage download new versions by themselves and offer
-*Restart to update*. The Portable file, the `.deb` and the Mac app don't: *Help → Check for Updates* tells you when a newer
+*Restart to update*. The Portable file, the `.deb`, the `.rpm` and the Mac app don't: *Help → Check for Updates* tells you when a newer
 build is out, and you install it over the old one. Coming from 1.0.0, you install 1.4.0 by hand once. Your projects aren't
 touched.
 

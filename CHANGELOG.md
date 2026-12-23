@@ -6,6 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-23
+
+### In short
+
+- **A podcast looks like a podcast.** It shows segments, intro and outro, and none of the audiobook’s sections.
+- **Close project.** File → Close project takes you back to the start screen.
+- **Explanations are i buttons.** Their boxes close when you move away or click elsewhere.
+- **A bigger Help Center.** It grows with the window, and the Theme button now says Theme.
+- **Fedora.** There is an .rpm, and the AppImage no longer needs libfuse2.
+
+### Changed
+
+- A podcast project says segments where a book says chapters, shows no audiobook sections or menu items, and keeps its cover and details in the show or episode panel. An audiobook has no podcast menu; a plain recording has neither. (#47)
+- The small eye beside each control is now a letter i. (#43)
+- The box it opens closes as soon as the pointer and keyboard have left it, or on a click anywhere else, instead of about eight seconds later. (#44)
+- The Theme button has the icon the other Recon Towers apps use, with the word Theme. (#45)
+- The Help Center takes the room the window has, and its list of topics scrolls on its own. (#46)
+
+### Added
+
+- File → Close project.
+- An .rpm for Fedora beside the .deb and the AppImage. The AppImage starts on a system without libfuse2.
+
 ## [1.6.2] - 2026-12-23
 
 Nothing typed is lost, and a change made to your project outside the app isn't written over. Tested on Linux by the automated tests; **not tried on a Mac or on Windows by hand**.

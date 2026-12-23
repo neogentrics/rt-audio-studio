@@ -44,7 +44,7 @@ jobs:
         include:
           - { name: windows, os: windows-latest, script: dist:win, files: "release/RTAudioStudio-*-Setup.exe\nrelease/RTAudioStudio-*-Setup.exe.blockmap\nrelease/RTAudioStudio-*-Portable.exe\nrelease/latest.yml" }
           - { name: macos, os: macos-latest, script: dist:mac, files: 'release/*.dmg' }
-          - { name: linux, os: ubuntu-latest, script: dist:linux, files: "release/*.AppImage\nrelease/*.deb\nrelease/latest-linux.yml" }
+          - { name: linux, os: ubuntu-latest, script: dist:linux, files: "release/*.AppImage\nrelease/*.deb\nrelease/*.rpm\nrelease/latest-linux.yml" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,6 +52,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: What builds an .rpm (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
 
       # The tests first: nothing is built for release if one fails.
       - run: npm test
@@ -144,10 +147,9 @@ jobs:
 
           - **Windows:** run the Setup file, or the Portable file, which needs no installing. If SmartScreen appears, choose *More info*, then *Run anyway*.
           - **Mac:** take `arm64` for Apple silicon, `x64` for an Intel Mac. Drag the app to Applications and open it. When macOS blocks it, on macOS 15 or later go to *System Settings → Privacy & Security* and choose *Open Anyway*. On macOS 14 or earlier, right-click the app and choose *Open*. Allow the microphone when asked.
-          - **Linux:** use the `.deb` if you can (`sudo apt install ./RTAudioStudio-….deb`). On systems that restrict user namespaces, Ubuntu 24.04 among them, the AppImage runs with Chromium's sandbox turned off; the `.deb` keeps it on.
-          - **AppImage needs FUSE 2 (libfuse2) on Ubuntu 24.04**, which doesn't install it: `sudo apt install libfuse2t64`.
+          - **Linux:** use the `.deb` (`sudo apt install ./RTAudioStudio-….deb`) or, on Fedora, the `.rpm` (`sudo dnf install ./RTAudioStudio-….rpm`) if you can. On systems that restrict user namespaces, Ubuntu 24.04 among them, the AppImage runs with Chromium's sandbox turned off; the `.deb` keeps it on.
 
-          From 1.4.0, the Windows Setup install and the Linux AppImage update themselves. The Portable file, the `.deb` and the Mac app don't: use *Help → Check for Updates*, download the next build and install it over this one. 1.0.0 can't update itself, so coming from it, install the new version by hand once.
+          From 1.4.0, the Windows Setup install and the Linux AppImage update themselves. The Portable file, the `.deb`, the `.rpm` and the Mac app don't: use *Help → Check for Updates*, download the next build and install it over this one. 1.0.0 can't update itself, so coming from it, install the new version by hand once.
 
           The `.m4b` audiobook file is made on Windows and Mac only. MP3 export uses LAME (LGPL); see *Open-source notices* in the About window.
           NOTES

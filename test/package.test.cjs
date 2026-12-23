@@ -15,7 +15,9 @@ test('the app’s id, and an installer of each kind on each system', () => {
   // The Windows build goes through the script that leaves the updater's helper program out.
   assert.strictEqual(pkg.scripts['dist:win'], 'node scripts/dist-win.cjs');
   assert.strictEqual(pkg.scripts['dist:mac'], 'electron-builder --mac dmg --arm64 --x64 --publish never');
-  assert.deepStrictEqual([build.win.target, build.mac.target, build.linux.target], [['nsis', 'portable'], ['dmg'], ['AppImage', 'deb']]);
+  assert.deepStrictEqual([build.win.target, build.mac.target, build.linux.target], [['nsis', 'portable'], ['dmg'], ['AppImage', 'deb', 'rpm']]);
+  // The AppImage starts on a system without libfuse2 (Fedora, Ubuntu 24.04).
+  assert.strictEqual(build.toolsets.appimage, '1.0.3');
   // The Linux build goes through the script that keeps GPL libraries out of the AppImage.
   assert.strictEqual(pkg.scripts['dist:linux'], 'node scripts/dist-linux.cjs');
   // Those scripts use parts of electron-builder that aren't a public promise, so the version is fixed.
