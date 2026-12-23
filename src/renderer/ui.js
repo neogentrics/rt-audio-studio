@@ -184,6 +184,10 @@ function render(next, first = false) {
   const languageChanged = ui && (ui.pack.lang !== next.pack.lang || ui.pack.podcast !== next.pack.podcast);
   ui = next;
   if (first || languageChanged) t.use(ui.pack);
+  // The one switch turns off every tip: the i buttons, and the names shown on hovering.
+  for (const el of document.querySelectorAll('[data-t-title]')) {
+    if (ui.settings.explain) el.title = t(el.dataset.tTitle); else el.removeAttribute('title');
+  }
   applyTheme();
   fillChoices(first || languageChanged);
   toolbar();

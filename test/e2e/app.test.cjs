@@ -603,6 +603,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.type('explain it icons');
     await app.press('Enter');
     await app.until(`document.documentElement.dataset.explain === 'off' && !document.getElementById('palette').open`, 'the eyes to go');
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('[data-t-title][title]').length`), 0, 'the hover names go with them');
     assert.strictEqual(await showing(), 0);
     assert.strictEqual(await box(), null);
     const quiet = await app.send('Accessibility.getFullAXTree');
@@ -617,6 +618,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.tabTo('explainOn');
     await app.press(' ');
     await app.until(`document.documentElement.dataset.explain === 'on'`, 'the eyes back');
+    await app.until(`document.querySelectorAll('[data-t-title][title]').length > 0`, 'the hover names back');
     await app.press('Escape');
     await app.press('Escape');
     await app.until(`!document.getElementById('prefs').open`, 'Preferences to close');
