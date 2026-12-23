@@ -78,6 +78,8 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themeChoices [data-sec="looks"] [role=radio]')].length`), 9, 'every look is in the picker');
 
   await app.newProjectAs('audiobook');
+  // The level is said in words until the figures are asked for.
+  await app.evaluate(`document.getElementById('levelFigures').click(); true`);
   await app.until(`!document.getElementById('workspace').hidden && /Peak/.test(document.getElementById('meterText').textContent)`, 'the microphone level');
   await app.until(`!document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');
   await app.evaluate(`window.__seconds = 0; window.rt.onRecStatus((s) => { window.__seconds = s.seconds; });`);
