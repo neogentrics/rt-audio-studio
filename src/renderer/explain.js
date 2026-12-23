@@ -148,6 +148,13 @@
     if (!on) hide();
   }
 
+  // The window goes to the background (another app, or a switch of windows): the box goes with it, and an eye that held the
+  // keyboard lets go. Otherwise the window coming back puts focus on that eye again, which opens its box with nobody near
+  // it, and the keyboard is "on" it so it never closes.
+  window.addEventListener('blur', () => {
+    hide();
+    if (document.activeElement?.classList.contains('eye')) document.activeElement.blur();
+  });
   box.addEventListener('pointerenter', () => { overBox = true; settle(); });
   box.addEventListener('pointerleave', () => { overBox = false; settle(); });
   document.addEventListener('focusin', (e) => {
