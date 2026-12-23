@@ -60,7 +60,7 @@ test('an open project has tabs: Record first and Export last, one part at a time
     assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#workTabs [role="tab"]')].map((b) => b.getAttribute('aria-selected') + b.getAttribute('tabindex'))`).then((a) => a.filter((x) => x === 'true0').length), 1);
   });
 
-  await t.test('Export is a button beside the themes button, and the toolbar's own row of tools no longer has a second one', async () => {
+  await t.test('Export is a button beside the themes button, and the toolbar’s own row of tools no longer has a second one', async () => {
     const place = await app.evaluate(`(() => { const e = document.getElementById('exportTool'); const th = document.getElementById('themeButton'); return [e.parentElement === th.parentElement, e.nextElementSibling === th, e.getClientRects().length > 0, !!document.querySelector('#tools [data-tool="export"]')]; })()`);
     assert.deepStrictEqual(place, [true, true, true, false]);
   });

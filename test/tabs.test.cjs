@@ -62,3 +62,13 @@ test('a command goes to the tab of the part it works on, and stays put when that
   const page = fs.readFileSync(require.resolve('../src/renderer/index.html'), 'utf8');
   for (const [command, id] of Object.entries(WORKS_ON)) assert.ok(page.includes(`id="${id}"`), `${command}: #${id} is in the page`);
 });
+
+test('every script and stylesheet the page asks for is one the app serves (one left out is a 404, and its feature never runs)', () => {
+  const page = fs.readFileSync(require.resolve('../src/renderer/index.html'), 'utf8');
+  const main = fs.readFileSync(require.resolve('../src/main/main.js'), 'utf8');
+  const asked = [...page.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^":]+\.(?:js|css))"/g)].map((m) => m[1].replace(/^\.?\//, ''));
+  assert.ok(asked.length > 8, 'the page asks for its scripts and styles');
+  // The shared parts and the vendor files are listed by name in their own lists.
+  const own = asked.filter((file) => !file.includes('/'));
+  for (const file of own) assert.ok(main.includes(`['/${file}',`), `${file} is served`);
+});

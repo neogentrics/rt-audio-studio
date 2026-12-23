@@ -54,6 +54,7 @@ const FILES = new Map([
   ['/ui.js', path.join(RENDERER, 'ui.js')],
   ['/look-parts.js', path.join(RENDERER, 'look-parts.js')],
   ['/help.js', path.join(RENDERER, 'help.js')],
+  ['/tabs.js', path.join(RENDERER, 'tabs.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
   // The What's new window, a self-contained part that other apps carry too.
   ...['whats-new.js', 'whats-new.css'].map((name) => [`/parts/whats-new/${name}`, path.join(RENDERER, 'parts', 'whats-new', name)]),
