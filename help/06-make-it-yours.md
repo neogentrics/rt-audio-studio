@@ -11,15 +11,15 @@ The theme button at the top right has the theme, look and typeface.
 
 [[prefs:#prefsPicker|Show the setting]]
 
-## Explain it: the eye icons
-Beside most labels and controls is a small eye. It explains the control in plain words, for someone who has never used a recording studio.
+## Explain it: the i buttons
+Beside most labels and controls is a small button with a letter i. It explains the control in plain words, for someone who has never used a recording studio.
 
-- Point at an eye, or press `Tab` to reach it, and its box opens.
-- The box stays while the pointer or the keyboard is on it. It goes by itself about eight seconds after you've moved away. `Esc` closes it sooner. If you've already gone on to another control with `Tab`, `Esc` also does what it normally would there.
-- For another look, press `Enter` on the eye, or point at it again.
-- Turn the eyes off or on in Preferences, or with **View → Explain It Icons**. With them off, `Tab` skips them.
+- Point at an i, or press `Tab` to reach it, and its box opens.
+- The box stays while the pointer or the keyboard is on it or on its i, and closes when you move away. A click anywhere else or `Esc` closes it too. If you've already gone on to another control with `Tab`, `Esc` also does what it normally would there.
+- For another look, press `Enter` on the i, or point at it again.
+- Turn the i buttons off or on in Preferences, or with **View → Explain It Icons**. With them off, `Tab` skips them.
 
-A screen reader reads each eye as *Explain* and the control's name, followed by the explanation.
+A screen reader reads each i as *Explain* and the control's name, followed by the explanation.
 
 [[prefs:#explainOn|Show the setting]]
 

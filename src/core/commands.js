@@ -10,6 +10,7 @@ const { ORDER } = require('./effects');
 const COMMANDS = [
   ['newProject', 'file', 'menu.newProject', 'CmdOrCtrl+N'],
   ['openProject', 'file', 'menu.openProject', 'CmdOrCtrl+O'],
+  ['closeProject', 'file', 'menu.closeProject'],
   null,
   ['import', 'file', 'menu.import', 'CmdOrCtrl+I'],
   ['export', 'file', 'menu.export', 'CmdOrCtrl+E'],
@@ -125,17 +126,37 @@ function withUpdate(command, update, t) {
   return ['restartUpdate', command[1], 'about.restartVersion', undefined, t('about.restartVersion', { version: update.version })];
 }
 
+// What only an audiobook has. A podcast keeps the rest of that menu, as segments.
+const BOOK_ONLY = new Set(['bookDetails', 'exportChapters', 'checkAcx', 'exportAudiobook']);
+
+/**
+ * A command as the open project offers it, or null when it doesn't. An audiobook has no podcast menu, a podcast none of
+ * the audiobook's own tools, a plain recording neither. With nothing open, or a project from before there were kinds,
+ * everything is offered.
+ */
+function forProject(command, { open = true, purpose = null } = {}) {
+  const [id, menu] = command;
+  if (id === 'closeProject') return open ? command : null;
+  if (purpose === 'recording' && (menu === 'book' || menu === 'show')) return null;
+  if (purpose === 'audiobook' && menu === 'show') return null;
+  if (purpose === 'podcast' && BOOK_ONLY.has(id)) return null;
+  if (purpose === 'podcast' && id === 'chooseCover') return [id, 'show', ...command.slice(2)];
+  return command;
+}
+
 /**
  * The menu bar, as a template for Electron's Menu. `t` gives the words, `run(id)` runs a command, and `mac` adds the
  * menus a Mac expects.
  */
-function menuTemplate({ t, run, settings, version, update = null, mac = false }) {
+function menuTemplate({ t, run, settings, version, update = null, mac = false, open = true, purpose = null }) {
   const items = (menu) => {
     const out = [];
     let gap = false;
     for (const c of COMMANDS) {
       if (!c) { gap = out.length > 0; continue; }
-      const [id, where, key, accelerator, label] = withUpdate(c, update, t);
+      const fitted = forProject(c, { open, purpose });
+      if (!fitted) continue;
+      const [id, where, key, accelerator, label] = withUpdate(fitted, update, t);
       if (where !== menu) continue;
       if (gap) out.push({ type: 'separator' });
       gap = false;
@@ -160,7 +181,7 @@ function menuTemplate({ t, run, settings, version, update = null, mac = false })
     ],
   });
   const role = (name) => ({ role: name, label: t(`menu.${name}`) });
-  return [
+  const template = [
     ...(mac ? [{ role: 'appMenu' }] : []),
     { id: 'file', label: t('menu.file'), submenu: [...items('file'), ...(mac ? [] : [{ type: 'separator' }, role('quit')])] },
     { id: 'edit', label: t('menu.edit'), submenu: [...items('edit'), { type: 'separator' }, role('cut'), role('copy'), role('paste'), role('selectAll')] },
@@ -174,6 +195,8 @@ function menuTemplate({ t, run, settings, version, update = null, mac = false })
     ...(mac ? [{ role: 'windowMenu' }] : []),
     { id: 'help', label: t('menu.help'), submenu: items('help') },
   ];
+  // A project's kind can leave a whole menu with nothing in it.
+  return template.filter((menu) => !menu.submenu || menu.submenu.length);
 }
 
-module.exports = { COMMANDS, CHOICES, menuTemplate, withUpdate, named, themeGroups };
+module.exports = { COMMANDS, CHOICES, menuTemplate, forProject, withUpdate, named, themeGroups };

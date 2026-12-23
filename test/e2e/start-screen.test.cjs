@@ -105,6 +105,15 @@ test('the start screen: a card with Open, New and Import and the recent projects
     assert.strictEqual(await seen('showPanel'), true);
     assert.strictEqual(await app.evaluate(`document.getElementById('recordStyle').value`), 'podcast');
     await app.namesAll('a podcast project');
+    assert.strictEqual(await seen('bookPanel'), false, 'nothing of the audiobook’s');
+    // File → Close project: back to the start screen, with what was typed saved first.
+    await app.evaluate(`const d = document.getElementById('detail-author'); d.focus(); d.value = 'Host'; d.dispatchEvent(new Event('input', { bubbles: true })); true`);
+    await app.press('k', { ctrl: true });
+    await app.until(`document.getElementById('palette').open`, 'the palette');
+    await app.type('close project');
+    await app.press('Enter');
+    await app.until(`document.getElementById('projectName').textContent === 'No project open' && document.getElementById('workspace').hidden`, 'the start screen');
+    assert.match(fs.readFileSync(path.join(show, 'chapters.json'), 'utf8'), /"Host"/, 'what was typed is kept');
     assert.deepStrictEqual(app.problems, []);
   });
 
