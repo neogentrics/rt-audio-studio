@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-23
+
+### In short
+
+- **Older Windows is told plainly.** The installer and the portable file name what is needed and stop before writing anything.
+- **What is supported.** 64-bit Windows 10 version 22H2 or later. A copy already installed keeps working.
+
+### Changed
+
+- The installer, and the portable file, turn away Windows older than 10 version 22H2, 32-bit Windows and server editions.
+
 ## [1.6.3] - 2026-12-23
 
 ### In short

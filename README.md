@@ -128,7 +128,7 @@ touched.
 
 ## What it runs on
 
-Electron, on Windows 10 or later, macOS 13 or later, and 64-bit Linux. It works with no internet, apart from the optional downloads and checks for a new version.
+Electron, on 64-bit Windows 10 version 22H2 or later (no server editions), macOS 13 or later, and 64-bit Linux. It works with no internet, apart from the optional downloads and checks for a new version.
 
 ## The plan
 

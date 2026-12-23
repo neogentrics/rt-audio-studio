@@ -21,6 +21,11 @@ const { list: fontList } = require('../core/fonts');
 const effects = require('../core/effects');
 const { ACX } = require('../core/store-check');
 const smartEngine = require('../core/denoise');
+const { checkSystem, refusePortable } = require('./core/system-check/system-check');
+
+// On a Windows that isn't supported, the portable file says so and closes before anything is read or written (the
+// installer turns it away itself: build/installer.nsh). A copy that's already installed carries on.
+if (refusePortable({ app, dialog, name: 'RT Audio Studio' })) return;
 
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer');
@@ -263,7 +268,7 @@ function open() {
   // The window names a link, never an address.
   ipcMain.handle('rt:openLink', trusted((which) => { if (Object.hasOwn(LINKS, which)) return shell.openExternal(LINKS[which]); return null; }));
   ipcMain.handle('rt:document', trusted((which) => (Object.hasOwn(DOCUMENTS, which) ? api.disk.readFile(path.join(ROOT, DOCUMENTS[which])).toString('utf8') : '')));
-  const selfUpdates = canSelfUpdate({ platform: process.platform, env: process.env, packaged: app.isPackaged });
+  const selfUpdates = canSelfUpdate({ platform: process.platform, env: process.env, packaged: app.isPackaged, supported: checkSystem().ok });
   updater = createUpdater({
     version: app.getVersion(),
     engine: selfUpdates ? require('electron-updater').autoUpdater : null,

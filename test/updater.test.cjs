@@ -10,6 +10,8 @@ const { menuTemplate } = require('../src/core/commands');
 
 test('only the installed Windows app and the AppImage update themselves', () => {
   const can = (platform, env = {}, packaged = true) => canSelfUpdate({ platform, env, packaged });
+  // A computer the installer would turn away is never updated by itself.
+  assert.strictEqual(canSelfUpdate({ platform: 'win32', env: {}, packaged: true, supported: false }), false);
   assert.strictEqual(can('win32'), true);
   assert.strictEqual(can('win32', { PORTABLE_EXECUTABLE_DIR: 'C:\\Tools' }), false, 'the portable file');
   assert.strictEqual(can('linux', { APPIMAGE: '/home/a/RTAudioStudio.AppImage' }), true);
