@@ -701,6 +701,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.press('Enter');
     };
     const pick = (file) => fs.writeFileSync(path.join(dialogs, 'pick.txt'), path.join(FIXTURES, file));
+    // An audiobook offers no podcast commands, so it's closed first (File → Close project).
+    await byName('close project');
+    await app.until(`document.getElementById('projectName').textContent === 'No project open'`, 'the start screen');
     await byName('new show');
     await app.until(`document.getElementById('projectName').textContent === 'Show' && !document.getElementById('showPanel').hidden`, 'the show');
     assert.ok(fs.existsSync(path.join(dialogs, 'Show.rtshow', 'show.json')));

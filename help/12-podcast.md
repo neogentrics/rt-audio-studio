@@ -1,17 +1,17 @@
 # Shows and episodes
 
-For a podcast. A **show** keeps what every episode shares, and a new **episode** starts with all of it in place. They're in the **Podcast** menu, and by name from `Ctrl+K`.
+For a podcast. A **show** keeps what every episode shares, and a new **episode** starts with all of it in place. They're in the **Podcast** menu, and by name from `Ctrl+K`, with no project open or in a podcast. From anywhere, **File → New project** offers **Podcast**, which makes a show.
 
 ## Make a show
-**New show…** makes a project that is a show. It opens like any project, with **The show** below the take:
+**New show…** makes a project that is a show. It opens with **The show** below the take, and a podcast's own words: **segments** where a book has chapters, and an intro and an outro. Nothing for audiobooks is on the screen. A segment is still written into the file as a chapter, which podcast apps can skip to.
 
 - **Choose the intro…** and **Choose the outro…** pick audio files, such as your music. They are copied, never changed, and they take the place of the intro or outro there was. The old one stays in the list of takes.
 - **Recipe for new recordings** is one of the recipes you saved under *Clean up*. Every new recording in an episode of this show gets it, as long as it can. Noise reduction needs room tone.
-- The cover and the title, author, narrator and series are under **The book**, as for any project.
+- The title, who it's by and the cover are under **The show** too, and under **The episode** in an episode.
 - **Music under speech** is under *The show*, and in each episode too. See below.
 
 ## Make an episode
-**New episode from show…** asks for the show's folder, then for a name for the episode. The episode is a new project that starts with a copy of the show's intro, outro, room tone, recipes, cover and details, and the episode's name as its title. It has no chapters yet. Make them as you would for a book: **New chapter**, then record or bring in audio. The show itself is never changed.
+**New episode from show…** asks for the show's folder, then for a name for the episode. The episode is a new project that starts with a copy of the show's intro, outro, room tone, recipes, cover and details, and the episode's name as its title. It has no segments yet: choose **New segment**, then record or bring in audio. The show itself is never changed.
 
 ## Music under speech
 Normally the intro plays, then your voice, then the outro, each on its own. Turn on **Fade the music under the voice** and the intro's music carries on under your first words, and the outro's music starts under your last, turned down by itself. Only the music is turned down. Your voice is never changed.
@@ -20,13 +20,13 @@ Normally the intro plays, then your voice, then the outro, each on its own. Turn
 - **Music level under the voice (dB)** is how quiet the music is while someone speaks. A bigger minus is quieter. −18 is a good start.
 - **Fade length (seconds)** is how long the music takes to go down under your voice, and to fade out at the end of the intro or come up after your last words.
 
-Set it on the show and every new episode starts with it, then change it in an episode if that one needs something else. It's off until you turn it on. The overlap makes the episode shorter by the time it shares, and the chapter times follow your voice: the first chapter starts where your first words do, and the outro where your last words end. It's tested with made-up tones. How a real piece of music sounds under a real voice is for your ears to judge.
+Set it on the show and every new episode starts with it, then change it in an episode if that one needs something else. It's off until you turn it on. The overlap makes the episode shorter by the time it shares, and the chapter times follow your voice: the first segment's chapter starts where your first words do, and the outro where your last words end. It's tested with made-up tones. How a real piece of music sounds under a real voice is for your ears to judge.
 
 ## The episode as one file
 **The episode** has what you need to publish it:
 
 - **What this episode is about** is kept with the episode, and goes at the top of the show notes.
-- **Export the episode** joins the intro, every chapter and the outro into one file, and sets the loudness of the whole episode together. Choose MP3, FLAC or WAV.
+- **Export the episode** joins the intro, every segment and the outro into one file, and sets the loudness of the whole episode together. Choose MP3, FLAC or WAV.
 - **Level:** Apple Podcasts asks for about −16 LUFS, give or take 1, with peaks no higher than −1 dB. That's the first choice. Apple says nothing about mono. **Mono: −19 LUFS** is the usual custom, 3 LU lower because a mono file plays from both sides at once. It's offered first when your recordings are mono. The peak limit is the same for both.
 - The intro, the chapters and the outro need the same sample rate and channels. Bring in music in the same kind of file as your voice.
 
