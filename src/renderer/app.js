@@ -697,7 +697,8 @@
     const podcast = project.purpose === 'podcast';
     const home = !podcast ? $('bookPanel') : project.kind === 'show' ? $('showPanel') : $('episodePanel');
     for (const [id, mark] of [['detailsBlock', 'detailsHome'], ['coverBlock', 'coverHome']]) {
-      if (!podcast) $(mark).after($(id));
+      // Moved only when it isn't there already: moving a box takes the keyboard out of it.
+      if (!podcast) { if ($(mark).nextElementSibling !== $(id)) $(mark).after($(id)); }
       else if ($(id).parentElement !== home) home.querySelector(':scope > .panel-end').before($(id));
     }
     // A narrator and a series belong to a book.

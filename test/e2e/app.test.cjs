@@ -754,7 +754,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.strictEqual(await app.evaluate(`document.getElementById('exportEpisode').disabled`), true, 'nothing to export yet');
     assert.deepStrictEqual(await app.evaluate(`['On', 'Overlap', 'Level', 'Fade'].map((n) => { const e = document.getElementById('episodeMusic' + n); return n === 'On' ? e.checked : e.value; })`), [true, '0.5', '-18', '2'], 'the show’s music settings came with the episode');
 
-    // Two chapters, each with a recording.
+    // Two segments, each with a recording.
     for (const [n, file] of [[1, 'tone.wav'], [2, 'tone.mp3']]) {
       await app.tabTo('newChapter');
       await app.press('Enter');
@@ -764,7 +764,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.press('Enter');
       await app.until(`document.querySelectorAll('#chapters > li [data-id]').length === ${n} && !document.getElementById('importAudio').disabled`, `a recording in chapter ${n}`);
     }
-    await app.until(`!document.getElementById('exportEpisode').disabled && document.getElementById('showNotesText').value.includes('Chapter 2')`, 'the show notes');
+    await app.until(`!document.getElementById('exportEpisode').disabled && document.getElementById('showNotesText').value.includes('Segment 2')`, 'the show notes');
     // The show notes, with what was written about the episode.
     await app.tabTo('episodeNotes');
     await app.type('Two tones.');
@@ -772,7 +772,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`document.getElementById('notesState').textContent === 'Notes saved.' && document.getElementById('showNotesText').value.includes('Two tones.')`, 'the notes saved');
     const notes = await app.evaluate(`document.getElementById('showNotesText').value`);
     assert.match(notes, /^Episode\nShow\n\nTwo tones\.\n\nChapters\n00:00 Intro\n/, notes);
-    assert.match(notes, /\n00:0\d Chapter 1\n00:0\d Chapter 2\n00:0\d Outro\n$/, notes);
+    assert.match(notes, /\n00:0\d Segment 1\n00:0\d Segment 2\n00:0\d Outro\n$/, notes);
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Episode.rtaudio', 'episode.json'), 'utf8')).notes, 'Two tones.');
     await app.tabTo('copyTimes');
     await app.press('Enter');
