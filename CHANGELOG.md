@@ -12,10 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **Older Windows is told plainly.** The installer and the portable file name what is needed and stop before writing anything.
 - **What is supported.** 64-bit Windows 10 version 22H2 or later. A copy already installed keeps working.
+- **A wider Theme picker.** Colours, looks and typefaces are cards in a grid, with less scrolling.
+- **Looks you can see.** Textures now show on light and near-black themes, and High Contrast outlines its buttons.
 
 ### Changed
 
 - The installer, and the portable file, turn away Windows older than 10 version 22H2, 32-bit Windows and server editions.
+- The shared theme at v0.7.2: the picker's cards, stronger textures, button outlines in High Contrast.
 
 ## [1.6.3] - 2026-12-23
 
