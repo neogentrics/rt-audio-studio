@@ -21,12 +21,12 @@ const stamp = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDat
 const RECORD_STYLES = ['chapter', 'podcast'];
 
 /**
- * What a new project is for (v1.6): just a recording, an audiobook or a podcast. The first two are kept in project.json as
- * `purpose`; a podcast is a show (show.json), which already says so. A project made before this has no purpose, and keeps
- * everything it has always had.
+ * What a project is worked on as (v1.6, and switched inside the project from v1.7): just a recording, an audiobook or a
+ * podcast, kept in project.json as `purpose`. A show says it's a podcast by its show.json, and needs no purpose. A project
+ * made before this has neither, and keeps everything it has always had.
  */
 const PURPOSES = ['recording', 'audiobook', 'podcast'];
-const purposeOf = (project) => (['recording', 'audiobook'].includes(project.data.purpose) ? project.data.purpose : null);
+const purposeOf = (project) => (PURPOSES.includes(project.data.purpose) ? project.data.purpose : null);
 
 /**
  * The project's own choice, or else what suits it: a book goes chapter by chapter, a show, an episode or a plain recording
@@ -34,7 +34,7 @@ const purposeOf = (project) => (['recording', 'audiobook'].includes(project.data
  */
 const recordStyle = (project, kind) => {
   if (RECORD_STYLES.includes(project.data.recordStyle)) return project.data.recordStyle;
-  return kind || purposeOf(project) === 'recording' ? 'podcast' : 'chapter';
+  return kind || ['recording', 'podcast'].includes(purposeOf(project)) ? 'podcast' : 'chapter';
 };
 
 

@@ -75,6 +75,15 @@
 
 <main id="workspace" hidden>
   <section class="tab-row">
+    <div class="work-as">
+      <span data-explain="workAs" data-t="workas.label"></span>
+      <div id="workAs" role="group" data-t-label="workas.label" data-explained-by="workAs">
+        <button type="button" data-as="recording" data-t="workas.recording"></button>
+        <button type="button" data-as="audiobook" data-t="workas.audiobook"></button>
+        <button type="button" data-as="podcast" data-t="workas.podcast"></button>
+      </div>
+      <span id="workAsState" class="small" role="status"></span>
+    </div>
     <div id="workTabs" class="work-tabs" role="tablist" data-t-label="tabs.label" data-explained-by="workTabs">
       <button role="tab" id="tab-record" data-go="record" data-t="tabs.record"></button>
       <button role="tab" id="tab-recordings" data-go="recordings" data-t="tabs.recordings"></button>
@@ -124,6 +133,7 @@
         <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>
         <span id="recordTime"></span>
       </div>
+      <p id="recordInto" class="small" hidden></p>
       <div class="row" id="whileRecording" hidden>
         <button id="markMistake" data-explain="markMistake" aria-keyshortcuts="M" data-t="retake.mark"></button>
         <button id="goBack" data-explain="goBack" aria-keyshortcuts="B" data-t="retake.goBack"></button>
