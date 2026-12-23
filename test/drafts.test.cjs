@@ -79,3 +79,16 @@ test('a project that is not there now keeps its words for later', async () => {
   assert.strictEqual(app(root).calls.recovery(), null);
   assert.strictEqual(kept(root).length, 1);
 });
+
+test('Windows is asked to wait only while there is something to lose', async () => {
+  const { dir, made, calls } = app(temp());
+  assert.strictEqual(made.unsaved(), false, 'no project');
+  await calls.newProject({ purpose: 'audiobook' });
+  assert.strictEqual(made.unsaved(), false);
+  calls.draft({ dir, details: { author: 'Half typed' } });
+  assert.strictEqual(made.unsaved(), true);
+  calls.fields({ dir, details: { author: 'Half typed' } });
+  assert.strictEqual(made.unsaved(), false);
+  // A real Windows sign-out can't be driven by a test: this is the line that listens for it.
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'main.js'), 'utf8'), /win\.on\('query-session-end', \(event\) => \{ if \(service\.unsaved\(\)\) \{ event\.preventDefault\(\); app\.quit\(\); \} \}\);/);
+});

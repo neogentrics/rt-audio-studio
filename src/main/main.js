@@ -327,6 +327,9 @@ function open() {
   // The window itself asks first (rt:closing). This is for a window that went without asking.
   win.on('closed', () => service.shutDown());
   win.webContents.on('render-process-gone', () => service.shutDown());
+  // Windows sign-out or shutdown closes a window without asking it. With something unsaved it is held, and the app is
+  // quit the ordinary way, which saves first. (Linux gives no warning: the copy of what is typed covers it.)
+  win.on('query-session-end', (event) => { if (service.unsaved()) { event.preventDefault(); app.quit(); } });
   // Not before-quit: that comes before the window has had its say, and a quit it stops must leave a take running.
   app.on('will-quit', () => service.shutDown());
   win.loadURL(`${ORIGIN}/index.html`);

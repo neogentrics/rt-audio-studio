@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### In short
 
+- **Shutting down Windows.** With something unsaved, Windows now waits while the app saves and closes.
 - **Older Windows is told plainly.** The installer and the portable file name what is needed and stop before writing anything.
 - **What is supported.** 64-bit Windows 10 version 22H2 or later. A copy already installed keeps working.
 - **A wider Theme picker.** Colours, looks and typefaces are cards in a grid, with less scrolling.
@@ -17,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- Signing out of or shutting down Windows with words not yet saved, or a take being recorded, holds the sign-out until the app has saved and closed.
 - The installer, and the portable file, turn away Windows older than 10 version 22H2, 32-bit Windows and server editions.
 - The shared theme at v0.7.2: the picker's cards, stronger textures, button outlines in High Contrast.
 
