@@ -2188,7 +2188,8 @@
       if (fx) nameEffects();
       showSmart();
       showProject({ project });
-      if (!recording) $('record').textContent = t('record.record');
+      showReady();
+      if (!listening && !recording) showOff();
       if (mic && !recording) advise(verdict);
       if (project) listDevices().catch(fail);
       if (take) { clearReadings(); showRecipes(); showFacts(); showEdits(); exportChoices(); showPosition(true); }
