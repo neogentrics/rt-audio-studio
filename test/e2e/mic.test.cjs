@@ -50,6 +50,7 @@ test('the chosen microphone, its input, and unplugging it in the middle of a tak
 
   await app.evaluate(DEVICES);
   await app.newProjectAs('audiobook');
+  await app.evaluate(`document.getElementById('levelFigures').click(); true`);
   await app.until(`document.querySelectorAll('#mic option').length === 3 && !document.getElementById('record').disabled`, 'the pretend devices');
   await app.namesAll('the input picker and details');
 
