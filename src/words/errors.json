@@ -93,5 +93,6 @@
  "mp3Chapters": ["An MP3 file holds from 1 to 255 chapters","Un archivo MP3 admite de 1 a 255 capítulos","Un fichier MP3 contient de 1 à 255 chapitres","Eine MP3-Datei enthält 1 bis 255 Kapitel"],
  "noSoundFiles": ["That folder has no sound files","Esa carpeta no tiene archivos de sonido","Ce dossier ne contient aucun fichier audio","Dieser Ordner enthält keine Audiodateien"],
  "badProjectKind": ["No such kind of project","No existe ese tipo de proyecto","Ce type de projet n’existe pas","Diese Art von Projekt gibt es nicht"],
- "notRecentProject": ["That project isn’t one of the recent ones","Ese proyecto no es uno de los recientes","Ce projet ne fait pas partie des récents","Dieses Projekt gehört nicht zu den zuletzt geöffneten"]
+ "notRecentProject": ["That project isn’t one of the recent ones","Ese proyecto no es uno de los recientes","Ce projet ne fait pas partie des récents","Dieses Projekt gehört nicht zu den zuletzt geöffneten"],
+ "otherProject": ["That project isn’t open any more","Ese proyecto ya no está abierto","Ce projet n’est plus ouvert","Dieses Projekt ist nicht mehr geöffnet"]
 }

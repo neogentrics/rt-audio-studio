@@ -131,6 +131,7 @@ async function go(n) { showStep(n); await save({ step: n }); }
 async function startTutorial() {
   const from = settings().tutorial.done ? 0 : settings().tutorial.step;
   try {
+    if (!(await window.studio.saveTyped())) return;
     await window.studio.show(await rt.practice({ keep: from > 0 }));
   } catch (err) {
     $('notice').textContent = t.message(String(err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
@@ -255,6 +256,7 @@ async function checkUpdates() {
 
 let refusal = 0;
 async function restartUpdate() {
+  if (!(await window.studio.saveTyped())) return;
   const r = await rt.installUpdate();
   if (r.done || !r.why) return;
   const why = t(r.why === 'recording' ? 'about.restartRecording' : 'about.restartBusy');
