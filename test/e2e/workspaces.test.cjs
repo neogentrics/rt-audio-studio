@@ -32,7 +32,8 @@ test('a project switches between recording, audiobook and podcast, and each look
     const { data } = await app.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(process.env.RTAS_SHOTS, `${name}.png`), Buffer.from(data, 'base64'));
   };
-  const record = () => app.evaluate(`document.getElementById('record').click(); true`)
+  const record = () => app.listen()
+    .then(() => app.evaluate(`document.getElementById('record').click(); true`))
     .then(() => app.until(`!document.getElementById('whileRecording').hidden`, 'recording'))
     .then(() => new Promise((done) => setTimeout(done, 700)))
     .then(() => click('#record'))

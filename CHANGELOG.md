@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **One switch for every tip.** Turning the i buttons off also turns off the names shown on hovering.
 - **Levels in words.** The meter says Quiet, Normal or Loud, and **Show figures** adds the decibels.
 - **See where a take will go.** Under Record, the chapter or segment the next take goes into.
+- **A quiet microphone until you’re ready.** It listens only after **I’m ready to record**, or while it’s being tested.
+- **The room first.** Before a take, the app listens to the quiet room for 5 seconds and keeps it for noise clean-up.
 
 ## [1.6.4] - 2026-12-23
 

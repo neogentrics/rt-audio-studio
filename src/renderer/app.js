@@ -99,6 +99,7 @@
     if (!state) return;
     await closeTake();
     chapterId = null;
+    listening = false;
     showProject(state);
     window.Tabs?.go('record');
     const notes = [];
@@ -111,6 +112,38 @@
   }
 
   // ---- The microphone ----
+
+  // The microphone is off while the app is just open (v1.7). It listens after "I'm ready to record", and while it's
+  // being tested; another project starts with it off again.
+  let listening = false;
+  const ROOM_SECONDS = 5;
+
+  function showReady() {
+    const key = listening ? 'record.record' : 'record.ready';
+    if (!recording) { $('record').dataset.t = key; $('record').textContent = t(key); }
+    $('micOff').hidden = !listening || recording;
+  }
+
+  function showOff() {
+    heard = [];
+    $('meterFill').style.width = '0%';
+    $('meter').classList.remove('clipped');
+    $('meter').setAttribute('aria-valuenow', '-60');
+    $('meterText').textContent = t('record.micOffNow');
+    $('meter').setAttribute('aria-valuetext', $('meterText').textContent);
+    $('advice').dataset.state = 'off';
+    $('advice').textContent = '';
+    $('record').disabled = busy || !project;
+    $('roomRecord').disabled = busy || !project;
+  }
+
+  /** "I'm ready to record": listen, hear the quiet room for a few seconds, and start the take. */
+  async function getReady() {
+    listening = true;
+    window.Tabs?.go('record');
+    await openMicrophone();
+    if (mic && $('roomFirst').checked) await startRecording({ room: true, then: true });
+  }
 
   const advise = (state) => {
     const text = t(`record.${state}`);
@@ -158,7 +191,7 @@
     if (monitoring || changing || !mic) return;
     monitoring = true;
     rt.monitor(samples, { sampleRate: mic.sampleRate, channels: mic.channels, device: `${$('mic').value}|${$('input').value}` }).then((r) => {
-      if (recording) return;
+      if (recording || !mic) return;
       showLevel(r);
       verdict = r.verdict;
       advise(verdict);
@@ -262,7 +295,13 @@
     const old = mic;
     mic = null;
     showMicInfo();
+    showReady();
     await old?.close();
+    if (!listening) {
+      await listDevices();
+      if (run === micRun) showOff();
+      return;
+    }
     try {
       if (!(await rt.micAccess())) throw new Error(t('record.micRefused'));
       await listDevices();
@@ -322,6 +361,7 @@
   function toggleRecord() {
     if (recording) { stopRecording().catch(fail); return; }
     if ($('record').disabled || changing || busy) return;
+    if (!listening) { getReady().catch(fail); return; }
     if ((verdict === 'quiet' || verdict === 'clipping') && $('recordAnyway').hidden) {
       $('recordWarning').textContent = t('record.before', { advice: t(`record.${verdict}`) });
       $('recordAnyway').hidden = false;
@@ -333,7 +373,13 @@
   }
 
   async function startRecording(what = null) {
-    if (!mic || recording || changing) return;
+    if (recording || changing) return;
+    // A retake or the room tone asked for with the microphone off turns it on.
+    if (!mic) {
+      listening = true;
+      await openMicrophone();
+      if (!mic || recording || changing) return;
+    }
     changing = true;
     hideAnyway();
     const from = window.Tabs?.active();   // a retake begins beside the edits, and goes back there
@@ -341,10 +387,11 @@
     try {
       player?.pause();
       mic.freeze(true);
-      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, chapter: chapterId });
+      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, quietRoom: !!what?.then, chapter: chapterId });
       job = what && { ...what, from };
       recording = true;
-      say(job?.room ? t('retake.roomQuiet') : t('record.recording', { name: r.name }));
+      say(job?.then ? t('record.countdown', { n: ROOM_SECONDS }) : job?.room ? t('retake.roomQuiet') : t('record.recording', { name: r.name }));
+      $('micOff').hidden = true;
       $('whileRecording').hidden = !!job?.room;
       $('roomRecord').disabled = true;
       document.body.classList.add('recording');
@@ -361,16 +408,17 @@
   }
 
   /** Stop. With `goBack`, carry straight on: back to the start of the last sentence, and record it again. */
-  async function stopRecording(why = null, { goBack = false } = {}) {
+  async function stopRecording(why = null, { goBack = false, thenTake = false } = {}) {
     if (!recording || changing) return;
     changing = true;
     const done = job;
     let carryOn = null;
+    let startTake = false;
     try {
       if (!why || why.reason !== 'mic-gone') await mic?.flush();
       recording = false;
       const r = await rt.recStop(why);
-      $('record').textContent = t('record.record');
+      showReady();
       document.body.classList.remove('recording');
       $('liveWave').hidden = true;
       showAudiobook();
@@ -385,9 +433,10 @@
       const early = r.stopped ? t('record.stoppedEarly', { why: t.message(r.stopped.message) }) : '';
       say(r.takeId ? `${t('record.saved', { length: clock(r.seconds, true) })}${early}${r.saved ? '' : t('record.notListed')}` : `${t('record.nothing')}${early}`);
       if (done?.room) {
-        say(`${t(r.seconds >= 1 ? 'retake.roomSaved' : 'retake.roomShort')}${early}`);
+        say(r.roomHeard ? t('record.roomHeard') : `${t(r.seconds >= 1 ? 'retake.roomSaved' : 'retake.roomShort')}${early}`);
         if (take) showEdits();
-        $('roomRecord').focus();
+        startTake = thenTake && !r.roomHeard && !r.stopped;
+        $(done.then ? 'record' : 'roomRecord').focus();
       } else if (done?.retake && r.takeId) {
         const { parent, at, length } = done.retake;
         await selectTake(parent);
@@ -413,6 +462,7 @@
       const from = await rt.takeSentence(carryOn.parent, carryOn.end);
       await startRecording({ retake: { parent: carryOn.parent, at: from, length: carryOn.end - from } });
     }
+    if (startTake) await startRecording();
     if (why?.reason === 'mic-gone') await openMicrophone();
   }
 
@@ -425,7 +475,10 @@
     if ($('recordWarning').textContent !== warning) $('recordWarning').textContent = warning;
     if (s.columns) draw($('liveWave'), s.columns);
     if (s.stopped) stopRecording(s.stopped).catch(fail);
-    else if (job?.room && s.seconds >= 10) stopRecording().catch(fail);
+    else if (job?.then) {
+      if (s.seconds >= ROOM_SECONDS) stopRecording(null, { thenTake: true }).catch(fail);
+      else say(t('record.countdown', { n: Math.ceil(ROOM_SECONDS - s.seconds) }));
+    } else if (job?.room && s.seconds >= 10) stopRecording().catch(fail);
   });
 
   // ---- Waveforms ----
@@ -1371,7 +1424,7 @@
   }
 
   async function startRetake() {
-    if (!take || recording || changing || busy || !mic) return;
+    if (!take || recording || changing || busy) return;
     const picked = selection();
     const at = picked ? picked.at : player.position();
     await startRecording({ retake: { parent: take.id, at, length: picked ? picked.length : take.frames - at } });
@@ -1477,7 +1530,7 @@
 
   function setBusy(on) {
     busy = on;
-    for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters', 'acxChoose']) $(id).disabled = on || (id === 'record' && !mic);
+    for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters', 'acxChoose']) $(id).disabled = on || (id === 'record' && (listening ? !mic : !project));
     for (const b of $('workAs').querySelectorAll('[data-as]')) b.disabled = on || recording;
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
@@ -1878,6 +1931,14 @@
   $('copyTest').addEventListener('click', () => rt.copyText($('micTestOut').textContent).then(() => { $('copyTestState').textContent = t('episode.copied'); }).catch(fail));
   $('channels').addEventListener('change', () => openMicrophone().catch(fail));
   $('record').addEventListener('click', toggleRecord);
+  $('micOff').addEventListener('click', () => {
+    listening = false;
+    openMicrophone().then(() => $('record').focus()).catch(fail);
+  });
+  try { $('roomFirst').checked = localStorage.getItem('rtas-room-first') !== 'off'; } catch { /* on, as at first */ }
+  $('roomFirst').addEventListener('change', () => {
+    try { localStorage.setItem('rtas-room-first', $('roomFirst').checked ? 'on' : 'off'); } catch { /* chosen for now */ }
+  });
   $('recordAnyway').addEventListener('click', () => { $('record').focus(); startRecording().catch(fail); });
   $('play').addEventListener('click', () => togglePlay().catch(fail));
   $('back').addEventListener('click', () => skip(-5));

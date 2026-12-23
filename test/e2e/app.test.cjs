@@ -57,6 +57,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   t.after(() => app.kill());
 
   const record = async (seconds, { warned = null } = {}) => {
+    await app.listen();
     await app.until(`!document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');
     await app.press('r');
     if (warned) {
@@ -103,6 +104,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   await t.test('a new project, from the keyboard', async () => {
     await app.namesAll('at the start');
     await app.newProjectAs('audiobook');
+    await app.listen();
     // The level is said in words until the figures are asked for; these tests read the figures.
     await app.until(`!document.getElementById('workspace').hidden && /^(Quiet|Normal|Loud)$/.test(document.getElementById('meterText').textContent)`, 'the level in a word');
     await app.evaluate(`document.getElementById('levelFigures').click(); true`);
@@ -696,6 +698,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Back to the test's own project.
     await app.press('o', { ctrl: true });  // the buttons for New and Open are gone with a project open; the shortcut is not
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
+    await app.listen();
     await app.evaluate(`document.querySelector('#takes button').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
   });
@@ -852,6 +855,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Back to the test's own project.
     await app.press('o', { ctrl: true });  // the buttons for New and Open are gone with a project open; the shortcut is not
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
+    await app.listen();
     await app.evaluate(`document.querySelector('#takes button').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
   });

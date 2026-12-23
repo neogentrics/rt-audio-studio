@@ -153,10 +153,12 @@
         <div id="meter" data-explain="meter" role="meter" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" data-t-label="record.meter"><i id="meterFill"></i></div>
         <span id="meterText" data-t="record.noSound"></span>
         <span data-explained-by="meter"><button id="levelFigures" type="button" aria-pressed="false" data-t="record.figures"></button></span>
+        <button id="micOff" type="button" data-explain="micOff" data-t="record.micOff" hidden></button>
+        <button id="testMic" data-explain="testMic" data-t="record.testMic" disabled></button>
       </div>
       <p id="advice" aria-live="polite"></p>
       <p id="micNote" aria-live="polite"></p>
-      <div class="row"><span id="micInfo"></span> <button id="copyInput" data-explain="copyInput" data-t="record.copyInput" disabled></button> <button id="testMic" data-explain="testMic" data-t="record.testMic" disabled></button> <span id="copyInputState" aria-live="polite"></span></div>
+      <div class="row"><span id="micInfo"></span> <button id="copyInput" data-explain="copyInput" data-t="record.copyInput" disabled></button> <span id="copyInputState" aria-live="polite"></span></div>
       <div id="micTest" hidden>
         <p id="micTestState" aria-live="polite"></p>
         <pre id="micTestOut"></pre>
@@ -165,6 +167,7 @@
       <div class="row">
         <button id="roomRecord" data-explain="roomRecord" data-t="retake.roomRecord" disabled></button>
         <span id="roomState" class="small"></span>
+        <label class="check"><input type="checkbox" id="roomFirst" data-explain="roomFirst" checked> <span data-t="record.roomFirst"></span></label>
       </div>
       <p id="recordWarning" role="alert"></p>
       <canvas id="liveWave" data-explain="liveWave" width="800" height="80" role="img" data-t-label="record.liveWave" hidden></canvas>
