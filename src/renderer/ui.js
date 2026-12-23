@@ -312,7 +312,10 @@ export function run(id) {
   if ((id === 'undoEdit' || id === 'redoEdit') && document.activeElement?.matches(TEXT_BOX)) document.execCommand(id === 'undoEdit' ? 'undo' : 'redo');
   else if (choice) change({ [choice[1]]: choice[2] });
   else if (own[id]) own[id]();
-  else if (!document.querySelector('dialog[open]')) window.studio.commands[id]?.();
+  else if (!document.querySelector('dialog[open]')) {
+    window.Tabs?.show(id);
+    window.studio.commands[id]?.();
+  }
 }
 /** Parts added later, such as the Help Center, add their commands here. */
 export const addCommands = (more) => Object.assign(own, more);

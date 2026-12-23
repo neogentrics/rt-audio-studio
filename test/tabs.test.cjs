@@ -54,3 +54,11 @@ test('the page puts every part on a tab that exists, and says in all four langua
     assert.ok(words['explain.workTabs'], `${lang}: the tabs are explained`);
   }
 });
+
+test('a command goes to the tab of the part it works on, and stays put when that part is already there', () => {
+  const { choose, WORKS_ON } = require('../src/renderer/tabs.js');
+  assert.strictEqual(choose('edit record recordings cleanup', 'record'), 'record');
+  assert.strictEqual(choose('edit record recordings cleanup', 'export'), 'edit');
+  const page = fs.readFileSync(require.resolve('../src/renderer/index.html'), 'utf8');
+  for (const [command, id] of Object.entries(WORKS_ON)) assert.ok(page.includes(`id="${id}"`), `${command}: #${id} is in the page`);
+});

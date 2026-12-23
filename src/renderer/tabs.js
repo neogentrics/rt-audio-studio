@@ -35,7 +35,29 @@
     return String(parts).split(/\s+/).includes(active);
   }
 
-  if (typeof module !== 'undefined') module.exports = { TABS, tabsFor, resolve, move, belongs };
+  /** The tab to show for a part that lives on `parts`: the one in use if it is one of them, the first of them if not. */
+  function choose(parts, active) {
+    return belongs(parts, active) ? active : String(parts).split(/\s+/)[0];
+  }
+
+  // What a menu, the command palette, the toolbar or a key asks for, and the part of the window it works on. The tab that
+  // holds that part is shown first, or the command would act where it cannot be seen. Recording is not here: starting it
+  // shows the Record tab by itself. Playing is not here either: it is heard from any tab.
+  const WORKS_ON = {
+    export: 'export', jumpTo: 'jump',
+    setIn: 'wave', setOut: 'wave', clearSel: 'wave', cutAudio: 'wave', pasteAudio: 'wave', deleteSel: 'wave', trimSel: 'wave',
+    fadeAll: 'wave', fadeOne: 'wave', undoEdit: 'wave', redoEdit: 'wave', mark: 'wave', markChapter: 'wave', splitHere: 'wave',
+    fillRoom: 'findPauses', useRoom: 'findPauses', findPauses: 'findPauses', setAllPauses: 'findPauses',
+    levels: 'levels', fxClear: 'fxClear', hearBefore: 'hearBefore',
+    recipeSave: 'recipeName', recipeApply: 'recipeName', recipeApplyAll: 'recipeName', recipeDelete: 'recipeName',
+    newChapter: 'newChapter', renameChapter: 'newChapter', chapterUp: 'newChapter', chapterDown: 'newChapter',
+    addToChapter: 'newChapter', takeOutOfChapter: 'newChapter', joinChapter: 'newChapter', deleteChapter: 'newChapter', splitAtMarks: 'newChapter',
+    bookDetails: 'detail-title', chooseCover: 'coverChoose', exportChapters: 'exportChapters', checkAcx: 'acxChoose',
+    exportAudiobook: 'exportAudiobook', introChoose: 'introChoose', outroChoose: 'outroChoose', exportEpisode: 'exportEpisode',
+    copyTimes: 'copyTimes', copyNotes: 'copyNotes',
+  };
+
+  if (typeof module !== 'undefined') module.exports = { TABS, WORKS_ON, tabsFor, resolve, move, belongs, choose };
 
   if (typeof document !== 'undefined') {
     {
@@ -94,6 +116,7 @@
         const next = move(active, e.key, !!detailsHere());
         if (!next) return;
         e.preventDefault();
+        e.stopPropagation();   // the arrows, Home and End move the playhead anywhere else
         go(next, true);
       });
 
@@ -101,7 +124,15 @@
       new MutationObserver(refresh).observe(main, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
       // A language change writes the tab names again: put the project's own name back on the details tab.
       new MutationObserver(refresh).observe($('tab-details'), { childList: true });
-      window.Tabs = { go: (id) => go(id, false), active: () => active, refresh };
+      /** Show the tab that holds `el`, if it is not the one in use. */
+      function reveal(el) {
+        const part = el?.closest('[data-tab]');
+        if (part) go(choose(part.dataset.tab, active), false);
+      }
+      /** Show the tab a command works on. */
+      const show = (command) => { if (WORKS_ON[command]) reveal($(WORKS_ON[command])); };
+
+      window.Tabs = { go: (id) => go(id, false), active: () => active, reveal, show, refresh };
       new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
       refresh();
     }

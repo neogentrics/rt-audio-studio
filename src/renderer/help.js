@@ -83,20 +83,20 @@ $('helpSearch').addEventListener('input', () => {
 // tour it belongs to. `enter` puts away anything left over from before, which would make the step look done already.
 const edits = () => Number($('editCount').dataset.edits ?? 0);
 const STEPS = [
-  { part: 'partListen', key: 'tutorial.play', done: () => $('play').dataset.playing === 'true' },
-  { part: 'partListen', key: 'tutorial.skipStep', done: () => Number($('position').dataset.at) >= 5 },
-  { part: 'partListen', key: 'tutorial.zoom', done: () => Number($('wave').dataset.span) < Number($('position').dataset.total) - 0.5 },
-  { part: 'partEdit', key: 'tutorial.select', done: () => Number($('selection').dataset.length) > 0 },
-  { part: 'partEdit', key: 'tutorial.cut', done: () => edits() >= 1 },
-  { part: 'partEdit', key: 'tutorial.undo', done: () => !$('redoEdit').disabled },
-  { part: 'partClean', key: 'tutorial.hum', done: () => $('fxPanel').dataset.on.split(' ').includes('hum') },
-  { part: 'partClean', key: 'tutorial.hear', done: () => $('hearBefore').getAttribute('aria-pressed') === 'true' },
-  { part: 'partClean', key: 'tutorial.levels', done: () => !$('readings').hidden },
-  { part: 'partChapters', key: 'tutorial.newChapter', done: () => $('chapters').children.length > 0 },
-  { part: 'partChapters', key: 'tutorial.addTake', done: () => !!$('chapters').querySelector('[data-id]') },
-  { part: 'partFinish', key: 'tutorial.export', done: () => ['working', 'done'].includes($('exportResult').dataset.state) },
-  { part: 'partFinish', key: 'tutorial.book', enter: () => { delete $('bookResult').dataset.state; }, done: () => ['working', 'done'].includes($('bookResult').dataset.state) },
-  { part: 'partRecord', key: 'tutorial.record', done: () => false },
+  { part: 'partListen', tab: 'record', key: 'tutorial.play', done: () => $('play').dataset.playing === 'true' },
+  { part: 'partListen', tab: 'record', key: 'tutorial.skipStep', done: () => Number($('position').dataset.at) >= 5 },
+  { part: 'partListen', tab: 'record', key: 'tutorial.zoom', done: () => Number($('wave').dataset.span) < Number($('position').dataset.total) - 0.5 },
+  { part: 'partEdit', tab: 'edit', key: 'tutorial.select', done: () => Number($('selection').dataset.length) > 0 },
+  { part: 'partEdit', tab: 'edit', key: 'tutorial.cut', done: () => edits() >= 1 },
+  { part: 'partEdit', tab: 'edit', key: 'tutorial.undo', done: () => !$('redoEdit').disabled },
+  { part: 'partClean', tab: 'cleanup', key: 'tutorial.hum', done: () => $('fxPanel').dataset.on.split(' ').includes('hum') },
+  { part: 'partClean', tab: 'cleanup', key: 'tutorial.hear', done: () => $('hearBefore').getAttribute('aria-pressed') === 'true' },
+  { part: 'partClean', tab: 'cleanup', key: 'tutorial.levels', done: () => !$('readings').hidden },
+  { part: 'partChapters', tab: 'recordings', key: 'tutorial.newChapter', done: () => $('chapters').children.length > 0 },
+  { part: 'partChapters', tab: 'recordings', key: 'tutorial.addTake', done: () => !!$('chapters').querySelector('[data-id]') },
+  { part: 'partFinish', tab: 'export', key: 'tutorial.export', done: () => ['working', 'done'].includes($('exportResult').dataset.state) },
+  { part: 'partFinish', tab: 'details', key: 'tutorial.book', enter: () => { delete $('bookResult').dataset.state; }, done: () => ['working', 'done'].includes($('bookResult').dataset.state) },
+  { part: 'partRecord', tab: 'record', key: 'tutorial.record', done: () => false },
 ];
 let step = null;                    // the step on show, or null
 let watching = null;
@@ -120,6 +120,7 @@ function endTutorial() {
 function showStep(n) {
   step = n;
   STEPS[n].enter?.();
+  window.Tabs?.go(STEPS[n].tab);
   const last = n === STEPS.length - 1;
   panel(t(STEPS[n].key), last
     ? [['tutorial.finish', async () => { endTutorial(); await save({ done: true, step: 0 }); }, true]]

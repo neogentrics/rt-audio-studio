@@ -122,6 +122,7 @@ async function drive(child, port) {
   const type = async (text) => { for (const c of text) await press(c); };
   /** Move to a control with Tab alone. */
   const tabTo = async (id) => {
+    await evaluate(`window.Tabs?.reveal(document.getElementById(${JSON.stringify(id)})); true`);
     for (let i = 0; i < 450; i++) {
       if (await evaluate(`document.activeElement?.id === ${JSON.stringify(id)}`)) return;
       await press('Tab');
