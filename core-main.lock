@@ -1,0 +1,16 @@
+{
+  "source": "neogentrics/recon-core",
+  "tag": "v0.9.0",
+  "commit": "404473f7e29f34f6b8ffdab23c2cc6f7c758bea7",
+  "into": "src/main/core",
+  "pieces": {
+    "system-check": {
+      "dependencies": {},
+      "files": {
+        "system-check.js": "57669bbb3a54c5b0fd28272d0dc763cd952855f9438793c8e551288fee760eeb",
+        "system-check.nsh": "5dfb3cb91f5b0f3eaf488f95540ab4cfe52b3a8b017a42decc458e9864130ba1"
+      }
+    }
+  },
+  "hash": "32b490373af996b8201d43f4bf94b4b6b08b793fedba12fdd098f74ba9c1da2e"
+}

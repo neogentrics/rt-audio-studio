@@ -126,6 +126,20 @@ test('the shared update card here is the copy core.lock describes, and a copy th
   assert.match(verify(copy).join('\n'), /was changed here/);
 });
 
+test('the system check is the copy core-main.lock describes, and the installer and the app both ask it', async () => {
+  const { verify } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'core-main-sync.mjs')));
+  assert.deepStrictEqual(verify(ROOT), []);
+  assert.match(read('build/installer.nsh'), /!macro preInit\s+!insertmacro reconSystemCheck/);
+  assert.match(read('src/main/main.js'), /if \(refusePortable\(\{ app, dialog, name: 'RT Audio Studio' \}\)\) return;/);
+  const { checkSystem, refusePortable, EXIT_CODE } = require('../src/main/core/system-check/system-check');
+  const on = (env) => checkSystem({ platform: 'win32', arch: 'x64', env: { RECON_TEST_WINDOWS_TYPE: 'Client', ...env } }).ok;
+  assert.deepStrictEqual([on({ RECON_TEST_WINDOWS_BUILD: '19045' }), on({ RECON_TEST_WINDOWS_BUILD: '19044' })], [true, false]);
+  const ended = [];
+  const refused = refusePortable({ app: { exit: (code) => ended.push(code) }, dialog: null, name: 'RT Audio Studio', platform: 'win32', arch: 'x64',
+    env: { PORTABLE_EXECUTABLE_DIR: 'C:/x', RECON_SYSTEM_CHECK_QUIET: '1', RECON_TEST_WINDOWS_BUILD: '19044', RECON_TEST_WINDOWS_TYPE: 'Client' } });
+  assert.deepStrictEqual([refused, ended], [true, [EXIT_CODE]]);
+});
+
 test('a saved theme name is carried over, and one nobody knows becomes Auto', () => {
   // The ten this app has saved since 1.0.0 stay as they are, and so does Auto.
   for (const saved of ['system', 'light', 'sepia', 'dark', 'mist', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.strictEqual(resolveTheme(saved), saved);

@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+# GitHub's Windows runners are Windows Server, which the installer turns away (system check).
+env:
+  RECON_SYSTEM_CHECK: skip
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -172,6 +176,19 @@ jobs:
           Write-Host "From $oldSetup ($tag) to $newSetup ($newVersion)"
           ./scripts/ci-update-check.ps1 -OldSetup $oldSetup -NewSetup $newSetup -OldVersion $oldVersion -NewVersion $newVersion
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Windows, an unsupported computer is turned away - the installer writes nothing
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: powershell
+        env:
+          RECON_SYSTEM_CHECK: ''
+          RECON_TEST_WINDOWS_BUILD: '19044'
+          RECON_TEST_WINDOWS_TYPE: Client
+        run: |
+          $setup = (Get-ChildItem release/RTAudioStudio-*-Setup.exe | Select-Object -First 1).FullName
+          $run = Start-Process -Wait -PassThru -FilePath $setup -ArgumentList '/S'
+          if ($run.ExitCode -ne 1633) { throw "The installer ended with $($run.ExitCode), not 1633" }
+          if (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Depth 1 -Filter 'RT Audio Studio.exe' -ErrorAction SilentlyContinue) { throw "It was installed all the same" }
       - name: Windows, installed and uninstalled again - the installed file goes, and an upgrade keeps it
         if: runner.os == 'Windows'
         timeout-minutes: 10

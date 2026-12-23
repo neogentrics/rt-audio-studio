@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+# GitHub's Windows runners are Windows Server, which the installer turns away (system check).
+env:
+  RECON_SYSTEM_CHECK: skip
+
 jobs:
   # Stops at once if package.json doesn't hold a real version (0.0.0 isn't one), or the tag doesn't match it.
   version:

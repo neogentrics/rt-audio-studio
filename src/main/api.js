@@ -1118,6 +1118,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     },
     /** What mustn't be cut off by a restart: 'recording', 'busy' with a file, or null. */
     busy: () => (recording ? 'recording' : exporting || importing || audiobook || batch ? 'busy' : null),
+    /** Whether ending the app now would lose or cut short something: a take being recorded, or words typed and not saved. */
+    unsaved: () => !!recording || !!(project && drafts?.left(project.dir)),
     recChunk(samples) {
       if (!recording) return;
       const { session: s } = recording;

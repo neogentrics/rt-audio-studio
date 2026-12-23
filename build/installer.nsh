@@ -10,6 +10,7 @@
 
 !include "LogicLib.nsh"
 
+
 !macro customUnInstall
   ${IfNot} ${isUpdated}
     ; The folder of the person uninstalling, also when the app was installed for everyone.
@@ -132,3 +133,8 @@
   !insertmacro RtUninstallFailed B
 !macroend
 
+; Turns away a Windows the app doesn't support before anything is written (recon-core, piece system-check).
+!include "${PROJECT_DIR}\src\main\core\system-check\system-check.nsh"
+!macro preInit
+  !insertmacro reconSystemCheck
+!macroend
