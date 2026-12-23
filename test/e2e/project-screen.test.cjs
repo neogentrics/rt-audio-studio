@@ -42,14 +42,19 @@ test('the project screen: one surface, one kind of button and Record the main on
       await look({ theme, surface: 'solid', brand: {} });
       const now = await app.evaluate(`(() => {
         const seen = (e) => e.getClientRects().length > 0 && !e.disabled;
-        const body = [...document.querySelectorAll('main button:not(.eye):not(.tab):not(.big-btn)')].filter(seen);
-        const fills = new Set(body.map((b) => getComputedStyle(b).backgroundColor));
+        // The parts are on tabs: gather the ordinary buttons of the list of takes and of recording, and end on Record.
+        const found = [];
+        for (const tab of ['recordings', 'record']) {
+          window.Tabs.go(tab);
+          for (const b of [...document.querySelectorAll('main button:not(.eye):not(.tab):not([role=tab]):not(.big-btn)')].filter(seen)) found.push({ fill: getComputedStyle(b).backgroundColor, height: b.getBoundingClientRect().height });
+        }
+        const fills = new Set(found.map((b) => b.fill));
         const mains = [...document.querySelectorAll('main .big-btn')].filter(seen);
         const biggest = Math.max(...mains.map((b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height));
         const rec = document.getElementById('record').getBoundingClientRect();
         const first = document.getElementById('mic').getBoundingClientRect();
-        const others = Math.max(...body.map((b) => b.getBoundingClientRect().height));
-        return { count: body.length, fills: [...fills], first: mains[0].id, largest: (() => { const r = document.getElementById('record').getBoundingClientRect(); return r.width * r.height >= biggest; })(), recordFirst: rec.bottom <= first.top, taller: rec.height > others * 1.15, font: parseFloat(getComputedStyle(document.getElementById('record')).fontSize) > parseFloat(getComputedStyle(document.getElementById('newChapter')).fontSize) };
+        const others = Math.max(...found.map((b) => b.height));
+        return { count: found.length, fills: [...fills], first: mains[0].id, largest: (() => { const r = document.getElementById('record').getBoundingClientRect(); return r.width * r.height >= biggest; })(), recordFirst: rec.bottom <= first.top, taller: rec.height > others * 1.15, font: parseFloat(getComputedStyle(document.getElementById('record')).fontSize) > parseFloat(getComputedStyle(document.getElementById('newChapter')).fontSize) };
       })()`);
       assert.ok(now.count >= 4, `${theme}: buttons found`);
       assert.strictEqual(now.fills.length, 1, `${theme}: the buttons in the body are one colour (${now.fills.join(', ')})`);

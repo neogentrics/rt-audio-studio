@@ -98,6 +98,7 @@
     await closeTake();
     chapterId = null;
     showProject(state);
+    window.Tabs?.go('record');
     const notes = [];
     if (state.recovered?.length) notes.push(t('project.broughtBack', { list: state.recovered.map((r) => `${r.name} (${clock(r.seconds)})`).join(', ') }));
     if (project.synced) notes.push(t('project.synced', { service: project.synced }));
@@ -300,6 +301,7 @@
     if ((verdict === 'quiet' || verdict === 'clipping') && $('recordAnyway').hidden) {
       $('recordWarning').textContent = t('record.before', { advice: t(`record.${verdict}`) });
       $('recordAnyway').hidden = false;
+      window.Tabs?.go('record');
       $('recordAnyway').focus();
       return;
     }
@@ -310,11 +312,13 @@
     if (!mic || recording || changing) return;
     changing = true;
     hideAnyway();
+    const from = window.Tabs?.active();   // a retake begins beside the edits, and goes back there
+    window.Tabs?.go('record');
     try {
       player?.pause();
       mic.freeze(true);
       const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, chapter: chapterId });
-      job = what;
+      job = what && { ...what, from };
       recording = true;
       say(job?.room ? t('retake.roomQuiet') : t('record.recording', { name: r.name }));
       $('whileRecording').hidden = !!job?.room;
@@ -367,6 +371,7 @@
         showProject(applied);
         await refresh(applied, applied.end);
         say(`${t('retake.applied')}${early}`);
+        if (done.from) window.Tabs?.go(done.from);
         $('play').focus();
         if (goBack && !r.stopped) carryOn = { parent, end: applied.end };
       } else if (r.takeId) {
@@ -1969,7 +1974,8 @@
       a: () => toggleBefore().catch(fail),
       c: markChapter,
     };
-    if (actions[key]) { e.preventDefault(); actions[key](); }
+    const commandFor = { j: 'jumpTo', i: 'setIn', o: 'setOut', x: 'cutAudio', v: 'pasteAudio', t: 'trimSel', delete: 'deleteSel', backspace: 'deleteSel', a: 'hearBefore', c: 'markChapter' };
+    if (actions[key]) { e.preventDefault(); window.Tabs?.show(commandFor[key]); actions[key](); }
   });
 
   rt.onProgress((fraction) => { $('progress').value = fraction; });

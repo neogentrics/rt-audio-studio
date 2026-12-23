@@ -24,7 +24,7 @@ test('the start screen: a card with Open, New and Import and the recent projects
     fs.writeFileSync(path.join(dialogs, 'pick.txt'), sound);
   };
   t.after(() => app?.kill());
-  const seen = (id) => app.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); return !!e && e.getClientRects().length > 0 && !e.closest('[hidden]'); })()`);
+  const seen = (id) => app.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); window.Tabs?.reveal(e); return !!e && e.getClientRects().length > 0 && !e.closest('[hidden]'); })()`);
   const json = (d) => JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8'));
   const opened = () => app.until(`!document.getElementById('workspace').hidden`, 'the project');
   const recent = () => app.evaluate(`[...document.querySelectorAll('#recentList li')].map((li) => ({ text: li.textContent.trim(), button: !!li.querySelector('button') }))`);

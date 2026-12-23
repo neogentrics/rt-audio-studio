@@ -82,7 +82,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   const toolbarNow = () => app.evaluate(`(() => {
     const seen = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-    const tools = [...document.querySelectorAll('#tools [data-tool]')].filter(seen).map((b) => b.dataset.tool);
+    const tools = [...document.querySelectorAll('.toolbar [data-tool]')].filter(seen).map((b) => b.dataset.tool);
     const h1 = document.querySelector('h1').getBoundingClientRect();
     return { tools, name: document.querySelector('h1').textContent, h1Count: document.querySelectorAll('h1').length,
       startButtons: seen(document.getElementById('newProject')) || seen(document.getElementById('openProject')),
@@ -108,9 +108,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(fs.existsSync(path.join(dir, 'project.json')));
   });
 
-  await t.test('the toolbar with a project open: Import, Record, Play, Export; no New or Open, no second pair of buttons, the name in the middle', async () => {
+  await t.test('the toolbar with a project open: Import, Record, Play, Export (beside the themes button); no New or Open, no second pair of buttons, the name in the middle', async () => {
     const now = await toolbarNow();
-    assert.deepStrictEqual(now.tools, ['import', 'record', 'play', 'export', 'helpCenter']);
+    assert.deepStrictEqual(now.tools, ['import', 'record', 'play', 'helpCenter', 'export']);
     assert.strictEqual(now.name, 'Test');
     assert.strictEqual(now.startButtons, false, 'New project and Open project are not drawn twice, or at all, with a project open');
     assert.ok(now.offCentre < 4, `the name sits in the middle of the window (${now.offCentre}px off)`);
@@ -253,7 +253,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const fonts = require('../../src/renderer/shared/theme/fonts.json');
     for (const group of themes.groups.slice(1)) {
       const theme = themes.themes.find((x) => x.group === group.id);
-      await app.evaluate(`document.querySelector('#themeChoices [data-value="${theme.id}"]').focus(); true`);
+      await app.focus(`document.querySelector('#themeChoices [data-value="${theme.id}"]')`);
       await app.press('Enter');
       await app.until(`document.documentElement.dataset.theme === '${theme.id}' && document.activeElement.dataset.value === '${theme.id}'`, `the theme ${theme.id}`);
       assert.strictEqual(await app.evaluate(`document.documentElement.dataset.tone`), theme.tone, theme.id);
@@ -429,7 +429,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const box = () => app.evaluate(`(() => { const b = document.getElementById('explainBox'); return b.matches(':popover-open') && b.checkVisibility() ? b.textContent : null; })()`);
     const move = (x, y) => app.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     const press = async (x, y) => { await app.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }); await app.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); };
-    const centre = (selector) => app.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    const centre = (selector) => app.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); window.Tabs?.reveal(e); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     await app.evaluate(`document.activeElement.blur(); true`);
     await move(1, 1);
     // A person points at an eye and presses it, which leaves the keyboard's focus on it. Moving the pointer away must still end it.
@@ -467,7 +467,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const eyeAfter = async (id) => { await app.tabTo(id); await app.press('Tab'); assert.strictEqual(await on(), id); await opens(id); };
     const selected = () => app.evaluate(`Number(document.getElementById('selection').dataset.length)`);
     const move = (x, y) => app.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-    const centre = (selector) => app.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    const centre = (selector) => app.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); window.Tabs?.reveal(e); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     const inside = () => app.evaluate(`(() => { const r = document.getElementById('explainBox').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })()`);
     await move(1, 1);
 
@@ -504,7 +504,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
     // The picker's look section: its eye, and next to it the one tab stop of the looks, which is the one chosen (Solid, the first).
     const lookEye = `document.querySelector('#themePop [data-sec="looks"] .eye')`;
-    await app.evaluate(`${lookEye}.focus(); true`);
+    await app.focus(`${lookEye}`);
     await opens('look');
     // The next control lies under the box, so the box gets out of its way.
     const covered = await app.evaluate(`(() => { const a = document.getElementById('explainBox').getBoundingClientRect(); const b = document.querySelector('#themePop [data-sec="looks"] [role=radio][tabindex="0"]').getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; })()`);
@@ -512,9 +512,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('Tab');
     assert.strictEqual(await app.evaluate(`document.activeElement.getAttribute('role')`), 'radio', 'the keyboard is on the look chosen');
     assert.strictEqual(await stillThere(), false, 'it doesn’t hide the control the keyboard is on');
-    await app.evaluate(`${lookEye}.focus(); true`);
+    await app.focus(`${lookEye}`);
     await opens('look');
-    await app.evaluate(`document.getElementById('themeButton').focus(); true`);
+    await app.focus(`document.getElementById('themeButton')`);
     assert.ok(await stillThere(), 'it stays after the keyboard has gone on to a control it doesn’t cover');
     await app.press('Escape');
     await app.until(`document.getElementById('themePop').hidden`, 'the one Esc to close the pop-up');
@@ -570,7 +570,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.tabTo('themeButton');
     await app.press('Enter');
     await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
-    await app.evaluate(`document.querySelector('#themePop .eye').focus(); true`);
+    await app.focus(`document.querySelector('#themePop .eye')`);
     await opens('theme');
     await app.press('Escape');
     assert.strictEqual(await box(), null);
@@ -585,13 +585,15 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
     // In another language the eye and its words follow.
     await app.evaluate(`import('./ui.js').then((m) => m.change({ language: 'es' })).then(() => true)`);
-    await app.evaluate(`document.querySelector('.eye[data-for="mic"]').focus(); true`);
+    await app.focus(`document.querySelector('.eye[data-for="mic"]')`);
     await opens('mic', 1);
     assert.strictEqual(await app.evaluate(`document.activeElement.getAttribute('aria-label')`), 'Explicar: Micrófono');
     await app.evaluate(`document.activeElement.blur(); import('./ui.js').then((m) => m.change({ language: 'en' })).then(() => true)`);
 
     // Off, by name (as View does it): no eye is left to see, to Tab to or to hear. On again, in Preferences.
-    const showing = () => app.evaluate(`[...document.querySelectorAll('.eye')].filter((e) => e.checkVisibility()).length`);
+    // The eyes there are to see on every tab: the parts of the other tabs are shown for the count, and put away again.
+    const showing = () => app.evaluate(`(() => { const off = [...document.querySelectorAll('.off-tab')]; for (const p of off) p.classList.remove('off-tab');
+      const n = [...document.querySelectorAll('.eye')].filter((e) => e.checkVisibility()).length; for (const p of off) p.classList.add('off-tab'); return n; })()`);
     assert.ok(await showing() > 60);
     await app.press('k', { ctrl: true });
     await app.until(`document.getElementById('palette').open`, 'the palette');
@@ -655,7 +657,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.tabTo('fx-hum');
     await app.press(' ');
     await at(8);
-    await app.evaluate(`document.getElementById('wave').focus(); true`);
+    await app.focus(`document.getElementById('wave')`);
     await app.press('a');
     await at(9);
     await app.tabTo('levels');
@@ -982,6 +984,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     }
     await set({ language: 'en' });
     const sides = () => app.evaluate(`[document.querySelector('.side').getBoundingClientRect().left < document.querySelector('.panels').getBoundingClientRect().left, document.documentElement.scrollWidth <= innerWidth]`);
+    await app.evaluate(`window.Tabs.go('recordings'); true`);   // the list of takes is beside the panels there
     assert.deepStrictEqual(await sides(), [true, true]);
     await app.evaluate(`document.documentElement.dir = 'rtl'; true`);
     assert.deepStrictEqual(await sides(), [false, true], 'mirrored, with nothing off the side');
@@ -998,10 +1001,10 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Until the change has been drawn too: another edit asked for before then is ignored.
     const edits = (n) => app.until(`document.getElementById('editCount').dataset.edits === '${n}' && !document.body.dataset.editing`, `${n} edits in force`);
     const openFirst = async () => {
-      await app.evaluate(`document.querySelector('#takes button').focus(); true`);
+      await app.focus(`document.querySelector('#takes button')`);
       await app.press('Enter');
       await app.until(`!document.getElementById('editPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
-      await app.evaluate(`document.getElementById('play').focus(); true`);
+      await app.focus(`document.getElementById('play')`);
     };
     const goto = async (seconds) => {
       await app.press('j');
@@ -1009,7 +1012,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.type(String(seconds));
       await app.press('Enter');
       await app.until(`Math.abs(Number(document.getElementById('position').dataset.at) - ${seconds}) < 0.001`, `the playhead at ${seconds}`);
-      await app.evaluate(`document.getElementById('play').focus(); true`);
+      await app.focus(`document.getElementById('play')`);
     };
     const pick = async (from, to) => {
       await goto(from);
@@ -1098,17 +1101,17 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(Math.abs(withNew - (first.frames)) < 6 * first.sampleRate, 'it replaced the end');
     await app.namesAll('a take with a retake and a mark');
     // The old one is one press away, and back again.
-    await app.evaluate(`document.querySelector('#retakes button').focus(); true`);
+    await app.focus(`document.querySelector('#retakes button')`);
     await app.press('Enter');
     await app.until(`document.querySelector('#retakes button')?.dataset.using === 'old'`, 'the old one');
     assert.strictEqual(await frames(), first.frames);
-    await app.evaluate(`document.querySelector('#retakes button').focus(); true`);
+    await app.focus(`document.querySelector('#retakes button')`);
     await app.press('Enter');
     await app.until(`document.querySelector('#retakes button')?.dataset.using === 'new'`, 'the new one');
     assert.strictEqual(await frames(), withNew);
     // The mark is on the to-do list, and ticking it is kept.
     assert.strictEqual(await app.evaluate(`document.querySelectorAll('#todo li').length`), 1);
-    await app.evaluate(`document.querySelector('#todo input').focus(); true`);
+    await app.focus(`document.querySelector('#todo input')`);
     await app.press(' ');
     await app.until(`document.querySelector('#todo li').classList.contains('done')`, 'done');
     assert.strictEqual(data().takes.find((one) => one.id === first.id).marks[0].done, true);
@@ -1132,7 +1135,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const room = data().takes.find((one) => one.id === data().roomTone);
     assert.ok(room.source === 'roomtone' && Math.abs(room.frames / room.sampleRate - 10) < 0.5);
     assert.strictEqual(await listed(), takesBefore + 1);
-    await app.evaluate(`[...document.querySelectorAll('#takes button')].find((b) => b.dataset.id === '${first.id}').focus(); true`);
+    await app.focus(`[...document.querySelectorAll('#takes button')].find((b) => b.dataset.id === '${first.id}')`);
     await app.press('Enter');
     await app.until(`!document.getElementById('reviewPanel').hidden && document.querySelectorAll('#retakes button').length === 1`, 'the take, with its retake, after a restart');
 
@@ -1155,7 +1158,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(await find(0.4) >= 1);
     await app.evaluate(`document.getElementById('pauseTo').value = '2'; true`);
     const short = await frames();
-    await app.evaluate(`document.querySelectorAll('#pauseList li button')[1].focus(); true`);
+    await app.focus(`document.querySelectorAll('#pauseList li button')[1]`);
     await app.press('Enter');
     await app.until(`Number(document.getElementById('editCount').dataset.frames) > ${short}`, 'one pause lengthened');
     assert.deepStrictEqual(app.problems, []);
@@ -1166,11 +1169,11 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   });
 
   await t.test('clean up, from the keyboard: effects on and off, before and after, and the same file twice', async () => {
-    await app.evaluate(`document.querySelector('#takes button').focus(); true`);
+    await app.focus(`document.querySelector('#takes button')`);
     await app.press('Enter');
     await app.until(`!document.getElementById('fxPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
     const on = (list) => app.until(`document.getElementById('fxPanel').dataset.on === '${list}' && !document.body.dataset.editing`, `the effects “${list}”`);
-    await app.evaluate(`document.getElementById('play').focus(); true`);
+    await app.focus(`document.getElementById('play')`);
     if (await app.evaluate(`document.getElementById('fxPanel').dataset.on !== ''`)) { await app.tabTo('fxClear'); await app.press('Enter'); await on(''); }
     const original = (await exportAs('wav')).bytes;
 
@@ -1209,7 +1212,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(meters.truePeak([samples]) <= -3 + 0.1);
 
     // Before and after, while it plays.
-    await app.evaluate(`document.getElementById('wave').focus(); true`);
+    await app.focus(`document.getElementById('wave')`);
     await app.press('Home');
     await app.press(' ');
     await app.until(`document.getElementById('play').dataset.playing === 'true'`, 'playing');
@@ -1257,7 +1260,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   });
 
   await t.test('smart noise removal: said first, fetched after a yes, a wrong file refused, then used, switched off and removed', async () => {
-    await app.evaluate(`document.querySelector('#takes button').focus(); true`);
+    await app.focus(`document.querySelector('#takes button')`);
     await app.press('Enter');
     await app.until(`!document.getElementById('fxPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1' && !document.body.dataset.editing`, 'the first take');
     const on = (list) => app.until(`document.getElementById('fxPanel').dataset.on === '${list}' && !document.body.dataset.editing`, `the effects “${list}”`);
@@ -1329,6 +1332,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Taken off again: it can't be switched on until it is fetched again.
     await app.tabTo('smartRemove');
     await app.press('Enter');
+    // The removal is asked of the main process: the buttons change once it is done.
+    await app.until(`!document.getElementById('smartGet').hidden`, 'smart noise removal taken off');
     assert.deepStrictEqual(fs.readdirSync(engines), []);
     assert.deepStrictEqual([await shown('smartGet'), await shown('smartRemove')], [true, false]);
     assert.strictEqual(await app.evaluate(`document.getElementById('fx-denoise').disabled`), true);
@@ -1348,18 +1353,18 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Every step waits until the app has finished: a change asked for while one is still being made is ignored.
     const settled = (what, condition) => app.until(`!!(${condition}) && !document.body.dataset.editing`, what);
     const count = (n) => settled(`${n} chapters`, `document.querySelectorAll('#chapters li').length === ${n}`);
-    await app.evaluate(`[...document.querySelectorAll('#takes button')][0].focus(); true`);
+    await app.focus(`[...document.querySelectorAll('#takes button')][0]`);
     await app.press('Enter');
     await app.until(`!document.getElementById('listen').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
     const recorded = await app.evaluate(`Number(document.getElementById('position').dataset.total)`);
-    await app.evaluate(`document.getElementById('play').focus(); true`);
+    await app.focus(`document.getElementById('play')`);
     for (const seconds of [2, 4]) {
       await app.press('j');
       await app.evaluate(`document.getElementById('jump').value = ''; true`);
       await app.type(String(seconds));
       await app.press('Enter');
       await app.until(`Math.abs(Number(document.getElementById('position').dataset.at) - ${seconds}) < 0.001`, `the playhead at ${seconds}`);
-      await app.evaluate(`document.getElementById('play').focus(); true`);
+      await app.focus(`document.getElementById('play')`);
       const marks = await app.evaluate(`document.querySelectorAll('#chapterStarts li').length`);
       await app.press('c');
       await settled('the mark', `document.querySelectorAll('#chapterStarts li').length === ${marks + 1}`);
@@ -1374,7 +1379,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(Math.abs(list.reduce((n, c) => n + c.seconds, 0) - recorded) < 0.01, 'the parts add up');
 
     // Select the second, rename it, and move it with the keyboard.
-    await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[1].focus(); true`);
+    await app.focus(`document.querySelectorAll('#chapters [data-chapter]')[1]`);
     await app.press('Enter');
     await app.until(`!document.getElementById('chapterTools').hidden`, 'the chapter’s tools');
     await app.tabTo('chapterName');
@@ -1384,7 +1389,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await settled('the new name', `document.querySelectorAll('#chapters [data-chapter]')[1].dataset.name === 'the middle'`);
     await app.namesAll('a chapter selected');
     assert.ok(await app.evaluate(`document.getElementById('chapters').scrollWidth <= document.getElementById('chapters').clientWidth`), 'the chapter list doesn’t scroll sideways');
-    await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[1].focus(); true`);
+    await app.focus(`document.querySelectorAll('#chapters [data-chapter]')[1]`);
     await app.press('ArrowDown', { alt: true });
     await settled('moved later', `document.querySelectorAll('#chapters [data-chapter]')[2].dataset.name === 'the middle'`);
     assert.strictEqual(await app.evaluate('document.activeElement.dataset.name'), 'the middle', 'the keyboard goes with it');
@@ -1396,7 +1401,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       items[0].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data }));
       items[0].dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })); return true; })()`);
     await settled('dragged to the top', `document.querySelectorAll('#chapters [data-chapter]')[0].dataset.name === 'Chapter 3'`);
-    await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[0].focus(); true`);
+    await app.focus(`document.querySelectorAll('#chapters [data-chapter]')[0]`);
     for (let i = 0; i < 2; i++) {
       await app.press('ArrowDown', { alt: true });
       await settled('back down', `document.querySelectorAll('#chapters [data-chapter]')[${i + 1}].dataset.name === 'Chapter 3'`);
@@ -1404,7 +1409,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.deepStrictEqual((await chapters()).map((c) => c.name), ['Chapter 1', 'the middle', 'Chapter 3']);
 
     // Joined again, twice, the recording is whole.
-    await app.evaluate(`document.querySelectorAll('#chapters [data-chapter]')[0].focus(); true`);
+    await app.focus(`document.querySelectorAll('#chapters [data-chapter]')[0]`);
     await app.press('Enter');
     for (const left of [2, 1]) {
       await app.tabTo('joinChapter');
@@ -1417,7 +1422,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const stored = JSON.parse(fs.readFileSync(path.join(dir, 'chapters.json'), 'utf8'));
     assert.deepStrictEqual([stored.format, stored.chapters.length, stored.starts.length], [1, 1, 0]);
     // Back as it was: the take out of the chapter, and the chapter gone.
-    await app.evaluate(`document.querySelector('#chapters .clip').focus(); true`);
+    await app.focus(`document.querySelector('#chapters .clip')`);
     await app.press('Enter');
     await settled('the clip open', `/is open/.test(document.getElementById('notice').textContent) && !document.getElementById('listen').hidden && !document.getElementById('takeOutOfChapter').disabled`);
     await app.tabTo('takeOutOfChapter');
@@ -1431,10 +1436,10 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   await t.test('a book as files, from the keyboard: details, credits with their reminders, and MP3 chapter files', async () => {
     const settled = (what, condition, seconds) => app.until(`!!(${condition}) && !document.body.dataset.editing`, what, seconds);
-    await app.evaluate(`[...document.querySelectorAll('#takes button')][0].focus(); true`);
+    await app.focus(`[...document.querySelectorAll('#takes button')][0]`);
     await app.press('Enter');
     await settled('the first take', `/is open/.test(document.getElementById('notice').textContent) && document.getElementById('listenTitle').textContent === 'Take 1'`);
-    await app.evaluate(`document.getElementById('play').focus(); true`);
+    await app.focus(`document.getElementById('play')`);
     await app.press('j');
     await app.evaluate(`document.getElementById('jump').value = ''; true`);
     await app.type('3');
@@ -1454,12 +1459,12 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.match(await app.evaluate(`document.getElementById('bookPanel').textContent`), /5 minutes or less.*1 to 5 seconds.*dated 15 April 2026/s);
 
     // The opening credits are a section of their own: select them, and what's recorded goes there.
-    await app.evaluate(`document.querySelector('[data-chapter="opening"]').focus(); true`);
+    await app.focus(`document.querySelector('[data-chapter="opening"]')`);
     await app.press('Enter');
     await app.until(`!document.getElementById('creditsReminder').hidden && /title, author and narrator/.test(document.getElementById('creditsReminder').textContent)`, 'the reminder');
     assert.ok(await app.evaluate(`document.getElementById('renameChapter').hidden && document.getElementById('chapterUp').hidden`), 'credits keep their name and place');
     await app.namesAll('the opening credits selected');
-    await app.evaluate(`document.getElementById('record').focus(); true`);
+    await app.focus(`document.getElementById('record')`);
     await record(2);
     await app.press('r');
     await settled('the credits recorded', `!document.body.classList.contains('recording') && Number(document.querySelector('[data-chapter="opening"]').dataset.seconds) > 1.5 && /is open/.test(document.getElementById('notice').textContent)`);

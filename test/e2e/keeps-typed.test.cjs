@@ -36,7 +36,7 @@ test('what is typed is kept on every way out, and outside changes are not writte
   const value = (id) => app.evaluate(`document.getElementById('${id}').value`);
   /** Type over what a box holds, leaving the keyboard in it. */
   const typeIn = async (id, text) => {
-    await app.until(`(() => { const el = document.getElementById('${id}'); return !!el && !el.disabled && el.getClientRects().length > 0; })()`, `the ${id} box`);
+    await app.until(`(() => { const el = document.getElementById('${id}'); window.Tabs?.reveal(el); return !!el && !el.disabled && el.getClientRects().length > 0; })()`, `the ${id} box`);
     await app.evaluate(`(() => { const el = document.getElementById('${id}'); el.scrollIntoView({ block: 'center' }); el.focus(); el.select(); return true; })()`);
     await app.type(text);
   };

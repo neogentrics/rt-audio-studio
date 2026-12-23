@@ -33,7 +33,7 @@ input[type="checkbox"] { accent-color: var(--accent); } input[type="color"] { pa
 .toolbar-start { grid-column: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .toolbar-end { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 4px; }
 /* Only what the project in hand needs: no Record or Play with nothing open, no New or Open once one is. */
-body[data-project="none"] #tools [data-when="project"], body[data-project="open"] #tools [data-when="none"], body[data-project="open"] #startCard { display: none !important; }
+body[data-project="none"] .toolbar [data-when="project"], body[data-project="open"] .toolbar [data-when="none"], body[data-project="open"] #startCard { display: none !important; }
 @media (max-width: 720px) { .toolbar { grid-template-columns: 1fr auto; } .toolbar h1 { grid-column: 1 / -1; grid-row: 2; } .toolbar-end { grid-column: 2; grid-row: 1; } }
 #tools { display: flex; flex-wrap: wrap; gap: 4px; }
 .toolbar .tb-btn, #prefsX { display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; background: transparent; border-color: transparent; color: var(--text); }
@@ -223,6 +223,24 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 #acxFiles ul { margin: 2px 0; padding-inline-start: 1.2em; }
 #acxReport { display: grid; gap: 6px; justify-items: start; }
 
+/* The tabs of an open project. Each part of the window says which tab it belongs to (data-tab); the others are off. */
+.tab-row { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.work-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.work-tabs [role="tab"] { padding: 8px 18px; position: relative; }
+/* Where a dragged tab will land. */
+.work-tabs [role="tab"].drop-before::before, .work-tabs [role="tab"].drop-after::after { content: ""; position: absolute; top: -3px; bottom: -3px; width: 4px; border-radius: 2px; background: var(--accent); }
+.work-tabs [role="tab"].drop-before::before { inset-inline-start: -6px; }
+.work-tabs [role="tab"].drop-after::after { inset-inline-end: -6px; }
+@media (forced-colors: active) { .work-tabs [role="tab"].drop-before::before, .work-tabs [role="tab"].drop-after::after { background: Highlight; forced-color-adjust: none; } }
+.work-tabs [role="tab"][aria-selected="true"] { border: 2px solid var(--accent); font-weight: 600; }
+.tab-empty { grid-column: 1 / -1; margin: 0; padding: 14px 16px; color: var(--text); background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--page-shadow); }
+.off-tab { display: none !important; }
+/* Away from the list of takes the parts have the whole width. */
+main[data-tab-now]:not([data-tab-now="recordings"]) { grid-template-columns: minmax(0, 1fr); }
+/* One tab's parts at a time, so each has the whole width: in two columns a part on its own left half the window empty.
+   Sentences stay a readable length. */
+main[data-tab-now] .panels > section { grid-column: 1 / -1; }
+main[data-tab-now] .panels > section p { max-width: 90ch; }
 /* The list of chapters and takes holds what is in it. In a wide typeface the "Recording files" choice and "Bring in audio" ran out
    of the card and were cut off by the panel beside it, with their eyes. */
 .side { min-width: 0; grid-template-columns: minmax(0, 1fr); }
