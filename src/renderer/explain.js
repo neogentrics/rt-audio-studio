@@ -1,22 +1,23 @@
 'use strict';
-// Explain it (v1.4): a small eye beside labels and controls, for someone who has never used a recording studio.
+// Explain it (v1.4): a small letter i beside labels and controls, for someone who has never used a recording studio.
+// The code calls each of those buttons an eye, as it did when it was drawn as one.
 //
 // In the page, data-explain="key" asks for an eye beside that element (or beside the label around it), and the words
 // are explain.<key> in src/words/explain.json. data-explained-by="key" marks a list or group whose controls are covered
 // by that one eye. test/explain.test.cjs and the app's own tests fail for a control that has neither.
 //
 // The box opens when the pointer or the keyboard reaches an eye. It stays for as long as either is on the eye or on the
-// box (WCAG 1.4.13), goes by itself eight seconds after both have left, and Esc closes it at once. A screen reader
+// box (WCAG 1.4.13) and closes when both have left; a press anywhere else, or Esc, closes it at once. A screen reader
 // hears the same words as the eye's description.
 //
 // "The keyboard is on the eye" means a keyboard put it there. Pressing an eye with the pointer leaves the focus on it too,
 // and that must not keep the box open once the pointer has gone: it was found in use (v1.6) that the box then stayed until
 // something else was pressed.
 (() => {
-  const STAYS = 8000;          // how long it stays once the pointer and the keyboard have both left
+  const LEAVES = 300;          // long enough for the pointer to cross the gap from the eye to its box, no longer
   const OPENS_AFTER = 120;     // so a pointer on its way past opens nothing
 
-  const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+  const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5v.01M10 10.5h2V19M9.5 19h5"/></svg>';
 
   const box = document.createElement('div');
   box.id = 'explainBox';
@@ -85,7 +86,7 @@
   /** The pointer or the keyboard has come or gone: count down only while neither is on the eye or the box. */
   function settle() {
     clearTimeout(expiry);
-    if (shown && !stillOn()) expiry = setTimeout(hide, STAYS);
+    if (shown && !stillOn()) expiry = setTimeout(hide, LEAVES);
   }
 
   /** Whether the open box lies over any of an element. */
@@ -155,6 +156,10 @@
     hide();
     if (document.activeElement?.classList.contains('eye')) document.activeElement.blur();
   });
+  // A press on anything but the box or its eye closes it, as it does for any pop-up.
+  document.addEventListener('pointerdown', (e) => {
+    if (shown && !box.contains(e.target) && !shown.contains(e.target)) hide();
+  }, true);
   box.addEventListener('pointerenter', () => { overBox = true; settle(); });
   box.addEventListener('pointerleave', () => { overBox = false; settle(); });
   document.addEventListener('focusin', (e) => {

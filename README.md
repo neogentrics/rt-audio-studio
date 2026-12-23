@@ -28,7 +28,7 @@ writing his own books.
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/episode.png" alt="An episode of a made-up show: its notes, music under speech, the level, and the show notes with chapter times"><br><b>Episodes.</b> Your show's intro and outro in place, one level for the whole episode, and show notes with chapter times.</td>
-<td width="50%"><img src="docs/screenshots/explain-it.png" alt="A small eye beside the Level control, with a box saying in plain words what the control does"><br><b>Explain it.</b> A small eye beside the controls says in plain words what each one does.</td>
+<td width="50%"><img src="docs/screenshots/explain-it.png" alt="A small i button beside the Level control, with a box saying in plain words what the control does"><br><b>Explain it.</b> A small i beside the controls says in plain words what each one does.</td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/themes.png" alt="The theme list open in the Plum theme, with the suite's themes in groups, three looks and three typefaces"><br><b>Themes.</b> 26 themes shared with the other Recon Towers apps, with four looks.</td>
@@ -70,7 +70,7 @@ In version 1.5.0 (what is new in it is marked *1.5.0*):
 | **Music under speech** | Your intro's music carries on under your first words and the outro's starts under your last, turned down by itself, with how long, how quiet and how fast yours to set. |
 | **Chapters inside the MP3** | An episode exported as MP3 carries its chapters, cover, show name and notes inside it, for podcast apps that show them. |
 | **Smart noise removal** | An optional download for rooms that need more: RNNoise, BSD-3-Clause, about 153 KB. The app says what it is first, downloads only when you say, and checks the file. |
-| **Help on every control** | A small eye icon beside most controls says in plain words what it does, in all four languages. |
+| **Help on every control** | A small i button beside most controls says in plain words what it does, in all four languages. |
 | **A fuller tutorial** | Fourteen steps on a practice book, from listening through editing, cleaning up and chapters to the finished files. |
 | **Updates itself** | The installed Windows app and the Linux AppImage download new versions and offer *Restart to update*. |
 | **Your themes** | The suite's 26 themes and four looks, shared with the other Recon Towers apps. *In 1.5.0:* Crystal as the fourth look, and buttons that stand apart from their bars in every one. |

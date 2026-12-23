@@ -425,7 +425,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`!document.getElementById('update').open`, 'it to close');
   });
 
-  await t.test('Explain it, as it is really used: pressing an eye with the pointer and moving away, the box goes about eight seconds later, and Esc closes it at once', async () => {
+  await t.test('Explain it, as it is really used: pressing an eye with the pointer and moving away, the box goes, a press elsewhere or Esc closes it at once', async () => {
     const box = () => app.evaluate(`(() => { const b = document.getElementById('explainBox'); return b.matches(':popover-open') && b.checkVisibility() ? b.textContent : null; })()`);
     const move = (x, y) => app.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     const press = async (x, y) => { await app.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }); await app.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); };
@@ -440,10 +440,14 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.ok(await box(), 'open after the press');
     assert.strictEqual(await app.evaluate(`document.activeElement.classList.contains('eye')`), true, 'the press leaves the focus on the eye, as it does in use');
     await move(1, 1);
-    await wait(6800);
-    assert.ok(await box(), 'still open just under seven seconds after the pointer left');
-    await wait(2400);
-    assert.strictEqual(await box(), null, 'gone a little over nine seconds after the pointer left');
+    await wait(900);
+    assert.strictEqual(await box(), null, 'gone soon after the pointer left');
+    // A press on anything else closes it before that.
+    await app.evaluate(`document.activeElement.blur(); true`);
+    await move(x, y);
+    await app.until(`document.getElementById('explainBox').matches(':popover-open')`, 'the box to open again', 3);
+    await press(1, 1);
+    assert.strictEqual(await box(), null, 'a press elsewhere closed it at once');
     // Esc closes it at once, wherever the pointer is.
     await move(x, y);
     await app.until(`document.getElementById('explainBox').matches(':popover-open')`, 'the box to open again', 3);
@@ -453,7 +457,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`document.activeElement.blur(); true`);
   });
 
-  await t.test('Explain it: eyes by keyboard and pointer, staying while it is on them, closed by Esc or eight seconds after it leaves, and turned off and on', async () => {
+  await t.test('Explain it: eyes by keyboard and pointer, staying while it is on them, closed by Esc or by leaving it, and turned off and on', async () => {
     const WORDS = require('../../src/words/explain.json');
     // What the box says, or null while it isn't on screen.
     const box = () => app.evaluate(`(() => { const b = document.getElementById('explainBox'); return b.matches(':popover-open') && b.checkVisibility() ? b.textContent : null; })()`);
@@ -481,18 +485,16 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.strictEqual(await on(), 'mic');
     await app.press('Enter');
     await opens('mic');
-    /** The pointer and the keyboard have just left: the box is there for nearly eight seconds more, then goes. */
-    const goesByItself = async () => {
-      await wait(6800);
-      assert.ok(await box(), 'still open just under seven seconds after');
-      await wait(2400);
-      assert.strictEqual(await box(), null, 'gone a little over nine seconds after');
+    /** The pointer and the keyboard have just left: the box closes after the moment it takes to reach it. */
+    const goesWhenLeft = async () => {
+      await wait(900);
+      assert.strictEqual(await box(), null, 'gone soon after being left');
     };
-    // It stays for as long as the keyboard is on its eye, and goes by itself once the keyboard has moved on.
-    await wait(9200);
-    assert.ok(await box(), 'still open after nine seconds on its eye');
+    // It stays for as long as the keyboard is on its eye, and closes once the keyboard has moved on.
+    await wait(1200);
+    assert.ok(await box(), 'still open while the keyboard is on its eye');
     await app.evaluate(`document.activeElement.blur(); true`);
-    await goesByItself();
+    await goesWhenLeft();
 
     // Left behind by a keyboard that has gone on to another control, the box doesn't take that control's Esc.
     const stillThere = () => app.evaluate(`document.getElementById('explainBox').matches(':popover-open')`);
@@ -537,10 +539,10 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await move(...await centre('.eye[data-for="record"]'));
     await opens('record');
     await move(...await centre('#explainBox'));
-    await wait(9200);
+    await wait(1200);
     assert.ok(await box(), 'open while the pointer is on the box');
     await move(1, 1);
-    await goesByItself();
+    await goesWhenLeft();
 
     // A box that has been left doesn't wait behind a dialog that opens over it, where it would take the next Esc.
     const open = () => app.evaluate(`document.getElementById('explainBox').matches(':popover-open')`);
@@ -709,6 +711,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.until(`document.getElementById('${state}').textContent.startsWith('${word}: ${word}') && !document.getElementById('${button}').disabled`, `the ${word.toLowerCase()}`);
     }
     await app.namesAll('the show');
+    // A podcast: nothing of the audiobook's, its own words, and its details in its own panel.
+    await app.until(`document.getElementById('newChapter').textContent === 'New segment'`, 'the podcast’s words');
+    assert.deepStrictEqual(await app.evaluate(`[document.getElementById('bookPanel').hidden, document.getElementById('detailsBlock').parentElement.id, document.getElementById('coverBlock').parentElement.id, document.getElementById('detail-narrator').checkVisibility(), document.getElementById('detail-title').checkVisibility(), document.querySelector('#openingCredits .tab')?.dataset.name]`), [true, 'showPanel', 'showPanel', false, true, 'Intro']);
     // Music under speech, set on the show: half a second of the intro's music under the first words.
     assert.strictEqual(await app.evaluate(`document.getElementById('showMusicOn').checked`), false, 'off to begin with');
     assert.strictEqual(await app.evaluate(`document.getElementById('showMusicOverlap').disabled`), true, 'the numbers wait for it to be on');

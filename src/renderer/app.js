@@ -50,12 +50,19 @@
 
   // ---- The project and its takes ----
 
+  let shownKind = 'none';
+
   function showProject(state) {
     if (state.project?.dir !== project?.dir) { acx = null; $('acxState').textContent = ''; }
     project = state.project;
     $('workspace').hidden = !project;
     // The page says whether a project is open; the toolbar and the start buttons follow it (style.css).
     document.body.dataset.project = project ? 'open' : 'none';
+    const kind = project ? project.purpose ?? 'any' : 'none';
+    if (kind !== shownKind) {
+      shownKind = kind;
+      document.dispatchEvent(new Event('rt:kind'));
+    }
     // What the project is for decides the tools: a plain recording has no chapters or book tools. A project made before
     // purposes (none) keeps everything, as a book does.
     $('chaptersGroup').hidden = project?.purpose === 'recording';
@@ -605,7 +612,8 @@
       }
       $(`${c}Credits`).replaceChildren(...parts);
     }
-    showBook(project.purpose !== 'recording' && (hasBook || !!project.kind || project.purpose === 'audiobook'));
+    showBook(!['recording', 'podcast'].includes(project.purpose) && (hasBook || project.purpose === 'audiobook'));
+    showDetails();
     $('recordStyle').value = project.recordStyle;
     showPodcast();
     $('noChapters').hidden = list.length > 0;
@@ -660,7 +668,7 @@
     $('recordStyleHint').hidden = !!chapter || project?.recordStyle !== 'chapter' || !project.chapters.length;
     // The credits have what they need to say beside them while they're selected.
     $('creditsReminder').hidden = !isCredits(chapter);
-    if (isCredits(chapter)) $('creditsReminder').textContent = `${t(`book.${chapter.id}Say`)} ${yourDetails()}`;
+    if (isCredits(chapter)) $('creditsReminder').textContent = project.purpose === 'podcast' ? t(`book.${chapter.id}Say`) : `${t(`book.${chapter.id}Say`)} ${yourDetails()}`;
     if (!chapter) return;
     for (const id of ['chapterName', 'renameChapter', 'chapterUp', 'chapterDown', 'joinChapter', 'deleteChapter']) {
       ($(id).closest('label') ?? $(id)).hidden = isCredits(chapter);
@@ -682,10 +690,24 @@
     return t('book.yours', { title: say(d.title), author: say(d.author), narrator: say(d.narrator) });
   }
 
+  /** The details and the cover: under The book, or for a podcast in the show's or episode's own panel. */
+  function showDetails() {
+    const podcast = project.purpose === 'podcast';
+    const home = !podcast ? $('bookPanel') : project.kind === 'show' ? $('showPanel') : $('episodePanel');
+    for (const [id, mark] of [['detailsBlock', 'detailsHome'], ['coverBlock', 'coverHome']]) {
+      if (!podcast) $(mark).after($(id));
+      else if ($(id).parentElement !== home) home.querySelector(':scope > .panel-end').before($(id));
+    }
+    // A narrator and a series belong to a book.
+    for (const id of ['detail-narrator', 'detail-series']) $(id).closest('.explain-unit').hidden = podcast;
+    for (const input of document.querySelectorAll('[data-detail]')) fill(input, project.details?.[input.dataset.detail] ?? '');
+    $('coverState').textContent = project.cover ? t('book.coverIs', { width: project.cover.width, height: project.cover.height }) : t('book.coverNone');
+    $('coverRemove').disabled = !project.cover;
+  }
+
   function showBook(hasBook) {
     $('bookPanel').hidden = !hasBook;
     if (!hasBook) return;
-    for (const input of document.querySelectorAll('[data-detail]')) fill(input, project.details?.[input.dataset.detail] ?? '');
     $('yourDetails').textContent = yourDetails();
     $('sampleChapter').replaceChildren(...project.chapters.map((c) => new Option(c.name, c.id)));
     if (project.sample?.chapter) {
@@ -694,8 +716,6 @@
       if (document.activeElement !== $('sampleLength')) $('sampleLength').value = String(project.sample.seconds);
     }
     bookChoices();
-    $('coverState').textContent = project.cover ? t('book.coverIs', { width: project.cover.width, height: project.cover.height }) : t('book.coverNone');
-    $('coverRemove').disabled = !project.cover;
     showAudiobook();
   }
 
@@ -1744,6 +1764,16 @@
     if (purpose) await switchProject(() => rt.newProject({ purpose }));
   }
   $('newProject').addEventListener('click', () => newProject().catch(fail));
+  /** Back to the start screen. What was typed is saved first, and a project whose changes can't be saved stays open. */
+  async function shutProject() {
+    if (!project || busy || recording) return;
+    if (!(await saveTyped())) return;
+    const state = await rt.closeProject();
+    await closeTake();
+    chapterId = null;
+    showProject(state);
+    say('');
+  }
   // Import with no project open: a new recording project, then the file.
   $('importStart').addEventListener('click', async () => {
     await switchProject(() => rt.newProject({ purpose: 'recording' })).catch(fail);
@@ -1941,6 +1971,7 @@
   const commands = {
     newProject: () => press('newProject'),
     openProject: () => press('openProject'),
+    closeProject: () => shutProject().catch(fail),
     import: () => { if (project) press('importAudio'); },
     export: () => { if (take) press('export'); },
     record: () => { if (project) toggleRecord(); },

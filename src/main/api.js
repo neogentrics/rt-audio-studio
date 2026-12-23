@@ -438,6 +438,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       return state();
     },
     openProject: () => switchProject('open'),
+    closeProject: () => {
+      idle();
+      closeProject();
+      return state();
+    },
     /** Smart noise removal: whether it's here, fetched from its one address after the window has said what it is, and taken off again. */
     smartStatus: () => smart.status(),
     async smartGet() {
@@ -1057,6 +1062,13 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
 
   return {
     calls,
+    /** Whether a project is open, and what it's for: the menus and the words follow it. */
+    openKind() {
+      if (!project) return { open: false, purpose: null };
+      let marker = null;
+      try { marker = shows.kindOf(disk, project.dir).kind; } catch { /* a marker that can't be read: its own purpose */ }
+      return { open: true, purpose: marker ? 'podcast' : purposeOf(project) };
+    },
     /**
      * The window is about to go, and hands over what was typed and not yet saved (v1.6.2). It may go only if that is
      * saved and nothing is left to tell; otherwise it stays, and says why.
