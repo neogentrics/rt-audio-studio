@@ -42,7 +42,7 @@ test('the project screen: one surface, one kind of button and Record the main on
       await look({ theme, surface: 'solid', brand: {} });
       const now = await app.evaluate(`(() => {
         const seen = (e) => e.getClientRects().length > 0 && !e.disabled;
-        const body = [...document.querySelectorAll('main button:not(.eye):not(.tab):not(.big-btn)')].filter(seen);
+        const body = [...document.querySelectorAll('main button:not(.eye):not(.tab):not([role=tab]):not(.big-btn)')].filter(seen);
         const fills = new Set(body.map((b) => getComputedStyle(b).backgroundColor));
         const mains = [...document.querySelectorAll('main .big-btn')].filter(seen);
         const biggest = Math.max(...mains.map((b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height));

@@ -57,7 +57,8 @@
     copyTimes: 'copyTimes', copyNotes: 'copyNotes',
   };
 
-  if (typeof module !== 'undefined') module.exports = { TABS, WORKS_ON, tabsFor, resolve, move, belongs, choose };
+  // Only for the tests under Node. In the window, `module` can be the one notice-shim.js made for the update card.
+  if (typeof window === 'undefined') module.exports = { TABS, WORKS_ON, tabsFor, resolve, move, belongs, choose };
 
   if (typeof document !== 'undefined') {
     {
