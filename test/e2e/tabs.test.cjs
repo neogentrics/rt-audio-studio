@@ -44,7 +44,7 @@ test('an open project has tabs: Record first and Export last, one part at a time
     for (const id of ['edit', 'cleanup', 'export']) {
       await app.evaluate(`document.getElementById('tab-${id}').click(); true`);
       assert.strictEqual(await app.evaluate(seen('tabEmpty')), true, `${id}: the note is shown`);
-      assert.match(await app.evaluate(`document.getElementById('tabEmpty').textContent`), /Recordings tab/, `${id}: it points to the Recordings tab`);
+      assert.match(await app.evaluate(`document.getElementById('tabEmpty').textContent`), /Chapters tab/, `${id}: it points to the tab of chapters`);
     }
   });
 
