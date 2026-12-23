@@ -168,6 +168,7 @@ function open() {
     choose: chooser(),
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
     practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
+    draftsDir: path.join(app.getPath('userData'), 'drafts'),
     // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.
     // Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy is.
     fetchFile: async (url) => {

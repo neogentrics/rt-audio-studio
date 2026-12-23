@@ -101,6 +101,8 @@
     const notes = [];
     if (state.recovered?.length) notes.push(t('project.broughtBack', { list: state.recovered.map((r) => `${r.name} (${clock(r.seconds)})`).join(', ') }));
     if (project.synced) notes.push(t('project.synced', { service: project.synced }));
+    if (state.typedBack) notes.push(t('project.typedBack'));
+    if (state.typedAside) notes.push(t('project.typedAside', { file: state.typedAside }));
     say(notes.join(' '));
     await openMicrophone();
   }
@@ -1891,7 +1893,12 @@
   $('saveNotes').addEventListener('click', () => saveNotes());
   $('episodeNotes').addEventListener('change', () => saveNotes());
   for (const box of typedBoxes()) {
-    box.addEventListener('input', () => { clearTimeout(typedTimer); typedTimer = setTimeout(saveTyped, 1000); });
+    box.addEventListener('input', () => {
+      clearTimeout(typedTimer);
+      typedTimer = setTimeout(saveTyped, 1000);
+      // A copy at once, for the one ending that gives no chance to save.
+      if (project) rt.draft(pendingTyped() ?? { dir: project.dir }).catch(fail);
+    });
     if (box !== $('episodeNotes')) box.addEventListener('change', () => saveTyped());
   }
   $('episodeFormat').addEventListener('change', episodeChoices);
@@ -2050,7 +2057,8 @@
       buildEffects();
       loadSmart().catch(fail);
     },
-    start: () => rt.state().then(showProject).catch(fail),
+    // At start: the project on the screen, or the one left with words typed and unsaved (signing out of Linux).
+    start: () => rt.state().then(showProject).then(() => switchProject(rt.recovery)).catch(fail),
     /** Draw again after the theme or the language has changed. */
     redraw() {
       if (fx) nameEffects();

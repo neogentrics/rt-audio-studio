@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Close project.** File → Close project takes you back to the start screen.
 - **Explanations are i buttons.** Their boxes close when you move away or click elsewhere.
 - **A bigger Help Center.** It grows with the window, and the Theme button now says Theme.
+- **Signing out of Linux.** What you were typing is back when you next open the app.
 - **Fedora.** There is an .rpm, and the AppImage no longer needs libfuse2.
 
 ### Changed
@@ -28,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - File → Close project.
 - An .rpm for Fedora beside the .deb and the AppImage. The AppImage starts on a system without libfuse2.
+- A copy of what you type is kept at every key, for signing out of Linux, which closes the app without letting it save. It is put back at the next start, or beside the project if the project changed since.
 
 ## [1.6.2] - 2026-12-23
 

@@ -113,7 +113,7 @@ test('the start screen: a card with Open, New and Import and the recent projects
     await app.type('close project');
     await app.press('Enter');
     await app.until(`document.getElementById('projectName').textContent === 'No project open' && document.getElementById('workspace').hidden`, 'the start screen');
-    assert.match(fs.readFileSync(path.join(show, 'book.json'), 'utf8'), /"Host"/, 'what was typed is kept');
+    assert.match(fs.readFileSync(path.join(show, 'chapters.json'), 'utf8'), /"Host"/, 'what was typed is kept');
     assert.deepStrictEqual(app.problems, []);
   });
 

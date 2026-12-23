@@ -26,6 +26,7 @@ const shows = require('../core/show');
 const episodes = require('../core/episode');
 const music = require('../core/music');
 const smart = require('../core/denoise');
+const { createDrafts, asText } = require('../core/drafts');
 
 const disk = new Disk();
 const AUDIO = ['wav', 'flac', 'mp3', 'm4a'];
@@ -42,7 +43,8 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, platform = process.platform }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, draftsDir = null, platform = process.platform }) {
+  const drafts = draftsDir ? createDrafts({ disk, folder: draftsDir }) : null;
   // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
   const audiobooks = platform === 'win32' || platform === 'darwin';
   let project = null;
@@ -167,7 +169,26 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     disk.guard(next.dir);
     try { disk.readFile(path.join(next.dir, 'project.json')); } catch (err) { console.error(err.message); }
     try { recent.add({ dir: next.dir, name: next.data.name }); } catch (err) { console.error(err.message); }
-    return { ...state(), recovered: (next.recovered || []).map((t) => ({ name: t.name, seconds: t.frames / t.sampleRate })) };
+    let typed = {};
+    try { typed = putBack(next.dir); } catch (err) { console.error(err.message); }
+    return { ...state(), ...typed, recovered: (next.recovered || []).map((t) => ({ name: t.name, seconds: t.frames / t.sampleRate })) };
+  }
+
+  /**
+   * Words typed and never saved because the app was ended (signing out of Linux): back where they were typed, or, when the
+   * project's files have changed since, into a text file beside them, so that nothing is written over.
+   */
+  function putBack(dir) {
+    const left = drafts?.left(dir);
+    if (!left) return {};
+    if (left.same) {
+      calls.fields({ dir, ...left.changes });
+      return { typedBack: true };
+    }
+    const name = `typed before closing ${new Date().toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '-')}.txt`;
+    disk.writeFileAtomic(path.join(dir, name), asText(left.changes));
+    drafts.keep(dir, null);
+    return { typedAside: name };
   }
 
   /** A new project is for a recording, an audiobook or a podcast (a show). Nothing is asked for a purpose a person can't choose. */
@@ -499,7 +520,18 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (details) Book.load(disk, p).setDetails(details);
       if (chapter) Book.load(disk, p).rename(chapter.id, chapter.name);
       if (typeof notes === 'string') shows.setNotes(disk, p, notes);
+      drafts?.keep(p.dir, null);
       return state();
+    },
+    /** The window's copy of what's typed and not yet saved, at every key. */
+    draft({ dir, ...changes } = {}) {
+      if (project && dir === project.dir) drafts?.keep(dir, Object.keys(changes).length ? changes : null);
+    },
+    /** At start: the project that was left with words typed and unsaved, opened with them. Null when there's none. */
+    recovery() {
+      const dir = !project && drafts?.newest();
+      if (!dir) return null;
+      try { return adopt(Project.open(disk, dir)); } catch (err) { console.error(err.message); return null; }
     },
     /** The window has said these. */
     outsideSeen(copies) {
