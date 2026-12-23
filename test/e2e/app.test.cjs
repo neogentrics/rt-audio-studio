@@ -589,7 +589,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`document.activeElement.blur(); import('./ui.js').then((m) => m.change({ language: 'en' })).then(() => true)`);
 
     // Off, by name (as View does it): no eye is left to see, to Tab to or to hear. On again, in Preferences.
-    const showing = () => app.evaluate(`[...document.querySelectorAll('.eye')].filter((e) => e.checkVisibility()).length`);
+    // The eyes there are to see on every tab: the parts of the other tabs are shown for the count, and put away again.
+    const showing = () => app.evaluate(`(() => { const off = [...document.querySelectorAll('.off-tab')]; for (const p of off) p.classList.remove('off-tab');
+      const n = [...document.querySelectorAll('.eye')].filter((e) => e.checkVisibility()).length; for (const p of off) p.classList.add('off-tab'); return n; })()`);
     assert.ok(await showing() > 60);
     await app.press('k', { ctrl: true });
     await app.until(`document.getElementById('palette').open`, 'the palette');
