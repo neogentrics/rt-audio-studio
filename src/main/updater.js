@@ -19,10 +19,11 @@ const NOBODY = '00000000-0000-0000-0000-000000000000';
 const log = safeLogger();
 
 /** Whether this copy of the app can replace itself. */
-function canSelfUpdate({ platform, env, packaged }) {
+function canSelfUpdate({ platform, env, packaged, supported = true }) {
   // RTAS_NO_UPDATES can only turn updating off. The tests of a built app use it, so that they don't ask GitHub.
   if (!packaged || env.RTAS_NO_UPDATES) return false;
-  if (platform === 'win32') return !env.PORTABLE_EXECUTABLE_DIR;
+  // An installer that would turn this computer away (system check) is never fetched or run by itself.
+  if (platform === 'win32') return supported && !env.PORTABLE_EXECUTABLE_DIR;
   if (platform === 'linux') return !!env.APPIMAGE;
   return false;
 }

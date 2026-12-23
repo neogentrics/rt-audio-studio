@@ -21,6 +21,11 @@ const { list: fontList } = require('../core/fonts');
 const effects = require('../core/effects');
 const { ACX } = require('../core/store-check');
 const smartEngine = require('../core/denoise');
+const { checkSystem, refusePortable } = require('./core/system-check/system-check');
+
+// On a Windows that isn't supported, the portable file says so and closes before anything is read or written (the
+// installer turns it away itself: build/installer.nsh). A copy that's already installed carries on.
+if (refusePortable({ app, dialog, name: 'RT Audio Studio' })) return;
 
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer');
@@ -264,7 +269,7 @@ function open() {
   // The window names a link, never an address.
   ipcMain.handle('rt:openLink', trusted((which) => { if (Object.hasOwn(LINKS, which)) return shell.openExternal(LINKS[which]); return null; }));
   ipcMain.handle('rt:document', trusted((which) => (Object.hasOwn(DOCUMENTS, which) ? api.disk.readFile(path.join(ROOT, DOCUMENTS[which])).toString('utf8') : '')));
-  const selfUpdates = canSelfUpdate({ platform: process.platform, env: process.env, packaged: app.isPackaged });
+  const selfUpdates = canSelfUpdate({ platform: process.platform, env: process.env, packaged: app.isPackaged, supported: checkSystem().ok });
   updater = createUpdater({
     version: app.getVersion(),
     engine: selfUpdates ? require('electron-updater').autoUpdater : null,
@@ -323,6 +328,9 @@ function open() {
   // The window itself asks first (rt:closing). This is for a window that went without asking.
   win.on('closed', () => service.shutDown());
   win.webContents.on('render-process-gone', () => service.shutDown());
+  // Windows sign-out or shutdown closes a window without asking it. With something unsaved it is held, and the app is
+  // quit the ordinary way, which saves first. (Linux gives no warning: the copy of what is typed covers it.)
+  win.on('query-session-end', (event) => { if (service.unsaved()) { event.preventDefault(); app.quit(); } });
   // Not before-quit: that comes before the window has had its say, and a quit it stops must leave a take running.
   app.on('will-quit', () => service.shutDown());
   win.loadURL(`${ORIGIN}/index.html`);
