@@ -1,4 +1,5 @@
 {
+ "workas.noInto": ["Choose a segment in the list to record into it.","Elige un segmento de la lista para grabar en él.","Choisissez un segment dans la liste pour y enregistrer.","Wählen Sie einen Abschnitt in der Liste, um darin aufzunehmen."],
  "chapters.title": ["Segments","Segmentos","Segments","Abschnitte"],
  "chapters.none": ["No segments yet.","Todavía no hay segmentos.","Aucun segment pour l’instant.","Noch keine Abschnitte."],
  "chapters.new": ["New segment","Segmento nuevo","Nouveau segment","Neuer Abschnitt"],

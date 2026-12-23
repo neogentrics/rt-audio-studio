@@ -75,6 +75,15 @@
 
 <main id="workspace" hidden>
   <section class="tab-row">
+    <div class="work-as">
+      <span data-explain="workAs" data-t="workas.label"></span>
+      <div id="workAs" role="group" data-t-label="workas.label" data-explained-by="workAs">
+        <button type="button" data-as="recording" data-t="workas.recording"></button>
+        <button type="button" data-as="audiobook" data-t="workas.audiobook"></button>
+        <button type="button" data-as="podcast" data-t="workas.podcast"></button>
+      </div>
+      <span id="workAsState" class="small" role="status"></span>
+    </div>
     <div id="workTabs" class="work-tabs" role="tablist" data-t-label="tabs.label" data-explained-by="workTabs">
       <button role="tab" id="tab-record" data-go="record" data-t="tabs.record"></button>
       <button role="tab" id="tab-recordings" data-go="recordings" data-t="tabs.recordings"></button>
@@ -94,9 +103,12 @@
     <ol id="chapters" data-explained-by="chapters" aria-labelledby="chaptersTitle"></ol>
     <div id="closingCredits" data-explained-by="chapters"></div>
     <p id="bookTime" class="small"></p>
+    <div class="side-more" data-tab="recordings">
     <label id="recordStyleLabel"><span data-t="chapters.files"></span> <select id="recordStyle" data-explain="recordStyle"><option value="chapter" data-t="chapters.byChapter"></option><option value="podcast" data-t="chapters.podcast"></option></select></label>
     <p id="recordStyleHint" class="small" data-t="chapters.chooseToName" hidden></p>
+    </div>
     <button id="newChapter" data-explain="newChapter" data-t="chapters.new"></button>
+    <div class="side-more" data-tab="recordings">
     <div id="chapterTools" role="group" data-t-label="chapters.tools" hidden>
       <label><span data-t="chapters.name"></span> <input id="chapterName" data-explain="chapterName" maxlength="120"></label>
       <button id="renameChapter" data-explain="renameChapter" data-t="chapters.rename"></button>
@@ -108,12 +120,15 @@
       <button id="deleteChapter" data-explain="deleteChapter" data-t="chapters.delete"></button>
       <p class="small" data-t="chapters.recordInto"></p>
     </div>
+    </div>
     <p id="creditsReminder" class="small" role="note" hidden></p>
     </div>
+    <div class="side-more" data-tab="recordings">
     <h2 id="takesTitle" data-explain="takes" data-t="project.takes"></h2>
     <ul id="takes" data-explained-by="takes"></ul>
     <p id="noTakes" data-t="project.noTakes"></p>
     <button id="importAudio" data-explain="importAudio" data-t="menu.import"></button>
+    </div>
   </nav>
 
   <div class="panels" id="tabPanels" role="tabpanel" aria-labelledby="tab-record">
@@ -124,6 +139,7 @@
         <button id="recordAnyway" data-explain="recordAnyway" data-t="record.anyway" hidden></button>
         <span id="recordTime"></span>
       </div>
+      <p id="recordInto" class="small" hidden></p>
       <div class="row" id="whileRecording" hidden>
         <button id="markMistake" data-explain="markMistake" aria-keyshortcuts="M" data-t="retake.mark"></button>
         <button id="goBack" data-explain="goBack" aria-keyshortcuts="B" data-t="retake.goBack"></button>

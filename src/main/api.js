@@ -110,7 +110,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     })()]));
     const chapters = (book?.chapters ?? []).map((c) => shown.get(c.id));
     let marker = { kind: null, data: null };
-    try { marker = shows.kindOf(disk, project.dir); } catch (err) { bookProblem ??= err.message; }
+    try { marker = shows.markOf(disk, project); } catch (err) { bookProblem ??= err.message; }
     const firstClip = sections.flatMap((c) => c.clips)[0];
     let channels = null;
     try { channels = firstClip ? book.takeOf(firstClip.id).channels : null; } catch { /* then no level is suggested */ }
@@ -224,7 +224,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   function chapterLabel(chapter, retakeOf) {
     try {
       let kind = null;
-      try { kind = shows.kindOf(disk, project.dir).kind; } catch { /* a marker that can't be read doesn't stop a take */ }
+      try { kind = shows.markOf(disk, project).kind; } catch { /* a marker that can't be read doesn't stop a take */ }
       if (recordStyle(project, kind) !== 'chapter') return null;
       const book = Book.load(disk, project);
       const section = retakeOf ? book.find(retakeOf)?.chapter : chapter ? book.section(chapter) : null;
@@ -414,7 +414,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   /** An episode's recipe goes on each recording of its own. What can't take it, such as noise reduction without room tone, is left as it was. */
   function applyShowRecipe(take) {
     try {
-      const { kind, data } = shows.kindOf(disk, project.dir);
+      const { kind, data } = shows.markOf(disk, project);
       if (kind === 'episode' && data.recipe) recipes.applyToTake(disk, project, take, recipes.find(disk, project, data.recipe));
     } catch (err) { console.error(err.message); }
   }
@@ -521,6 +521,16 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (chapter) Book.load(disk, p).rename(chapter.id, chapter.name);
       if (typeof notes === 'string') shows.setNotes(disk, p, notes);
       drafts?.keep(p.dir, null);
+      return state();
+    },
+    /** Work on the open project as a plain recording, an audiobook or a podcast (v1.7). Nothing in it is removed. */
+    workAs({ purpose } = {}) {
+      idle();
+      if (!PURPOSES.includes(purpose)) throw new Error('No such kind of project');
+      const p = needProject();
+      if (purpose === 'podcast') shows.makeEpisode(disk, p);
+      p.data.purpose = purpose;
+      p.save();
       return state();
     },
     /** The window's copy of what's typed and not yet saved, at every key. */
@@ -1098,7 +1108,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     openKind() {
       if (!project) return { open: false, purpose: null };
       let marker = null;
-      try { marker = shows.kindOf(disk, project.dir).kind; } catch { /* a marker that can't be read: its own purpose */ }
+      try { marker = shows.markOf(disk, project).kind; } catch { /* a marker that can't be read: its own purpose */ }
       return { open: true, purpose: marker ? 'podcast' : purposeOf(project) };
     },
     /**

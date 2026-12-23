@@ -1,0 +1,12 @@
+{
+ "label": ["This project is","Este proyecto es","Ce projet est","Dieses Projekt ist"],
+ "recording": ["A recording","Una grabación","Un enregistrement","Eine Aufnahme"],
+ "audiobook": ["An audiobook","Un audiolibro","Un livre audio","Ein Hörbuch"],
+ "podcast": ["A podcast","Un pódcast","Un podcast","Ein Podcast"],
+ "now.recording": ["Now a plain recording. The chapter and book tools are put away. Nothing was removed.","Ahora es una grabación simple. Las herramientas de capítulos y del libro están guardadas. No se ha borrado nada.","C’est maintenant un simple enregistrement. Les outils de chapitres et de livre sont rangés. Rien n’a été supprimé.","Jetzt eine einfache Aufnahme. Die Kapitel- und Buchwerkzeuge sind weggeräumt. Nichts wurde gelöscht."],
+ "now.audiobook": ["Now an audiobook, with chapters and a book. Nothing was removed.","Ahora es un audiolibro, con capítulos y un libro. No se ha borrado nada.","C’est maintenant un livre audio, avec des chapitres et un livre. Rien n’a été supprimé.","Jetzt ein Hörbuch mit Kapiteln und einem Buch. Nichts wurde gelöscht."],
+ "now.podcast": ["Now a podcast, with segments and an episode. Nothing was removed.","Ahora es un pódcast, con segmentos y un episodio. No se ha borrado nada.","C’est maintenant un podcast, avec des segments et un épisode. Rien n’a été supprimé.","Jetzt ein Podcast mit Abschnitten und einer Folge. Nichts wurde gelöscht."],
+ "into": ["The next take goes into {name}.","La próxima toma irá a {name}.","La prochaine prise ira dans {name}.","Die nächste Aufnahme kommt in {name}."],
+ "noInto": ["Choose a chapter in the list to record into it.","Elige un capítulo de la lista para grabar en él.","Choisissez un chapitre dans la liste pour y enregistrer.","Wählen Sie ein Kapitel in der Liste, um darin aufzunehmen."],
+ "ownEpisode": ["An episode of its own, not made from a show.","Un episodio propio, no creado a partir de un programa.","Un épisode à part, qui ne vient pas d’une émission.","Eine eigenständige Folge, nicht aus einer Sendung erstellt."]
+}

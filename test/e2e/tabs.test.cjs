@@ -25,15 +25,15 @@ test('an open project has tabs: Record first and Export last, one part at a time
   await app.newProjectAs('audiobook');
   await app.until(`!document.getElementById('workspace').hidden && !document.getElementById('record').disabled`, 'the project');
 
-  await t.test('the tabs are Record, Recordings, Edit, Clean up, the book’s details and Export last, with Record in use', async () => {
+  await t.test('the tabs are Record, Chapters, Edit, Clean up, the book’s details and Export last, with Record in use', async () => {
     assert.deepStrictEqual(await names(), ['record', 'recordings', 'edit', 'cleanup', 'details', 'export']);
     assert.strictEqual(await tabNow(), 'record');
     assert.strictEqual(await app.evaluate(`document.getElementById('tab-details').textContent`), 'Book');
   });
 
-  await t.test('on the Record tab the recording is there and the list of takes is not; on Recordings it is the other way', async () => {
+  await t.test('on the Record tab the recording is there and the list of takes is not; on Chapters it is the other way', async () => {
     assert.strictEqual(await app.evaluate(seen('record')), true);
-    assert.strictEqual(await app.evaluate(`(() => { const s = document.querySelector('.side'); return s.getClientRects().length > 0; })()`), false);
+    assert.strictEqual(await app.evaluate(seen('takes')), false);
     await app.evaluate(`document.getElementById('tab-recordings').click(); true`);
     assert.strictEqual(await tabNow(), 'recordings');
     assert.strictEqual(await app.evaluate(`document.querySelector('.side').getClientRects().length > 0`), true);
@@ -44,7 +44,7 @@ test('an open project has tabs: Record first and Export last, one part at a time
     for (const id of ['edit', 'cleanup', 'export']) {
       await app.evaluate(`document.getElementById('tab-${id}').click(); true`);
       assert.strictEqual(await app.evaluate(seen('tabEmpty')), true, `${id}: the note is shown`);
-      assert.match(await app.evaluate(`document.getElementById('tabEmpty').textContent`), /Recordings tab/, `${id}: it points to the Recordings tab`);
+      assert.match(await app.evaluate(`document.getElementById('tabEmpty').textContent`), /Chapters tab/, `${id}: it points to the tab of chapters`);
     }
   });
 

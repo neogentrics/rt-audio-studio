@@ -66,12 +66,14 @@
     // What the project is for decides the tools: a plain recording has no chapters or book tools. A project made before
     // purposes (none) keeps everything, as a book does.
     $('chaptersGroup').hidden = project?.purpose === 'recording';
+    showWorkspace();
     if (!project) showRecent().catch(fail);
     showCheck();
     $('projectName').textContent = project ? project.name : t('app.noProject');
     if (!project) return;
     showChapters();
-    const loose = project.takes.filter((one) => !one.filed);
+    // A plain recording has no chapter list, so every take is listed, filed or not.
+    const loose = project.takes.filter((one) => project.purpose === 'recording' || !one.filed);
     $('takes').replaceChildren(...loose.map((one) => {
       const marks = [one.source === 'imported' ? t('project.importedMark') : '', one.interrupted ? t('project.recoveredMark') : '',
         one.stopped ? t('project.stoppedMark', { why: t.message(one.stopped) }) : '', one.late ? t('project.lateMark', { n: one.late }) : ''].filter(Boolean);
@@ -667,8 +669,39 @@
     return b;
   }
 
+  /**
+   * The window laid out for what the project is (v1.7): a book keeps its chapters beside the record controls, a podcast has
+   * its running order above them, and a plain recording has the controls alone.
+   */
+  function showWorkspace() {
+    const purpose = project?.purpose ?? 'any';
+    $('workspace').dataset.work = purpose;
+    document.querySelector('#workspace .side').dataset.tab = ['audiobook', 'podcast'].includes(purpose) ? 'recordings record' : 'recordings';
+    for (const b of $('workAs').querySelectorAll('[data-as]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.as === purpose));
+      b.disabled = busy || recording;
+    }
+    if ($('workAsState').dataset.for !== `${project?.dir} ${purpose}`) $('workAsState').textContent = '';
+    window.Tabs?.refresh();
+  }
+  async function workAs(purpose) {
+    if (!project || busy || recording || project.purpose === purpose) return;
+    if (!(await saveTyped())) return;
+    const state = await rt.workAs({ purpose });
+    await closeTake();   // what is open is opened again as the new kind of project shows it
+    chapterId = null;
+    $('workAsState').dataset.for = `${state.project.dir} ${purpose}`;
+    $('workAsState').textContent = t(`workas.now.${purpose}`);
+    showProject(state);
+  }
+  for (const b of $('workAs').querySelectorAll('[data-as]')) b.addEventListener('click', () => workAs(b.dataset.as).catch(fail));
+
   function showChapterTools() {
     const chapter = selected();
+    // On the Record tab, say where the next take will go.
+    const into = ['audiobook', 'podcast'].includes(project?.purpose) && project.chapters.length > 0;
+    $('recordInto').hidden = !into && !chapter;
+    $('recordInto').textContent = chapter ? t('workas.into', { name: isCredits(chapter) ? t(`book.${chapter.id}`) : chapter.name }) : into ? t('workas.noInto') : '';
     const index = project?.chapters.indexOf(chapter) ?? -1;
     $('chapterTools').hidden = !chapter;
     // Chapter by chapter, a take is named for the chosen chapter: with none chosen, say so before it's recorded.
@@ -1423,6 +1456,7 @@
   function setBusy(on) {
     busy = on;
     for (const id of ['record', 'mic', 'channels', 'newProject', 'openProject', 'importAudio', 'export', 'exportChapters', 'acxChoose']) $(id).disabled = on || (id === 'record' && !mic);
+    for (const b of $('workAs').querySelectorAll('[data-as]')) b.disabled = on || recording;
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
     if (project?.kind === 'episode') { episodeChoices(); showMusic('episode'); }
@@ -1516,7 +1550,7 @@
       }).catch(fail);
     }
     if (kind === 'episode') {
-      $('episodeFrom').textContent = t('episode.from', { show: project.showName });
+      $('episodeFrom').textContent = project.showName ? t('episode.from', { show: project.showName }) : t('workas.ownEpisode');
       fill($('episodeNotes'), project.notes);
       // Mono recordings are offered the mono level to begin with, once for each episode opened.
       if ($('episodeLevel').dataset.for !== project.dir) {

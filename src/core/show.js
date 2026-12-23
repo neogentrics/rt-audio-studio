@@ -30,6 +30,19 @@ function kindOf(disk, dir) {
   return { kind: null, data: null };
 }
 
+/**
+ * What a project is worked on as, which can be switched (v1.7): a show or an episode worked on as a plain recording or an
+ * audiobook is, for as long, neither. Its show.json or episode.json stays, for the way back.
+ */
+function markOf(disk, project) {
+  return ['recording', 'audiobook'].includes(project.data.purpose) ? { kind: null, data: null } : kindOf(disk, project.dir);
+}
+
+/** A project switched to podcast that was never a show or made from one: it becomes an episode of its own. */
+function makeEpisode(disk, project) {
+  if (!kindOf(disk, project.dir).kind) write(disk, project.dir, EPISODE, { show: '', recipe: null, notes: '', music: music.settings() });
+}
+
 function write(disk, dir, file, data) {
   disk.writeFileAtomic(path.join(dir, file), `${JSON.stringify({ format: FORMAT, ...data }, null, 2)}\n`);
 }
@@ -112,4 +125,4 @@ async function newEpisode(disk, showDir, episodeDir) {
   return episode;
 }
 
-module.exports = { kindOf, makeShow, setRecipe, setMusic, setNotes, newEpisode, SHOW, EPISODE, NOTES_LIMIT };
+module.exports = { kindOf, markOf, makeEpisode, makeShow, setRecipe, setMusic, setNotes, newEpisode, SHOW, EPISODE, NOTES_LIMIT };

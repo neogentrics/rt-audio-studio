@@ -78,8 +78,8 @@
     fillRoom: 'findPauses', useRoom: 'findPauses', findPauses: 'findPauses', setAllPauses: 'findPauses',
     levels: 'levels', fxClear: 'fxClear', hearBefore: 'hearBefore',
     recipeSave: 'recipeName', recipeApply: 'recipeName', recipeApplyAll: 'recipeName', recipeDelete: 'recipeName',
-    newChapter: 'newChapter', renameChapter: 'newChapter', chapterUp: 'newChapter', chapterDown: 'newChapter',
-    addToChapter: 'newChapter', takeOutOfChapter: 'newChapter', joinChapter: 'newChapter', deleteChapter: 'newChapter', splitAtMarks: 'newChapter',
+    newChapter: 'newChapter', renameChapter: 'chapterTools', chapterUp: 'chapterTools', chapterDown: 'chapterTools',
+    addToChapter: 'chapterTools', takeOutOfChapter: 'chapterTools', joinChapter: 'chapterTools', deleteChapter: 'chapterTools', splitAtMarks: 'newChapter',
     bookDetails: 'detail-title', chooseCover: 'coverChoose', exportChapters: 'exportChapters', checkAcx: 'acxChoose',
     exportAudiobook: 'exportAudiobook', introChoose: 'introChoose', outroChoose: 'outroChoose', exportEpisode: 'exportEpisode',
     copyTimes: 'copyTimes', copyNotes: 'copyNotes',
@@ -128,6 +128,10 @@
           const index = on ? '0' : '-1';
           if (b.getAttribute('tabindex') !== index) b.setAttribute('tabindex', index);
         }
+        // A book's and a podcast's recordings are filed in order, and the tab is named for that.
+        const running = ['audiobook', 'podcast'].includes(main.dataset.work);
+        const name = window.t(running ? 'chapters.title' : 'tabs.recordings');
+        if ($('tab-recordings').textContent !== name) $('tab-recordings').textContent = name;
         if (main.dataset.tabNow !== active) main.dataset.tabNow = active;
         const panels = $('tabPanels');
         if (panels.getAttribute('aria-labelledby') !== `tab-${active}`) panels.setAttribute('aria-labelledby', `tab-${active}`);
@@ -138,7 +142,7 @@
           if (here && !part.hidden) anything = true;
         }
         const empty = $('tabEmpty');
-        const word = anything ? '' : window.t(`tabs.empty.${active}`);
+        const word = anything ? '' : window.t(`tabs.empty.${active}`, { tab: name });
         if (empty.textContent !== word) empty.textContent = word;
         set(empty, 'hidden', anything);
       }
@@ -202,8 +206,8 @@
 
       // The app hides and shows parts as a take is chosen or closed and as the project's kind shows; follow it.
       new MutationObserver(refresh).observe(main, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
-      // A language change writes the tab names again: put the project's own name back on the details tab.
-      new MutationObserver(refresh).observe($('tab-details'), { childList: true });
+      // A language change writes the tab names again: put the project's own names back.
+      for (const id of ['tab-details', 'tab-recordings']) new MutationObserver(refresh).observe($(id), { childList: true });
       /** Show the tab that holds `el`, if it is not the one in use. */
       function reveal(el) {
         const part = el?.closest('[data-tab]');

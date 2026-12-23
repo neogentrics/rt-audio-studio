@@ -237,6 +237,22 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 .off-tab { display: none !important; }
 /* Away from the list of takes the parts have the whole width. */
 main[data-tab-now]:not([data-tab-now="recordings"]) { grid-template-columns: minmax(0, 1fr); }
+/* What the project is (v1.7): the switch, and a layout for each on the Record tab. */
+.work-as { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#workAs { display: flex; flex-wrap: wrap; gap: 4px; }
+#workAs [aria-pressed="true"] { border: 2px solid var(--accent); font-weight: 600; }
+main[data-work="recording"][data-tab-now="record"] .panels { justify-self: center; width: 100%; max-width: 60rem; }
+main[data-work="audiobook"][data-tab-now="record"] { grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); }
+@media (max-width: 760px) { main[data-work="audiobook"][data-tab-now="record"] { grid-template-columns: minmax(0, 1fr); } }
+main[data-work="podcast"][data-tab-now="record"] #chaptersGroup:not([hidden]) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+main[data-work="podcast"][data-tab-now="record"] #chaptersGroup > :is(h2, p) { flex-basis: 100%; margin: 0; }
+main[data-work="podcast"][data-tab-now="record"] #chaptersGroup > [hidden] { display: none; }
+main[data-work="podcast"][data-tab-now="record"] #chapters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+main[data-work="podcast"][data-tab-now="record"] #chapters li { align-content: start; min-width: 10rem; max-width: 16rem; }
+/* The parts of the list that are only for its own tab: the box around them is not one of the page's. */
+.side-more:not(.off-tab) { display: contents; }
+/* A plain recording has no chapters to mark or split. */
+main[data-work="recording"] :is(#markChapter, #splitHere, #splitAtMarks, #chapterStarts, .explain-unit:has(> :is(#markChapter, #splitHere, #splitAtMarks))) { display: none; }
 /* One tab's parts at a time, so each has the whole width: in two columns a part on its own left half the window empty.
    Sentences stay a readable length. */
 main[data-tab-now] .panels > section { grid-column: 1 / -1; }
