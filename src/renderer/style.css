@@ -249,7 +249,10 @@ main[data-work="podcast"][data-tab-now="record"] #chaptersGroup > :is(h2, p) { f
 main[data-work="podcast"][data-tab-now="record"] #chaptersGroup > [hidden] { display: none; }
 main[data-work="podcast"][data-tab-now="record"] #chapters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
 main[data-work="podcast"][data-tab-now="record"] #chapters li { align-content: start; min-width: 10rem; max-width: 16rem; }
-main[data-tab-now="record"] .side :is(#chapterTools, #recordStyleLabel, #recordStyleHint, #takesTitle, #takes, #noTakes, #importAudio) { display: none; }
+/* The parts of the list that are only for its own tab: the box around them is not one of the page's. */
+.side-more:not(.off-tab) { display: contents; }
+/* A plain recording has no chapters to mark or split. */
+main[data-work="recording"] :is(#markChapter, #splitHere, #splitAtMarks, #chapterStarts, .explain-unit:has(> :is(#markChapter, #splitHere, #splitAtMarks))) { display: none; }
 /* One tab's parts at a time, so each has the whole width: in two columns a part on its own left half the window empty.
    Sentences stay a readable length. */
 main[data-tab-now] .panels > section { grid-column: 1 / -1; }

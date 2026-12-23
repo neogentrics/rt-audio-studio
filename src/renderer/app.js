@@ -688,6 +688,7 @@
     if (!project || busy || recording || project.purpose === purpose) return;
     if (!(await saveTyped())) return;
     const state = await rt.workAs({ purpose });
+    await closeTake();   // what is open is opened again as the new kind of project shows it
     chapterId = null;
     $('workAsState').dataset.for = `${state.project.dir} ${purpose}`;
     $('workAsState').textContent = t(`workas.now.${purpose}`);
@@ -698,7 +699,7 @@
   function showChapterTools() {
     const chapter = selected();
     // On the Record tab, say where the next take will go.
-    const into = ['audiobook', 'podcast'].includes(project?.purpose) && project.recordStyle === 'chapter' && project.chapters.length > 0;
+    const into = ['audiobook', 'podcast'].includes(project?.purpose) && project.chapters.length > 0;
     $('recordInto').hidden = !into && !chapter;
     $('recordInto').textContent = chapter ? t('workas.into', { name: isCredits(chapter) ? t(`book.${chapter.id}`) : chapter.name }) : into ? t('workas.noInto') : '';
     const index = project?.chapters.indexOf(chapter) ?? -1;

@@ -50,6 +50,8 @@ test('a project switches between recording, audiobook and podcast, and each look
     const panels = await box('#tabPanels');
     assert.ok(side && side.right <= panels.left, 'the chapters are to the left of the controls');
     assert.deepStrictEqual(await tabs(), ['Record', 'Chapters', 'Edit', 'Clean up', 'Book', 'Export']);
+    // No i is left in the list for a control that isn't on this tab: two are for the chapters' name and the new chapter.
+    assert.strictEqual(await app.evaluate(`[...document.querySelectorAll('.side .eye')].filter((e) => e.getClientRects().length > 0).length`), 2);
     await record();
     await shot('audiobook');
   });
