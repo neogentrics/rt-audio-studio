@@ -36,18 +36,18 @@ writing his own books.
 </tr>
 </table>
 
-*Version 1.4.0, taken on Windows with made-up sound, names and a pretend microphone. Windows, Mac and Linux draw their own menus, fonts and controls.*
+*Taken from version 1.4.0 and later, with made-up sound, names and a pretend microphone. Windows, Mac and Linux draw their own menus, fonts and controls.*
 
 ### Download
 
-**[Version 1.4.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0) is out**, built for Windows, Mac and Linux. The builds aren't code-signed yet, so your computer
+**[The latest release](https://github.com/neogentrics/rt-audio-studio/releases/latest)** is built for Windows, Mac and Linux. The builds aren't code-signed yet, so your computer
 will warn you the first time: see [Install](#install). Not yet tried: a real microphone over a two-hour recording, the
 microphone permission on a Mac, smart noise removal on a real voice, and an update from one release to the next on your own
 computer. Until they are, keep a copy of any recording you care about.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [Installer or portable `.exe`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.4.0) |
+| [Installer or portable `.exe`](https://github.com/neogentrics/rt-audio-studio/releases/latest) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-audio-studio/releases/latest) | [`AppImage`, `.deb` or `.rpm`](https://github.com/neogentrics/rt-audio-studio/releases/latest) |
 
 ## What it does
 
@@ -84,7 +84,7 @@ over two hours, haven't been tried yet.*
 
 ## What's next
 
-**1.6.0** is what is released (a start screen, one toolbar, a calmer project screen, a readable What's new window and the shared theme at v0.7.0, on top of everything in 1.5.2). After it come
+**1.6.4** is what is released (a podcast screen of its own, what you type kept through closing and signing out, and everything in 1.6). After it come
 tabs once a project is open, a quiet room and a calmer record screen in 1.7, then checks against each store's rules, more than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).

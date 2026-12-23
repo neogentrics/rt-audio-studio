@@ -1,7 +1,7 @@
 {
   "now": {
-    "title": "1.6.3 is out. 1.7, the tabbed workspace, is next.",
-    "note": "1.6.3 is released for Windows, Mac and Linux (23 December 2026): a podcast project that looks like a podcast (segments, intro and outro, no audiobook sections), File → Close project, i buttons whose boxes close when you move away, a Help Center that grows with the window, and an .rpm for Fedora. It is tested by the automated tests only: not tried on a real Windows or Mac screen, with a real screen reader or on a real touch screen. The builds are unsigned, so your computer warns you the first time.",
+    "title": "1.6.4 is out. 1.7, the tabbed workspace, is next.",
+    "note": "1.6.4 is released for Windows, Mac and Linux (23 December 2026): a Theme picker laid out as a grid, textures you can see on light and near-black themes, button outlines in High Contrast, Windows waiting for your work to be saved when it shuts down, and a plain message on a Windows that is too old. Tested by the automated tests, and 1.6.3’s packages and sign-out on a Fedora test machine: not tried on a real Windows or Mac screen, with a real screen reader or on a real touch screen. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {
         "title": "Next: 1.7, tabs and a quiet room",
@@ -20,8 +20,8 @@
         "text": "Nothing you type is lost: it saves as you go, the window stays open if it can’t save, and a file changed outside the app is kept as a copy instead of being written over."
       },
       {
-        "title": "Next fixes, 1.6.4",
-        "text": "The shared close guard, so signing out of or shutting down Windows also waits for your work to be saved, and the shared check that says which Windows versions are supported."
+        "title": "Fixed in 1.6.4 (23 December 2026)",
+        "text": "The wider Theme picker and looks you can see, Windows waiting for a save when you sign out or shut down, and a clear message on Windows older than 10 version 22H2."
       },
       {
         "title": "Fixed in 1.5.1 (released 16 December 2026)",
