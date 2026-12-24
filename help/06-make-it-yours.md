@@ -1,8 +1,9 @@
 # Make it yours
 
-The theme button at the top right has the theme, look and typeface.
+The **Theme** button at the top right has the colours, the look and the typeface.
 
-- **Auto**, which follows your system, and themes in groups: the shared ten, more dark ones, more colours, more light ones, and blue-and-orange ones, some made for colour blindness. **View → Theme** lists the same groups.
+- **Light, Dark or Auto.** Auto follows your computer's setting, and changes when it does.
+- **Colours** in families, each with a light and a dark version: everyday ones, special editions (Christmas, Cyber, Aurora), and ones that are easier to see (High Contrast and two made for colour blindness). **View → Theme** lists the same.
 - Colours, look and typeface are chosen on their own: picking a look never changes the colours, and every look works over every colour. The look also finishes the window's background and the start screen, not only the bars and panels.
 - Nine looks: **Solid**, **Metallic**, **Glass**, **Crystal**, **Neon Glow**, **Matte**, **Retro CRT**, **Holographic** and **Carbon**. Buttons take a colour that stands apart from their bar in every theme and look.
 - Typefaces: your three usual ones (**Sans serif**, **Serif**, **Monospace**), **The theme's own**, and six that come with the app: **Atkinson Hyperlegible Next**, **Lexend** and **OpenDyslexic** (marked easier to read), **Inter**, **Literata** and **JetBrains Mono**. **Add a font…** takes a woff2, woff, ttf or otf file of up to 5 MB (40 fonts at most). It is kept in the app's own data folder and never uploaded, and the licence of a font you add is yours to check.
