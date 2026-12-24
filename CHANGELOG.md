@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Marks on the page.** Mistakes marked while recording show beside the paragraph you were reading, and choosing a chapter brings up its heading.
 - **Read from your book file.** Open RT Story Tracker's encrypted book with its password, and add its chapters to the project. The password and the words are never written to disk by this app.
 - **The book folder.** Open a book's shared folder with **Open project**: this app works in its `audio` folder, records on your computer first, and asks before saving a finished file outside the folder.
+- **The first start.** A new copy asks once whether you’ve used the other apps, and opens your book folder if you have one.
 
 ## [1.7.0] - 2026-12-23
 

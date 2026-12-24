@@ -16,6 +16,10 @@ Keep a project you're recording out of folders that sync to the cloud. Syncing c
 
 Press `Ctrl+K` (`⌘K` on a Mac) and type to run any command by name.
 
+## The first start
+
+A new copy asks once whether you’ve used RT Story Tracker, RT Press or RT Author Desk. If you have, it asks for the book folder you were working in and opens it, so your recordings stay with the book. **I don’t have one** goes straight on. Then the tour is offered.
+
 ## The tutorial
 
 **Help → Tutorial** is a hands-on tour of 14 steps. It uses a practice book of made-up sound that lives in the app's own folder, so nothing of yours is touched, and it moves on by itself as you do each thing:
