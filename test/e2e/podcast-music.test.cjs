@@ -91,6 +91,8 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
     await click('newChapter');
     await app.until(`document.querySelectorAll('#chapters > li').length === ${n} && ${idle}`, `segment ${n}`);
     await click('record');
+    // The made-up microphone is sometimes judged too quiet, and the app asks before going on.
+    await app.evaluate(`if (!document.getElementById('recordAnyway').hidden) document.getElementById('recordAnyway').click(); true`);
     await app.until(`document.body.classList.contains('recording')`, `recording segment ${n}: ${await app.evaluate(`document.getElementById('record').textContent + ' ' + document.getElementById('record').disabled`)}`);
     await new Promise((r) => setTimeout(r, 3000));
     await click('record');
