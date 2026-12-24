@@ -188,6 +188,16 @@ class Book {
     this.change(() => { this.find(clipId).chapter.clips[found.index] = { id: takeId, take: takeId }; });
   }
 
+  /** A chapter read again: this recording takes the place of everything in it, and what was there goes back to the list of takes. */
+  redo(chapterId, takeId) {
+    this.project.take(takeId);
+    const chapter = this.chapter(chapterId);
+    const elsewhere = this.sections.filter((c) => c.id !== chapterId).flatMap((c) => c.clips);
+    if (chapter.clips.some((k) => k.id !== k.take || elsewhere.some((o) => o.take === k.take))) throw new Error('This recording is split between chapters. Join them first.');
+    if (elsewhere.some((k) => k.take === takeId)) throw new Error('That recording is already in a chapter');
+    this.change(() => { this.chapter(chapterId).clips = [{ id: takeId, take: takeId }]; });
+  }
+
   /** Move a clip to the end of another chapter. */
   moveClip(clipId, chapterId) {
     this.change(() => {

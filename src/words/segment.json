@@ -63,5 +63,9 @@
  "book.opening": ["Intro","Introducción","Intro","Intro"],
  "book.closing": ["Outro","Cierre","Outro","Outro"],
  "book.openingSay": ["The intro plays before the first segment.","La introducción suena antes del primer segmento.","L’intro passe avant le premier segment.","Das Intro läuft vor dem ersten Abschnitt."],
- "book.closingSay": ["The outro plays after the last segment.","El cierre suena después del último segmento.","L’outro passe après le dernier segment.","Das Outro läuft nach dem letzten Abschnitt."]
+ "book.closingSay": ["The outro plays after the last segment.","El cierre suena después del último segmento.","L’outro passe après le dernier segment.","Das Outro läuft nach dem letzten Abschnitt."],
+ "chapters.takesTitle": ["Takes for this segment","Tomas de este segmento","Prises de ce segment","Aufnahmen für diesen Abschnitt"],
+ "chapters.redo": ["Record this segment again","Grabar este segmento otra vez","Réenregistrer ce segment","Diesen Abschnitt neu aufnehmen"],
+ "chapters.redoDone": ["Recorded again. It’s in the segment now, and the one before is in your list of takes.","Grabado otra vez. Ya está en el segmento, y la anterior está en tu lista de tomas.","Réenregistré. Il est dans le segment, et le précédent est dans votre liste de prises.","Neu aufgenommen. Es steht jetzt im Abschnitt, die vorige Aufnahme ist in deiner Liste."],
+ "chapters.takeIn": ["{name}: in the segment now.","{name}: en el segmento ahora.","{name} : dans le segment.","{name}: jetzt im Abschnitt."]
 }

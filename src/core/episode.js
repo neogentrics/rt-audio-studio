@@ -2,6 +2,8 @@
 // An episode as one finished file (v1.4): the opening credits (the intro), every chapter and the closing credits (the
 // outro), one after another, brought to the loudness a podcast app asks for. The chapter times and the show notes
 // come from the same list, so the times in the notes are where the chapters are in the file.
+const path = require('node:path');
+const crypto = require('node:crypto');
 const { JoinedReader, sectionReader } = require('./assemble');
 const { ProcessedReader, solveGain } = require('./effects');
 const music = require('./music');
@@ -148,4 +150,22 @@ function showNotes({ title, show, notes, times, total, heading }) {
   return `${lines.join('\n')}\n`;
 }
 
-module.exports = { LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, lengths, timeline, clock, chapterTimes, showNotes };
+/**
+ * A mark of what an episode sounds like: its recordings in order, the edits in force on each, the lengths and the music.
+ * Kept at each export, so the app can say when the episode has changed since (#62).
+ */
+function signature(disk, project, book, { music: under = null, lengths = null } = {}) {
+  const heard = sectionsOf(book).flatMap((s) => (s.clip ? [s.clip] : book.section(s.id).clips.map((k) => k.id))).map((id) => {
+    const take = book.takeOf(id);
+    const file = path.join(project.dir, 'edits', `${id === take.id ? take.base : id}.json`);
+    let edits = [];
+    if (disk.exists(file)) {
+      const data = JSON.parse(disk.readFile(file).toString('utf8'));
+      edits = (data.history ?? []).slice(0, data.applied);
+    }
+    return [id, take.id, edits];
+  });
+  return crypto.createHash('sha256').update(JSON.stringify([heard, music.settings(under), lengths])).digest('hex');
+}
+
+module.exports = { signature, LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, lengths, timeline, clock, chapterTimes, showNotes };

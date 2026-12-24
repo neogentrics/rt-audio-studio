@@ -70,4 +70,17 @@ function use(project, book, id) {
   return there.section.id;
 }
 
-module.exports = { groupOf, keep, remove, restore, standingIn, use };
+/**
+ * Choose one reading: it goes where another reading of the same words is, and the other readings of those words that are
+ * in no chapter are deleted (and can be put back). One that's kept is left as it is.
+ */
+function pick(project, book, id) {
+  const take = listed(book, id);
+  if (standingIn(project, book, take)) use(project, book, id);
+  const placed = () => new Set(book.sections.flatMap((c) => c.clips.map((k) => k.take)));
+  const others = project.data.takes.filter((t) => t.id !== take.id && groupOf(t) === groupOf(take) && !t.removed && !t.kept && t.state === 'done' && !placed().has(t.id));
+  for (const other of others) remove(project, book, other.id);
+  return others.map((t) => t.id);
+}
+
+module.exports = { groupOf, keep, remove, restore, standingIn, use, pick };

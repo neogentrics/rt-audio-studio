@@ -112,11 +112,13 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         let seconds = 0;
         let name = k.take;
         let kept = false;
+        let group = k.take;
         try {
           ({ name, kept = false } = project.take(k.take));
+          group = takes.groupOf(project.take(k.take));
           seconds = book.seconds(k.id);
         } catch { /* a list that can't be read: the clip is still shown, and says so when opened */ }
-        return { id: k.id, take: k.take, name, part: clipCount(k.take) > 1 ? part : 0, seconds, kept };
+        return { id: k.id, take: k.take, name, part: clipCount(k.take) > 1 ? part : 0, seconds, kept, group };
       });
       return { id: chapter.id, name: chapter.name, clips, seconds: clips.reduce((n, c) => n + c.seconds, 0) };
     })()]));
@@ -143,6 +145,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         lengths: marker.data?.lengths ?? null,
         showName: marker.kind === 'episode' ? marker.data.show : null,
         notes: marker.kind === 'episode' ? marker.data.notes : '',
+        changedSinceExport: changedSinceExport(project, book, marker),
         channels,
         dir: project.dir,
         // A book folder is recorded on this computer first, so a syncing drive can't get in a take's way.
@@ -160,7 +163,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         // A retake that nothing can reach any more is listed again, so no recording is ever out of sight.
         takes: project.data.takes.filter((t) => !t.removed && t.state === 'done' && t.source !== 'roomtone' && !(t.source === 'retake' && reachable(t))).map((t) => ({
           filed: filed.has(t.id),
-          kept: !!t.kept, againOf: t.again ? nameOf(t.again) : null, swapFor: swapFor(t),
+          kept: !!t.kept, againOf: t.again ? nameOf(t.again) : null, swapFor: swapFor(t), group: takes.groupOf(t),
           id: t.id, name: t.name, created: t.created, source: t.source, sampleRate: t.sampleRate, channels: t.channels,
           seconds: t.frames / t.sampleRate, interrupted: !!t.interrupted, stopped: t.stopped?.message ?? null, late: t.late || 0,
         })),
@@ -372,6 +375,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   /** A take with its edits, ready to read. The take's own files are only ever read. */
+  /** Has this episode changed since it was last exported? */
+  function changedSinceExport(p, book, { kind, data }) {
+    if (kind !== 'episode' || !data.exported || !book) return false;
+    try { return episodes.signature(disk, p, book, data) !== data.exported; } catch { return true; }
+  }
+
   function editedFor(id) {
     const p = needProject();
     const take = takeOf(id);
@@ -582,6 +591,35 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       takes.use(p, book, id);
       closePlaying();
     }),
+    /** Keep this reading and delete the other readings of the same words. */
+    takePick: ({ id }) => onTakes((p, book) => {
+      closePlaying();
+      compareShut('a');
+      compareShut('b');
+      takes.pick(p, book, id);
+    }),
+    /** Each of these takes as a WAV file of its own, with its edits and effects, in a folder the person chooses. */
+    async takesExport({ ids }) {
+      idle();
+      const p = needProject();
+      const folder = await choose('folder', { folder: p.exportsDir, title: 'Where to save the takes' });
+      if (!folder) return null;
+      idle();
+      let count = 0;
+      for (const id of ids) {
+        const { name } = takeOf(id);
+        let file = path.join(folder, `${safeName(name)}.wav`);
+        for (let n = 2; disk.exists(file); n++) file = path.join(folder, `${safeName(name)} (${n}).wav`);
+        checkDestination(p, file);
+        const opened = editedFor(id);
+        const { gainDb } = await loudnessGain(opened.reader);
+        const reader = new ProcessedReader(opened.reader, opened.reader.state.effects, gainDb);
+        exporting = { reader };
+        try { await exportWav(disk, reader, file, { sampleRate: reader.sampleRate, bits: 24, onProgress: (f) => send('rt:progress', f) }); } finally { endExport(); }
+        count++;
+      }
+      return { folder, count };
+    },
     newProject: ({ purpose } = {}) => switchProject('new', purpose ?? null),
     /** The projects opened last, newest first, and whether each is still there. */
     recentList: () => recent.list().map((r) => ({ ...r, exists: disk.exists(path.join(r.dir, 'project.json')) })),
@@ -915,6 +953,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       else if (action === 'remove') book.remove(id);
       else if (action === 'addTake') book.addTake(id, take);
       else if (action === 'moveClip') book.moveClip(clip, id);
+      else if (action === 'redo') book.redo(id, take);
       else if (action === 'takeOut') book.takeOut(clip);
       else if (action === 'join') book.join(id);
       else if (action === 'breakBefore') book.setBreakBefore(id, clip);
@@ -1020,7 +1059,9 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (outsideBook(p, file) && !(await choose('outside'))) return null;
       const show = shows.kindOf(disk, p.dir).data;
       const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music, cuts: show.lengths });
+      const mark = episodes.signature(disk, p, book, show);
       const after = () => {
+        shows.setExported(disk, p, mark);
         const notes = notesFor(words);
         const stem = path.join(path.dirname(file), `${path.basename(file, path.extname(file))} - ${safeName(String(words.notesFile))}.txt`);
         disk.writeFileAtomic(stem, notes.text);

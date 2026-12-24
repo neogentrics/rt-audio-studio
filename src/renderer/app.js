@@ -53,6 +53,7 @@
   let shownKind = 'none';
 
   function showProject(state) {
+    if (state?.project) $('episodeChanged').hidden = !state.project.changedSinceExport;
     const moved = state.project?.dir !== project?.dir;
     if (moved) { acx = null; $('acxState').textContent = ''; }
     project = state.project;
@@ -455,10 +456,11 @@
       $('whileRecording').hidden = !!job?.room;
       $('roomRecord').disabled = true;
       document.body.classList.add('recording');
-      $('record').textContent = t('record.stop');
+      $('record').textContent = t(what?.redo ? 'chapters.redoStop' : 'record.stop');
       $('liveWave').hidden = false;
       draw($('liveWave'), []);
       showAudiobook();
+      showSegmentTakes();
       for (const id of ['mic', 'channels', 'input', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = true;
       $('record').focus();
     } finally {
@@ -478,11 +480,14 @@
       if (!why || why.reason !== 'mic-gone') await mic?.flush();
       recording = false;
       follow('idle', null, 0);
+      // Until the take is put away a press does nothing, so the button says so. Not `disabled`: that would drop the focus.
+      $('record').setAttribute('aria-disabled', 'true');
       const r = await rt.recStop(why);
       showReady();
       document.body.classList.remove('recording');
       $('liveWave').hidden = true;
       showAudiobook();
+      showSegmentTakes();
       $('recordTime').textContent = '';
       $('recordWarning').textContent = '';
       for (const id of ['mic', 'channels', 'input', 'newProject', 'openProject', 'importAudio', 'export']) $(id).disabled = false;
@@ -508,8 +513,15 @@
         if (done.from) window.Tabs?.go(done.from);
         $('play').focus();
         if (goBack && !r.stopped) carryOn = { parent, end: applied.end };
+      } else if (done?.redo && r.takeId) {
+        showProject(await rt.chapters('redo', { id: done.redo, take: r.takeId }));
+        await selectTake(r.takeId);
+        say(`${t('chapters.redoDone')}${early}`);
+        if (done.from) window.Tabs?.go(done.from);
+        $('play').focus();
       } else if (r.takeId) {
         await selectTake(r.takeId);
+        if (done?.another) say(`${t('chapters.anotherDone', { name: project.takes.find((x) => x.id === r.takeId)?.name ?? '' })}${early}`);
         if (done?.again && done.from) window.Tabs?.go(done.from);   // back beside the first reading, to choose
         $('play').focus();
         if (goBack && !r.stopped) carryOn = { parent: r.takeId, end: take.frames };
@@ -517,6 +529,7 @@
     } finally {
       recording = false;
       changing = false;
+      $('record').removeAttribute('aria-disabled');
       verdict = 'unchecked';
       mic?.freeze(false);
     }
@@ -918,7 +931,74 @@
   }
   for (const b of $('workAs').querySelectorAll('[data-as]')) b.addEventListener('click', () => workAs(b.dataset.as).catch(fail));
 
+  /** The takes of the chosen chapter or segment, on the Record tab: record it again, or try a few and keep one. */
+  function showSegmentTakes() {
+    const chapter = project?.chapters.find((c) => c.id === chapterId);
+    $('segmentPanel').hidden = !chapter?.clips.length;
+    if ($('segmentPanel').hidden) return;
+    const off = busy || recording;
+    const held = document.activeElement?.closest?.('#segmentTakes') ? [document.activeElement.dataset.take, document.activeElement.dataset.act] : null;
+    $('segmentName').textContent = chapter.name;
+    const groups = new Set(chapter.clips.map((k) => k.group));
+    const rows = [
+      ...chapter.clips.map((k) => ({ id: k.take, clip: k.id, name: k.name, seconds: k.seconds, used: true })),
+      ...project.takes.filter((x) => !x.filed && groups.has(x.group)).map((x) => ({ id: x.id, clip: x.id, name: x.name, seconds: x.seconds, used: false })),
+    ];
+    $('redoPart').disabled = off;
+    $('anotherTake').disabled = off;
+    $('takesExport').hidden = rows.length < 2;
+    $('takesExport').disabled = off;
+    $('takesExport').dataset.ids = JSON.stringify(rows.map((r) => r.clip));
+    $('segmentTakes').replaceChildren(...rows.map((one) => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      const button = (act, word, label, work) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t(word), disabled: off });
+        Object.assign(b.dataset, { take: one.id, act });
+        b.setAttribute('aria-label', t(label, { name: one.name }));
+        b.addEventListener('click', () => { if (!recording && !changing && !busy && !editing) work().catch(fail); });
+        return b;
+      };
+      const said = t(one.used ? 'chapters.takeIn' : 'chapters.takeAside', { name: one.name });
+      li.append(Object.assign(document.createElement('span'), { textContent: Number.isFinite(one.seconds) ? `${said} ${clock(one.seconds)}` : said }),
+        button('listen', 'chapters.takeListen', 'chapters.takeListenNamed', () => selectTake(one.clip)));
+      if (rows.length > 1) li.append(button('pick', 'chapters.takePick', 'chapters.takePickNamed', () => pickTake(one)));
+      return li;
+    }));
+    if (held) $('segmentTakes').querySelector(`[data-take="${held[0]}"][data-act="${held[1]}"]`)?.focus();
+  }
+
+  /** Record the chosen part again. To replace it (I'm finished), or as one more take to choose from. */
+  async function recordPart(replace) {
+    const chapter = selected();
+    if (!chapter?.clips.length || recording || changing || busy || editing) return;
+    if (replace && chapter.clips.some((k) => k.part)) { say(t.message('This recording is split between chapters. Join them first.')); return; }
+    const again = { id: chapter.clips[0].id, name: chapter.name };
+    await startRecording(replace ? { redo: chapter.id, again } : { another: true, again });
+  }
+
+  async function pickTake(one) {
+    await closeTake();
+    showProject(await rt.takePick({ id: one.id }));
+    say(t('chapters.takePicked', { name: one.name }));
+    $('redoPart').focus();
+  }
+
+  async function exportTakes() {
+    if (busy || recording) return;
+    const ids = JSON.parse($('takesExport').dataset.ids);
+    setBusy(true);
+    try {
+      const done = await rt.takesExport({ ids });
+      if (done) say(t('chapters.takesExported', { n: done.count, folder: done.folder }));
+    } finally {
+      setBusy(false);
+      $('takesExport').focus();
+    }
+  }
+
   function showChapterTools() {
+    showSegmentTakes();
     const chapter = selected();
     // On the Record tab, say where the next take will go.
     const into = ['audiobook', 'podcast'].includes(project?.purpose) && project.chapters.length > 0;
@@ -1766,6 +1846,7 @@
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
     if (project?.kind === 'episode') episodeChoices();
+    showSegmentTakes();
     showBumpers();
   }
 
@@ -2133,6 +2214,7 @@
       const r = await window.media.exportEpisode(options, (stage) => { $('episodeResult').textContent = t(`export.${stage}`); });
       if (!r) { $('episodeResult').textContent = ''; $('episodeResult').dataset.state = ''; return; }
       $('episodeResult').textContent = t('episode.saved', { file: r.file });
+      $('episodeChanged').hidden = true;
       $('episodeResult').dataset.state = 'done';
     } catch (err) {
       $('episodeResult').textContent = t('export.failed', { why: reason(err) });
@@ -2322,6 +2404,9 @@
   $('introRemove').addEventListener('click', () => removeCredit('opening'));
   $('outroRemove').addEventListener('click', () => removeCredit('closing'));
   $('breakAdd').addEventListener('click', () => chooseCredit('break'));
+  $('redoPart').addEventListener('click', () => recordPart(true).catch(fail));
+  $('anotherTake').addEventListener('click', () => recordPart(false).catch(fail));
+  $('takesExport').addEventListener('click', () => exportTakes().catch(fail));
   for (const id of ['intro', 'outro', 'break']) $(`${id}Seconds`).addEventListener('change', () => saveSeconds(id));
   for (const id of ['On', 'Overlap', 'Level', 'Fade']) $(`music${id}`).addEventListener('change', saveMusic);
   $('showRecipe').addEventListener('change', () => rt.showSet({ recipe: $('showRecipe').value }).then(showProject).catch(fail));

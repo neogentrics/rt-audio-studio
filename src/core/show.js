@@ -26,7 +26,7 @@ function kindOf(disk, dir) {
     let data;
     try { data = JSON.parse(disk.readFile(where).toString('utf8')); } catch { throw unreadable(file); }
     if (data?.format !== FORMAT) throw unreadable(file);
-    return { kind, data: { recipe: typeof data.recipe === 'string' ? data.recipe : null, show: tidy(data.show, 120), notes: tidy(data.notes, NOTES_LIMIT), music: music.settings(data.music), lengths: bumpers.lengths(data.lengths) } };
+    return { kind, data: { recipe: typeof data.recipe === 'string' ? data.recipe : null, show: tidy(data.show, 120), notes: tidy(data.notes, NOTES_LIMIT), music: music.settings(data.music), lengths: bumpers.lengths(data.lengths), ...(typeof data.exported === 'string' ? { exported: data.exported } : {}) } };
   }
   return { kind: null, data: null };
 }
@@ -66,6 +66,12 @@ function setMusic(disk, project, settings) {
   const { kind, data } = kindOf(disk, project.dir);
   if (!kind) throw new Error('Only a show or an episode has music settings');
   write(disk, project.dir, kind === 'show' ? SHOW : EPISODE, { ...data, music: music.checked(settings) });
+}
+
+/** Remember what was exported, by its mark. */
+function setExported(disk, project, mark) {
+  const { kind, data } = kindOf(disk, project.dir);
+  if (kind === 'episode') write(disk, project.dir, EPISODE, { ...data, exported: mark });
 }
 
 function setNotes(disk, project, notes) {
@@ -133,4 +139,4 @@ function setLengths(disk, project, raw) {
   write(disk, project.dir, kind === 'show' ? SHOW : EPISODE, { ...data, lengths: bumpers.checked({ ...data.lengths, ...raw }) });
 }
 
-module.exports = { kindOf, markOf, makeEpisode, makeShow, setRecipe, setLengths, setMusic, setNotes, newEpisode, SHOW, EPISODE, NOTES_LIMIT };
+module.exports = { kindOf, markOf, makeEpisode, makeShow, setRecipe, setLengths, setMusic, setExported, setNotes, newEpisode, SHOW, EPISODE, NOTES_LIMIT };

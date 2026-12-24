@@ -98,7 +98,7 @@ let updater = null;
 let linking = null;
 
 function chooser() {
-  return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
+  return async (kind, { name = '', extensions = [], folder = '', title = 'Where to put the book’s files' } = {}) => {
     if (testDir) {
       const fs = require('node:fs');
       if (kind === 'import' || kind === 'cover' || kind === 'check' || kind === 'script' || kind === 'theme') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
@@ -129,7 +129,7 @@ function chooser() {
       return r.canceled ? null : r.filePath;
     }
     if (kind === 'folder') {
-      const picked = await dialog.showOpenDialog(win, { title: 'Where to put the book’s files', defaultPath: folder, properties: ['openDirectory', 'createDirectory'] });
+      const picked = await dialog.showOpenDialog(win, { title, defaultPath: folder, properties: ['openDirectory', 'createDirectory'] });
       return picked.canceled ? null : picked.filePaths[0];
     }
     if (kind === 'check') {

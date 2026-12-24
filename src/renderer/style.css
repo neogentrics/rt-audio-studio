@@ -253,6 +253,8 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 .tabs-hint { margin-inline-start: auto; }
 #musicPanel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 #musicPanel input[type="number"] { width: 6em; }
+#segmentTakes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+#record[aria-disabled="true"] { opacity: .55; cursor: progress; }
 #joins { display: grid; gap: 6px; justify-items: start; }
 .work-tabs { grid-column: 1 / -1; margin-bottom: -14px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 3px; border-bottom: 4px solid var(--accent); }
 /* The strip is not a card, so a tab that isn't open carries the card's own colour and its words stay readable on any backdrop. */

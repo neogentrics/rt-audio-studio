@@ -453,6 +453,16 @@
         <span id="musicState" class="small" aria-live="polite"></span>
       </div>
     </section>
+    <section id="segmentPanel" data-tab="record" aria-labelledby="segmentTakesTitle" hidden>
+      <h2 id="segmentTakesTitle" data-explain="segmentTakes" data-t="chapters.takesTitle"></h2>
+      <p id="segmentName"></p>
+      <div class="row">
+        <button id="redoPart" data-explain="redoPart" data-t="chapters.redo"></button>
+        <button id="anotherTake" data-explain="anotherTake" data-t="chapters.another"></button>
+        <button id="takesExport" data-explain="takesExport" data-t="chapters.takesExport" hidden></button>
+      </div>
+      <ul id="segmentTakes" class="plain" data-explained-by="segmentTakes"></ul>
+    </section>
     <section id="showPanel" data-tab="details" aria-labelledby="showTitle" hidden>
       <h2 id="showTitle" data-explain="showTitle" data-t="show.title"></h2>
       <p data-t="show.say"></p>
@@ -476,6 +486,7 @@
         <button id="exportEpisode" data-explain="exportEpisode" class="big-btn" data-t="episode.export"></button>
       </div>
       <p class="small" data-t="episode.levelNote"></p>
+      <p id="episodeChanged" class="small" data-t="episode.changed" hidden></p>
       <p id="episodeResult" aria-live="polite"></p>
       <h3 data-t="episode.notesTitle"></h3>
       <p id="notesNone" class="small" data-t="episode.noChapters" hidden></p>

@@ -214,7 +214,7 @@ These come before the numbered versions below, smallest number first. Each is an
 | Order | What | Issues |
 |---|---|---|
 | 1.8.1 | Tabs that look like tabs; intro, outro and break sounds with a length; old entries can be removed from Recent projects | #57, #58, #59 |
-| Next | A segment re-recorded in place and put in another order, with takes to compare; ask to save before exporting a changed episode | #62, #63 |
+| 1.8.2 | A segment re-recorded in place and put in another order, with takes to compare; changes are saved as you make them, and the app says when an episode has changed since its export | #62, #63 |
 | Then | Background music that follows the voice and can carry a break; a small library of sounds, with your own | #61, #64 |
 | Then | Two versions of an episode: your music, and copyright-free music | #65 |
 | With v1.10 | A full-cast audiobook: several people, each on their own track | #66 |
