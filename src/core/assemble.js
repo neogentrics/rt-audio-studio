@@ -71,8 +71,9 @@ const matches = (a, b) => a.sampleRate === b.sampleRate && a.channels === b.chan
  * A section as it will sound. `head` and `tail` are seconds of the project's room tone to put at its ends. `gainFor`
  * works out the loudness step's gain for a take as read (and may remember it).
  */
-async function sectionReader(disk, project, book, sectionId, { head = 0, tail = 0, gainFor } = {}) {
-  const section = book.section(sectionId);
+async function sectionReader(disk, project, book, sectionId, { head = 0, tail = 0, gainFor, only } = {}) {
+  const whole = book.section(sectionId);
+  const section = only ? { ...whole, clips: whole.clips.filter((k) => k.id === only) } : whole;
   if (!section.clips.length) throw new Error('A chapter with no recording can’t be exported');
   const solve = gainFor ?? (async (reader) => (reader.state.effects?.loudness ? solveGain(reader, reader.state.effects) : { gainDb: 0 }));
   const parts = [];

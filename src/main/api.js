@@ -33,6 +33,7 @@ const { measure, InputCheck, LevelTotal, QUIET_DB: SPEECH_DB } = require('../cor
 const practiceBook = require('../core/practice');
 const shows = require('../core/show');
 const episodes = require('../core/episode');
+const bumpers = require('../core/bumpers');
 const music = require('../core/music');
 const smart = require('../core/denoise');
 const { createDrafts, asText } = require('../core/drafts');
@@ -119,7 +120,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       });
       return { id: chapter.id, name: chapter.name, clips, seconds: clips.reduce((n, c) => n + c.seconds, 0) };
     })()]));
-    const chapters = (book?.chapters ?? []).map((c) => shown.get(c.id));
+    const chapters = (book?.chapters ?? []).map((c, i) => ({ ...shown.get(c.id), breakBefore: book.breakBefore(i)?.id ?? null }));
     let marker = { kind: null, data: null };
     try { marker = shows.markOf(disk, project); } catch (err) { bookProblem ??= err.message; }
     const firstClip = sections.flatMap((c) => c.clips)[0];
@@ -139,6 +140,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         recordStyle: recordStyle(project, marker.kind),
         recipe: marker.data?.recipe ?? null,
         music: marker.data?.music ?? null,
+        lengths: marker.data?.lengths ?? null,
         showName: marker.kind === 'episode' ? marker.data.show : null,
         notes: marker.kind === 'episode' ? marker.data.notes : '',
         channels,
@@ -148,6 +150,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         roomTone: !!project.data.roomTone,
         chapters,
         credits: { opening: shown.get('opening') ?? null, closing: shown.get('closing') ?? null },
+        breaks: shown.get('break') ?? null,
         details: book?.details ?? null,
         cover: book?.data.cover ?? null,
         audiobooks,
@@ -530,7 +533,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   function nameCredit(take, which) {
-    const label = which === 'opening' ? 'Intro' : 'Outro';
+    const label = { opening: 'Intro', closing: 'Outro', break: 'Break' }[which];
     let name = label;
     for (let n = 2; project.data.takes.some((t) => t !== take && t.name === name); n++) name = `${label} (${n})`;
     take.name = name;
@@ -543,7 +546,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     const { kind, data } = shows.kindOf(disk, p.dir);
     if (kind !== 'episode') throw new Error('Only an episode has show notes');
     const book = Book.load(disk, p);
-    const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, data.music);
+    const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, data.music, data.lengths);
     return { text: episodes.showNotes({ title: book.details.title, show: data.show, notes: data.notes, times, total, heading: String(words.chapters) }), times: episodes.chapterTimes(times, total), total };
   }
 
@@ -653,6 +656,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     musicSet(raw) {
       idle();
       shows.setMusic(disk, needProject(), music.checked(raw));
+      return state();
+    },
+    /** How much of the intro, outro and breaks plays. Only those named are changed. */
+    lengthsSet(raw) {
+      idle();
+      shows.setLengths(disk, needProject(), raw);
       return state();
     },
     /**
@@ -908,6 +917,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       else if (action === 'moveClip') book.moveClip(clip, id);
       else if (action === 'takeOut') book.takeOut(clip);
       else if (action === 'join') book.join(id);
+      else if (action === 'breakBefore') book.setBreakBefore(id, clip);
       else if (action === 'split') { filed(); made = book.split(clip, at, names.shift()); }
       else if (action === 'splitAtStarts') {
         if (!book.startsIn(book.clip(clip).state).some((s) => s.at > 0)) throw new Error('Mark where a chapter starts first');
@@ -998,25 +1008,25 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (shows.kindOf(disk, p.dir).kind !== 'episode') throw new Error('Only an episode is exported as one file');
       const book = Book.load(disk, p);
       episodes.loudnessFor(level);
-      const first = book.sections.flatMap((c) => c.clips)[0];
+      const first = [...book.chapters, book.credits('opening'), book.credits('closing')].flatMap((c) => c.clips)[0];
       if (!first) throw new Error('The episode has no chapters yet');
       const rate = checkFormat({ format, bits, kbps }, sampleRate || book.takeOf(first.id).sampleRate);
       const details = book.details;
-      if (format === 'mp3' && episodes.sectionsOf(book).length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
+      if (format === 'mp3' && episodes.sectionsOf(book).filter((s) => s.kind !== 'break').length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
       const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: p.exportsDir });
       if (!file) return null;
       idle();
       checkDestination(p, file);
       if (outsideBook(p, file) && !(await choose('outside'))) return null;
       const show = shows.kindOf(disk, p.dir).data;
-      const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music });
+      const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music, cuts: show.lengths });
       const after = () => {
         const notes = notesFor(words);
         const stem = path.join(path.dirname(file), `${path.basename(file, path.extname(file))} - ${safeName(String(words.notesFile))}.txt`);
         disk.writeFileAtomic(stem, notes.text);
       };
       // MP3 carries the chapters, the cover and the notes inside it. A chapter ends where the next one starts, and the last at the end.
-      const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, show.music);
+      const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, show.music, show.lengths);
       const chapters = times.map((c, i) => ({ title: c.name, start: c.start, end: times[i + 1]?.start ?? total }));
             return startFile(reader, file, { format, rate, bits }, { ...details, album: show.show || details.title, title: details.title, genre: 'Podcast', notes: show.notes, chapters }, after);
     },
@@ -1385,9 +1395,16 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         // A part-made copy of a file that's still in imported/ is cleared away. It isn't a recording.
         else for (const part of result.parts) disk.remove(part);
         project.finishTake(job.take, whole ? result : { parts: [], frames: 0 });
+        // The first piece of music put in an empty place plays for a set length, which can be changed.
+        const bumper = whole && chapter ? bumpers.KEY[chapter] : null;
+        const fresh = bumper && !Book.load(disk, project).section(chapter).clips.length;
         if (whole && chapter) intoChapter(chapter, job.take.id);
+        if (fresh) {
+          const { kind, data } = shows.markOf(disk, project);
+          if (kind && !data.lengths[bumper]) shows.setLengths(disk, project, { [bumper]: bumpers.FIRST[bumper] });
+        }
         // The intro and outro of a show are named so, and the show's recipe isn't put on them.
-        if (whole && (chapter === 'opening' || chapter === 'closing')) nameCredit(job.take, chapter);
+        if (bumper) nameCredit(job.take, chapter);
         else if (whole) applyShowRecipe(job.take);
         if (result.stopped) throw new Error(result.stopped.message);
       }

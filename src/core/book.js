@@ -9,7 +9,7 @@ const path = require('node:path');
 const { EditList, total, toTimeline, toSource } = require('./edits');
 
 const FORMAT = 1;
-const CREDITS = ['opening', 'closing'];         // sections of their own, before and after the chapters
+const CREDITS = ['opening', 'closing', 'break'];  // sections of their own: before the chapters, after them, and a podcast's break sounds
 const DETAILS = ['title', 'author', 'narrator', 'series'];
 const cannotRead = () => new Error('This project’s chapter list can’t be read. The file is left as it is.');
 const tidy = (name) => String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120);
@@ -56,7 +56,7 @@ class Book {
 
   get chapters() { return this.data.chapters; }
 
-  /** The opening or closing credits: a section like a chapter, with its place fixed. */
+  /** The opening or closing credits, or the break sounds: a section like a chapter, with its place fixed. */
   credits(id) {
     this.data.credits ??= {};
     return { id, name: id, clips: (this.data.credits[id] ??= []), credits: true };
@@ -68,7 +68,21 @@ class Book {
   }
 
   /** The credits and chapters, in the order they're read. */
-  get sections() { return [this.credits('opening'), ...this.chapters, this.credits('closing')]; }
+  get sections() { return [this.credits('opening'), ...this.chapters, this.credits('closing'), this.credits('break')]; }
+
+  /** The break sound played before a chapter: the one chosen for it, or the first there is. null for none, and before the first chapter. */
+  breakBefore(index) {
+    const chapter = this.chapters[index];
+    if (!index || !chapter || chapter.breakBefore === 'none') return null;
+    const { clips } = this.credits('break');
+    return clips.find((k) => k.id === chapter.breakBefore) ?? clips[0] ?? null;
+  }
+
+  /** Choose it: a break sound's id, or 'none'. */
+  setBreakBefore(chapterId, clip) {
+    if (clip !== 'none' && !this.credits('break').clips.some((k) => k.id === clip)) throw new Error('No such take');
+    this.change(() => { this.chapter(chapterId).breakBefore = clip; });
+  }
 
   /** The book's title, author, narrator and series. The title starts as the project's name. */
   get details() {
@@ -219,7 +233,8 @@ class Book {
       const moved = at.chapter.clips.splice(position > 0 ? at.index + 1 : at.index);
       if (second) moved.unshift({ id: second, take: take.id, split: { of: clipId, aApplied: list.applied + 1, aFloor: list.floor, bApplied: list.applied + 1 } });
       if (second) this.data.next++;
-      data.chapters.splice(data.chapters.indexOf(at.chapter) + 1, 0, { id, name: tidy(name) || 'Chapter', clips: moved });
+      // Splitting one reading in two isn't a place for a break: it runs on unless a break is chosen.
+      data.chapters.splice(data.chapters.indexOf(at.chapter) + 1, 0, { id, name: tidy(name) || 'Chapter', clips: moved, breakBefore: 'none' });
       return id;
     });
     // Only once the new chapter is saved does the first part end where it was split.

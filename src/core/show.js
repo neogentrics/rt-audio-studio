@@ -8,6 +8,7 @@ const { Project } = require('./project');
 const { Book } = require('./book');
 const { EditList } = require('./edits');
 const music = require('./music');
+const bumpers = require('./bumpers');
 
 const SHOW = 'show.json';
 const EPISODE = 'episode.json';
@@ -25,7 +26,7 @@ function kindOf(disk, dir) {
     let data;
     try { data = JSON.parse(disk.readFile(where).toString('utf8')); } catch { throw unreadable(file); }
     if (data?.format !== FORMAT) throw unreadable(file);
-    return { kind, data: { recipe: typeof data.recipe === 'string' ? data.recipe : null, show: tidy(data.show, 120), notes: tidy(data.notes, NOTES_LIMIT), music: music.settings(data.music) } };
+    return { kind, data: { recipe: typeof data.recipe === 'string' ? data.recipe : null, show: tidy(data.show, 120), notes: tidy(data.notes, NOTES_LIMIT), music: music.settings(data.music), lengths: bumpers.lengths(data.lengths) } };
   }
   return { kind: null, data: null };
 }
@@ -84,7 +85,7 @@ async function newEpisode(disk, showDir, episodeDir) {
   const found = kindOf(disk, show.dir);
   if (found.kind !== 'show') throw new Error('That folder isn’t a show. Make one with New show first.');
   const book = Book.load(disk, show);
-  const clips = ['opening', 'closing'].flatMap((id) => book.credits(id).clips.map((k) => ({ section: id, clip: k })));
+  const clips = ['opening', 'closing', 'break'].flatMap((id) => book.credits(id).clips.map((k) => ({ section: id, clip: k })));
   // Every recording these clips read from, and the room tone, so their edits and effects work as they did.
   const ids = new Set(show.data.roomTone ? [show.data.roomTone] : []);
   for (const { clip } of clips) for (const id of EditList.load(disk, show, show.take(clip.take), clip.id).sources()) ids.add(id);
@@ -113,11 +114,11 @@ async function newEpisode(disk, showDir, episodeDir) {
     const made = Book.load(disk, episode);
     made.change((data) => {
       data.next = book.data.next;
-      data.credits = Object.fromEntries(['opening', 'closing'].map((id) => [id, structuredClone(book.credits(id).clips)]));
+      data.credits = Object.fromEntries(['opening', 'closing', 'break'].map((id) => [id, structuredClone(book.credits(id).clips)]));
       data.details = { ...book.details, title: episode.data.name };
       if (cover && disk.exists(path.join(episode.dir, cover.file))) data.cover = { ...cover };
     });
-    write(disk, episode.dir, EPISODE, { show: show.data.name, recipe: found.data.recipe, notes: '', music: found.data.music });
+    write(disk, episode.dir, EPISODE, { show: show.data.name, recipe: found.data.recipe, notes: '', music: found.data.music, lengths: found.data.lengths });
   } catch (err) {
     disk.removeFolder(episodeDir);
     throw err;
@@ -125,4 +126,11 @@ async function newEpisode(disk, showDir, episodeDir) {
   return episode;
 }
 
-module.exports = { kindOf, markOf, makeEpisode, makeShow, setRecipe, setMusic, setNotes, newEpisode, SHOW, EPISODE, NOTES_LIMIT };
+/** How much of the intro, outro and breaks plays: for a show, which its new episodes start with, or for one episode. */
+function setLengths(disk, project, raw) {
+  const { kind, data } = kindOf(disk, project.dir);
+  if (!kind) throw new Error('Only a show or an episode has music settings');
+  write(disk, project.dir, kind === 'show' ? SHOW : EPISODE, { ...data, lengths: bumpers.checked({ ...data.lengths, ...raw }) });
+}
+
+module.exports = { kindOf, markOf, makeEpisode, makeShow, setRecipe, setLengths, setMusic, setNotes, newEpisode, SHOW, EPISODE, NOTES_LIMIT };
