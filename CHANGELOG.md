@@ -6,9 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
+### In short
+
+- **Tabs.** A project opens as Record, Recordings, Edit, Compare, Clean up and Export, laid out for a book or a podcast.
+- **A calmer start.** The microphone waits until you say you’re ready, then listens to the quiet room first.
+- **Keep, record again, delete and compare.** A second reading never replaces the first.
+- **Presets** for clean-up and finished files, with levels and units in plain words.
+- **Noise cancelling you can see** on the meter, stereo by default, and one switch for every tip.
+
 ### Added
 
-- **Tabs once a project is open:** Record, the recordings, Edit, Clean up, the book’s or episode’s details, and Export.
+- **Tabs once a project is open:** Record, the recordings, Edit, Compare, Clean up, the book’s or episode’s details, and Export.
 - **Switch what a project is.** A recording, an audiobook or a podcast, changed inside the project. Each has a layout of its own, and nothing is removed.
 - **One switch for every tip.** Turning the i buttons off also turns off the names shown on hovering.
 - **Levels in words.** The meter says Quiet, Normal or Loud, and **Show figures** adds the decibels.
