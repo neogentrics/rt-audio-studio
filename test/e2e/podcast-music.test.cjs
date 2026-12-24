@@ -32,6 +32,16 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   const dir = path.join(dialogs, 'Show.rtshow');
   const saved = (file) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
   const click = (id) => app.evaluate(`document.getElementById('${id}').click(); true`);
+  // A press is ignored while the last take is still being put away, so it is pressed until the recording starts.
+  const startRecording = async (id, what) => {
+    for (let i = 0; i < 40; i++) {
+      if (await app.evaluate(`document.body.classList.contains('recording')`)) return;
+      // The made-up microphone is sometimes judged too quiet, and the app asks before going on.
+      await app.evaluate(`(document.getElementById('recordAnyway').hidden ? document.getElementById('${id}') : document.getElementById('recordAnyway')).click(); true`);
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    assert.fail(`${what} did not start: ${await app.evaluate(`document.getElementById('notice').textContent + ' / ' + document.getElementById('recordWarning').textContent`)}`);
+  };
 
   await app.newProjectAs('podcast');            // which makes a show
   await app.until(`!document.getElementById('workspace').hidden && !document.getElementById('newChapter').disabled`, 'the project');
@@ -90,10 +100,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   for (const n of [1, 2]) {
     await click('newChapter');
     await app.until(`document.querySelectorAll('#chapters > li').length === ${n} && ${idle}`, `segment ${n}`);
-    await click('record');
-    // The made-up microphone is sometimes judged too quiet, and the app asks before going on.
-    await app.evaluate(`if (!document.getElementById('recordAnyway').hidden) document.getElementById('recordAnyway').click(); true`);
-    await app.until(`document.body.classList.contains('recording')`, `recording segment ${n}: ${await app.evaluate(`document.getElementById('record').textContent + ' ' + document.getElementById('record').disabled`)}`);
+    await startRecording('record', `segment ${n}`);
     await new Promise((r) => setTimeout(r, 3000));
     await click('record');
     await app.until(`document.querySelectorAll('#chapters > li [data-id]').length === ${n} && ${idle}`, `segment ${n} recorded`);
@@ -101,8 +108,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   // Record the second segment again (#62), then try one more take, keep it, and export them all (#63).
   const record = async (button, done, what) => {
     await click('tab-record');
-    await click(button);
-    await app.until(`document.body.classList.contains('recording')`, `${what}: ${await app.evaluate(`JSON.stringify([document.getElementById('redoPart').disabled, document.getElementById('segmentPanel').hidden, document.getElementById('segmentName').textContent, document.getElementById('recordAnyway').hidden, document.getElementById('recordWarning').textContent])`)} ${app.problems}`);
+    await startRecording(button, what);
     assert.strictEqual(await app.evaluate(`document.getElementById('record').textContent`), button === 'redoPart' ? 'I’m finished' : 'Stop recording');
     await new Promise((r) => setTimeout(r, 3000));
     await click('record');
