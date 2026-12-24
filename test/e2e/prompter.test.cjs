@@ -97,7 +97,7 @@ test('the teleprompter opens an encrypted book from its book folder, and copies 
   fs.writeFileSync(path.join(folder, 'recon-book.json'), marker.text);
   fs.writeFileSync(path.join(dialogs, 'pick.txt'), path.join(folder, 'recon-book.json'));
   const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
-  const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`], env, [DEVTOOLS]);
+  const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(micSound(path.join(dialogs, 'mic.wav'), -9))], env, [DEVTOOLS]);
   const app = await drive(child, port);
   t.after(() => app.kill());
   const run = (code) => app.evaluate(code);
