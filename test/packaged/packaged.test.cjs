@@ -105,7 +105,9 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   };
   const wav = await exportAs('wav');
   assert.strictEqual(wav.toString('ascii', 0, 4), 'RIFF');
-  assert.strictEqual(wav.readUInt32LE(40), take.frames * 3);
+  // A new project records in stereo, so 24-bit is three bytes for each of two channels.
+  assert.deepStrictEqual([take.channels, wav.readUInt16LE(22)], [2, 2]);
+  assert.strictEqual(wav.readUInt32LE(40), take.frames * 3 * take.channels);
   // The MP3 is made by LAME, loaded from the folder outside the app's archive.
   const mp3 = mp3Frames(await exportAs('mp3'));
   assert.deepStrictEqual([mp3.rates.length, mp3.stray], [1, 0], 'one constant bit rate');
