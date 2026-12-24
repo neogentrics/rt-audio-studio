@@ -1661,6 +1661,24 @@
 
   // ---- Finished files, and bringing audio in ----
 
+  /** A word beside a figure says what it is good for. The figure stays the option's value. */
+  function plainUnits() {
+    const say = (ids, text) => {
+      for (const id of ids) {
+        for (const o of $(id).options) {
+          const value = o.value;
+          o.value = value;
+          const said = text(Number(value));
+          if (said) o.textContent = said;
+        }
+      }
+    };
+    say(['kbps', 'bookKbps', 'm4bKbps', 'episodeKbps'], (n) => t(n < 128 ? 'export.kbpsSmall' : n === 128 ? 'export.kbpsSpeech' : n < 256 ? 'export.kbpsHigh' : 'export.kbpsLargest', { n }));
+    say(['bookRate', 'episodeRate'], (n) => t(n === 44100 ? 'export.rate44' : 'export.rate48'));
+  }
+  document.addEventListener('rt:words', plainUnits);
+
+
   function exportChoices() {
     const format = $('format').value;
     $('kbpsLabel').hidden = format !== 'mp3';
@@ -1668,9 +1686,10 @@
     const own = take?.sampleRate;
     const rates = format === 'mp3' ? [44100, 48000, 32000] : [0, 44100, 48000];
     const chosen = $('rate').value;
-    $('rate').replaceChildren(...rates.map((r) => new Option(r ? `${r} Hz` : t('export.ownRate', { rate: own }), String(r))));
+    const hz = (r) => (r === 44100 ? t('export.rate44') : r === 48000 ? t('export.rate48') : `${r} Hz`);
+    $('rate').replaceChildren(...rates.map((r) => new Option(r ? hz(r) : t('export.ownRate', { rate: own }), String(r))));
     if (rates.map(String).includes(chosen)) $('rate').value = chosen;
-    const bits = format === 'wav' ? [[24, '24'], [16, '16'], [32, t('export.floatBits')]] : [[24, '24'], [16, '16']];
+    const bits = format === 'wav' ? [[24, t('export.bits24')], [16, t('export.bits16')], [32, t('export.floatBits')]] : [[24, t('export.bits24')], [16, t('export.bits16')]];
     $('bits').replaceChildren(...bits.map(([v, label]) => new Option(label, String(v))));
   }
 

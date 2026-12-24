@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Switch what a project is.** A recording, an audiobook or a podcast, changed inside the project. Each has a layout of its own, and nothing is removed.
 - **One switch for every tip.** Turning the i buttons off also turns off the names shown on hovering.
 - **Levels in words.** The meter says Quiet, Normal or Loud, and **Show figures** adds the decibels.
+- **Plain words beside units** in the finished-file choices, and no decibels in the too-quiet advice.
 - **Noise cancelling you can see.** With it on, the meter rests until someone speaks and asks when it can’t tell. The recording is untouched.
 - **See where a take will go.** Under Record, the chapter or segment the next take goes into.
 - **A quiet microphone until you’re ready.** It listens only after **I’m ready to record**, or while it’s being tested.

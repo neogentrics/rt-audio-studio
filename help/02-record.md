@@ -8,7 +8,7 @@
 The app asks the microphone for sound with echo cancellation, noise suppression and automatic gain turned off.
 
 ## The check before a take
-- **Too quiet:** nothing in the last 10 seconds reached −42 dB.
+- **Too quiet:** nothing in the last 10 seconds came through clearly (no peak reached −42 dB).
 - **Clipping:** the sound hit full scale.
 
 You can still choose **Record anyway**. A clipped peak is marked with a shape and words as well as a colour.

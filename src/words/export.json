@@ -28,5 +28,13 @@
  "preset_archive": ["Archive: WAV 24-bit","Archivo: WAV 24 bits","Archive : WAV 24 bits","Archiv: WAV 24 Bit"],
  "presetName": ["Name for your preset","Nombre de tu ajuste","Nom de votre préréglage","Name deiner Vorlage"],
  "presetSave": ["Save preset","Guardar ajuste","Enregistrer le préréglage","Vorlage speichern"],
- "presetDelete": ["Delete preset","Eliminar ajuste","Supprimer le préréglage","Vorlage löschen"]
+ "presetDelete": ["Delete preset","Eliminar ajuste","Supprimer le préréglage","Vorlage löschen"],
+ "kbpsSmall": ["{n} (small file)","{n} (archivo pequeño)","{n} (petit fichier)","{n} (kleine Datei)"],
+ "kbpsSpeech": ["{n} (good for speech)","{n} (bien para voz)","{n} (bien pour la voix)","{n} (gut für Sprache)"],
+ "kbpsHigh": ["{n} (high)","{n} (alta)","{n} (élevé)","{n} (hoch)"],
+ "kbpsLargest": ["{n} (largest file)","{n} (el archivo más grande)","{n} (le plus gros fichier)","{n} (größte Datei)"],
+ "rate44": ["44100 Hz (CD, audiobooks)","44100 Hz (CD, audiolibros)","44100 Hz (CD, livres audio)","44100 Hz (CD, Hörbücher)"],
+ "rate48": ["48000 Hz (video)","48000 Hz (vídeo)","48000 Hz (vidéo)","48000 Hz (Video)"],
+ "bits16": ["16 (CD)","16 (CD)","16 (CD)","16 (CD)"],
+ "bits24": ["24 (room to edit)","24 (margen para editar)","24 (marge pour monter)","24 (Luft zum Bearbeiten)"]
 }
