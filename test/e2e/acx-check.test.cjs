@@ -98,7 +98,7 @@ test('Check for ACX: the app’s chapter files, and a folder with faults, say wh
   });
 
   await t.test('the report follows the language, and can be read in light and dark themes', async () => {
-    for (const [language, theme, word] of [['es', 'dark', 'por corregir'], ['de', 'sepia', 'zu beheben'], ['fr', 'light', 'à corriger'], ['en', 'dusk', 'to fix']]) {
+    for (const [language, theme, word] of [['es', 'dark', 'por corregir'], ['de', 'sepia', 'zu beheben'], ['fr', 'light', 'à corriger'], ['en', 'plum', 'to fix']]) {
       await app.evaluate(`import('./ui.js').then((m) => m.change({ language: ${JSON.stringify(language)}, theme: ${JSON.stringify(theme)} })).then(() => true)`);
       await app.until(`document.getElementById('acxFiles').textContent.includes(${JSON.stringify(word)})`, language);
       await app.namesAll(`the report, ${language}`);

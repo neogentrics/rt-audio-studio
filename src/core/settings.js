@@ -1,16 +1,16 @@
 'use strict';
 // The person's settings (v1.0): one small JSON file, replaced in one step. Anything that isn't a value the app knows
 // is put back to its default, so a damaged or hand-edited file can't break the app.
-const { list, resolveTheme, AUTO } = require('./themes');
+const { list, resolveChoice, replaced } = require('./themes');
 
-const THEMES = [AUTO, ...list.themes.map((theme) => theme.id)];
+const THEMES = list.themes.map((theme) => theme.id);
 const { LOOKS } = require('./looks');
 const { FONTS, resolveFont } = require('./fonts');
 const TOOLS = ['newProject', 'openProject', 'import', 'record', 'play', 'helpCenter'];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {
-  theme: 'system', surface: 'solid', crystal: false, font: 'sans', colorSafe: false, followThemes: true, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
+  theme: 'light', mode: 'auto', surface: 'solid', crystal: false, font: 'sans', colorSafe: false, followThemes: true, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
   recent: [], channels: 2, exportPresets: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false }, firstStartAsked: false,
 };
 
@@ -57,7 +57,7 @@ function clean(raw) {
     if (name) brand.bodyFont = name;
   }
   return {
-    theme: resolveTheme(s.theme),
+    ...resolveChoice(s.theme, s.mode),      // the theme showing, and light, dark or auto
     surface: one(s.surface, LOOKS, DEFAULTS.surface),
     crystal: s.crystal === true,             // Crystal's blue version; it only shows with Crystal
     font: resolveFont(s.font),
@@ -91,12 +91,17 @@ class Settings {
     try { raw = JSON.parse(disk.readFile(file).toString('utf8')); } catch { /* the first run, or unreadable */ }
     this.fresh = raw === null;                 // no settings yet: a first run, not an update
     this.value = clean(raw);
-    // A theme saved under an older name is kept under the one it has now.
-    if (raw?.theme !== undefined && raw.theme !== this.value.theme) this.save();
+    // Colours a release took out are told of once: what is saved from here on is the name they have now.
+    this.moved = replaced(raw?.theme);
+    // A theme saved under an older name, or before there was a mode, is kept the way it is read now.
+    if (raw?.theme !== undefined && (raw.theme !== this.value.theme || raw.mode !== this.value.mode)) this.save();
   }
 
   set(changes) {
-    this.value = clean({ ...this.value, ...changes });
+    const next = { ...this.value, ...changes };
+    // A theme chosen by name alone brings its own light or dark with it.
+    if ('theme' in changes && !('mode' in changes)) delete next.mode;
+    this.value = clean(next);
     this.save();
     return this.value;
   }

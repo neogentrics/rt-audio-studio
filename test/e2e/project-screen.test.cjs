@@ -27,7 +27,7 @@ test('the project screen: one surface, one kind of button and Record the main on
   await t.test('the list of chapters and takes and the recording panel are on one surface, in every theme and look', async () => {
     const same = `(() => { const f = (e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.backgroundImage, s.color, s.borderTopColor].join(' | '); };
       return [f(document.querySelector('.side')), f(document.querySelector('.panels > section'))]; })()`;
-    for (const theme of ['light', 'blue', 'forest', 'dusk', 'sepia', 'dark', 'red']) {
+    for (const theme of ['light', 'blue', 'forest', 'plum', 'sepia', 'dark', 'red']) {
       for (const surface of ['solid', 'metallic', 'crystal']) {
         await look({ theme, surface, brand: {} });
         const [side, panel] = await app.evaluate(same);
@@ -88,7 +88,7 @@ test('the project screen: one surface, one kind of button and Record the main on
       }
       return [worst, which];
     })()`);
-    for (const theme of ['light', 'blue', 'forest', 'dusk', 'sepia', 'dark', 'red', 'contrast']) {
+    for (const theme of ['light', 'blue', 'forest', 'plum', 'sepia', 'dark', 'red', 'contrast']) {
       await look({ theme, surface: 'solid', brand: {} });
       const [ratio, which] = await worst(theme);
       assert.ok(ratio >= 3, `${theme}: the eye by ${which} is ${ratio.toFixed(2)} to 1 on what is behind it`);

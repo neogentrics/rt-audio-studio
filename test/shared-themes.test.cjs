@@ -36,6 +36,10 @@ test('a theme is saved once for every app, the same name replaces it, and anothe
 test('following changes only what this app knows', () => {
   assert.deepStrictEqual(followed({ theme: 'dark', surface: 'glass', crystal: false, colorSafe: true, font: 'serif' }, LOOKS), { theme: 'dark', surface: 'glass', crystal: false, colorSafe: true });
   assert.deepStrictEqual(followed({ theme: 'a-theme-from-elsewhere', surface: 'wood', colorSafe: 'yes' }, LOOKS), {});
+  // Auto from an app of either age, a mode beside a theme, and a theme under the name an older app has for it.
+  assert.deepStrictEqual(followed({ theme: 'system', mode: 'auto' }, LOOKS), { mode: 'auto' });
+  assert.deepStrictEqual(followed({ theme: 'sepia', mode: 'light' }, LOOKS), { theme: 'sepia', mode: 'light' });
+  assert.deepStrictEqual(followed({ theme: 'dusk' }, LOOKS), { theme: 'plum' });
   assert.strictEqual(clean({}).followThemes, true);
   assert.strictEqual(clean({ followThemes: false }).followThemes, false);
 });

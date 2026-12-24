@@ -47,7 +47,7 @@ function sharedTheme(dir = path.join(RENDERER, 'shared', 'theme'), prefix = '') 
   const fs = require('node:fs');
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory()
     ? sharedTheme(path.join(dir, entry.name), `${prefix}${entry.name}/`)
-    : /\.(css|js|json|woff2)$/.test(entry.name) ? [`${prefix}${entry.name}`] : []));
+    : /\.(css|js|json|woff2|svg)$/.test(entry.name) ? [`${prefix}${entry.name}`] : []));
 }
 
 // Everything the window can load, and nothing else. The encoders stay their own unchanged files, never bundled
@@ -286,10 +286,10 @@ function open() {
       { id: 'colorSafe', label: t('menu.colorSafe'), group: t('menu.view'), keys: '' },
       { id: 'explain', label: t('menu.explain'), group: t('menu.view'), keys: '' },
     ];
-    const themes = { groups: themeGroups(t), themes: themeList.themes.map(({ id, group, tone, swatch }) => ({ id, group, tone, swatch })) };
+    const themes = { groups: themeGroups(t), families: themeList.families.map(({ id, group, light, dark }) => ({ id, group, light, dark })) };
     // The shared lists, whole, for the picker: it draws the colours, looks and typefaces from them (README, section 9).
     const shared = { themes: themeList, looks: lookList, fonts: fontList };
-    return { settings: value, version, commands, themes, shared, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english, podcast: project.purpose === 'podcast' } };
+    return { settings: value, version, commands, themes, shared, moved: settings.moved, languages: words.LANGUAGES, effects: { order: effects.ORDER, schema: effects.EFFECTS }, pack: { lang, dir: words.direction(lang), words: flat, english, podcast: project.purpose === 'podcast' } };
   };
   const trusted = (handler) => (event, ...args) => {
     if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed');
@@ -344,9 +344,10 @@ function open() {
   ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
   ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, recent: _recent, ...changes }) => {
     settings.set(changes);
-    if (settings.value.followThemes && ['theme', 'surface', 'crystal', 'colorSafe'].some((key) => key in changes)) {
-      const { theme, surface, crystal, colorSafe } = settings.value;
-      linking.tell('appearance', { theme, surface, crystal, colorSafe }).catch((err) => console.error(`App Link: ${err.message}`));
+    if (settings.value.followThemes && ['theme', 'mode', 'surface', 'crystal', 'colorSafe'].some((key) => key in changes)) {
+      const { theme, mode, surface, crystal, colorSafe } = settings.value;
+      // Auto goes as the name linked apps already know for it.
+      linking.tell('appearance', { theme: mode === 'auto' ? 'system' : theme, mode, surface, crystal, colorSafe }).catch((err) => console.error(`App Link: ${err.message}`));
     }
     return ui();
   }));

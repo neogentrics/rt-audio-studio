@@ -31,7 +31,7 @@ test('the shared picker, the typefaces, an added font, and the look behind the s
   const set = (changes) => app.evaluate(`import('./ui.js').then((m) => m.change(${JSON.stringify(changes)})).then(() => new Promise((r) => setTimeout(r, 60))).then(() => true)`);
   const root = (name) => app.evaluate(`document.documentElement.dataset.${name} ?? null`);
   const pick = async (section, value) => {
-    const choice = JSON.stringify(`#themeChoices [data-sec="${section}"] [data-value="${value}"]`);
+    const choice = JSON.stringify(`#themePop [data-sec="${section}"] [data-value="${value}"]`);
     await app.evaluate(`document.querySelector(${choice}).click(); true`);
     await app.until(`document.querySelector(${choice}).getAttribute('aria-checked') === 'true'`, `${value} chosen`);
   };
@@ -44,6 +44,27 @@ test('the shared picker, the typefaces, an added font, and the look behind the s
     earlier({ font: 'serif', surface: 'glass', theme: 'forest' });
     await launch();
     assert.deepStrictEqual(await app.evaluate(`[document.documentElement.dataset.font, document.documentElement.dataset.surface, document.documentElement.dataset.theme]`), ['serif', 'glass', 'forest']);
+  });
+
+  await t.test('colours that were taken out are told of once, and an older Auto follows the computer', async () => {
+    earlier({ theme: 'dusk' });
+    await launch();
+    assert.deepStrictEqual(await app.evaluate(`[document.documentElement.dataset.theme, document.documentElement.dataset.mode]`), ['plum', 'dark']);
+    assert.strictEqual(await app.evaluate(`document.querySelector('#themeMoved span').textContent`), 'Dusk is now Plum. You can change it under Theme.');
+    await app.namesAll('the line about the colours');
+    await app.evaluate(`document.getElementById('themeMovedClose').click(); true`);
+    assert.strictEqual(await app.evaluate(`document.getElementById('themeMoved').hidden`), true);
+    await launch();
+    assert.strictEqual(await app.evaluate(`document.getElementById('themeMoved').hidden`), true, 'once only');
+    earlier({ theme: 'system' });
+    await launch();
+    assert.strictEqual(await root('mode'), 'auto');
+    // The computer goes dark, and back, while the app is open.
+    for (const [scheme, shown] of [['dark', 'dark'], ['light', 'light']]) {
+      await app.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+      await app.until(`document.documentElement.dataset.theme === '${shown}'`, `Auto, ${scheme}`);
+    }
+    assert.deepStrictEqual(app.problems, []);
   });
 
   await t.test('the typefaces that come with the theme are served and read the whole window; the choice is kept', async () => {
@@ -69,13 +90,13 @@ test('the shared picker, the typefaces, an added font, and the look behind the s
 
   await t.test('Crystal’s blue version is offered with Crystal only, and kept', async () => {
     await pick('looks', 'crystal');
-    assert.strictEqual(await app.evaluate(`document.querySelector('#themeChoices .rt-option').hidden`), false);
-    await app.evaluate(`document.querySelector('#themeChoices .rt-option input').click(); true`);
+    assert.strictEqual(await app.evaluate(`document.querySelector('#themePop .rt-option').hidden`), false);
+    await app.evaluate(`document.querySelector('#themePop .rt-option input').click(); true`);
     await app.until(`document.documentElement.dataset.crystal === 'sapphire'`, 'the blue version');
     assert.strictEqual(saved().crystal, true);
     await pick('looks', 'matte');
     assert.strictEqual(await root('crystal'), null, 'only with Crystal');
-    assert.strictEqual(await app.evaluate(`document.querySelector('#themeChoices .rt-option').hidden`), true);
+    assert.strictEqual(await app.evaluate(`document.querySelector('#themePop .rt-option').hidden`), true);
   });
 
   await t.test('a font a person adds: checked, kept in the app’s own folder, used at the next start, and removed again', async () => {
@@ -85,13 +106,13 @@ test('the shared picker, the typefaces, an added font, and the look behind the s
     fs.writeFileSync(bad, 'this is only text, renamed');
     const choose = async (file) => {
       const { root: doc } = await app.send('DOM.getDocument', { depth: -1 });
-      const { nodeId } = await app.send('DOM.querySelector', { nodeId: doc.nodeId, selector: '#themeChoices .rt-file' });
+      const { nodeId } = await app.send('DOM.querySelector', { nodeId: doc.nodeId, selector: '#themePop .rt-file' });
       await app.send('DOM.setFileInputFiles', { nodeId, files: [file] });
     };
     await pick('fonts', 'sans');
     await choose(bad);
-    await app.until(`!document.querySelector('#themeChoices .rt-error').hidden`, 'the refusal');
-    assert.ok((await app.evaluate(`document.querySelector('#themeChoices .rt-error').textContent`)).length > 10);
+    await app.until(`!document.querySelector('#themePop .rt-error').hidden`, 'the refusal');
+    assert.ok((await app.evaluate(`document.querySelector('#themePop .rt-error').textContent`)).length > 10);
     assert.strictEqual(fs.existsSync(path.join(profile, 'fonts', 'Not A Font.ttf')), false, 'nothing was kept');
 
     await choose(source);
@@ -101,8 +122,8 @@ test('the shared picker, the typefaces, an added font, and the look behind the s
     assert.match(await app.evaluate(`getComputedStyle(document.body).fontFamily`), /My Added Font/);
     // The same words in both pickers, and the other picker lists it too.
     await app.until(`document.querySelectorAll('[data-value="user:My Added Font.woff2"]').length === 2`, 'the font in both pickers');
-    assert.match(await app.evaluate(`document.querySelector('#themeChoices .rt-help').textContent`), /woff2, woff, ttf or otf/);
-    assert.match(await app.evaluate(`document.querySelector('#themeChoices .rt-help').textContent`), /never uploaded/i);
+    assert.match(await app.evaluate(`document.querySelector('#themePop .rt-help').textContent`), /woff2, woff, ttf or otf/);
+    assert.match(await app.evaluate(`document.querySelector('#themePop .rt-help').textContent`), /never uploaded/i);
     await app.namesAll('the picker with an added font');
 
     await launch();
@@ -110,7 +131,9 @@ test('the shared picker, the typefaces, an added font, and the look behind the s
     assert.match(await app.evaluate(`getComputedStyle(document.body).fontFamily`), /My Added Font/);
     assert.ok(await app.evaluate(`document.fonts.check('16px "My Added Font"')`), 'loaded again at start');
 
-    await app.evaluate(`document.getElementById('themeButton').click(); document.querySelector('#themeChoices .rt-remove').click(); true`);
+    await app.evaluate(`document.getElementById('themeButton').click(); true`);
+    await app.until(`!!document.querySelector('#themePop .rt-remove')`, 'the added font, in the pop-up');
+    await app.evaluate(`document.querySelector('#themePop .rt-remove').click(); true`);
     await app.until(`document.documentElement.dataset.font === undefined || document.documentElement.dataset.font !== 'user'`, 'the font taken away');
     await app.until(`!document.querySelector('[data-value="user:My Added Font.woff2"]')`, 'gone from the picker');
     assert.strictEqual(fs.existsSync(path.join(profile, 'fonts', 'My Added Font.woff2')), false);
