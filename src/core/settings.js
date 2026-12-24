@@ -11,7 +11,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {
   theme: 'system', surface: 'solid', crystal: false, font: 'sans', colorSafe: false, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
-  recent: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
+  recent: [], channels: 2, tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
 };
 
 const RECENT = 8;
@@ -47,6 +47,7 @@ function clean(raw) {
     seenVersion: /^\d+\.\d+\.\d+$/.test(s.seenVersion ?? '') ? s.seenVersion : '',   // the version last shown What's new, kept by the app only
     appLink: s.appLink === true,              // off until the person turns it on, and only ever by choosing to
     recent: recentList(s.recent),
+    channels: s.channels === 1 ? 1 : 2,       // what a new project records in: stereo unless mono is chosen
     explain: s.explain !== false,            // on unless it's been turned off
     brand,
     language: one(s.language, ['system', 'en', 'es', 'fr', 'de'], 'system'),

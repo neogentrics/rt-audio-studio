@@ -104,6 +104,7 @@
     chapterId = null;
     listening = false;
     showProject(state);
+    fitChannels();
     window.Tabs?.go('record');
     const notes = [];
     if (state.recovered?.length) notes.push(t('project.broughtBack', { list: state.recovered.map((r) => `${r.name} (${clock(r.seconds)})`).join(', ') }));
@@ -227,7 +228,6 @@
   const kHz = (rate) => `${Number((rate / 1000).toFixed(2))} kHz`;
   function showMicInfo() {
     $('inputLabel').hidden = $('channels').value !== '1';
-    $('copyInput').disabled = !mic;
     $('testMic').disabled = testing || recording || changing || !project;
     if (!mic) { $('micInfo').textContent = ''; return; }
     const inputs = mic.levels.peaks.length || mic.settings.channelCount || 1;
@@ -236,8 +236,9 @@
     if ($('micInfo').textContent !== text) $('micInfo').textContent = text;
   }
 
+  // Help → Copy input details: what the system says about the microphone, to paste when asking for help.
   function copyInputDetails() {
-    if (!mic) return;
+    if (!mic) { say(t('record.copyNeedsMic')); return; }
     const { deviceId, sampleRate, channelCount, echoCancellation, noiseSuppression, autoGainControl, latency } = mic.settings;
     const lines = [
       `RT Audio Studio, ${navigator.userAgent}`,
@@ -248,7 +249,7 @@
       `Recording at: ${mic.sampleRate} Hz, ${mic.channels === 2 ? 'stereo' : 'mono'}, input setting ${$('input').value}, using ${mic.levels.pick === null ? 'all inputs' : `input ${mic.levels.pick + 1}`}`,
       `Peak per input now: ${mic.levels.peaks.map((p, i) => `${i + 1}: ${p > 0 ? `${(20 * Math.log10(p)).toFixed(1)} dB` : 'silent'}`).join(', ') || 'nothing arriving'}`,
     ];
-    rt.copyText(lines.join('\n')).then(() => { $('copyInputState').textContent = t('episode.copied'); }).catch(fail);
+    rt.copyText(lines.join('\n')).then(() => say(t('record.copiedInput'))).catch(fail);
   }
 
   async function testMicrophone() {
@@ -294,7 +295,6 @@
     verdict = 'unchecked';
     hideAnyway();
     $('micNote').textContent = '';
-    $('copyInputState').textContent = '';
     const old = mic;
     mic = null;
     showMicInfo();
@@ -344,14 +344,35 @@
     if (!all.some((d) => d.kind === 'audioinput' && d.deviceId === wanted.id)) await stopRecording({ reason: 'mic-gone', message: 'The microphone was disconnected' });
   }
 
+  // ---- Stereo or mono ----
+
+  // What a new project records in, from Preferences. A project with recordings goes on in what they are: a book can't mix
+  // the two, and a retake has to match its take.
+  let preferred = 2;
+  function fitChannels() {
+    if (recording) return false;
+    const want = String(project?.channels ?? project?.takes[0]?.channels ?? preferred);
+    if ($('channels').value === want) return false;
+    $('channels').value = want;
+    return true;
+  }
+
+  // In stereo, a microphone on one input of an interface is heard on one side only: say so.
+  function oneSide() {
+    const [left = 0, right = 0] = mic.levels.peaks;
+    return mic.channels === 2 && mic.levels.peaks.length > 1 && Math.max(left, right) > 0.02 && Math.min(left, right) < 0.001;
+  }
+
   // A microphone that opens and then sends nothing is said out loud.
   setInterval(() => {
     if (!mic) return;
     showMicInfo();
     const silent = Date.now() - heardAt > 4000;
     const text = t('record.noData', { name: mic.label });
+    const side = t('record.oneSide');
     if (silent) $('micNote').textContent = text;
-    else if ($('micNote').textContent === text) $('micNote').textContent = '';
+    else if (oneSide()) $('micNote').textContent = side;
+    else if ([text, side].includes($('micNote').textContent)) $('micNote').textContent = '';
   }, 500);
 
   // ---- Recording ----
@@ -2009,10 +2030,13 @@
     try { localStorage.setItem(INPUT_KEY, $('input').value); } catch { /* chosen for now */ }
     mic?.setInput($('input').value);
   });
-  $('copyInput').addEventListener('click', copyInputDetails);
   $('testMic').addEventListener('click', () => testMicrophone().catch(fail));
   $('copyTest').addEventListener('click', () => rt.copyText($('micTestOut').textContent).then(() => { $('copyTestState').textContent = t('episode.copied'); }).catch(fail));
-  $('channels').addEventListener('change', () => openMicrophone().catch(fail));
+  // Stereo or mono chosen here is also what the next new project starts with.
+  $('channels').addEventListener('change', () => {
+    document.dispatchEvent(new CustomEvent('rt:prefer', { detail: { channels: Number($('channels').value) } }));
+    openMicrophone().catch(fail);
+  });
   $('record').addEventListener('click', toggleRecord);
   $('micOff').addEventListener('click', () => {
     listening = false;
@@ -2247,6 +2271,7 @@
     recipeApply: () => applyRecipe(false),
     recipeApplyAll: () => applyRecipe(true),
     recipeDelete: () => { if (take) { $('recipeDelete').focus(); deleteRecipe(); } },
+    copyInput: copyInputDetails,
     fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
   $('smartGet').addEventListener('click', () => askSmart(true));
@@ -2262,6 +2287,20 @@
 
   window.studio = {
     commands,
+    /** The choice in Preferences. With nothing recorded yet, it is used straight away. */
+    prefer(channels) {
+      preferred = channels;
+      if (!project?.takes.length && !project?.channels && fitChannels() && mic) openMicrophone().catch(fail);
+    },
+    /** The microphones there are, and the chosen one, for Preferences. */
+    async microphones() {
+      await listDevices();
+      return { options: [...$('mic').options].map((o) => [o.value, o.text]), value: $('mic').value };
+    },
+    chooseMic(value) {
+      $('mic').value = value;
+      $('mic').dispatchEvent(new Event('change'));
+    },
     /** The effects there are, from the app's own list, with a command to switch each one. */
     setEffectList(list) {
       if (fx) return;

@@ -160,7 +160,7 @@
       </div>
       <p id="advice" aria-live="polite"></p>
       <p id="micNote" aria-live="polite"></p>
-      <div class="row"><span id="micInfo"></span> <button id="copyInput" data-explain="copyInput" data-t="record.copyInput" disabled></button> <span id="copyInputState" aria-live="polite"></span></div>
+      <div class="row"><span id="micInfo"></span></div>
       <div id="micTest" hidden>
         <p id="micTestState" aria-live="polite"></p>
         <pre id="micTestOut"></pre>
@@ -510,6 +510,8 @@
         <h3 data-t="prefs.tabGeneral"></h3>
         <label><span data-t="prefs.language"></span> <select id="language" data-explain="language"></select></label>
         <label class="check"><input type="checkbox" id="explainOn" data-explain="explainOn"> <span data-t="prefs.explain"></span></label>
+        <label><span data-t="prefs.mic"></span> <select id="prefMic" data-explain="prefMic"></select></label>
+        <label><span data-t="prefs.newChannels"></span> <select id="prefChannels" data-explain="prefChannels"><option value="2" data-t="record.stereo"></option><option value="1" data-t="record.mono"></option></select></label>
       </section>
       <section class="prefs-pane" id="prefsPane-link" role="tabpanel" aria-labelledby="prefsTab-link" hidden>
         <h3 data-t="prefs.appLink" data-explain="appLink"></h3>

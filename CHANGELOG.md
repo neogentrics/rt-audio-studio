@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The room first.** Before a take, the app listens to the quiet room for 5 seconds and keeps it for noise clean-up.
 - **Keep, record again, delete.** Each take has the three. A second reading never replaces the first, and a deleted take can be put back.
 - **Compare.** Two recordings side by side, or one as it is now against how it was recorded.
+- **Stereo by default.** New projects record in stereo, and Preferences keeps the choice and the microphone.
+- **Copy input details** is under Help.
 
 ## [1.6.4] - 2026-12-23
 

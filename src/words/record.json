@@ -56,5 +56,8 @@
  "testMic": ["Test this microphone","Probar este micrófono","Tester ce microphone","Dieses Mikrofon testen"],
  "testStep": ["Keep talking. Test {n} of {of}…","Sigue hablando. Prueba {n} de {of}…","Continuez à parler. Test {n} sur {of}…","Sprich weiter. Test {n} von {of}…"],
  "testDone": ["Done. Copy the results and send them if something sounds wrong.","Listo. Copia los resultados y envíalos si algo suena mal.","Terminé. Copiez les résultats et envoyez-les si quelque chose cloche.","Fertig. Kopiere die Ergebnisse und schick sie, falls etwas nicht stimmt."],
- "copyTest": ["Copy the results","Copiar los resultados","Copier les résultats","Ergebnisse kopieren"]
+ "copyTest": ["Copy the results","Copiar los resultados","Copier les résultats","Ergebnisse kopieren"],
+ "copiedInput": ["The input details are copied.","Se han copiado los detalles de la entrada.","Les détails de l’entrée sont copiés.","Die Eingangsdetails sind kopiert."],
+ "copyNeedsMic": ["Press I’m ready to record first, so there is a microphone to describe.","Pulsa primero Listo para grabar, para que haya un micrófono que describir.","Appuyez d’abord sur Je suis prêt à enregistrer, pour qu’il y ait un micro à décrire.","Drücke zuerst Bereit zum Aufnehmen, damit es ein Mikrofon zu beschreiben gibt."],
+ "oneSide": ["Only one side hears you. For one voice, Mono records it on both.","Solo un lado te oye. Para una sola voz, Mono la graba en los dos.","Un seul côté vous entend. Pour une voix seule, Mono l’enregistre des deux côtés.","Nur eine Seite hört dich. Für eine Stimme nimmt Mono sie auf beiden auf."]
 }
