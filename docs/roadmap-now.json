@@ -1,15 +1,15 @@
 {
   "now": {
-    "title": "1.7.0 is out. 1.8, the page beside the sound, is next.",
-    "note": "1.7.0 is released for Windows, Mac and Linux (23 December 2026): tabs once a project is open, a microphone that waits until you are ready and listens to the room first, Keep, record again, delete and Compare, presets, plain words for levels and units, and noise cancelling on the meter. Tested by the automated tests: not tried by hand on a real Windows or Mac screen, with a real microphone, screen reader or touch screen. The builds are unsigned, so your computer warns you the first time.",
+    "title": "1.8.0 is out. 1.9, more on the page, is next.",
+    "note": "1.8.0 is released for Windows, Mac and Linux (24 December 2026): a teleprompter on a second screen, opening a book folder or RT Story Tracker’s book file, a chapter sent from a linked app, the Recon Towers apps panel, and themes you save once for every app. Themes changing together across apps waits for another app to support it. Tested by the automated tests: not tried by hand on a real Windows or Mac screen, with a real microphone, or with a real RT Story Tracker. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {
         "title": "Waiting for you: editing like Audacity",
         "text": "Pick any of these: a retake that starts a few seconds early so you hear yourself; marking several stretches and recording them again one after another; looping and zooming to the selection; making a selection louder, quieter or silent; splitting a take into pieces you can drag."
       },
       {
-        "title": "Next: 1.8, the page",
-        "text": "The words beside the sound: one folder per book shared with RT Story Tracker, chapters from the book file, and a teleprompter on a second screen. Planned; nothing is built yet."
+        "title": "Next: 1.9, more on the page",
+        "text": "Following a narration you already have on the page, and a check of the script for writing patterns. Planned; nothing is built yet."
       },
       {
         "title": "Asked for, not started: recording several inputs",

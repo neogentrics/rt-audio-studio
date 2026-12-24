@@ -215,7 +215,7 @@ The three things the suite needed before its apps could work together. **Release
 | Feature | Size | Details |
 |---|:-:|---|
 | 🙋 Recordings you already have | M | Moved here from 1.8, 21 December 2026 (owner). Bring in a narration made before, by you or a narrator whose rights you hold, and follow it on the page as if it had been recorded here. |
-| Marks on the page | M | Moved here from 1.8, 21 December 2026 (owner). Marks you made while recording appear in the text, so you see where to go back to. |
+| Marks on the page | M | **Already built, in 1.8.0:** marks you made while recording show beside the paragraph you were reading. |
 | 🙋 Writing patterns in the script | M | Moved here from 1.8, 21 December 2026 (owner). A check on the script text, the same one every Recon Towers app that edits text will have. It finds words and phrases repeated within a chapter, repeated sentence openings, very even sentence lengths, stock phrases and writing habits that AI tends to leave, and the person's own list of phrases never to write. It runs on your computer with no AI, and every flag says why (*used 6 times in this chapter*). Flags are marks you accept, reject or ignore, never applied for you, and an ignored one stays ignored. Each rule can be turned off. The banned-phrase list is kept once for all apps in the shared App Link folder, so a phrase added in another app is flagged here. An optional AI pass, off until you turn it on, with your own choice of service including a local model, finds what rules can't. It doesn't promise to get past AI detectors. Not scheduled: the owner has asked that no session start on it until he says go, and it follows RT Markdown Reader's v3.15, which sets the shared rules and engine. |
 
 ## v1.10 — More than one voice
