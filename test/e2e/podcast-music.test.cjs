@@ -158,7 +158,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   await click('tab-edit');
   await app.evaluate(`window.Tabs.reveal(document.getElementById('soundPick')); true`);
   await app.until(`document.querySelectorAll('#soundPick option').length === 5`, 'the app’s own sounds');
-  const choose = (id, value) => app.evaluate(`const e = document.getElementById('${id}'); e.value = '${value}'; e.dispatchEvent(new Event('change')); true`);
+  const choose = (id, value) => app.evaluate(`{ const e = document.getElementById('${id}'); e.value = '${value}'; e.dispatchEvent(new Event('change')); } true`);
   await choose('soundPick', 'app:chimes');
   await click('soundPlay');
   await app.until(`document.getElementById('soundPlay').textContent === 'Stop'`, 'playing');
@@ -167,7 +167,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   await choose('soundAs', 'bed');
   await click('soundUse');
   await app.until(`document.getElementById('bedState').textContent.includes('0:32') && !document.getElementById('bedChoose').disabled`, 'the pad behind the talking', 60);
-  await app.evaluate(`const s = document.querySelector('#joins select'); s.value = 'none'; s.dispatchEvent(new Event('change')); true`);
+  await app.evaluate(`{ const s = document.querySelector('#joins select'); s.value = 'none'; s.dispatchEvent(new Event('change')); } true`);
   await app.until(`document.querySelector('#joins select').value === 'none' && !document.getElementById('bedLevel').disabled`, 'the music fills the join');
   await choose('bedLevel', '18');
   await app.until(`document.getElementById('bedMessage').textContent !== ''`, 'the level kept');
