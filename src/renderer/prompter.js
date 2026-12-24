@@ -34,7 +34,9 @@
   }
 
   async function load() {
-    const script = await api.get();
+    const got = await api.get();
+    const script = got.script;
+    dir = got.dir;
     const parts = script ? script.blocks.map((b) => Object.assign(document.createElement(b.type === 'h' ? 'h2' : 'p'), { textContent: b.text }))
       : [Object.assign(document.createElement('p'), { className: 'empty', textContent: t('prompter.empty') })];
     page.replaceChildren(...parts);
@@ -61,9 +63,10 @@
   // Moved by the mouse, the wheel or the keys: go on from there.
   page.addEventListener('scroll', () => { if (Math.abs(page.scrollTop - place) > 2) place = page.scrollTop; });
 
-  api.onFollow(async (message) => {
+  // One report at a time, so that words still loading aren't moved, or loaded twice.
+  let turn = Promise.resolve();
+  const heard = async (message) => {
     if (message.dir !== dir) {
-      dir = message.dir;
       lastAt = null;
       await load();
     }
@@ -74,7 +77,7 @@
     const next = follower.follow(message, place, pixelsASecond() * passed);
     if (next !== place) { place = next; page.scrollTo({ top: next }); }
     show(message.mode === 'play' ? t('prompter.playing') : t(message.moving ? 'prompter.following' : 'prompter.waiting'));
-  });
+  };
 
   $('open').addEventListener('click', async () => {
     try {
@@ -108,9 +111,14 @@
     else if (e.key === 'Escape') api.close();
   });
 
-  const ui = await api.ui();
-  t.use(ui.pack);
-  page.style.fontSize = `${size}px`;
-  await load();
+  const ready = (async () => {
+    const ui = await api.ui();
+    t.use(ui.pack);
+    page.style.fontSize = `${size}px`;
+    await load();
+  })();
+  turn = ready;
+  api.onFollow((message) => { turn = turn.then(() => heard(message)).catch((err) => console.error(err.message)); });
+  await ready;
   page.focus();
 })();

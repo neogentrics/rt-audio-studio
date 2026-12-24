@@ -1151,8 +1151,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     exportAbort: endExport,
 
     /** Choose a file, and copy it untouched into imported/. */
-    /** The teleprompter's words: the project's own copy, or null. */
-    scriptGet: () => (project ? script.load(disk, project) : null),
+    /** The teleprompter's words: the project's own copy, or null, and which project they're of. */
+    scriptGet: () => ({ dir: project?.dir ?? null, script: project ? script.load(disk, project) : null }),
     /** Choose a text, Markdown or Word file, and keep its words in the project. The file itself is only read. */
     async scriptPick() {
       idle();

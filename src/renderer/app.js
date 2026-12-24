@@ -53,8 +53,10 @@
   let shownKind = 'none';
 
   function showProject(state) {
-    if (state.project?.dir !== project?.dir) { acx = null; $('acxState').textContent = ''; }
+    const moved = state.project?.dir !== project?.dir;
+    if (moved) { acx = null; $('acxState').textContent = ''; }
     project = state.project;
+    if (moved) follow('idle', null, 0);
     $('workspace').hidden = !project;
     // The page says whether a project is open; the toolbar and the start buttons follow it (style.css).
     document.body.dataset.project = project ? 'open' : 'none';
@@ -475,6 +477,7 @@
     try {
       if (!why || why.reason !== 'mic-gone') await mic?.flush();
       recording = false;
+      follow('idle', null, 0);
       const r = await rt.recStop(why);
       showReady();
       document.body.classList.remove('recording');
