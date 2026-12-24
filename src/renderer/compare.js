@@ -10,7 +10,7 @@
   let app = null;                // what app.js lends: rt, draw, clock, fail, pauseMain, keep
   let list = [];                 // the recordings there are: { id, name, kept }
   let project = null;            // which project the choices are of
-  const sides = { A: {}, B: {} };   // each: { id, player, columns, run }
+  const sides = { A: {}, B: {} };   // each: { id, player, columns, run, chosen }: chosen once the person picks for themselves
   let inTurn = false;            // playing the first and then the second
   let timer = null;
 
@@ -134,16 +134,16 @@
     show();
   }
 
-  /** Fill the two lists, keeping what was chosen. To begin with: the last two recordings, or one against how it was made. */
+  /** Fill the two lists. Until the person picks: the last two recordings, or a single one against how it was recorded. */
   function choices() {
     for (const side of SIDES) {
       const select = $(`cmpTake${side}`);
       const was = select.value;
       select.replaceChildren(...list.map((r) => new Option(r.kept ? `${r.name} (${window.t('project.keptMark')})` : r.name, r.id)));
-      if (list.some((r) => r.id === was)) select.value = was;
+      if (sides[side].chosen && list.some((r) => r.id === was)) select.value = was;
       else if (list.length) {
-        const pick = list.length === 1 ? list[0] : list.at(side === 'A' ? -2 : -1);
-        select.value = pick.id;
+        sides[side].chosen = false;
+        select.value = (list.length === 1 ? list[0] : list.at(side === 'A' ? -2 : -1)).id;
         $(`cmpKind${side}`).value = list.length === 1 && side === 'A' ? 'original' : 'edited';
       }
     }
@@ -154,7 +154,7 @@
   /** The app has drawn the project again: the recordings there are, oldest first. */
   function update(dir, recordings) {
     const fresh = dir !== project || recordings.map((r) => `${r.id} ${r.name}`).join('|') !== list.map((r) => `${r.id} ${r.name}`).join('|');
-    if (dir !== project) for (const side of SIDES) $(`cmpTake${side}`).value = '';
+    if (dir !== project) for (const side of SIDES) sides[side].chosen = false;
     project = dir;
     list = recordings;
     $('comparePanel').hidden = !list.length;
@@ -167,11 +167,13 @@
   function init(lent) {
     app = lent;
     for (const side of SIDES) {
-      $(`cmpTake${side}`).addEventListener('change', () => load(side).catch(app.fail));
-      $(`cmpKind${side}`).addEventListener('change', () => load(side).catch(app.fail));
+      for (const id of [`cmpTake${side}`, `cmpKind${side}`]) {
+        $(id).addEventListener('change', () => { sides[side].chosen = true; load(side).catch(app.fail); });
+      }
       $(`cmpPlay${side}`).addEventListener('click', () => play(side).catch(app.fail));
       $(`cmpKeep${side}`).addEventListener('click', () => {
         const one = list.find((r) => r.id === sides[side].id);
+        sides[side].chosen = true;   // keeping one holds it where it is
         if (one) app.keep(one.id, !one.kept).then(() => $(`cmpKeep${side}`).focus()).catch(app.fail);
       });
       const wave = $(`cmpWave${side}`);

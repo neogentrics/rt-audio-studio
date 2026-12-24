@@ -124,8 +124,7 @@ test('record, keep, record again, delete and put back, compare and export, using
     await click('#tab-recordings');
     await click('#newChapter');
     await app.until(`document.querySelectorAll('#chapters li').length === 1`, 'a chapter');
-    await click('#chapters button.chapter');
-    await click('#tab-record');
+    await click('#tab-record');   // the new chapter is the chosen one
     await app.listen();
     await click('#record');
     await app.until(`!document.getElementById('whileRecording').hidden`, 'recording', 60);
