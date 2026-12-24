@@ -108,3 +108,14 @@ test('a move to another drive only gives a file its name when all of it is there
   await assert.rejects(new Disk().moveInto(from, to), /there already/);
   assert.strictEqual(fs.readFileSync(to, 'utf8'), 'sound');
 });
+
+test('in a book folder, a recording read into a named chapter has a file named for that chapter', async () => {
+  const b = await bookFolder();
+  const service = b.studio();
+  await service.calls.openProject();
+  const id = service.calls.chapters('add', { name: 'The Old Harbour' }).chapters[0].id;
+  service.calls.recStart({ sampleRate: RATE, channels: 1, chapter: id });
+  for (let i = 0; i < 20; i++) service.recChunk(sound());
+  await service.calls.recStop();
+  assert.deepStrictEqual(fs.readdirSync(path.join(b.folder, 'audio', 'takes')), ['The Old Harbour_Take-1.wav']);
+});
