@@ -86,7 +86,7 @@ test('a new episode starts with the show’s intro, outro, room tone, recipes, c
   // It is its own project, and says where it came from.
   const reopened = Project.open(disk, dir);
   assert.strictEqual(reopened.data.name, 'Episode 1');
-  assert.deepStrictEqual(show.kindOf(disk, dir), { kind: 'episode', data: { recipe: 'My voice', show: 'Our Show', notes: '', music: { on: false, overlap: 5, levelDb: -18, fade: 2 }, lengths: { intro: 0, outro: 0, break: 0 } } });
+  assert.deepStrictEqual(show.kindOf(disk, dir), { kind: 'episode', data: { recipe: 'My voice', show: 'Our Show', notes: '', music: { on: false, overlap: 5, levelDb: -18, fade: 2 }, lengths: { intro: 0, outro: 0, break: 0 }, bed: { level: 20, between: true } } });
   const book = Book.load(disk, reopened);
   assert.deepStrictEqual(book.chapters, []);
   assert.deepStrictEqual(book.section('opening').clips.map((k) => k.take), [s.intro.id]);
