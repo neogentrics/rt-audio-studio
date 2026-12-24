@@ -158,6 +158,10 @@
         <button id="micOff" type="button" data-explain="micOff" data-t="record.micOff" hidden></button>
         <button id="testMic" data-explain="testMic" data-t="record.testMic" disabled></button>
       </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="cancelNoise" data-explain="cancelNoise"> <span data-t="record.cancelNoise"></span></label>
+        <span id="speaking" role="status"></span>
+      </div>
       <p id="advice" aria-live="polite"></p>
       <p id="micNote" aria-live="polite"></p>
       <div class="row"><span id="micInfo"></span></div>
@@ -566,6 +570,7 @@
 <script src="media.js"></script>
 <script src="audio.js"></script>
 <script src="compare.js"></script>
+<script src="room-meter.js"></script>
 <script src="app.js"></script>
 <script src="tabs.js"></script>
 <script src="look-parts.js" type="module"></script>

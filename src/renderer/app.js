@@ -130,6 +130,8 @@
 
   function showOff() {
     heard = [];
+    room = window.createRoomMeter();
+    $('speaking').textContent = '';
     $('meterFill').style.width = '0%';
     $('meter').classList.remove('clipped');
     $('meter').setAttribute('aria-valuenow', '-60');
@@ -176,9 +178,30 @@
     return t(top >= LOUD_DB ? 'record.levelLoud' : top < QUIET_DB ? 'record.levelQuiet' : 'record.levelNormal');
   }
 
+  // With the room's noise cancelled, the meter rests until someone speaks, and asks when it can't tell. Only the meter:
+  // the recording is as it arrives.
+  let room = window.createRoomMeter();
+  try { $('cancelNoise').checked = localStorage.getItem('rtas-cancel-noise') === 'on'; } catch { /* off, as at first */ }
+  $('cancelNoise').addEventListener('change', () => {
+    room = window.createRoomMeter();
+    $('speaking').textContent = '';
+    try { localStorage.setItem('rtas-cancel-noise', $('cancelNoise').checked ? 'on' : 'off'); } catch { /* chosen for now */ }
+  });
+
   function showLevel(piece) {
-    const peak = Math.max(-60, Math.min(0, piece.peakDb));
     const clipped = piece.clipped >= 2;
+    const heardAs = $('cancelNoise').checked && !clipped ? room.add(piece.rmsDb, performance.now()) : 'voice';
+    const asked = heardAs === 'unsure' ? t('record.speaking') : '';
+    if ($('speaking').textContent !== asked) $('speaking').textContent = asked;
+    if (heardAs === 'rest') {
+      $('meterFill').style.width = '0%';
+      $('meter').classList.remove('clipped');
+      $('meter').setAttribute('aria-valuenow', '-60');
+      $('meterText').textContent = t('record.roomOnly');
+      $('meter').setAttribute('aria-valuetext', $('meterText').textContent);
+      return;
+    }
+    const peak = Math.max(-60, Math.min(0, piece.peakDb));
     $('meterFill').style.width = `${((peak + 60) / 60) * 100}%`;
     $('meter').classList.toggle('clipped', clipped);
     $('meter').setAttribute('aria-valuenow', peak.toFixed(0));

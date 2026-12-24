@@ -59,5 +59,8 @@
  "copyTest": ["Copy the results","Copiar los resultados","Copier les résultats","Ergebnisse kopieren"],
  "copiedInput": ["The input details are copied.","Se han copiado los detalles de la entrada.","Les détails de l’entrée sont copiés.","Die Eingangsdetails sind kopiert."],
  "copyNeedsMic": ["Press I’m ready to record first, so there is a microphone to describe.","Pulsa primero Listo para grabar, para que haya un micrófono que describir.","Appuyez d’abord sur Je suis prêt à enregistrer, pour qu’il y ait un micro à décrire.","Drücke zuerst Bereit zum Aufnehmen, damit es ein Mikrofon zu beschreiben gibt."],
- "oneSide": ["Only one side hears you. For one voice, Mono records it on both.","Solo un lado te oye. Para una sola voz, Mono la graba en los dos.","Un seul côté vous entend. Pour une voix seule, Mono l’enregistre des deux côtés.","Nur eine Seite hört dich. Für eine Stimme nimmt Mono sie auf beiden auf."]
+ "oneSide": ["Only one side hears you. For one voice, Mono records it on both.","Solo un lado te oye. Para una sola voz, Mono la graba en los dos.","Un seul côté vous entend. Pour une voix seule, Mono l’enregistre des deux côtés.","Nur eine Seite hört dich. Für eine Stimme nimmt Mono sie auf beiden auf."],
+ "cancelNoise": ["Cancel steady room noise on the meter","Quitar del medidor el ruido constante de la sala","Retirer du vumètre le bruit constant de la pièce","Gleichmäßiges Raumgeräusch in der Anzeige ausblenden"],
+ "roomOnly": ["Only the room","Solo la sala","La pièce seulement","Nur der Raum"],
+ "speaking": ["Are you speaking?","¿Estás hablando?","Parlez-vous ?","Sprichst du?"]
 }
