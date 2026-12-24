@@ -6,6 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-24
+
+### In short
+
+- **Tabs that look like tabs.** The steps of the work (Record, Edit, Export and the rest) are now clearly tabs on the panel below.
+- **Intro, outro and breaks.** A podcast's **Edit** tab now has them all, with a break sound you can put between segments.
+- **Lengths.** Play 10 to 30 seconds of your intro and outro music, faded out where it's cut.
+
+### Added
+
+- **Intro, outro and breaks** on the Edit tab of every show and episode, not only in a show's details.
+- A length for the intro and outro (10 to 30 seconds) and for break sounds (2 to 30), or all of it.
+- Break sounds between segments, fading in and out, with a choice at each place two segments meet.
+
+### Changed
+
+- **Music under speech** moved to the same place on the Edit tab.
+- Music in another sample rate, or stereo against mono, is now brought to match your voice instead of stopping the export.
+
+### Fixed
+
+- The parts-of-the-work tabs looked like another row of buttons.
+
 ## [1.8.1] - 2026-12-24
 
 ### In short
