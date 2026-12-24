@@ -12,6 +12,7 @@ const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pause
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const presets = require('../core/presets');
+const script = require('../core/script');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
@@ -639,7 +640,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       }
       // Room tone heard on the way into a take is only kept if the room really was quiet.
       recording = { session: s, release: keepAwake(), chunks: 0, chapter: retakeOf || room || first ? null : chapter, hush: room && quietRoom ? { peakDb: -Infinity } : null };
-      return { name: s.take.name };
+      return { name: s.take.name, id: s.take.id };
     },
     recMark: () => (recording ? recording.session.mark() : 0),
     recStop: (why) => finishRecording(why ? { reason: String(why.reason), message: String(why.message) } : null),
@@ -1150,6 +1151,21 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     exportAbort: endExport,
 
     /** Choose a file, and copy it untouched into imported/. */
+    /** The teleprompter's words: the project's own copy, or null. */
+    scriptGet: () => (project ? script.load(disk, project) : null),
+    /** Choose a text, Markdown or Word file, and keep its words in the project. The file itself is only read. */
+    async scriptPick() {
+      idle();
+      const p = needProject();
+      const picked = await choose('script', { extensions: script.EXTENSIONS });
+      if (!picked) return null;
+      idle();
+      if (needProject() !== p) return null;
+      const words = script.read(path.basename(picked), disk.readFile(picked));
+      script.save(disk, p, words);
+      return words;
+    },
+
     async importPick() {
       idle();
       const p = needProject();

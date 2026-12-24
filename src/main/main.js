@@ -2,7 +2,7 @@
 // RT Audio Studio, v1.0 slice 1: projects, recording, listening back, finished files and bringing audio in.
 // This process owns the disk and the numbers. The window owns the microphone, the speakers and the two encoders.
 const path = require('node:path');
-const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, session, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require('electron');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
 const { readGuides } = require('../core/guides');
@@ -53,6 +53,7 @@ const FILES = new Map([
   ['/app.js', path.join(RENDERER, 'app.js')],
   ['/compare.js', path.join(RENDERER, 'compare.js')],
   ['/room-meter.js', path.join(RENDERER, 'room-meter.js')],
+  ...['prompter.html', 'prompter.css', 'prompter.js', 'follow.js'].map((name) => [`/${name}`, path.join(RENDERER, name)]),
   ['/audio.js', path.join(RENDERER, 'audio.js')],
   ['/media.js', path.join(RENDERER, 'media.js')],
   ['/mic-worklet.js', path.join(RENDERER, 'mic-worklet.js')],
@@ -94,7 +95,7 @@ function chooser() {
   return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
     if (testDir) {
       const fs = require('node:fs');
-      if (kind === 'import' || kind === 'cover' || kind === 'check') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
+      if (kind === 'import' || kind === 'cover' || kind === 'check' || kind === 'script') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
       if (kind === 'folder') return testDir;
       if (kind === 'newShow' || kind === 'show') return path.join(testDir, 'Show.rtshow');
@@ -130,6 +131,11 @@ function chooser() {
     }
     if (kind === 'cover') {
       const picked = await dialog.showOpenDialog(win, { title: 'Choose a cover picture', properties: ['openFile'], filters: [{ name: 'Picture', extensions }] });
+      return picked.canceled ? null : picked.filePaths[0];
+    }
+    if (kind === 'script') {
+      // Asked from the teleprompter's window, the dialog opens on that screen.
+      const picked = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() ?? win, { title: 'Words for the teleprompter', properties: ['openFile'], filters: [{ name: 'Text, Markdown or Word', extensions }] });
       return picked.canceled ? null : picked.filePaths[0];
     }
     const r = await dialog.showOpenDialog(win, kind === 'open'
@@ -319,6 +325,36 @@ function open() {
   });
   // A Mac takes no window icon: the Dock's is set instead, while the app runs from its source.
   if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(ICON);
+  // ---- The teleprompter: a window of its own, on a second screen when there is one ----
+
+  let prompter = null;
+  function openPrompter() {
+    if (prompter && !prompter.isDestroyed()) { prompter.focus(); return; }
+    const home = screen.getDisplayMatching(win.getBounds());
+    const other = screen.getAllDisplays().find((d) => d.id !== home.id);
+    prompter = new BrowserWindow({
+      ...(other ? { ...other.workArea } : { width: 900, height: 600 }),
+      minWidth: 480,
+      minHeight: 320,
+      title: 'RT Audio Studio',
+      icon: ICON,
+      backgroundColor: '#000000',
+      autoHideMenuBar: true,
+      webPreferences: { preload: path.join(__dirname, 'prompter-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
+    });
+    if (other) prompter.maximize();
+    prompter.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    prompter.webContents.on('will-navigate', (event) => event.preventDefault());
+    prompter.on('closed', () => { prompter = null; });
+    prompter.loadURL(`${ORIGIN}/prompter.html`);
+  }
+  const fromApp = (event) => event.senderFrame?.url.startsWith(`${ORIGIN}/`);
+  ipcMain.handle('rt:prompterOpen', trusted(() => openPrompter()));
+  ipcMain.on('rt:prompterClose', (event) => { if (fromApp(event)) prompter?.close(); });
+  ipcMain.on('rt:follow', (event, message) => { if (fromApp(event) && prompter && !prompter.isDestroyed()) prompter.webContents.send('rt:follow', message); });
+  // It goes when the app's window goes.
+  win.on('closed', () => prompter?.destroy());
+
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   // However the window goes, a take being recorded is finished and kept first.

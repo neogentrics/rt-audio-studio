@@ -1,0 +1,11 @@
+'use strict';
+// What the teleprompter window can ask for: the project's words, to choose them, the app's words, and to close.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('prompter', {
+  get: () => ipcRenderer.invoke('rt:scriptGet'),
+  pick: () => ipcRenderer.invoke('rt:scriptPick'),
+  ui: () => ipcRenderer.invoke('rt:ui'),
+  close: () => ipcRenderer.send('rt:prompterClose'),
+  onFollow: (cb) => ipcRenderer.on('rt:follow', (_e, message) => cb(message)),
+});

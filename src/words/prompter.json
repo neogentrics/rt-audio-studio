@@ -1,0 +1,22 @@
+{
+ "title": ["Teleprompter","Teleprompter","Prompteur","Teleprompter"],
+ "button": ["Teleprompter","Teleprompter","Prompteur","Teleprompter"],
+ "open": ["Open words…","Abrir texto…","Ouvrir un texte…","Text öffnen…"],
+ "openTip": ["A text, Markdown or Word file","Un archivo de texto, Markdown o Word","Un fichier texte, Markdown ou Word","Eine Text-, Markdown- oder Word-Datei"],
+ "smaller": ["Smaller words","Letra más pequeña","Texte plus petit","Kleinere Schrift"],
+ "bigger": ["Bigger words","Letra más grande","Texte plus grand","Größere Schrift"],
+ "slower": ["Slower","Más lento","Plus lent","Langsamer"],
+ "faster": ["Faster","Más rápido","Plus rapide","Schneller"],
+ "speedTip": ["How fast the page moves while you speak","Lo rápido que avanza la página mientras hablas","La vitesse du texte pendant que vous parlez","Wie schnell die Seite läuft, während du sprichst"],
+ "speed": ["Speed {n} of {of}","Velocidad {n} de {of}","Vitesse {n} sur {of}","Tempo {n} von {of}"],
+ "scroll": ["Scroll","Desplazar","Défiler","Rollen"],
+ "scrollTip": ["Move the page by itself, without recording (Space)","Mueve la página sola, sin grabar (Espacio)","Fait défiler la page sans enregistrer (Espace)","Die Seite läuft von selbst, ohne Aufnahme (Leertaste)"],
+ "mirror": ["Mirror","Espejo","Miroir","Spiegeln"],
+ "mirrorTip": ["For a mirror in front of a camera (M)","Para un espejo delante de una cámara (M)","Pour un miroir devant une caméra (M)","Für einen Spiegel vor der Kamera (M)"],
+ "close": ["Close","Cerrar","Fermer","Schließen"],
+ "words": ["The words","El texto","Le texte","Der Text"],
+ "empty": ["No words yet. Choose Open words to read from a text, Markdown or Word file.","Aún no hay texto. Elige Abrir texto para leer de un archivo de texto, Markdown o Word.","Pas encore de texte. Choisissez Ouvrir un texte pour lire un fichier texte, Markdown ou Word.","Noch kein Text. Wähle Text öffnen, um aus einer Text-, Markdown- oder Word-Datei zu lesen."],
+ "following": ["Following you","Siguiéndote","Vous suit","Folgt dir"],
+ "waiting": ["Waiting for your voice","Esperando tu voz","En attente de votre voix","Wartet auf deine Stimme"],
+ "playing": ["Following the playback","Siguiendo la reproducción","Suit la lecture","Folgt der Wiedergabe"]
+}

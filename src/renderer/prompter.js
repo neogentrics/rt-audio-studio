@@ -1,0 +1,116 @@
+'use strict';
+// The teleprompter window (v1.8): the project's words, large, moving with the recording. It only ever reads them.
+
+(async () => {
+  const api = window.prompter;
+  const $ = (id) => document.getElementById(id);
+  const page = $('page');
+  const follower = window.createFollower();
+  const SPEEDS = [0.4, 0.6, 0.8, 1, 1.25, 1.5, 2];   // lines of the page a second, by size
+  let size = 44;
+  let speed = 3;
+  let auto = false;
+  let dir = null;
+  let lastAt = null;
+  let place = 0;                // the scroll position, kept as a fraction of a pixel
+
+  try {
+    size = Math.min(120, Math.max(20, Number(localStorage.getItem('rtas-prompter-size')) || size));
+    const kept = Number(localStorage.getItem('rtas-prompter-speed') ?? speed);
+    if (Number.isInteger(kept) && SPEEDS[kept]) speed = kept;
+    if (localStorage.getItem('rtas-prompter-mirror') === 'on') { page.classList.add('mirror'); $('mirror').setAttribute('aria-pressed', 'true'); }
+  } catch { /* as at first */ }
+  const keep = (name, value) => { try { localStorage.setItem(`rtas-prompter-${name}`, value); } catch { /* for now */ } };
+
+  const pixelsASecond = () => size * SPEEDS[speed];
+  const show = (text) => { $('state').textContent = text; };
+
+  function resize(by) {
+    const at = page.scrollHeight > page.clientHeight ? page.scrollTop / page.scrollHeight : 0;
+    size = Math.min(120, Math.max(20, size + by));
+    page.style.fontSize = `${size}px`;
+    page.scrollTop = place = at * page.scrollHeight;
+    keep('size', size);
+  }
+
+  async function load() {
+    const script = await api.get();
+    const parts = script ? script.blocks.map((b) => Object.assign(document.createElement(b.type === 'h' ? 'h2' : 'p'), { textContent: b.text }))
+      : [Object.assign(document.createElement('p'), { className: 'empty', textContent: t('prompter.empty') })];
+    page.replaceChildren(...parts);
+    page.scrollTop = place = 0;
+    document.title = script ? script.title : t('prompter.title');
+  }
+
+  function setAuto(on) {
+    auto = on;
+    $('scroll').setAttribute('aria-pressed', String(on));
+  }
+
+  // Scrolling by hand, from the Scroll button.
+  let before = null;
+  const tick = (now) => {
+    if (auto && before !== null) {
+      place += (pixelsASecond() * Math.min(200, now - before)) / 1000;
+      page.scrollTop = place;
+    }
+    before = now;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  // Moved by the mouse, the wheel or the keys: go on from there.
+  page.addEventListener('scroll', () => { if (Math.abs(page.scrollTop - place) > 2) place = page.scrollTop; });
+
+  api.onFollow(async (message) => {
+    if (message.dir !== dir) {
+      dir = message.dir;
+      lastAt = null;
+      await load();
+    }
+    if (message.mode === 'idle') { lastAt = null; show(''); return; }
+    if (message.mode === 'record') setAuto(false);
+    const passed = lastAt !== null && message.at > lastAt ? Math.min(1, message.at - lastAt) : 0;
+    lastAt = message.at;
+    const next = follower.follow(message, place, pixelsASecond() * passed);
+    if (next !== place) { place = next; page.scrollTo({ top: next }); }
+    show(message.mode === 'play' ? t('prompter.playing') : t(message.moving ? 'prompter.following' : 'prompter.waiting'));
+  });
+
+  $('open').addEventListener('click', async () => {
+    try {
+      if (await api.pick()) { await load(); show(''); }
+    } catch (err) {
+      show(t.message(String(err.message).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')));
+    }
+  });
+  $('smaller').addEventListener('click', () => resize(-4));
+  $('bigger').addEventListener('click', () => resize(4));
+  const pace = (by) => {
+    speed = Math.min(SPEEDS.length - 1, Math.max(0, speed + by));
+    keep('speed', speed);
+    show(t('prompter.speed', { n: speed + 1, of: SPEEDS.length }));
+  };
+  $('slower').addEventListener('click', () => pace(-1));
+  $('faster').addEventListener('click', () => pace(1));
+  $('scroll').addEventListener('click', () => setAuto(!auto));
+  $('mirror').addEventListener('click', () => {
+    const on = page.classList.toggle('mirror');
+    $('mirror').setAttribute('aria-pressed', String(on));
+    keep('mirror', on ? 'on' : 'off');
+  });
+  $('close').addEventListener('click', () => api.close());
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setAuto(!auto); }
+    else if (e.key === '+' || e.key === '=') resize(4);
+    else if (e.key === '-') resize(-4);
+    else if (e.key === 'm' || e.key === 'M') $('mirror').click();
+    else if (e.key === 'Escape') api.close();
+  });
+
+  const ui = await api.ui();
+  t.use(ui.pack);
+  page.style.fontSize = `${size}px`;
+  await load();
+  page.focus();
+})();

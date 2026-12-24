@@ -97,5 +97,9 @@
  "otherProject": ["That project isn’t open any more","Ese proyecto ya no está abierto","Ce projet n’est plus ouvert","Dieses Projekt ist nicht mehr geöffnet"],
  "keptDelete": ["This recording is kept. Release it before deleting it.","Esta grabación está marcada para conservar. Desmárcala antes de eliminarla.","Cet enregistrement est gardé. Libérez-le avant de le supprimer.","Diese Aufnahme ist zum Behalten markiert. Hebe das vor dem Löschen auf."],
  "noOtherReading": ["No chapter has another reading of this recording","Ningún capítulo tiene otra versión de esta grabación","Aucun chapitre ne contient une autre version de cet enregistrement","Kein Kapitel enthält eine andere Version dieser Aufnahme"],
- "presetMissing": ["There’s no preset with that name","No hay ningún ajuste con ese nombre","Aucun préréglage ne porte ce nom","Es gibt keine Vorlage mit diesem Namen"]
+ "presetMissing": ["There’s no preset with that name","No hay ningún ajuste con ese nombre","Aucun préréglage ne porte ce nom","Es gibt keine Vorlage mit diesem Namen"],
+ "wordFile": ["That Word file can’t be read","No se puede leer ese archivo de Word","Ce fichier Word est illisible","Diese Word-Datei lässt sich nicht lesen"],
+ "promptKinds": ["The teleprompter opens text, Markdown and Word files","El teleprompter abre archivos de texto, Markdown y Word","Le prompteur ouvre les fichiers texte, Markdown et Word","Der Teleprompter öffnet Text-, Markdown- und Word-Dateien"],
+ "promptBig": ["That file is too big for the teleprompter","Ese archivo es demasiado grande para el teleprompter","Ce fichier est trop gros pour le prompteur","Diese Datei ist zu groß für den Teleprompter"],
+ "promptNoWords": ["There are no words in that file","Ese archivo no tiene texto","Ce fichier ne contient aucun texte","In dieser Datei steht kein Text"]
 }

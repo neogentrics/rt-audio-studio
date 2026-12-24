@@ -4,12 +4,13 @@ const { contextBridge, ipcRenderer } = require('electron');
 const calls = ['state', 'newProject', 'openProject', 'closeProject', 'micAccess', 'monitor', 'recStart', 'recStop', 'takeOpen', 'takeView', 'takeRead', 'takeEdit', 'takeStep', 'takeReadings', 'chapters', 'coverPick', 'coverRemove', 'm4bStart', 'm4bNext', 'm4bFrame', 'm4bFinish', 'm4bAbort', 'bookExportStart', 'bookExportItem', 'bookExportEnd', 'recipes', 'recipeSave', 'recipeDelete', 'recipeApply', 'takeRetake', 'takeKeep', 'takeRemove', 'takeRestore', 'takeUse', 'compareOpen', 'compareRead', 'compareClose', 'takeSentence', 'takePauses', 'takeMark', 'recMark',
   'exportStart', 'exportNext', 'exportWrite', 'exportSize', 'exportRead', 'exportMeasure', 'exportLevels', 'exportAgain', 'exportFinish', 'exportAbort',
   'checkStart', 'checkFile', 'checkRead', 'checkPiece', 'checkFileEnd', 'checkReport', 'checkEnd', 'importPick', 'importRead', 'importBegin', 'importChunk', 'importEnd', 'ui', 'setSettings',
-  'fields', 'draft', 'recovery', 'workAs', 'outsideSeen', 'recentList', 'openRecent', 'showNew', 'episodeNew', 'showSet', 'recordStyleSet', 'musicSet', 'episodeNotes', 'episodeNotesText', 'episodeExportStart', 'copyText',
+  'scriptGet', 'scriptPick', 'prompterOpen', 'fields', 'draft', 'recovery', 'workAs', 'outsideSeen', 'recentList', 'openRecent', 'showNew', 'episodeNew', 'showSet', 'recordStyleSet', 'musicSet', 'episodeNotes', 'episodeNotesText', 'episodeExportStart', 'copyText',
   'smartStatus', 'smartGet', 'smartRemove', 'practice', 'guides', 'aboutInfo', 'whatsNew', 'copyDetails', 'openLink', 'document', 'checkUpdates', 'updateStatus', 'installUpdate', 'linkState', 'linkSet', 'linkPair', 'linkUnlink'];
 
 const rt = Object.fromEntries(calls.map((name) => [name, (...args) => ipcRenderer.invoke(`rt:${name}`, ...args)]));
 rt.closing = (changes) => ipcRenderer.sendSync('rt:closing', changes);
 rt.onOutside = (cb) => ipcRenderer.on('rt:outside', (_e, one) => cb(one));
+rt.follow = (message) => ipcRenderer.send('rt:follow', message);
 rt.recChunk = (samples) => ipcRenderer.send('rt:recChunk', samples);
 rt.onRecStatus = (cb) => ipcRenderer.on('rt:recStatus', (_e, status) => cb(status));
 rt.onProgress = (cb) => ipcRenderer.on('rt:progress', (_e, fraction) => cb(fraction));

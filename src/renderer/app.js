@@ -182,13 +182,22 @@
   // the recording is as it arrives.
   let room = window.createRoomMeter();
   try { $('cancelNoise').checked = localStorage.getItem('rtas-cancel-noise') === 'on'; } catch { /* off, as at first */ }
+  $('openPrompter').addEventListener('click', () => rt.prompterOpen().catch(fail));
   $('cancelNoise').addEventListener('change', () => {
     room = window.createRoomMeter();
     $('speaking').textContent = '';
     try { localStorage.setItem('rtas-cancel-noise', $('cancelNoise').checked ? 'on' : 'off'); } catch { /* chosen for now */ }
   });
 
+  // The teleprompter follows: the page moves while the voice is heard, and goes back when the take does.
+  let followRoom = window.createRoomMeter();
+  let told = 0;
+  let heardVoice = false;
+  let recordingId = null;
+  const follow = (mode, takeId, at, moving = false) => rt.follow({ mode, take: takeId, at, moving, dir: project?.dir ?? null });
+
   function showLevel(piece) {
+    heardVoice = followRoom.add(piece.rmsDb, performance.now()) !== 'rest';
     const clipped = piece.clipped >= 2;
     const heardAs = $('cancelNoise').checked && !clipped ? room.add(piece.rmsDb, performance.now()) : 'voice';
     const asked = heardAs === 'unsure' ? t('record.speaking') : '';
@@ -438,6 +447,7 @@
       const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, quietRoom: !!what?.then, chapter: chapterId, again: what?.again?.id });
       job = what && { ...what, from };
       recording = true;
+      recordingId = r.id;
       say(job?.then ? t('record.countdown', { n: ROOM_SECONDS }) : job?.room ? t('retake.roomQuiet') : job?.again ? t('project.recordingAgain', { name: job.again.name }) : t('record.recording', { name: r.name }));
       $('micOff').hidden = true;
       $('whileRecording').hidden = !!job?.room;
@@ -518,6 +528,8 @@
   rt.onRecStatus((s) => {
     if (!recording) return;
     showLevel(s);
+    // A retake goes on from where it starts in the take it retakes, so the page goes back there.
+    if (!job?.room) follow('record', job?.retake?.parent ?? recordingId, (job?.retake ? job.retake.at / (take?.sampleRate || 1) : 0) + s.seconds, heardVoice);
     const left = s.secondsLeft === null ? '' : s.secondsLeft > 36000 ? t('record.roomLong') : t('record.room', { time: clock(s.secondsLeft) });
     $('recordTime').textContent = `● ${clock(s.seconds)}${left}${s.late ? t('record.late', { n: s.late }) : ''}`;
     const warning = s.spaceWarning ? t('record.diskWarning') : '';
@@ -581,6 +593,11 @@
     if (!take || !player) return;
     const at = player.position();
     const seconds = at / take.sampleRate;
+    // Only a place the person has moved to: a take just opened sits at its start, and the page stays where the reading got to.
+    if (!recording && ((force && at > 0) || (player.playing && performance.now() - told > 200))) {
+      told = performance.now();
+      follow('play', take.id, seconds);
+    }
     const total = take.frames / take.sampleRate;
     const text = t('listen.position', { at: clock(seconds, true), total: clock(total, true) });
     $('position').textContent = text;
@@ -2380,6 +2397,7 @@
     recipeApplyAll: () => applyRecipe(true),
     recipeDelete: () => { if (take) { $('recipeDelete').focus(); deleteRecipe(); } },
     copyInput: copyInputDetails,
+    prompter: () => $('openPrompter').click(),
     fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
   $('smartGet').addEventListener('click', () => askSmart(true));
