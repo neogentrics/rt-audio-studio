@@ -248,14 +248,19 @@ dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1f
 
 /* The tabs of an open project. Each part of the window says which tab it belongs to (data-tab); the others are off. */
 .tab-row { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.work-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.work-tabs [role="tab"] { padding: 8px 18px; position: relative; }
+/* The parts of the work are tabs, not more buttons (#58): they stand on a line that runs the width of the window, rounded
+   only at the top, and the open one is filled with the colour of that line, straight onto the parts below. */
+.tabs-hint { margin-inline-start: auto; }
+.work-tabs { grid-column: 1 / -1; margin-bottom: -14px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 3px; border-bottom: 4px solid var(--accent); }
+/* The strip is not a card, so a tab that isn't open carries the card's own colour and its words stay readable on any backdrop. */
+:root:root body .work-tabs [role="tab"] { position: relative; padding: 6px 18px; margin: 0; background-color: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-bottom: 0; border-radius: 10px 10px 0 0; box-shadow: none; text-shadow: none; }
+:root:root body .work-tabs [role="tab"][aria-selected="true"] { padding-block: 10px 8px; background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
 /* Where a dragged tab will land. */
 .work-tabs [role="tab"].drop-before::before, .work-tabs [role="tab"].drop-after::after { content: ""; position: absolute; top: -3px; bottom: -3px; width: 4px; border-radius: 2px; background: var(--accent); }
 .work-tabs [role="tab"].drop-before::before { inset-inline-start: -6px; }
 .work-tabs [role="tab"].drop-after::after { inset-inline-end: -6px; }
 @media (forced-colors: active) { .work-tabs [role="tab"].drop-before::before, .work-tabs [role="tab"].drop-after::after { background: Highlight; forced-color-adjust: none; } }
-.work-tabs [role="tab"][aria-selected="true"] { border: 2px solid var(--accent); font-weight: 600; }
+@media (forced-colors: active) { :root:root body .work-tabs [role="tab"][aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; } .work-tabs { border-bottom-color: Highlight; } }
 .tab-empty { grid-column: 1 / -1; margin: 0; padding: 14px 16px; color: var(--text); background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--page-shadow); }
 .off-tab { display: none !important; }
 /* Away from the list of takes the parts have the whole width. */

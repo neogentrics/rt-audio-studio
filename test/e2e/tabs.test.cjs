@@ -31,6 +31,24 @@ test('an open project has tabs: Record first and Export last, one part at a time
     assert.strictEqual(await app.evaluate(`document.getElementById('tab-details').textContent`), 'Book');
   });
 
+  await t.test('they look like tabs: the open one is filled, stands on a line across the window, and the parts start right under it', async () => {
+    const look = await app.evaluate(`(() => {
+      const list = document.getElementById('workTabs'), on = document.getElementById('tab-record'), off = document.getElementById('tab-edit');
+      const s = (e) => getComputedStyle(e), box = (e) => e.getBoundingClientRect();
+      return {
+        filled: s(on).backgroundColor === s(list).borderBottomColor, plain: s(off).backgroundColor, lit: s(on).backgroundColor, square: s(on).borderBottomLeftRadius, loose: !list.closest('section'),
+        onLine: Math.round(box(list).bottom - box(on).bottom), line: s(list).borderBottomWidth,
+        under: Math.round(box(document.getElementById('tabPanels')).top - box(list).bottom), wide: box(list).width / box(document.getElementById('workspace')).width,
+      };
+    })()`);
+    assert.deepStrictEqual([look.filled, look.plain, look.square, look.onLine, look.line, look.under, look.loose, look.plain !== look.lit], [true, look.plain, '0px', 4, '4px', 0, true, true], JSON.stringify(look));
+    assert.ok(look.wide > 0.9, `the line runs across the window (${look.wide})`);
+    if (process.env.RTAS_SHOTS) {
+      fs.mkdirSync(process.env.RTAS_SHOTS, { recursive: true });
+      fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'tabs.png'), Buffer.from((await app.send('Page.captureScreenshot')).data, 'base64'));
+    }
+  });
+
   await t.test('on the Record tab the recording is there and the list of takes is not; on Chapters it is the other way', async () => {
     assert.strictEqual(await app.evaluate(seen('record')), true);
     assert.strictEqual(await app.evaluate(seen('takes')), false);
