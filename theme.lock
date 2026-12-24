@@ -1,7 +1,7 @@
 {
   "source": "neogentrics/recon-theme",
   "tag": "v0.12.0",
-  "commit": "a0591034e512cb7b34e8de74e7137f91917bfec6",
+  "commit": "364f764443ef97eba7ffeb199e4c5d274253060b",
   "into": "src/renderer/shared",
   "pieces": {
     "theme": {
