@@ -113,7 +113,8 @@ test('in a book folder, a recording read into a named chapter has a file named f
   const b = await bookFolder();
   const service = b.studio();
   await service.calls.openProject();
-  const id = service.calls.chapters('add', { name: 'The Old Harbour' }).chapters[0].id;
+  const made = service.calls.chapters('add', { name: 'The Old Harbour' }).made;
+  const id = made.id ?? made;
   service.calls.recStart({ sampleRate: RATE, channels: 1, chapter: id });
   for (let i = 0; i < 20; i++) service.recChunk(sound());
   await service.calls.recStop();
