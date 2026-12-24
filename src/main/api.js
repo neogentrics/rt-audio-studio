@@ -20,7 +20,7 @@ const words = require('../core/words');
 const { M4bWriter, MAX_CHAPTERS } = require('../core/m4b');
 const M4B_KBPS = [96, 128, 160, 192];
 const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
-const { measure, InputCheck, LevelTotal } = require('../core/levels');
+const { measure, InputCheck, LevelTotal, QUIET_DB: SPEECH_DB } = require('../core/levels');
 const practiceBook = require('../core/practice');
 const shows = require('../core/show');
 const episodes = require('../core/episode');
@@ -239,7 +239,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
 
   function finishRecording(why = null) {
     if (!recording) return null;
-    const { session, release, chapter } = recording;
+    const { session, release, chapter, hush } = recording;
     recording = null;
     check = null;
     try {
@@ -248,11 +248,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const seconds = done.frames / done.take.sampleRate;
       if (chapter && done.frames && done.take.source === 'recorded') intoChapter(chapter, done.take.id);
       if (done.frames && done.take.source === 'recorded') applyShowRecipe(done.take);
-      if (done.take.source === 'roomtone' && seconds >= 1) {
+      const roomHeard = !!hush && hush.peakDb >= SPEECH_DB;
+      if (done.take.source === 'roomtone' && seconds >= 1 && !roomHeard) {
         project.data.roomTone = done.take.id;
         try { project.save(); } catch { /* chosen until the project is closed */ }
       }
-      return { takeId: done.frames ? done.take.id : null, frames: done.frames, seconds, stopped: done.stopped, saved: done.saved, ...state() };
+      return { takeId: done.frames ? done.take.id : null, frames: done.frames, seconds, stopped: done.stopped, saved: done.saved, roomHeard, ...state() };
     } finally {
       release();
     }
@@ -564,7 +565,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       return { ...piece, verdict: check.input.add(piece) };
     },
 
-    recStart({ sampleRate, channels, device, retakeOf = null, room = false, chapter = null }) {
+    recStart({ sampleRate, channels, device, retakeOf = null, room = false, quietRoom = false, chapter = null }) {
       idle();
       checkSound({ sampleRate, channels });
       const p = needProject();
@@ -575,7 +576,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const source = room ? 'roomtone' : retakeOf ? 'retake' : 'recorded';
       const label = room ? null : chapterLabel(chapter, retakeOf);
       const s = new RecordSession({ project: p, sampleRate, channels, device: String(device || '').slice(0, 200), source, parent: retakeOf, label });
-      recording = { session: s, release: keepAwake(), chunks: 0, chapter: retakeOf || room ? null : chapter };
+      // Room tone heard on the way into a take is only kept if the room really was quiet.
+      recording = { session: s, release: keepAwake(), chunks: 0, chapter: retakeOf || room ? null : chapter, hush: room && quietRoom ? { peakDb: -Infinity } : null };
       return { name: s.take.name };
     },
     recMark: () => (recording ? recording.session.mark() : 0),
@@ -1133,7 +1135,10 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     recChunk(samples) {
       if (!recording) return;
       const { session: s } = recording;
-      const status = s.add(floats(samples, s.take.channels));
+      const sound = floats(samples, s.take.channels);
+      const status = s.add(sound);
+      // The first half second is left out: some microphones click as they're opened.
+      if (recording.hush && status.seconds > 0.5) recording.hush.peakDb = Math.max(recording.hush.peakDb, measure(sound, s.take.channels).peakDb);
       if (++recording.chunks % 3 === 0 || status.stopped) status.columns = s.columns(800);
       send('rt:recStatus', status);
     },

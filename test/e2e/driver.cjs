@@ -139,6 +139,12 @@ async function drive(child, port) {
     await tabTo(`kind-${kind}`);
     await press('Enter');
   };
+  /** The microphone on, as "I'm ready to record" turns it on, without the room being heard first. */
+  const listen = async () => {
+    await until(`!document.getElementById('record').disabled`, 'the Record button');
+    await evaluate(`(() => { const first = document.getElementById('roomFirst'); if (first.checked) first.click(); const record = document.getElementById('record'); if (record.dataset.t === 'record.ready') record.click(); return true; })()`);
+    await until(`document.getElementById('record').dataset.t !== 'record.ready' && !document.getElementById('record').disabled && document.getElementById('advice').dataset.state !== 'off'`, 'the microphone on');
+  };
   /** Every control a screen reader meets has a name, and so has every control in the page. */
   const namesAll = async (when) => {
     const { nodes } = await send('Accessibility.getFullAXTree');
@@ -157,7 +163,7 @@ async function drive(child, port) {
     else { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }
   };
   const gone = new Promise((resolve) => (child.exitCode === null ? child.once('exit', resolve) : resolve(child.exitCode)));
-  return { send, evaluate, until, press, type, tabTo, focus, newProjectAs, namesAll, problems, child, gone, close, kill: async () => { kill(); await gone; close(); } };
+  return { send, evaluate, until, press, type, tabTo, focus, newProjectAs, listen, namesAll, problems, child, gone, close, kill: async () => { kill(); await gone; close(); } };
 }
 
 /** Every frame of an MP3: its bit rate and sample rate, and how many bytes after the tag belong to no frame. */

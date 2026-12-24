@@ -80,6 +80,7 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   await app.newProjectAs('audiobook');
   // The level is said in words until the figures are asked for.
   await app.evaluate(`document.getElementById('levelFigures').click(); true`);
+  await app.listen();
   await app.until(`!document.getElementById('workspace').hidden && /Peak/.test(document.getElementById('meterText').textContent)`, 'the microphone level');
   await app.until(`!document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');
   await app.evaluate(`window.__seconds = 0; window.rt.onRecStatus((s) => { window.__seconds = s.seconds; });`);

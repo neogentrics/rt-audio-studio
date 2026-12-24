@@ -22,6 +22,7 @@ test('a book is recorded chapter by chapter, each file named for its chapter, an
   const takes = () => JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')).takes;
   const record = async () => {
     const before = takes().length;
+    await app.listen();
     await app.until(`!document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');
     await app.press('r');
     await app.until(`document.body.classList.contains('recording')`, 'recording');
