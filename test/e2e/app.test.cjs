@@ -731,6 +731,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.namesAll('the show');
     // A podcast: nothing of the audiobook's, its own words, and its details in its own panel.
     await app.until(`document.getElementById('newChapter').textContent === 'New segment'`, 'the podcast’s words');
+    // The intro and outro are chosen on the Edit tab; the show's details are on its own.
+    await app.evaluate(`window.Tabs.reveal(document.getElementById('detail-title')); true`);
     assert.deepStrictEqual(await app.evaluate(`[document.getElementById('bookPanel').hidden, document.getElementById('detailsBlock').parentElement.id, document.getElementById('coverBlock').parentElement.id, document.getElementById('detail-narrator').checkVisibility(), document.getElementById('detail-title').checkVisibility(), document.querySelector('#openingCredits .tab')?.dataset.name]`), [true, 'showPanel', 'showPanel', false, true, 'Intro']);
     // Music under speech, set on the show: half a second of the intro's music under the first words.
     assert.strictEqual(await app.evaluate(`document.getElementById('musicOn').checked`), false, 'off to begin with');
