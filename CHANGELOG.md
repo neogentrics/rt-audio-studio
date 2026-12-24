@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **Tabs once a project is open:** Record, the recordings, Edit, Clean up, the book’s or episode’s details, and Export.
 - **Switch what a project is.** A recording, an audiobook or a podcast, changed inside the project. Each has a layout of its own, and nothing is removed.
+- **One switch for every tip.** Turning the i buttons off also turns off the names shown on hovering.
+- **Levels in words.** The meter says Quiet, Normal or Loud, and **Show figures** adds the decibels.
 - **See where a take will go.** Under Record, the chapter or segment the next take goes into.
 
 ## [1.6.4] - 2026-12-23

@@ -264,3 +264,4 @@ main[data-tab-now] .panels > section p { max-width: 90ch; }
 .side > .explain-unit > label { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .side select, .side input { width: 100%; min-width: 0; max-width: 100%; }
 .side #recordStyleLabel { display: grid; gap: 4px; }
+#levelFigures[aria-pressed="true"] { border: 2px solid var(--accent); }

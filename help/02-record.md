@@ -1,7 +1,7 @@
 # Recording
 
 1. Choose your **Microphone**, and Mono or Stereo. With an audio interface, **Input** says which of its inputs a mono take is recorded from: **Automatic** uses the one your voice is coming in on. If a microphone is silent or very quiet here but fine elsewhere, press **Test this microphone** and talk for half a minute: it tries the microphone several ways and shows what each one heard, with a button to copy the results. **Copy input details** copies what the app sees of the microphone right now.
-2. Say a few words as you'll read them, and watch the level.
+2. Say a few words as you'll read them, and watch the level: **Quiet**, **Normal** or **Loud**. **Show figures** adds the decibels.
 3. Press `R`, or choose **Record**. Press `R` again to stop.
 
 The app asks the microphone for sound with echo cancellation, noise suppression and automatic gain turned off.

@@ -118,13 +118,35 @@
     if ($('advice').textContent !== text) $('advice').textContent = text;
   };
 
+  // The level is said in a word (v1.7), and the figures are one press away. The word goes by the last moment and a half,
+  // so it doesn't change with every syllable.
+  const QUIET_DB = -42;   // as core/levels.js, which the check before a take goes by
+  const LOUD_DB = -6;
+  const HELD_MS = 1500;
+  let heard = [];
+  let figures = false;
+  try { figures = localStorage.getItem('rtas-level-figures') === 'on'; } catch { /* words, as at first */ }
+  $('levelFigures').setAttribute('aria-pressed', String(figures));
+  $('levelFigures').addEventListener('click', () => {
+    figures = !figures;
+    $('levelFigures').setAttribute('aria-pressed', String(figures));
+    try { localStorage.setItem('rtas-level-figures', figures ? 'on' : 'off'); } catch { /* kept until the app closes */ }
+  });
+  function levelWord(peakDb) {
+    const now = performance.now();
+    heard = [...heard.filter((one) => now - one.at < HELD_MS), { at: now, peakDb }];
+    const top = Math.max(...heard.map((one) => one.peakDb));
+    return t(top >= LOUD_DB ? 'record.levelLoud' : top < QUIET_DB ? 'record.levelQuiet' : 'record.levelNormal');
+  }
+
   function showLevel(piece) {
     const peak = Math.max(-60, Math.min(0, piece.peakDb));
     const clipped = piece.clipped >= 2;
     $('meterFill').style.width = `${((peak + 60) / 60) * 100}%`;
     $('meter').classList.toggle('clipped', clipped);
     $('meter').setAttribute('aria-valuenow', peak.toFixed(0));
-    const text = t('record.level', { peak: db(piece.peakDb), rms: db(piece.rmsDb) });
+    const word = levelWord(piece.peakDb);
+    const text = figures ? `${word} · ${t('record.level', { peak: db(piece.peakDb), rms: db(piece.rmsDb) })}` : word;
     // A clipped peak is said in words and marked with a shape, so colour isn't the only sign.
     $('meterText').textContent = clipped ? `${text}  ${t('record.clipMark')}` : text;
     $('meter').setAttribute('aria-valuetext', $('meterText').textContent);
