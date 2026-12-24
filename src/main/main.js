@@ -219,7 +219,7 @@ function open() {
       return Buffer.from(await res.arrayBuffer());
     },
     // The projects opened last, kept in the settings file by the app only (the window can't set them).
-    recent: { list: () => settings.value.recent, add: (entry) => settings.set({ recent: remembered(settings.value.recent, entry) }) },
+    recent: { list: () => settings.value.recent, add: (entry) => settings.set({ recent: remembered(settings.value.recent, entry) }), remove: (dir) => settings.set({ recent: settings.value.recent.filter((r) => r.dir !== dir) }) },
     keepAwake: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); },
   });
   for (const [name, handler] of Object.entries(service.calls)) {

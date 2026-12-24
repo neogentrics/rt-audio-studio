@@ -1765,14 +1765,8 @@
     for (const b of $('workAs').querySelectorAll('[data-as]')) b.disabled = on || recording;
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
-    if (project?.kind === 'episode') { episodeChoices(); showMusic('episode'); }
-    if (project?.kind === 'show') {
-      showMusic('show');
-      for (const [which, id] of [['opening', 'intro'], ['closing', 'outro']]) {
-        $(`${id}Choose`).disabled = on || recording;
-        $(`${id}Remove`).disabled = on || !project.credits[which]?.clips.length;
-      }
-    }
+    if (project?.kind === 'episode') episodeChoices();
+    showBumpers();
   }
 
   async function doExport() {
@@ -1837,18 +1831,8 @@
     const kind = project?.kind;
     $('showPanel').hidden = kind !== 'show';
     $('episodePanel').hidden = kind !== 'episode';
+    showBumpers();
     if (kind === 'show') {
-      for (const which of ['opening', 'closing']) {
-        const id = which === 'opening' ? 'intro' : 'outro';
-        const clip = project.credits[which]?.clips[0];
-        const section = project.credits[which];
-        $(`${id}State`).textContent = clip
-          ? t('show.creditIs', { what: creditWords(which), name: clip.name, time: clock(section.seconds) })
-          : t('show.creditNone', { what: creditWords(which) });
-        $(`${id}Remove`).disabled = !clip || busy;
-        $(`${id}Choose`).disabled = busy || recording;
-      }
-      showMusic('show');
       rt.recipes().then(({ recipes: names }) => {
         const chosen = names.includes(project.recipe) ? project.recipe : '';
         $('showRecipe').replaceChildren(new Option(t('show.recipeNone'), ''), ...names.map((n) => new Option(n, n)));
@@ -1865,37 +1849,98 @@
         $('episodeResult').textContent = '';
         $('episodeResult').dataset.state = '';
       }
-      showMusic('episode');
       episodeChoices();
       refreshNotes().catch(fail);
     }
   }
 
-  /** Music under speech, in the show's panel or the episode's. The boxes show what's kept, unless one is being typed in. */
-  function showMusic(pre) {
+  /** Intro, outro, breaks and music under speech (the Edit tab of a show or an episode). The boxes show what's kept, unless one is being typed in. */
+  function showBumpers() {
+    const on = project?.kind === 'show' || project?.kind === 'episode';
+    $('musicPanel').hidden = !on;
+    if (!on) return;
+    for (const which of ['opening', 'closing']) {
+      const id = which === 'opening' ? 'intro' : 'outro';
+      const section = project.credits[which];
+      const clip = section?.clips[0];
+      $(`${id}State`).textContent = clip
+        ? t('show.creditIs', { what: creditWords(which), name: clip.name, time: clock(section.seconds) })
+        : t('show.creditNone', { what: creditWords(which) });
+      $(`${id}Choose`).disabled = busy || recording;
+      $(`${id}Remove`).disabled = !clip || busy || recording;
+    }
+    $('breakAdd').disabled = busy || recording;
+    for (const id of ['intro', 'outro', 'break']) {
+      const box = $(`${id}Seconds`);
+      if (document.activeElement !== box) box.value = project.lengths?.[id] ? String(project.lengths[id]) : '';
+      box.disabled = busy || recording;
+    }
+    const breaks = project.breaks?.clips ?? [];
+    $('breakNone').hidden = breaks.length > 0;
+    $('breakList').replaceChildren(...breaks.map((clip) => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      const out = Object.assign(document.createElement('button'), { type: 'button', textContent: t('show.breakTakeOut'), disabled: busy || recording });
+      out.dataset.clip = clip.id;
+      out.setAttribute('aria-label', t('show.breakTakeOutName', { name: clip.name }));
+      out.addEventListener('click', () => removeBreak(clip.id, clip.name));
+      li.append(Object.assign(document.createElement('span'), { textContent: t('show.breakIs', { name: clip.name, time: clock(clip.seconds) }) }), out);
+      return li;
+    }));
+    // One choice for each place two segments meet.
+    const held = document.activeElement?.closest?.('#joins') ? document.activeElement.dataset.chapter : null;
+    $('joins').replaceChildren(...(breaks.length ? project.chapters.slice(1) : []).map((chapter) => {
+      const label = document.createElement('label');
+      const pick = document.createElement('select');
+      pick.dataset.chapter = chapter.id;
+      pick.disabled = busy || recording;
+      pick.append(...breaks.map((k) => new Option(k.name, k.id)), new Option(t('show.breakNo'), 'none'));
+      pick.value = chapter.breakBefore ?? 'none';
+      pick.addEventListener('change', () => rt.chapters('breakBefore', { id: chapter.id, clip: pick.value }).then((r) => { showProject(r); if (project.kind === 'episode') refreshNotes().catch(fail); }).catch(fail));
+      label.append(Object.assign(document.createElement('span'), { textContent: t('show.breakBefore', { name: chapter.name }) }), pick);
+      return label;
+    }));
+    if (held) $('joins').querySelector(`[data-chapter="${held}"]`)?.focus();
+    showMusic();
+  }
+
+  function showMusic() {
     const m = project.music;
     if (!m) return;
     const boxes = { On: 'on', Overlap: 'overlap', Level: 'levelDb', Fade: 'fade' };
     for (const [id, key] of Object.entries(boxes)) {
-      const el = $(`${pre}Music${id}`);
+      const el = $(`music${id}`);
       if (document.activeElement === el) continue;
       if (key === 'on') el.checked = m.on; else el.value = String(m[key]);
       if (key !== 'on') el.disabled = busy || !m.on;
     }
-    $(`${pre}MusicOn`).disabled = busy;
+    $('musicOn').disabled = busy;
   }
 
-  async function saveMusic(pre) {
+  async function saveMusic() {
     if (!project || busy || recording) return;
-    const value = (id) => Number($(`${pre}Music${id}`).value);
-    const state = $(`${pre}MusicState`);
+    const value = (id) => Number($(`music${id}`).value);
+    const state = $('musicState');
     try {
-      showProject(await rt.musicSet({ on: $(`${pre}MusicOn`).checked, overlap: value('Overlap'), levelDb: value('Level'), fade: value('Fade') }));
+      showProject(await rt.musicSet({ on: $('musicOn').checked, overlap: value('Overlap'), levelDb: value('Level'), fade: value('Fade') }));
       state.textContent = t('show.musicSaved');
       if (project.kind === 'episode') refreshNotes().catch(fail);
     } catch (err) {
       state.textContent = reason(err);
-      showMusic(pre);
+      showMusic();
+    }
+  }
+
+  async function saveSeconds(id) {
+    if (!project || busy || recording) return;
+    const state = $('lengthState');
+    try {
+      showProject(await rt.lengthsSet({ [id]: Number($(`${id}Seconds`).value) }));
+      state.textContent = t('show.musicSaved');
+      if (project.kind === 'episode') refreshNotes().catch(fail);
+    } catch (err) {
+      state.textContent = reason(err);
+      $(`${id}Seconds`).value = project.lengths?.[id] ? String(project.lengths[id]) : '';
     }
   }
 
@@ -2034,30 +2079,40 @@
     $('copyState').textContent = t('episode.copied');
   }
 
+  async function removeBreak(clip, name) {
+    if (busy || recording) return;
+    try {
+      showProject(await rt.chapters('takeOut', { clip }));
+      say(t('show.breakOut', { name }));
+    } catch (err) { fail(err); }
+    $('breakAdd').focus();
+  }
+
   async function chooseCredit(which) {
-    if (busy || recording || project?.kind !== 'show') return;
-    const old = project.credits[which]?.clips.map((c) => c.id) ?? [];
+    if (busy || recording || !['show', 'episode'].includes(project?.kind)) return;
+    // An intro or outro is replaced; break sounds are added to.
+    const old = which === 'break' ? [] : project.credits[which]?.clips.map((c) => c.id) ?? [];
     setBusy(true);
     try {
       let name = '';
       const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); }, which);
       if (r) {
         let latest = r;
-        // The one there was goes out of the show, and stays in the list of takes, since nothing is ever deleted.
+        // The one there was goes out, and stays in the list of takes, since nothing is ever deleted.
         for (const clip of old) latest = await rt.chapters('takeOut', { clip });
         showProject(latest);
-        say(t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
+        say(which === 'break' ? t('show.breakAdded', { name: project.breaks.clips.at(-1)?.name ?? name }) : t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
       }
     } catch (err) {
       say(t('project.importFailed', { why: reason(err) }));
     } finally {
       setBusy(false);
-      $(which === 'opening' ? 'introChoose' : 'outroChoose').focus();
+      $({ opening: 'introChoose', closing: 'outroChoose', break: 'breakAdd' }[which]).focus();
     }
   }
 
   async function removeCredit(which) {
-    if (busy || recording || project?.kind !== 'show') return;
+    if (busy || recording || !['show', 'episode'].includes(project?.kind)) return;
     let latest = null;
     try {
       for (const clip of project.credits[which]?.clips ?? []) latest = await rt.chapters('takeOut', { clip: clip.id });
@@ -2132,12 +2187,26 @@
     await switchProject(() => rt.newProject({ purpose: 'recording' })).catch(fail);
     if (project) $('importAudio').click();
   });
+  // Off the list, and the keyboard is left on the next one that can be removed, or on Open project.
+  async function forgetRecent(dir) {
+    await rt.forgetRecent({ dir });
+    await showRecent();
+    (document.querySelector('#recentList .forget') ?? $('openProject')).focus();
+  }
   async function showRecent() {
     const list = await rt.recentList();
     $('noRecent').hidden = list.length > 0;
     $('recentList').replaceChildren(...list.map((one) => {
       const li = document.createElement('li');
-      if (!one.exists) { li.className = 'gone'; li.textContent = t('start.notFound', { name: one.name || one.dir }); return li; }
+      if (!one.exists) {
+        li.className = 'gone';
+        const forget = Object.assign(document.createElement('button'), { type: 'button', className: 'forget', textContent: t('start.forget') });
+        forget.dataset.forget = one.dir;
+        forget.setAttribute('aria-label', t('start.forgetName', { name: one.name || one.dir }));
+        forget.addEventListener('click', () => forgetRecent(one.dir).catch(fail));
+        li.append(Object.assign(document.createElement('span'), { textContent: t('start.notFound', { name: one.name || one.dir }) }), forget);
+        return li;
+      }
       const b = document.createElement('button');
       b.dataset.dir = one.dir;
       const name = document.createElement('strong');
@@ -2252,9 +2321,9 @@
   $('outroChoose').addEventListener('click', () => chooseCredit('closing'));
   $('introRemove').addEventListener('click', () => removeCredit('opening'));
   $('outroRemove').addEventListener('click', () => removeCredit('closing'));
-  for (const pre of ['show', 'episode']) {
-    for (const id of ['On', 'Overlap', 'Level', 'Fade']) $(`${pre}Music${id}`).addEventListener('change', () => saveMusic(pre));
-  }
+  $('breakAdd').addEventListener('click', () => chooseCredit('break'));
+  for (const id of ['intro', 'outro', 'break']) $(`${id}Seconds`).addEventListener('change', () => saveSeconds(id));
+  for (const id of ['On', 'Overlap', 'Level', 'Fade']) $(`music${id}`).addEventListener('change', saveMusic);
   $('showRecipe').addEventListener('change', () => rt.showSet({ recipe: $('showRecipe').value }).then(showProject).catch(fail));
   $('saveNotes').addEventListener('click', () => saveNotes());
   $('episodeNotes').addEventListener('change', () => saveNotes());

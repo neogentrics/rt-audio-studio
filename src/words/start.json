@@ -4,6 +4,8 @@
  "import": ["Import audio","Importar audio","Importer du son","Audio einlesen"],
  "recent": ["Recent projects","Proyectos recientes","Projets récents","Zuletzt geöffnete Projekte"],
  "noRecent": ["No recent projects yet. The ones you open or start will be listed here.","Todavía no hay proyectos recientes. Aquí aparecerán los que abras o empieces.","Aucun projet récent pour l’instant. Ceux que vous ouvrirez ou commencerez apparaîtront ici.","Noch keine zuletzt geöffneten Projekte. Die, die Sie öffnen oder beginnen, erscheinen hier."],
+ "forget": ["Remove from list","Quitar de la lista","Retirer de la liste","Aus der Liste entfernen"],
+ "forgetName": ["Remove {name} from the list","Quitar {name} de la lista","Retirer {name} de la liste","{name} aus der Liste entfernen"],
  "notFound": ["{name} (the folder isn’t there any more)","{name} (la carpeta ya no existe)","{name} (le dossier n’existe plus)","{name} (der Ordner ist nicht mehr da)"],
  "kindTitle": ["What is this project for?","¿Para qué es este proyecto?","À quoi sert ce projet ?","Wofür ist dieses Projekt?"],
  "recording": ["Just a recording","Solo una grabación","Juste un enregistrement","Nur eine Aufnahme"],

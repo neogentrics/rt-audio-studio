@@ -208,6 +208,19 @@ The three things the suite needed before its apps could work together. **Release
 
 **Test:** a whole chapter sent from RT Story Tracker can be read, marked and retaken without touching the mouse. With the other apps installed and closed, the panel offers to open them. Uninstalling removes the installed file, and a file left behind with no app at its launch path doesn't count as installed.
 
+## Updates from going through the app (asked 24 December 2026)
+These come before the numbered versions below, smallest number first. Each is an issue on this repository.
+
+| Order | What | Issues |
+|---|---|---|
+| 1.8.1 | Tabs that look like tabs; intro, outro and break sounds with a length; old entries can be removed from Recent projects | #57, #58, #59 |
+| Next | A segment re-recorded in place and put in another order, with takes to compare; ask to save before exporting a changed episode | #62, #63 |
+| Then | Background music that follows the voice and can carry a break; a small library of sounds, with your own | #61, #64 |
+| Then | Two versions of an episode: your music, and copyright-free music | #65 |
+| With v1.10 | A full-cast audiobook: several people, each on their own track | #66 |
+
+Only sounds we have the right to share go in the library: our own, or CC0, or CC BY with its notice.
+
 ## v1.9 — More on the page
 
 🙋 What the words on the page make possible once 1.8 has put them beside the sound. Moved out of 1.8 on 21 December 2026, on the owner's say-so; all of it can be built.
