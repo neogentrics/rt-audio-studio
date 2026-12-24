@@ -52,6 +52,8 @@
     page.hidden = Boolean(script?.locked);
     $('addChapters').hidden = !script?.toAdd;
     $('inReader').hidden = !got.reader;
+    $('sent').hidden = $('sentDone').hidden = !got.sent;
+    $('sent').textContent = got.sent ? t('prompter.sent', { name: got.sent }) : '';
     const parts = script ? script.blocks.map((b) => Object.assign(document.createElement(b.type === 'h' ? 'h2' : 'p'), { textContent: b.text }))
       : [Object.assign(document.createElement('p'), { className: 'empty', textContent: t('prompter.empty') })];
     page.replaceChildren(...parts);
@@ -198,6 +200,8 @@
     await load();
   })();
   turn = ready;
+  api.onWords(() => { turn = turn.then(load).catch((err) => console.error(err.message)); });
+  $('sentDone').addEventListener('click', () => { turn = turn.then(async () => { await api.sentDone(); await load(); }).catch((err) => console.error(err.message)); });
   api.onFollow((message) => { turn = turn.then(() => heard(message)).catch((err) => console.error(err.message)); });
   await ready;
   page.focus();

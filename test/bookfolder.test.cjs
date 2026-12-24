@@ -120,3 +120,23 @@ test('in a book folder, a recording read into a named chapter has a file named f
   await service.calls.recStop();
   assert.deepStrictEqual(fs.readdirSync(path.join(b.folder, 'audio', 'takes')), ['The Old Harbour_Take-1-001.wav']);
 });
+
+test('what a linked app sends shows in the teleprompter, and nothing of it is written down', async () => {
+  const b = await bookFolder();
+  const service = b.studio();
+  service.calls.scriptReceive({ from: 'RT Story Tracker', name: 'Chapter 2.md', text: '# The Harbour\n\nIt was **late**.' });
+  await service.calls.openProject();
+  const shown = await service.calls.scriptGet();
+  assert.deepStrictEqual([shown.sent, shown.script.title], ['RT Story Tracker', 'Chapter 2']);
+  assert.deepStrictEqual(shown.script.blocks, [{ type: 'h', text: 'The Harbour' }, { type: 'p', text: 'It was late.' }]);
+  const kept = fs.readFileSync(path.join(b.folder, 'audio', 'script.json'), 'utf8');
+  assert.ok(!kept.includes('Harbour'));
+  for (const bad of ['notes.md', '//server/share/a.md', path.join(b.folder, 'recon-book.json'), path.join(b.folder, 'gone.md')]) {
+    assert.throws(() => service.calls.scriptReceive({ from: 'x', path: bad }), /on this computer/);
+  }
+  service.calls.recStart({ sampleRate: RATE, channels: 1 });
+  assert.throws(() => service.calls.scriptReceive({ from: 'x', text: 'mid-take' }), (e) => e.code === 'busy');
+  await service.calls.recStop();
+  service.calls.scriptSentDone();
+  assert.strictEqual((await service.calls.scriptGet()).script.locked, true, 'the project’s own words again');
+});

@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- A linked app, such as RT Story Tracker, can send a chapter straight to the teleprompter. It is shown, not saved, and **Put away** brings the project’s own words back.
 - **Teleprompter.** Your words from a text, Markdown or Word file, large, in a window of their own or on a second screen. The page moves as you speak, waits when you stop, and goes back when you record a part again. With RT Markdown Reader installed, the same text file opens there.
 - **Marks on the page.** Mistakes marked while recording show beside the paragraph you were reading, and choosing a chapter brings up its heading.
 - **Read from your book file.** Open RT Story Tracker's encrypted book with its password, and add its chapters to the project. The password and the words are never written to disk by this app.

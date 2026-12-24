@@ -243,7 +243,15 @@ function open() {
     const flat = words.flatten(tables, words.pickLanguage(settings.value.language, app.getLocale()));
     return (flat[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
   };
-  linking = createLinking({ electron: { app, dialog, safeStorage }, disk: api.disk, settings, say, window: () => win, folder: sharedDir(), answer: answers });
+  let prompter = null;        // the teleprompter's window, opened below
+  linking = createLinking({ electron: { app, dialog, safeStorage }, disk: api.disk, settings, say, window: () => win, folder: sharedDir(), answer: answers,
+    // A linked app's chapter shows in the teleprompter, which opens for it.
+    open: async (document) => {
+      service.calls.scriptReceive(document);
+      if (prompter && !prompter.isDestroyed()) prompter.webContents.send('rt:words');
+      openPrompter();
+    },
+  });
   /** Link all answers `status` for the window: `error` is a code, so the window can say it in the person's language. */
   const linkReply = async (work) => {
     try { return { ...(await work()), error: '' }; } catch (err) { return { ...(await linking.state()), error: String(err?.code || 'failed') }; }
@@ -388,7 +396,6 @@ function open() {
   if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(ICON);
   // ---- The teleprompter: a window of its own, on a second screen when there is one ----
 
-  let prompter = null;
   function openPrompter() {
     if (prompter && !prompter.isDestroyed()) { prompter.focus(); return; }
     const home = screen.getDisplayMatching(win.getBounds());

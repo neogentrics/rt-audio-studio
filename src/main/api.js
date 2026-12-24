@@ -191,9 +191,14 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     gains.clear();
     for (const done of finishedPeaks.values()) done.cache.close();
     finishedPeaks.clear();
+    if (project) sent = null;
     project = null;
     unlocked = null;
   }
+
+  // A document a linked app sent for the teleprompter. It is held here and never written down: the sender has it.
+  let sent = null;
+  const NOT_LOCAL = 'Send a text or Markdown file that’s on this computer';
 
   // ---- A book file, unlocked (v1.8): the password and the words are held here, in memory, and nowhere else ----
 
@@ -1241,6 +1246,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     /** The teleprompter's words: the project's own copy, or null, and which project they're of. */
     async scriptGet() {
       const dir = project?.dir ?? null;
+      if (sent) return { dir, script: { title: sent.title, blocks: sent.blocks, read: {} }, sent: sent.from };
       const kept = project ? script.load(disk, project) : null;
       if (!kept?.source) return { dir, script: kept, reader: !!(readable(kept) && reader()) };
       const words = await unlockedWords(kept.source);
@@ -1275,8 +1281,28 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     },
     /** Where the teleprompter was through a take. Nothing of the take is changed. */
     scriptTrace({ take, samples } = {}) {
-      if (project && project.data.takes.some((one) => one.id === take)) script.keepTrace(disk, project, take, samples);
+      if (!sent && project && project.data.takes.some((one) => one.id === take)) script.keepTrace(disk, project, take, samples);
     },
+    /** What a linked app sent: { from, name, text } or { from, path }. Refused while recording or exporting. */
+    scriptReceive({ from, name = '', text, path: file } = {}) {
+      try { idle(); } catch (err) { throw Object.assign(err, { code: 'busy' }); }
+      let words;
+      if (typeof file === 'string') {
+        // Never a file on another computer, and only the two formats this app says it takes.
+        if (!path.isAbsolute(file) || /^[\\/]{2}/.test(file) || !/\.(md|txt)$/i.test(file) || !disk.exists(file)) throw new Error(NOT_LOCAL);
+        words = script.read(path.basename(file), disk.readFile(file));
+      } else {
+        const given = String(name).replace(/[\u0000-\u001f\u007f\\/]+/g, ' ').trim();
+        const stem = given.replace(/\.(md|txt)$/i, '') || String(from);
+        words = script.read(`${stem}.${/\.txt$/i.test(given) ? 'txt' : 'md'}`, Buffer.from(String(text ?? ''), 'utf8'));
+      }
+      sent = { ...words, from: String(from) };
+    },
+    /** Put the sent words away, and show the project's own again. */
+    scriptSentDone() {
+      sent = null;
+    },
+
     /** Choose a text, Markdown or Word file, and keep its words in the project. The file itself is only read. */
     async scriptPick() {
       idle();
@@ -1298,10 +1324,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         // Only where the book is goes into the project: nothing from inside it.
         const kept = { title: path.basename(path.dirname(path.dirname(picked))), blocks: [], source: picked };
         script.save(disk, p, kept);
+        sent = null;
         return kept;
       }
       const words = script.read(path.basename(picked), disk.readFile(picked));
       script.save(disk, p, { ...words, from: picked });
+      sent = null;
       return words;
     },
 

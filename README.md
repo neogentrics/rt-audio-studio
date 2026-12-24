@@ -74,7 +74,7 @@ In version 1.5.0 (what is new in it is marked *1.5.0*):
 | **A fuller tutorial** | Fourteen steps on a practice book, from listening through editing, cleaning up and chapters to the finished files. |
 | **Updates itself** | The installed Windows app and the Linux AppImage download new versions and offer *Restart to update*. |
 | **Your themes** | The suite's 26 themes and four looks, shared with the other Recon Towers apps. *In 1.5.0:* Crystal as the fourth look, and buttons that stand apart from their bars in every one. |
-| **App Link** *(1.5.0)* | Off until you turn it on in Preferences. Then the other Recon Towers apps on your computer can find this one and ask to link, and you answer each time. It sends and receives no documents yet. |
+| **App Link** *(1.5.0)* | Off until you turn it on in Preferences. Then the other Recon Towers apps on your computer can find this one and ask to link, and you answer each time. A linked app can send a chapter to the teleprompter *(1.8.0)*, where it is shown and not saved. Its `hello` says it takes `markdown` and `text` documents, with the kind `chapter`. |
 | **One update card** *(1.5.0)* | The card every Recon Towers app shows when an update is ready, with *Restart to update* and *Later*. |
 
 *App Link is tested with made-up apps on the other end: it hasn't been tried with a real RT Story Tracker yet.*

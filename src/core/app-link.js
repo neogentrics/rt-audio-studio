@@ -18,8 +18,11 @@ const PROTOCOL = 1;
 const MIN_PROTOCOL = 1;
 const APP_ID = 'rt-audio-studio';
 const APP_NAME = 'RT Audio Studio';
-// The formats of document this app takes: none yet. Saying `markdown` now would promise what isn't built (v1.7).
-const ACCEPTS = [];
+// The formats of document this app takes (v1.8): Markdown and plain text, which show in the teleprompter. KINDS are the
+// kinds it does something special with; README.md has the same list and a test holds the two together. Kinds never decide
+// whether two apps link.
+const ACCEPTS = ['markdown', 'text'];
+const KINDS = ['chapter'];
 const MAX_LINE = 8 * 1024 * 1024;
 const ASK_MS = 120000;
 const CALL_MS = 5000;
@@ -110,16 +113,18 @@ function describeHello(hello, fallback = {}) {
     protocol: wanted(hello?.protocol, fallback.protocol),
     minProtocol: wanted(hello?.minProtocol, 1),
     accepts: words(hello?.accepts),
+    kinds: words(hello?.kinds),
   };
 }
 
 class AppLink {
   /**
    * `store` keeps { id: { name, key } } and says whether there's a safe place for keys: { load(), save(links), safe() }.
-   * `ask({ id, name })` resolves true or false: the person's answer, in this app.
+   * `ask({ id, name })` resolves true or false: the person's answer, in this app. `open({ from, name, text, path, kind })`
+   * shows a linked app's document; without it, none is taken.
    */
-  constructor({ folder, dataDir, version, store, ask, disk, platform = process.platform, id = APP_ID, name = APP_NAME }) {
-    Object.assign(this, { folder, dataDir, version, store, ask, disk, platform, id, name });
+  constructor({ folder, dataDir, version, store, ask, open = null, disk, platform = process.platform, id = APP_ID, name = APP_NAME }) {
+    Object.assign(this, { folder, dataDir, version, store, ask, open, disk, platform, id, name });
     this.server = null;
     this.asking = false;
     this.declined = new Map();
@@ -199,7 +204,7 @@ class AppLink {
   }
 
   handle(method, params) {
-    if (method === 'hello') return { protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, app: this.id, name: this.name, version: this.version, accepts: ACCEPTS };
+    if (method === 'hello') return { protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, app: this.id, name: this.name, version: this.version, accepts: ACCEPTS, kinds: KINDS };
     if (method === 'pair') return this.pairRequest(params);
     if (method === 'open_document') return this.openRequest(params);
     if (method === 'unlink') return this.unlinkRequest(params);
@@ -245,10 +250,20 @@ class AppLink {
     return { key, app: this.id, name: this.name };
   }
 
-  /** This app takes no document yet. The key is still checked first, so an unlinked app is told to link, not what this app lacks. */
-  openRequest(params) {
-    this.caller(params);
-    throw new LinkError('not_allowed', `${this.name} can’t take a document yet.`);
+  /** A document from a linked app: its text, or a file on this computer. The key is checked before anything is looked at. */
+  async openRequest(params) {
+    const from = this.caller(params);
+    if (!this.open) throw new LinkError('not_allowed', `${this.name} can’t take a document yet.`);
+    const { name, text, path: file, kind } = params;
+    const given = typeof file === 'string' && file ? { path: file } : typeof text === 'string' ? { text, name: cleanName(name, '') } : null;
+    if (!given) throw new LinkError('bad_request', 'Give the document’s text or its path.');
+    try {
+      await this.open({ from: from.name, ...given, ...(KINDS.includes(kind) ? { kind } : {}) });
+    } catch (error) {
+      if (error.code === 'busy') throw new LinkError('busy', `${this.name} is busy. Send it again in a moment.`);
+      throw new LinkError('bad_request', error.message);
+    }
+    return { opened: true };
   }
 
   unlinkRequest(params) {

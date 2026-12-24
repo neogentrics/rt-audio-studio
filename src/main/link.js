@@ -22,7 +22,7 @@ function linkAllFrom(argv) {
  * `electron` is { app, dialog, safeStorage }. `say(key, values)` gives words in the person's language. `answer` is only for
  * the tests of the app run from its source: it answers the questions in place of a person, so they can run unattended.
  */
-function createLinking({ electron, disk, settings, say, window, folder, answer = null }) {
+function createLinking({ electron, disk, settings, say, window, folder, answer = null, open = null }) {
   const { app, dialog, safeStorage } = electron;
   // Under test, and never in a built app, keys are kept as they are: CI's computers have no keychain to ask.
   const crypt = answer?.plainKeys
@@ -46,7 +46,7 @@ function createLinking({ electron, disk, settings, say, window, folder, answer =
   };
 
   const link = new AppLink({
-    folder, dataDir: app.getPath('userData'), version: app.getVersion(), store, disk,
+    folder, dataDir: app.getPath('userData'), version: app.getVersion(), store, disk, open,
     ask: async ({ id, name }) => {
       if (preAnswered && preAnswered.id === id && Date.now() < preAnswered.until) { preAnswered = null; return true; }
       return question({ message: say('prefs.linkAskTitle', { name }), detail: say('prefs.linkAskDetail', { name }), yes: say('prefs.linkYes'), no: say('prefs.linkNo') });
