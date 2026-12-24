@@ -25,8 +25,8 @@ test('an open project has tabs: Record first and Export last, one part at a time
   await app.newProjectAs('audiobook');
   await app.until(`!document.getElementById('workspace').hidden && !document.getElementById('record').disabled`, 'the project');
 
-  await t.test('the tabs are Record, Chapters, Edit, Clean up, the book’s details and Export last, with Record in use', async () => {
-    assert.deepStrictEqual(await names(), ['record', 'recordings', 'edit', 'cleanup', 'details', 'export']);
+  await t.test('the tabs are Record, Chapters, Edit, Compare, Clean up, the book’s details and Export last, with Record in use', async () => {
+    assert.deepStrictEqual(await names(), ['record', 'recordings', 'edit', 'compare', 'cleanup', 'details', 'export']);
     assert.strictEqual(await tabNow(), 'record');
     assert.strictEqual(await app.evaluate(`document.getElementById('tab-details').textContent`), 'Book');
   });
@@ -41,7 +41,7 @@ test('an open project has tabs: Record first and Export last, one part at a time
   });
 
   await t.test('with no take chosen, Edit, Clean up and Export say what to do instead of showing nothing', async () => {
-    for (const id of ['edit', 'cleanup', 'export']) {
+    for (const id of ['edit', 'compare', 'cleanup', 'export']) {
       await app.evaluate(`document.getElementById('tab-${id}').click(); true`);
       assert.strictEqual(await app.evaluate(seen('tabEmpty')), true, `${id}: the note is shown`);
       assert.match(await app.evaluate(`document.getElementById('tabEmpty').textContent`), /Chapters tab/, `${id}: it points to the tab of chapters`);
@@ -62,7 +62,7 @@ test('an open project has tabs: Record first and Export last, one part at a time
 
   await t.test('a tab can be dragged to another place, with a mark where it lands, and moved with Ctrl+Shift and an arrow', async () => {
     const order = () => app.evaluate(`[...document.querySelectorAll('#workTabs [role="tab"]')].map((b) => b.dataset.go).join(' ')`);
-    const usual = 'record recordings edit cleanup details export';
+    const usual = 'record recordings edit compare cleanup details export';
     // Drag Export over the left half of Record, look for the mark, then let go.
     const marked = await app.evaluate(`(() => {
       const from = document.getElementById('tab-export'), over = document.getElementById('tab-record'), data = new DataTransfer(), box = over.getBoundingClientRect();
@@ -73,11 +73,11 @@ test('an open project has tabs: Record first and Export last, one part at a time
       return [...mark, document.querySelectorAll('.drop-before, .drop-after').length];
     })()`);
     assert.deepStrictEqual(marked, ['drop-before', '4px', 0]);
-    assert.strictEqual(await order(), 'export record recordings edit cleanup details');
+    assert.strictEqual(await order(), 'export record recordings edit compare cleanup details');
     assert.strictEqual(await app.evaluate(`localStorage.getItem('rtas-tab-order')`), JSON.stringify((await order()).split(' ')));
     await app.evaluate(`document.getElementById('tab-record').click(); document.getElementById('tab-record').focus(); true`);
     await app.press('ArrowLeft', { ctrl: true, shift: true });
-    assert.strictEqual(await order(), 'record export recordings edit cleanup details');
+    assert.strictEqual(await order(), 'record export recordings edit compare cleanup details');
     assert.strictEqual(await app.evaluate(`document.activeElement.id`), 'tab-record');
     assert.strictEqual(await tabNow(), 'record');
     await app.evaluate(`document.getElementById('tab-export').click(); document.getElementById('tab-export').focus(); true`);
