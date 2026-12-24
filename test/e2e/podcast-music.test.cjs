@@ -86,14 +86,15 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   await app.until(`document.getElementById('projectName').textContent === 'Episode' && !document.getElementById('workspace').hidden`, 'the episode');
   await click('tab-record');
   await app.listen();
+  const idle = `!document.body.classList.contains('recording') && document.getElementById('record').textContent === 'Record' && !document.getElementById('record').disabled`;
   for (const n of [1, 2]) {
     await click('newChapter');
-    await app.until(`document.querySelectorAll('#chapters > li').length === ${n} && !document.getElementById('record').disabled`, `segment ${n}`);
+    await app.until(`document.querySelectorAll('#chapters > li').length === ${n} && ${idle}`, `segment ${n}`);
     await click('record');
-    await app.until(`document.body.classList.contains('recording')`, 'recording');
+    await app.until(`document.body.classList.contains('recording')`, `recording segment ${n}: ${await app.evaluate(`document.getElementById('record').textContent + ' ' + document.getElementById('record').disabled`)}`);
     await new Promise((r) => setTimeout(r, 3000));
     await click('record');
-    await app.until(`!document.body.classList.contains('recording') && document.querySelectorAll('#chapters > li [data-id]').length === ${n} && !document.getElementById('record').disabled`, `segment ${n} recorded`);
+    await app.until(`document.querySelectorAll('#chapters > li [data-id]').length === ${n} && ${idle}`, `segment ${n} recorded`);
   }
   await click('tab-export');
   await app.evaluate(`window.Tabs.reveal(document.getElementById('exportEpisode')); const f = document.getElementById('episodeFormat'); f.value = 'wav'; f.dispatchEvent(new Event('change')); true`);
