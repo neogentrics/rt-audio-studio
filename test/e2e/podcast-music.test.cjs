@@ -22,7 +22,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   const saved = (file) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
   const click = (id) => app.evaluate(`document.getElementById('${id}').click(); true`);
 
-  await app.newProjectAs('podcast');
+  await app.newProjectAs('podcast');            // which makes a show
   await app.until(`!document.getElementById('workspace').hidden && !document.getElementById('newChapter').disabled`, 'the project');
   for (const n of [1, 2]) {
     await click('newChapter');
@@ -40,7 +40,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   await app.type('12');
   await app.press('Tab');
   await app.until(`document.getElementById('lengthState').textContent !== ''`, 'the length kept');
-  assert.strictEqual(saved('episode.json').lengths.intro, 12);
+  assert.strictEqual(saved('show.json').lengths.intro, 12);
   await app.evaluate(`document.getElementById('lengthState').textContent = ''; const b = document.getElementById('introSeconds'); b.value = '45'; b.dispatchEvent(new Event('change')); true`);
   await app.until(`document.getElementById('lengthState').textContent.includes('outside') && document.getElementById('introSeconds').value === '12'`, 'a length that can’t be is refused');
 
