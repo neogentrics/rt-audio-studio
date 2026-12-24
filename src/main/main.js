@@ -19,7 +19,8 @@ const words = require('../core/words');
 const { Settings, remembered } = require('../core/settings');
 const { due: whatsNewDue } = require('./core/whats-new-notes/notes');
 const { COMMANDS, CHOICES, menuTemplate, forProject, withUpdate, named, themeGroups } = require('../core/commands');
-const { list: themeList } = require('../core/themes');
+const { list: themeList, followed } = require('../core/themes');
+const sharedThemes = require('../core/shared-themes');
 const { list: lookList } = require('../core/looks');
 const { list: fontList } = require('../core/fonts');
 const effects = require('../core/effects');
@@ -100,7 +101,7 @@ function chooser() {
   return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
     if (testDir) {
       const fs = require('node:fs');
-      if (kind === 'import' || kind === 'cover' || kind === 'check' || kind === 'script') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
+      if (kind === 'import' || kind === 'cover' || kind === 'check' || kind === 'script' || kind === 'theme') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
       if (kind === 'folder') return testDir;
       if (kind === 'outside') return fs.existsSync(path.join(testDir, 'outside-yes.txt'));
@@ -151,6 +152,7 @@ function chooser() {
     }
     const r = await dialog.showOpenDialog(win, kind === 'open'
       ? { title: 'Open a project', properties: ['openDirectory'] }
+      : kind === 'theme' ? { title: 'Load a theme file', properties: ['openFile'], filters: [{ name: 'Theme', extensions }] }
       : { title: 'Bring in audio', properties: ['openFile'], filters: [{ name: 'Audio', extensions }] });
     return r.canceled ? null : r.filePaths[0];
   };
@@ -245,6 +247,15 @@ function open() {
   };
   let prompter = null;        // the teleprompter's window, opened below
   linking = createLinking({ electron: { app, dialog, safeStorage }, disk: api.disk, settings, say, window: () => win, folder: sharedDir(), answer: answers,
+    // A linked app changed how it looks: follow it, unless that's been turned off here.
+    appearance: async (params) => {
+      if (!settings.value.followThemes) return false;
+      const changes = followed(params, require('../core/settings').LOOKS);
+      if (!Object.keys(changes).length) return false;
+      settings.set(changes);
+      if (win && !win.isDestroyed()) win.webContents.send('rt:ask', 'appearance');
+      return true;
+    },
     // A linked app's chapter shows in the teleprompter, which opens for it.
     open: async (document) => {
       service.calls.scriptReceive(document);
@@ -330,7 +341,31 @@ function open() {
   ipcMain.handle('rt:updateStatus', trusted(() => fakeUpdate ?? updater.status()));
   // The new version starts while this one is still closing, so this one stops claiming to be the only one running.
   ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
-  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, recent: _recent, ...changes }) => { settings.set(changes); return ui(); }));
+  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, recent: _recent, ...changes }) => {
+    settings.set(changes);
+    if (settings.value.followThemes && ['theme', 'surface', 'crystal', 'colorSafe'].some((key) => key in changes)) {
+      const { theme, surface, crystal, colorSafe } = settings.value;
+      linking.tell('appearance', { theme, surface, crystal, colorSafe }).catch((err) => console.error(`App Link: ${err.message}`));
+    }
+    return ui();
+  }));
+  // A person's own themes, kept once for every app in the suite's shared folder.
+  ipcMain.handle('rt:themesList', trusted(() => sharedThemes.listThemes(api.disk, sharedDir())));
+  ipcMain.handle('rt:themeSave', trusted((name) => { sharedThemes.saveTheme(api.disk, sharedDir(), name, settings.value.brand); return sharedThemes.listThemes(api.disk, sharedDir()); }));
+  ipcMain.handle('rt:themeUse', trusted((id) => {
+    const found = sharedThemes.listThemes(api.disk, sharedDir()).find((one) => one.id === id);
+    if (found) settings.set({ brand: found.brand });
+    return ui();
+  }));
+  // A theme file from anywhere: checked, kept for every app, and put on.
+  ipcMain.handle('rt:themeLoad', trusted(async () => {
+    const file = await chooser()('theme', { extensions: ['json'] });
+    if (!file) return null;
+    const { name, brand } = sharedThemes.readTheme(api.disk.readFile(file).toString('utf8'));
+    sharedThemes.saveTheme(api.disk, sharedDir(), name, brand);
+    settings.set({ brand });
+    return ui();
+  }));
   // What's new. After an update, once for each version: the notes of the versions since the one last shown. A first run has
   // nothing to be new since, and is only noted. `onStart` is the window asking after it opens; without it, it is the person
   // asking for this version's notes again (About), which changes nothing.

@@ -509,6 +509,7 @@
         <h3 data-t="prefs.appearance"></h3>
         <div id="prefsPicker"></div>
         <label class="check"><input type="checkbox" id="colorSafe" data-explain="colorSafe"> <span data-t="menu.colorSafe"></span></label>
+        <label class="check"><input type="checkbox" id="followThemes" data-explain="followThemes"> <span data-t="prefs.followThemes"></span></label>
       </section>
       <section class="prefs-pane" id="prefsPane-colours" role="tabpanel" aria-labelledby="prefsTab-colours" hidden>
         <h3 id="customTitle" data-t="prefs.customTitle"></h3>
@@ -519,6 +520,13 @@
           <label><span data-t="prefs.bodyFont"></span> <select id="bodyFont" data-explain="bodyFont"></select></label>
           <button id="brandReset" data-explain="brandReset" data-t="prefs.reset"></button>
         </div>
+        <div class="row">
+          <label><span data-t="prefs.themesSaved"></span> <select id="sharedTheme" data-explain="sharedTheme"></select></label>
+          <label><span data-t="prefs.themeName"></span> <input type="text" id="themeName" maxlength="60" data-explain="themeName"></label>
+          <button id="saveTheme" data-explain="saveTheme" data-t="prefs.themeSave"></button>
+          <button id="loadTheme" data-explain="loadTheme" data-t="prefs.themeLoad"></button>
+        </div>
+        <p id="themeNote" class="hint" role="status"></p>
       </section>
       <section class="prefs-pane" id="prefsPane-toolbar" role="tabpanel" aria-labelledby="prefsTab-toolbar" hidden>
         <h3 data-t="prefs.toolbarTitle" data-explain="toolList"></h3>

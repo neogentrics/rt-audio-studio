@@ -5,7 +5,7 @@ const calls = ['state', 'newProject', 'openProject', 'closeProject', 'micAccess'
   'exportStart', 'exportNext', 'exportWrite', 'exportSize', 'exportRead', 'exportMeasure', 'exportLevels', 'exportAgain', 'exportFinish', 'exportAbort',
   'checkStart', 'checkFile', 'checkRead', 'checkPiece', 'checkFileEnd', 'checkReport', 'checkEnd', 'importPick', 'importRead', 'importBegin', 'importChunk', 'importEnd', 'ui', 'setSettings',
   'scriptGet', 'scriptPick', 'scriptTrace', 'scriptUnlock', 'scriptChapters', 'scriptSentDone', 'prompterOpen', 'fields', 'draft', 'recovery', 'workAs', 'outsideSeen', 'recentList', 'openRecent', 'showNew', 'episodeNew', 'showSet', 'recordStyleSet', 'musicSet', 'episodeNotes', 'episodeNotesText', 'episodeExportStart', 'copyText',
-  'smartStatus', 'smartGet', 'smartRemove', 'practice', 'guides', 'aboutInfo', 'whatsNew', 'copyDetails', 'openLink', 'document', 'checkUpdates', 'updateStatus', 'installUpdate', 'linkState', 'linkSet', 'linkPair', 'linkUnlink', 'apps', 'appOpen', 'appGet', 'appDownload'];
+  'smartStatus', 'smartGet', 'smartRemove', 'practice', 'guides', 'aboutInfo', 'whatsNew', 'copyDetails', 'openLink', 'document', 'checkUpdates', 'updateStatus', 'installUpdate', 'linkState', 'linkSet', 'linkPair', 'linkUnlink', 'apps', 'appOpen', 'appGet', 'appDownload', 'themesList', 'themeSave', 'themeUse', 'themeLoad'];
 
 const rt = Object.fromEntries(calls.map((name) => [name, (...args) => ipcRenderer.invoke(`rt:${name}`, ...args)]));
 rt.closing = (changes) => ipcRenderer.sendSync('rt:closing', changes);

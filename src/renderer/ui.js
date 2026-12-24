@@ -95,6 +95,8 @@ function fillChoices(rebuild) {
   if (rebuild) mountPickers();
   else { for (const p of pickers) p.update(pickerChoice()); syncFonts(); }
   $('colorSafe').checked = ui.settings.colorSafe;
+  $('followThemes').checked = ui.settings.followThemes;
+  showThemes().catch((err) => console.error(err.message));
   $('explainOn').checked = ui.settings.explain;
   $('prefChannels').value = String(ui.settings.channels);
   showMics();
@@ -203,6 +205,30 @@ function render(next, first = false) {
 }
 
 async function change(changes) { render(await rt.setSettings(changes)); }
+
+// The person's own themes, which every Recon Towers app offers. `themes` is the list when the caller already has it.
+async function showThemes(themes) {
+  const list = themes ?? await rt.themesList();
+  $('sharedTheme').replaceChildren(option('', t(list.length ? 'prefs.themesChoose' : 'prefs.themesNone')), ...list.map((one) => { const o = option(one.id, one.name); o.translate = false; return o; }));
+  $('sharedTheme').value = '';
+}
+const themeFailed = (err) => { $('themeNote').textContent = t.message(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')); };
+$('sharedTheme').addEventListener('change', async () => { $('themeNote').textContent = ''; if ($('sharedTheme').value) render(await rt.themeUse($('sharedTheme').value)); });
+$('saveTheme').addEventListener('click', async () => {
+  $('themeNote').textContent = '';
+  try {
+    await showThemes(await rt.themeSave($('themeName').value));
+    $('themeName').value = '';
+    $('themeNote').textContent = t('prefs.themeKept');
+  } catch (err) { themeFailed(err); }
+});
+$('loadTheme').addEventListener('click', async () => {
+  $('themeNote').textContent = '';
+  try { const next = await rt.themeLoad(); if (next) render(next); } catch (err) { themeFailed(err); }
+});
+$('followThemes').addEventListener('change', () => change({ followThemes: $('followThemes').checked }));
+// A linked app changed the look.
+rt.onAsk(async (what) => { if (what === 'appearance') render(await rt.ui()); });
 $('prefChannels').addEventListener('change', () => change({ channels: Number($('prefChannels').value) }));
 $('prefMic').addEventListener('change', () => window.studio.chooseMic($('prefMic').value));
 document.addEventListener('rt:prefer', (e) => change(e.detail));

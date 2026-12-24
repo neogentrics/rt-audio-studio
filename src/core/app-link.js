@@ -123,8 +123,8 @@ class AppLink {
    * `ask({ id, name })` resolves true or false: the person's answer, in this app. `open({ from, name, text, path, kind })`
    * shows a linked app's document; without it, none is taken.
    */
-  constructor({ folder, dataDir, version, store, ask, open = null, disk, platform = process.platform, id = APP_ID, name = APP_NAME }) {
-    Object.assign(this, { folder, dataDir, version, store, ask, open, disk, platform, id, name });
+  constructor({ folder, dataDir, version, store, ask, open = null, appearance = null, disk, platform = process.platform, id = APP_ID, name = APP_NAME }) {
+    Object.assign(this, { folder, dataDir, version, store, ask, open, appearance, disk, platform, id, name });
     this.server = null;
     this.asking = false;
     this.declined = new Map();
@@ -208,6 +208,7 @@ class AppLink {
     if (method === 'pair') return this.pairRequest(params);
     if (method === 'open_document') return this.openRequest(params);
     if (method === 'unlink') return this.unlinkRequest(params);
+    if (method === 'appearance' && this.appearance) return this.appearanceRequest(params);
     throw new LinkError('unknown_method', `${this.name} doesn’t have that method.`);
   }
 
@@ -264,6 +265,22 @@ class AppLink {
       throw new LinkError('bad_request', error.message);
     }
     return { opened: true };
+  }
+
+  /**
+   * A linked app changed its theme, look or colour-safe setting (proposed for the suite, not yet in app-link.md). No document
+   * text travels. The answer says whether this app followed.
+   */
+  async appearanceRequest(params) {
+    this.caller(params);
+    return { applied: (await this.appearance(params)) === true };
+  }
+
+  /** Tells every linked app that's running. One that doesn't have the method, or isn't there, is passed over. */
+  async tellLinked(method, params) {
+    const links = this.store.load();
+    const running = (await this.found()).filter((item) => Object.hasOwn(links, item.id));
+    await Promise.all(running.map((item) => call(item.endpoint, method, { ...params, app: this.id, key: links[item.id].key }, 1500).catch(() => {})));
   }
 
   unlinkRequest(params) {

@@ -52,3 +52,9 @@ When an installed app has a newer release, the panel says **Update available** w
 ## When an update is ready
 
 A card at the bottom of the window says *Version X is ready to install*. **Restart to update** installs it and opens the app again, and it waits if you are recording or a file is being written. **Later** hides the card until you next start the app and leaves a dot on the Help button.
+
+## Themes in every app
+
+Under **Preferences → Custom colours**, give your colours and font a name and choose **Save for every app**: every Recon Towers app on this computer can offer them. **Load a theme file…** brings in one somebody gave you.
+
+With App Link on, changing the theme, look or colour-safe setting in one linked app changes the others too, once they support it. Only the look is sent, never your work. Turn it off under **Preferences → Appearance**.
