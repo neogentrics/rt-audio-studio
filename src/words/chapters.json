@@ -28,5 +28,20 @@
  "files": ["Recording files","Archivos de grabación","Fichiers d’enregistrement","Aufnahmedateien"],
  "byChapter": ["Chapter by chapter","Capítulo por capítulo","Chapitre par chapitre","Kapitel für Kapitel"],
  "podcast": ["Podcast style","Estilo pódcast","Style podcast","Podcast-Stil"],
- "chooseToName": ["Choose a chapter before you record, and the take’s file is named for it.","Elige un capítulo antes de grabar y el archivo de la toma llevará su nombre.","Choisissez un chapitre avant d’enregistrer : le fichier de la prise portera son nom.","Wähle vor der Aufnahme ein Kapitel, dann trägt die Datei der Aufnahme seinen Namen."]
+ "chooseToName": ["Choose a chapter before you record, and the take’s file is named for it.","Elige un capítulo antes de grabar y el archivo de la toma llevará su nombre.","Choisissez un chapitre avant d’enregistrer : le fichier de la prise portera son nom.","Wähle vor der Aufnahme ein Kapitel, dann trägt die Datei der Aufnahme seinen Namen."],
+ "takesTitle": ["Takes for this chapter","Tomas de este capítulo","Prises de ce chapitre","Aufnahmen für dieses Kapitel"],
+ "redo": ["Record this chapter again","Grabar este capítulo otra vez","Réenregistrer ce chapitre","Dieses Kapitel neu aufnehmen"],
+ "redoStop": ["I’m finished","He terminado","J’ai terminé","Ich bin fertig"],
+ "redoDone": ["Recorded again. It’s in the chapter now, and the one before is in your list of takes.","Grabado otra vez. Ya está en el capítulo, y la anterior está en tu lista de tomas.","Réenregistré. Il est dans le chapitre, et le précédent est dans votre liste de prises.","Neu aufgenommen. Es steht jetzt im Kapitel, die vorige Aufnahme ist in deiner Liste."],
+ "another": ["Record another take","Grabar otra toma","Enregistrer une autre prise","Noch eine Aufnahme"],
+ "anotherDone": ["{name} recorded. Listen, then keep the one you want.","{name} grabada. Escucha y quédate con la que quieras.","{name} enregistrée. Écoutez, puis gardez celle que vous voulez.","{name} aufgenommen. Hör rein und behalte die gewünschte."],
+ "takeIn": ["{name}: in the chapter now.","{name}: en el capítulo ahora.","{name} : dans le chapitre.","{name}: jetzt im Kapitel."],
+ "takeAside": ["{name}: not used.","{name}: sin usar.","{name} : non utilisée.","{name}: nicht verwendet."],
+ "takeListen": ["Listen","Escuchar","Écouter","Anhören"],
+ "takeListenNamed": ["Listen to {name}","Escuchar {name}","Écouter {name}","{name} anhören"],
+ "takePick": ["Keep this one","Quedarme con esta","Garder celle-ci","Diese behalten"],
+ "takePickNamed": ["Keep {name} and delete the other takes","Quedarme con {name} y borrar las otras tomas","Garder {name} et supprimer les autres prises","{name} behalten und die anderen Aufnahmen löschen"],
+ "takePicked": ["{name} is the one now. The others are under Deleted recordings, where you can put them back.","Ahora es {name}. Las otras están en Grabaciones borradas, desde donde puedes recuperarlas.","C’est {name} désormais. Les autres sont dans les enregistrements supprimés, d’où vous pouvez les remettre.","Jetzt gilt {name}. Die anderen liegen unter den gelöschten Aufnahmen und lassen sich zurückholen."],
+ "takesExport": ["Export all of these takes…","Exportar todas estas tomas…","Exporter toutes ces prises…","Alle diese Aufnahmen exportieren…"],
+ "takesExported": ["{n} takes exported to {folder}","{n} tomas exportadas a {folder}","{n} prises exportées dans {folder}","{n} Aufnahmen exportiert nach {folder}"]
 }

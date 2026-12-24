@@ -22,7 +22,7 @@ function music(file, seconds, { rate = 44100, channels = 2, hz = 440 } = {}) {
 }
 const TONE = path.join(ROOT, 'test', 'fixtures', 'audio', 'tone.wav');
 
-test('a podcast has its intro, outro and break sounds on the Edit tab', { timeout: 300000 }, async (t) => {
+test('a podcast has its intro, outro and break sounds on the Edit tab', { timeout: 420000 }, async (t) => {
   const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-music-'));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
   const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
@@ -96,6 +96,32 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
     await click('record');
     await app.until(`document.querySelectorAll('#chapters > li [data-id]').length === ${n} && ${idle}`, `segment ${n} recorded`);
   }
+  // Record the second segment again (#62), then try one more take, keep it, and export them all (#63).
+  const record = async (button, done, what) => {
+    await click('tab-record');
+    await click(button);
+    await app.until(`document.body.classList.contains('recording')`, what);
+    assert.strictEqual(await app.evaluate(`document.getElementById('record').textContent`), button === 'redoPart' ? 'I’m finished' : 'Stop recording');
+    await new Promise((r) => setTimeout(r, 3000));
+    await click('record');
+    await app.until(`${idle} && ${done}`, what + ' done');
+  };
+  const rows = `document.querySelectorAll('#segmentTakes li').length`;
+  const inSegment = () => app.evaluate(`document.querySelector('#segmentTakes [data-act="listen"]').dataset.take`);
+  const first = await inSegment();
+  await record('redoPart', `${rows} === 2`, 'recording again');
+  const second = await inSegment();
+  assert.notStrictEqual(second, first, 'the new recording is in the segment');
+  assert.strictEqual(await app.evaluate(`document.querySelectorAll('#chapters > li').length`), 2);
+  await record('anotherTake', `${rows} === 3`, 'another take');
+  assert.strictEqual(await inSegment(), second, 'another take is not put in until it is chosen');
+  await click('takesExport');
+  await app.until(`document.getElementById('notice').textContent.includes('3 takes exported')`, 'the takes exported', 60);
+  assert.strictEqual(fs.readdirSync(dialogs).filter((f) => /^Take \d+.*\.wav$/.test(f)).length, 3);
+  await app.evaluate(`window.Tabs.reveal(document.getElementById('segmentPanel')); document.querySelectorAll('#segmentTakes li')[2].querySelector('[data-act="pick"]').click(); true`);
+  await app.until(`${rows} === 1`, 'one take kept');
+  assert.notStrictEqual(await inSegment(), second);
+  if (process.env.RTAS_SHOTS) fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'takes.png'), Buffer.from((await app.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   await click('tab-export');
   await app.evaluate(`window.Tabs.reveal(document.getElementById('exportEpisode')); const f = document.getElementById('episodeFormat'); f.value = 'wav'; f.dispatchEvent(new Event('change')); true`);
   await app.until(`!document.getElementById('exportEpisode').disabled`, 'ready to export');
@@ -104,7 +130,9 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   assert.strictEqual(await app.evaluate(`document.getElementById('episodeResult').dataset.state`), 'done', await app.evaluate(`document.getElementById('episodeResult').textContent`));
   const episodeDir = path.join(dialogs, 'Episode.rtaudio');
   const takes = JSON.parse(fs.readFileSync(path.join(episodeDir, 'project.json'), 'utf8')).takes.filter((x) => x.source === 'recorded');
-  const voice = takes.reduce((n, x) => n + x.frames / x.sampleRate, 0);
+  // Only what is in the segments now is in the episode.
+  const used = JSON.parse(fs.readFileSync(path.join(episodeDir, 'chapters.json'), 'utf8')).chapters;
+  const voice = used.flatMap((c) => c.clips).reduce((n, k) => { const x = takes.find((y) => y.id === k.take); return n + x.frames / x.sampleRate; }, 0);
   const wav = fs.readFileSync(path.join(dialogs, 'export.wav'));
   const long = wav.readUInt32LE(40) / wav.readUInt32LE(28);
   t.diagnostic(`the episode: ${long.toFixed(2)} s from ${voice.toFixed(2)} s of talking, at ${wav.readUInt32LE(24)} Hz, ${wav.readUInt16LE(22)} channel(s)`);
