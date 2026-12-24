@@ -51,6 +51,7 @@
     $('unlock').hidden = !script?.locked;
     page.hidden = Boolean(script?.locked);
     $('addChapters').hidden = !script?.toAdd;
+    $('inReader').hidden = !got.reader;
     const parts = script ? script.blocks.map((b) => Object.assign(document.createElement(b.type === 'h' ? 'h2' : 'p'), { textContent: b.text }))
       : [Object.assign(document.createElement('p'), { className: 'empty', textContent: t('prompter.empty') })];
     page.replaceChildren(...parts);
@@ -164,6 +165,7 @@
     }
   });
   $('addChapters').addEventListener('click', () => { api.addChapters(); $('addChapters').hidden = true; });
+  $('inReader').addEventListener('click', () => api.inReader().catch(said));
   $('smaller').addEventListener('click', () => resize(-4));
   $('bigger').addEventListener('click', () => resize(4));
   const pace = (by) => {

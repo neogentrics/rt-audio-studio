@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('prompter', {
   trace: (take, samples) => ipcRenderer.invoke('rt:scriptTrace', { take, samples }),
   unlock: (password, keep) => ipcRenderer.invoke('rt:scriptUnlock', { password, keep }),
   addChapters: () => ipcRenderer.send('rt:prompterAsk', 'chapters'),
+  inReader: () => ipcRenderer.invoke('rt:scriptInReader'),
   ui: () => ipcRenderer.invoke('rt:ui'),
   close: () => ipcRenderer.send('rt:prompterClose'),
   onFollow: (cb) => ipcRenderer.on('rt:follow', (_e, message) => cb(message)),

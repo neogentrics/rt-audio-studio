@@ -28,6 +28,8 @@
  "unlock": ["Open the book","Abrir el libro","Ouvrir le livre","Buch öffnen"],
  "lockedNote": ["The password is never saved, and the words aren’t copied into the project.","La contraseña no se guarda y el texto no se copia al proyecto.","Le mot de passe n’est jamais enregistré et le texte n’est pas copié dans le projet.","Das Passwort wird nie gespeichert, und der Text wird nicht ins Projekt kopiert."],
  "opening": ["Opening the book…","Abriendo el libro…","Ouverture du livre…","Buch wird geöffnet…"],
+ "inReader": ["Open in RT Markdown Reader","Abrir en RT Markdown Reader","Ouvrir dans RT Markdown Reader","In RT Markdown Reader öffnen"],
+ "inReaderTip": ["The same text file, to show as slides in RT Markdown Reader","El mismo archivo de texto, para mostrarlo como diapositivas en RT Markdown Reader","Le même fichier texte, à présenter en diapositives dans RT Markdown Reader","Dieselbe Textdatei, als Folien in RT Markdown Reader"],
  "addChapters": ["Add its chapters","Añadir sus capítulos","Ajouter ses chapitres","Kapitel übernehmen"],
  "addChaptersTip": ["Add the book’s chapters that the project doesn’t have yet","Añade los capítulos del libro que aún no están en el proyecto","Ajoute les chapitres du livre qui manquent au projet","Fügt die Kapitel des Buchs hinzu, die im Projekt fehlen"]
 }

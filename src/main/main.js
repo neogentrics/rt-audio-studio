@@ -2,6 +2,7 @@
 // RT Audio Studio, v1.0 slice 1: projects, recording, listening back, finished files and bringing audio in.
 // This process owns the disk and the numbers. The window owns the microphone, the speakers and the two encoders.
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require('electron');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
@@ -167,6 +168,17 @@ function sayInstalled() {
   try { installed.writeInstalled(api.disk, shared, { version: app.getVersion(), launch }); } catch (err) { console.error(err.message); }
 }
 
+/** Start another of the suite's apps with one file. A Mac's launch path is the .app, which `open` starts. */
+async function openWith(program, file) {
+  if (testDir) { fs.writeFileSync(path.join(testDir, 'launched.json'), JSON.stringify([program, file])); return; }
+  const [run, args] = process.platform === 'darwin' ? ['/usr/bin/open', ['-a', program, file]] : [program, [file]];
+  await new Promise((resolve, reject) => {
+    const child = spawn(run, args, { detached: true, stdio: 'ignore' });
+    child.once('error', reject);
+    child.once('spawn', () => { child.unref(); resolve(); });
+  });
+}
+
 function open() {
   sayInstalled();
   protocol.handle('app', (request) => {
@@ -190,6 +202,8 @@ function open() {
     practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
     draftsDir: path.join(app.getPath('userData'), 'drafts'),
     scratchDir: path.join(app.getPath('userData'), 'recording'),
+    installedApps: () => installed.readInstalled(api.disk, sharedDir()),
+    launchApp: openWith,
     // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.
     // Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy is.
     fetchFile: async (url) => {

@@ -107,6 +107,7 @@
  "bookGone": ["The book file isn’t there any more","El archivo del libro ya no está","Le fichier du livre n’est plus là","Die Buchdatei ist nicht mehr da"],
  "bookSyncing": ["The book file is still syncing. Try again in a moment.","El archivo del libro aún se está sincronizando. Inténtalo en un momento.","Le fichier du livre est encore en cours de synchronisation. Réessayez dans un instant.","Die Buchdatei wird noch synchronisiert. Versuch es gleich noch einmal."],
  "folderBad": ["That book folder can’t be read","No se puede leer esa carpeta de libro","Ce dossier de livre est illisible","Dieser Buchordner lässt sich nicht lesen"],
+ "noReader": ["RT Markdown Reader can’t open these words","RT Markdown Reader no puede abrir este texto","RT Markdown Reader ne peut pas ouvrir ce texte","RT Markdown Reader kann diesen Text nicht öffnen"],
  "folderEmpty": ["That book folder has no book file in it yet","Esa carpeta de libro aún no tiene archivo de libro","Ce dossier de livre ne contient pas encore de fichier de livre","Dieser Buchordner enthält noch keine Buchdatei"],
  "bookPassword": ["The password is wrong, or the file was changed","La contraseña es incorrecta, o el archivo ha cambiado","Le mot de passe est faux, ou le fichier a été modifié","Das Passwort ist falsch, oder die Datei wurde verändert"],
  "bookPlain": ["This isn’t an encrypted book file","Esto no es un archivo de libro cifrado","Ce n’est pas un fichier de livre chiffré","Das ist keine verschlüsselte Buchdatei"],

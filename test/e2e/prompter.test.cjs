@@ -17,6 +17,9 @@ test('the teleprompter opens, reads a file, and follows a recording', { timeout:
   const words = path.join(dialogs, 'Chapter one.md');
   fs.writeFileSync(words, `# Chapter One\n\n${Array.from({ length: 60 }, (_, i) => `This is line ${i + 1} of the **made-up** book, read aloud.`).join('\n\n')}\n`);
   fs.writeFileSync(path.join(dialogs, 'pick.txt'), words);
+  // RT Markdown Reader, as it says it's installed.
+  fs.mkdirSync(path.join(dialogs, 'app-link', 'installed'), { recursive: true });
+  fs.writeFileSync(path.join(dialogs, 'app-link', 'installed', 'rt-markdown-reader.json'), JSON.stringify({ id: 'rt-markdown-reader', name: 'RT Markdown Reader', version: '3.16.0', launch: process.execPath, protocol: 1 }));
   const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
   const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(micSound(path.join(dialogs, 'mic.wav'), -9))], env, [DEVTOOLS]);
   const app = await drive(child, port);
@@ -54,6 +57,12 @@ test('the teleprompter opens, reads a file, and follows a recording', { timeout:
   const top = () => there(`document.getElementById('page').scrollTop`);
   assert.strictEqual(await top(), 0);
   assert.ok(await there(`document.getElementById('bar').getBoundingClientRect().top === 0 && document.documentElement.scrollHeight <= window.innerHeight`), 'the buttons stay on the screen');
+
+  // The same text file can be shown in RT Markdown Reader.
+  await until(`!document.getElementById('inReader').hidden`, 'the Reader button');
+  await there(`document.getElementById('inReader').click(); true`);
+  for (let i = 0; i < 100 && !fs.existsSync(path.join(dialogs, 'launched.json')); i++) await wait(50);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'launched.json'), 'utf8')), [process.execPath, words]);
 
   // The room is heard first, and the page waits for the take itself.
   await app.listen();

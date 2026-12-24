@@ -103,7 +103,9 @@ function load(disk, project) {
     if (data.format !== FORMAT || !Array.isArray(data.blocks)) return null;
     const read = Object.fromEntries(Object.entries(data.read ?? {}).slice(-500).map(([take, samples]) => [take, trace(samples)]));
     const source = typeof data.source === 'string' && data.source ? { source: data.source } : {};
-    return { title: String(data.title ?? '').slice(0, 120), blocks: tidy(data.blocks, false), read, ...source };
+    // `from`: the text file the words were read out of, so it can be opened in RT Markdown Reader.
+    const from = typeof data.from === 'string' && data.from ? { from: data.from } : {};
+    return { title: String(data.title ?? '').slice(0, 120), blocks: tidy(data.blocks, false), read, ...source, ...from };
   } catch { return null; }
 }
 

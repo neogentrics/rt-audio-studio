@@ -52,7 +52,7 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, draftsDir = null, scratchDir = null, platform = process.platform }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform }) {
   Project.scratchRoot = scratchDir;
   const drafts = draftsDir ? createDrafts({ disk, folder: draftsDir }) : null;
   // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
@@ -196,6 +196,10 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   // ---- A book file, unlocked (v1.8): the password and the words are held here, in memory, and nowhere else ----
+
+  const NO_READER = 'RT Markdown Reader can’t open these words';
+  const reader = () => installedApps().find((a) => a.id === 'rt-markdown-reader');
+  const readable = (kept) => (kept?.from && /\.(md|txt)$/i.test(kept.from) && disk.exists(kept.from) ? kept.from : null);
 
   let unlocked = null;          // { dir, source, password, until, stamp, words }
 
@@ -1238,7 +1242,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     async scriptGet() {
       const dir = project?.dir ?? null;
       const kept = project ? script.load(disk, project) : null;
-      if (!kept?.source) return { dir, script: kept };
+      if (!kept?.source) return { dir, script: kept, reader: !!(readable(kept) && reader()) };
       const words = await unlockedWords(kept.source);
       if (!words) return { dir, script: { title: kept.title, blocks: [], read: kept.read, locked: true } };
       return { dir, script: { title: words.title || kept.title, blocks: words.blocks, read: kept.read, book: true, until: unlocked.until, toAdd: newChapters(words).length } };
@@ -1297,8 +1301,17 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         return kept;
       }
       const words = script.read(path.basename(picked), disk.readFile(picked));
-      script.save(disk, p, words);
+      script.save(disk, p, { ...words, from: picked });
       return words;
+    },
+
+    /** Show the text file in RT Markdown Reader. Never a book file: its words aren't written anywhere. */
+    async scriptInReader() {
+      const p = needProject();
+      const app = reader();
+      const from = readable(script.load(disk, p));
+      if (!app || !from) throw new Error(NO_READER);
+      await launchApp(app.launch, from);
     },
 
     async importPick() {
