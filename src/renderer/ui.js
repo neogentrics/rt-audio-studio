@@ -104,7 +104,9 @@ function mountTheme() {
     popup.append($('themeExtra'));
     dressPicker(popup);
   });
-  popup.addEventListener('keydown', (e) => { if (e.key !== 'Escape' && e.key !== 'F1') e.stopPropagation(); });
+  // Single keys belong to the pop-up while it's open, as to a dialog. Esc among them: the take behind it would take Esc for
+  // "clear the selection", and the pop-up would stay open.
+  popup.addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && e.key !== 'F1') e.stopPropagation(); });
   // The button's own name on hovering, unless the tips are turned off.
   if (ui.settings.explain) button.title = t('prefs.themeButton');
 }
