@@ -99,6 +99,26 @@ class Disk {
     await this.fs.promises.copyFile(from, to, nodeFs.constants.COPYFILE_EXCL);
   }
 
+  /**
+   * Move a file to a new place, never over one that's there. On another drive it is copied under a .part name first, so
+   * the new name only ever holds the whole file, and the old file goes only after that.
+   */
+  async moveInto(from, to) {
+    if (this.fs.existsSync(to)) throw new Error('A file of that name is there already');
+    try {
+      this.fs.renameSync(from, to);
+    } catch (err) {
+      if (err.code !== 'EXDEV') throw err;
+      const part = `${to}.part`;
+      await this.fs.promises.copyFile(from, part);
+      const fd = this.fs.openSync(part, 'r+');
+      try { this.fs.fsyncSync(fd); } finally { this.fs.closeSync(fd); }
+      this.fs.renameSync(part, to);
+      this.fs.rmSync(from, { force: true });
+    }
+    this.syncDir(path.dirname(to));
+  }
+
   /** Bytes free where `dir` is, or null when the system can't say. */
   freeBytes(dir) {
     try {

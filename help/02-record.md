@@ -17,3 +17,14 @@ You can still choose **Record anyway**. A clipped peak is marked with a shape an
 If the disk fills or the microphone is unplugged, the take stops, and what reached the disk is kept. The app shows how much room is left, and asks the computer not to sleep during a take.
 
 In Mono, a two-input interface may be mixed down from both inputs. If your take is much quieter than expected, try Stereo.
+
+## Teleprompter
+Choose **Teleprompter** under Record, or in the **View** menu, for your words in large type in a window of their own. With a second screen it opens there. **Open words…** reads a text, Markdown or Word file; a copy of the words is kept in the project, and the file is only read. With RT Markdown Reader installed, **Open in RT Markdown Reader** shows the same text or Markdown file there, to present as slides.
+
+With App Link on, a linked app such as RT Story Tracker can also send a chapter here. The teleprompter opens with it and says who sent it. It isn’t saved in the project; **Put away** shows the project’s own words again.
+
+While you record, the page moves as you speak and waits when you stop. Choosing a chapter brings its heading up, when the words have one with the chapter's name. Mistakes marked with `M` show as a line beside the paragraph until you tick them. Record a part again, or listen back from somewhere, and the page goes back with you. **Slower** and **Faster** match it to your reading, **A−** and **A+** change the size, **Mirror** (`M`) is for a mirror in front of a camera, and **Scroll** (`Space`) moves the page without recording.
+
+**A book from RT Story Tracker.** **Open words…** also opens a book file (`story/book.rtbook`), or the book folder's `recon-book.json`. It asks for the book's password, and you choose how long it stays unlocked. The password is never saved, and the book's words aren't copied into the project: after closing it, you enter the password again. **Add its chapters** puts the book's chapters in the project, so choosing one brings up its words. The book file is only read.
+
+**A book folder.** If your book has a folder shared with the other Recon Towers apps (it has a file called `recon-book.json` at the top), choose **Open project** and pick that folder. This app keeps its project in the folder's `audio` folder, and finished files in `audio/export`; it asks before saving one anywhere else. While you record, the sound is written to this computer first and moved into the book folder when you stop, so a syncing drive can't get in the way. Open a book on one computer at a time.

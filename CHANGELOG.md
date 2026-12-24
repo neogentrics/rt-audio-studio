@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-24
+
+### In short
+
+- **A teleprompter** on a second screen, with your words moving as you speak.
+- **Your book, straight in.** Open a book folder or RT Story Tracker’s book file, or have a linked app send a chapter.
+- **The Recon Towers apps panel** shows what is installed, linked and out of date.
+- **Themes across apps.** Save your own theme once, and let linked apps change look together.
+
+### Added
+
+- Save your colours and font as a theme every Recon Towers app can offer, or load a theme file. With App Link on, theme, look and colour-safe can change together across linked apps that support it.
+- A linked app, such as RT Story Tracker, can send a chapter straight to the teleprompter. It is shown, not saved, and **Put away** brings the project’s own words back.
+- **Teleprompter.** Your words from a text, Markdown or Word file, large, in a window of their own or on a second screen. The page moves as you speak, waits when you stop, and goes back when you record a part again. With RT Markdown Reader installed, the same text file opens there.
+- **Marks on the page.** Mistakes marked while recording show beside the paragraph you were reading, and choosing a chapter brings up its heading.
+- **Read from your book file.** Open RT Story Tracker's encrypted book with its password, and add its chapters to the project. The password and the words are never written to disk by this app.
+- **The book folder.** Open a book's shared folder with **Open project**: this app works in its `audio` folder, records on your computer first, and asks before saving a finished file outside the folder.
+- **The first start.** A new copy asks once whether you’ve used the other apps, and opens your book folder if you have one.
+- **The Recon Towers apps panel.** A button at the end of the toolbar shows which of the other apps are linked, open or installed, with one button for each: Open, Link or Get it. It also says when one of them has a newer version.
+
 ## [1.7.0] - 2026-12-23
 
 ### In short

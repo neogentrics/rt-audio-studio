@@ -83,6 +83,13 @@ function checkDestination(project, file) {
   }
 }
 
+/** Whether a finished file would be outside the book folder a project belongs to, where the other apps won't find it. */
+const outsideBook = (project, file) => {
+  if (!project.data.book) return false;
+  const inside = path.relative(path.resolve(project.dir, '..'), path.resolve(file));
+  return inside.startsWith('..') || path.isAbsolute(inside);
+};
+
 /** A finished file being written. `finish` puts it in place, and `abort` removes what there is of it. */
 class OutputFile {
   constructor(disk, file) {
@@ -139,4 +146,4 @@ async function exportWav(disk, reader, file, { sampleRate, bits = 24, onProgress
   }
 }
 
-module.exports = { exportStream, exportWav, OutputFile, checkDestination, toBytes };
+module.exports = { exportStream, exportWav, OutputFile, checkDestination, outsideBook, toBytes };

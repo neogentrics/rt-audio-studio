@@ -10,8 +10,8 @@ const TOOLS = ['newProject', 'openProject', 'import', 'record', 'play', 'helpCen
 const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {
-  theme: 'system', surface: 'solid', crystal: false, font: 'sans', colorSafe: false, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
-  recent: [], channels: 2, exportPresets: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
+  theme: 'system', surface: 'solid', crystal: false, font: 'sans', colorSafe: false, followThemes: true, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
+  recent: [], channels: 2, exportPresets: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false }, firstStartAsked: false,
 };
 
 const RECENT = 8;
@@ -62,6 +62,7 @@ function clean(raw) {
     crystal: s.crystal === true,             // Crystal's blue version; it only shows with Crystal
     font: resolveFont(s.font),
     colorSafe: s.colorSafe === true,
+    followThemes: s.followThemes !== false,   // theme, look and colour-safe change together with linked apps
     seenVersion: /^\d+\.\d+\.\d+$/.test(s.seenVersion ?? '') ? s.seenVersion : '',   // the version last shown What's new, kept by the app only
     appLink: s.appLink === true,              // off until the person turns it on, and only ever by choosing to
     recent: recentList(s.recent),
@@ -73,6 +74,7 @@ function clean(raw) {
     tools: Array.isArray(s.tools) ? [...new Set(s.tools.filter((t) => TOOLS.includes(t)))] : [...TOOLS],
     toolNames: s.toolNames === true,
     toolSmall: s.toolSmall === true,
+    firstStartAsked: s.firstStartAsked === true,
     tutorial: {
       done: s.tutorial?.done === true,
       offered: s.tutorial?.offered === true,

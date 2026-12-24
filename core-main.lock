@@ -1,7 +1,7 @@
 {
   "source": "neogentrics/recon-core",
-  "tag": "v0.10.0",
-  "commit": "542463205b3aaf0e142a6385b412d094bf1375bb",
+  "tag": "v0.11.0",
+  "commit": "c0000bea71cfe39bec412a8ee13383320c71f8a2",
   "into": "src/main/core",
   "pieces": {
     "system-check": {
@@ -16,7 +16,24 @@
       "files": {
         "notes.js": "d9a47a6fb45b4e80baa0c66117e036758762e560a43baa28077e823a1897025c"
       }
+    },
+    "book-file": {
+      "dependencies": {},
+      "files": {
+        "book-file.js": "ed231e4be451f0717428633c11d776c48dda18b6660a85214e8aa1a413fc68b7"
+      }
+    },
+    "book-folder": {
+      "dependencies": {},
+      "files": {
+        "device-files.js": "7beea42a88b32a1a2b4e23637642f57c7f2cda129666483f695b8fd25bcb823c",
+        "finder.js": "5db9d4c7c482c5b151aa1d0ce37b82a51aab00a480c6c6fe89388367a465802b",
+        "first-start.js": "e827b481bd6ac5a62c281ceccaa1d758c7d48663b8fa7bdc64016cb53289add2",
+        "marker.js": "35b563a482d6ba3cc3a9dd52fe91aec1ecdc62acd67b20d8376966817d585840",
+        "safe-write.js": "e1c8d439f336eda68192582dd85481baf48544c2914995c716435335c35e59fa",
+        "settled-read.js": "5af06bbd9e3a677cd6586a5a6cd3f99a684a1946710263574a19ba09c455ab3f"
+      }
     }
   },
-  "hash": "2274b2dd10da065bb9630b03ed54d68e49bfffb37946cd428e3daa5f58c94a76"
+  "hash": "b3e6fe30e2f94e3d5689de8ef6e220cd6130e487659760e660742738ee7cb147"
 }

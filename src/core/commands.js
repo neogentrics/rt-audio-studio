@@ -49,6 +49,7 @@ const COMMANDS = [
   ['findPauses', 'take', 'retake.find'],
   ['setAllPauses', 'take', 'retake.setAll'],
   ['palette', 'view', 'menu.palette', 'CmdOrCtrl+K'],
+  ['prompter', 'view', 'menu.prompter'],
   null,
   ['zoomIn', 'view', 'menu.zoomIn', '+'],
   ['zoomOut', 'view', 'menu.zoomOut', '-'],

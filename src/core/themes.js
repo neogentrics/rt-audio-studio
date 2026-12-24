@@ -20,4 +20,17 @@ function resolveTheme(saved, from = list, renamed = RENAMED) {
   return found ? found.id : AUTO;
 }
 
-module.exports = { list, resolveTheme, AUTO };
+/**
+ * What a linked app's `appearance` may change here: theme, look and colour-safe, and only values this app knows, so a theme
+ * it doesn't have leaves its own as it is.
+ */
+function followed({ theme, surface, crystal, colorSafe } = {}, looks = []) {
+  const changes = {};
+  if (theme === AUTO || list.themes.some((one) => one.id === theme)) changes.theme = theme;
+  if (looks.includes(surface)) changes.surface = surface;
+  if (typeof crystal === 'boolean') changes.crystal = crystal;
+  if (typeof colorSafe === 'boolean') changes.colorSafe = colorSafe;
+  return changes;
+}
+
+module.exports = { list, resolveTheme, followed, AUTO };

@@ -20,8 +20,8 @@ class RecordSession {
     this.reserve = reserve;
     if (this.lowOnSpace()) throw new Error('There isn’t enough free space on this disk to start a take.');
     this.take = project.addTake({ sampleRate, channels, device, source, parent, label, now: new Date(now()) });
-    this.writer = new TakeWriter({ disk: this.disk, dir: project.takesDir, name: this.take.base, sampleRate, channels, flushSeconds: FLUSH_SECONDS, partSeconds });
-    this.cacheFile = path.join(project.dir, 'cache', `${this.take.base}.peaks`);
+    this.writer = new TakeWriter({ disk: this.disk, dir: project.recordDir, name: this.take.base, sampleRate, channels, flushSeconds: FLUSH_SECONDS, partSeconds });
+    this.cacheFile = path.join(project.cacheDir, `${this.take.base}.peaks`);
     this.cache = null;
     this.cacheLost = false;
     try { this.cache = this.disk.open(this.cacheFile, { create: true }); } catch { this.cacheLost = true; }
@@ -38,7 +38,7 @@ class RecordSession {
     this.done = null;
   }
 
-  free() { return this.disk.freeBytes(this.project.dir); }
+  free() { return this.disk.freeBytes(this.project.recordDir); }
 
   lowOnSpace() {
     const free = this.free();

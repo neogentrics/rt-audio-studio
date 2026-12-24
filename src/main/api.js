@@ -1,6 +1,7 @@
 'use strict';
 // What the window can ask for. No Electron in here: the dialogs, the way to send to the window and the way to keep
 // the computer awake are handed in. The window never names a file: every path comes from a dialog or the project.
+const fs = require('node:fs');
 const path = require('node:path');
 const { Disk } = require('../core/disk');
 const { Project, syncedFolder, fileLabel, recordStyle, purposeOf, RECORD_STYLES, PURPOSES } = require('../core/project');
@@ -12,6 +13,12 @@ const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pause
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const presets = require('../core/presets');
+const script = require('../core/script');
+const bookwords = require('../core/bookwords');
+const bookFolder = require('./core/book-folder/finder');
+const { readSettled } = require('./core/book-folder/settled-read');
+const { ensureFolder } = require('./core/book-folder/safe-write');
+const { MARKER_NAME } = require('./core/book-folder/marker');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
@@ -21,7 +28,7 @@ const { FileMeasure, mp3Info, judgeBook } = require('../core/store-check');
 const words = require('../core/words');
 const { M4bWriter, MAX_CHAPTERS } = require('../core/m4b');
 const M4B_KBPS = [96, 128, 160, 192];
-const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
+const { exportStream, exportWav, OutputFile, checkDestination, outsideBook } = require('../core/export');
 const { measure, InputCheck, LevelTotal, QUIET_DB: SPEECH_DB } = require('../core/levels');
 const practiceBook = require('../core/practice');
 const shows = require('../core/show');
@@ -45,7 +52,8 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, draftsDir = null, platform = process.platform }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform }) {
+  Project.scratchRoot = scratchDir;
   const drafts = draftsDir ? createDrafts({ disk, folder: draftsDir }) : null;
   // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
   const audiobooks = platform === 'win32' || platform === 'darwin';
@@ -135,7 +143,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         notes: marker.kind === 'episode' ? marker.data.notes : '',
         channels,
         dir: project.dir,
-        synced: syncedFolder(project.dir),
+        // A book folder is recorded on this computer first, so a syncing drive can't get in a take's way.
+        synced: project.data.book ? null : syncedFolder(project.dir),
         roomTone: !!project.data.roomTone,
         chapters,
         credits: { opening: shown.get('opening') ?? null, closing: shown.get('closing') ?? null },
@@ -182,7 +191,53 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     gains.clear();
     for (const done of finishedPeaks.values()) done.cache.close();
     finishedPeaks.clear();
+    if (project) sent = null;
     project = null;
+    unlocked = null;
+  }
+
+  // A document a linked app sent for the teleprompter. It is held here and never written down: the sender has it.
+  let sent = null;
+  const NOT_LOCAL = 'Send a text or Markdown file that’s on this computer';
+
+  // ---- A book file, unlocked (v1.8): the password and the words are held here, in memory, and nowhere else ----
+
+  const NO_READER = 'RT Markdown Reader can’t open these words';
+  const reader = () => installedApps().find((a) => a.id === 'rt-markdown-reader');
+  const readable = (kept) => (kept?.from && /\.(md|txt)$/i.test(kept.from) && disk.exists(kept.from) ? kept.from : null);
+
+  let unlocked = null;          // { dir, source, password, until, stamp, words }
+
+  /** A file from the book folder, whole: never one still changing, and never a cloud placeholder. */
+  async function settled(file) {
+    const got = await readSettled(file);
+    if (got.state === 'ready') return got.data;
+    throw new Error(got.state === 'missing' ? 'The book file isn’t there any more' : 'The book file is still syncing. Try again in a moment.');
+  }
+
+  const stampOf = (file) => { try { const s = fs.statSync(file); return `${s.size}:${s.mtimeMs}`; } catch { return null; } };
+
+  /** The book's words if it's unlocked for this project and still in time, read again when the file has changed. */
+  async function unlockedWords(source) {
+    if (!unlocked || unlocked.dir !== project?.dir || unlocked.source !== source) return null;
+    if (unlocked.until !== null && Date.now() >= unlocked.until) { unlocked = null; return null; }
+    const stamp = stampOf(source);
+    if (stamp && stamp !== unlocked.stamp) {
+      const held = unlocked;
+      try {
+        const words = await bookwords.open(await settled(source), held.password);
+        Object.assign(held, { words, stamp });
+      } catch (err) { console.error(err.message); }     // the words in hand are kept until the new file can be read
+    }
+    return unlocked?.words ?? null;
+  }
+
+  const sameName = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  /** The book's chapters that the project doesn't have yet. */
+  function newChapters(words) {
+    let have;
+    try { have = new Set(Book.load(disk, project).chapters.map((c) => sameName(c.name))); } catch { return []; }
+    return words.chapters.filter((name) => !have.has(sameName(name)));
   }
 
   /** Make the project in hand the open one, and put it first among the recent ones. */
@@ -191,6 +246,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     project = next;
     // From here, what's in its files is remembered, so that a change made outside the app isn't written over unseen.
     disk.guard(next.dir);
+    // Anything recorded here that didn't reach the book folder last time goes in now.
+    if (next.scratch) next.bringIn().catch((err) => console.error(err.message));
     try { disk.readFile(path.join(next.dir, 'project.json')); } catch (err) { console.error(err.message); }
     try { recent.add({ dir: next.dir, name: next.data.name }); } catch (err) { console.error(err.message); }
     let typed = {};
@@ -222,7 +279,35 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     if (kind === 'new' && purpose === 'podcast') return showNew();
     const dir = await choose(kind);
     if (!dir) return null;
+    if (kind === 'open' && disk.exists(path.join(dir, MARKER_NAME))) return openBook(dir);
     return adopt(kind === 'new' ? Project.create(disk, dir, { purpose }) : Project.open(disk, dir));
+  }
+
+  /** A book folder (v1.8): this app's project is its audio/ folder, made the first time, and nothing is written outside it. */
+  async function openBook(dir) {
+    const found = await bookFolder.findBookFolder(dir);
+    if (!found.ok) {
+      if (found.reason === 'too_new') throw new Error('Update this app to open this book folder');
+      throw new Error(['syncing', 'changing'].includes(found.reason) ? 'The book folder is still syncing. Try again in a moment.' : 'That book folder can’t be read');
+    }
+    const audio = found.folders.audio.name;
+    await ensureFolder(found.dir, audio);          // refuses a link that leads out of the book folder
+    const home = path.join(found.dir, audio);
+    const file = path.join(home, 'project.json');
+    let next;
+    if (disk.exists(file)) {
+      await settled(file);
+      next = Project.open(disk, home);
+      if (!next.data.book) { next.data.book = { id: found.marker.bookId }; next.save(); disk.mkdir(next.exportsDir); }
+    } else {
+      next = Project.createInBook(disk, home, { name: found.marker.title, bookId: found.marker.bookId });
+    }
+    idle();
+    const result = adopt(next);
+    // The words come from the book file, when there is one and the project has none yet.
+    const sealed = path.join(found.dir, found.folders.story.name, 'book.rtbook');
+    if (!script.load(disk, next) && disk.exists(sealed)) script.save(disk, next, { title: found.marker.title, blocks: [], source: sealed });
+    return result;
   }
 
   /** A new show: a project that new episodes are made from. */
@@ -302,7 +387,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   async function peaksFor(source, reader) {
     let built = finishedPeaks.get(source);
     if (!built) {
-      built = await buildPeaks(disk, reader, path.join(project.dir, 'cache', `${project.take(source).base}.peaks`));
+      built = await buildPeaks(disk, reader, path.join(project.cacheDir, `${project.take(source).base}.peaks`));
       finishedPeaks.set(source, built);
     }
     return built.peaks;
@@ -639,10 +724,14 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       }
       // Room tone heard on the way into a take is only kept if the room really was quiet.
       recording = { session: s, release: keepAwake(), chunks: 0, chapter: retakeOf || room || first ? null : chapter, hush: room && quietRoom ? { peakDb: -Infinity } : null };
-      return { name: s.take.name };
+      return { name: s.take.name, id: s.take.id };
     },
     recMark: () => (recording ? recording.session.mark() : 0),
-    recStop: (why) => finishRecording(why ? { reason: String(why.reason), message: String(why.message) } : null),
+    recStop(why) {
+      const p = project;
+      const done = finishRecording(why ? { reason: String(why.reason), message: String(why.message) } : null);
+      return p?.scratch ? p.bringIn().then(() => done) : done;
+    },
 
     async takeOpen(id) {
       closePlaying();
@@ -877,10 +966,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const p = needProject();
       const take = takeOf(id);
       const rate = checkFormat({ format, bits, kbps }, sampleRate || take.sampleRate);
-      const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: path.join(p.dir, 'exports') });
+      const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: p.exportsDir });
       if (!file) return null;
       idle();
       checkDestination(p, file);
+      if (outsideBook(p, file) && !(await choose('outside'))) return null;
       const edited = editedFor(id);
       let reader;
       try {
@@ -908,10 +998,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const rate = checkFormat({ format, bits, kbps }, sampleRate || book.takeOf(first.id).sampleRate);
       const details = book.details;
       if (format === 'mp3' && episodes.sectionsOf(book).length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
-      const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: path.join(p.dir, 'exports') });
+      const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: p.exportsDir });
       if (!file) return null;
       idle();
       checkDestination(p, file);
+      if (outsideBook(p, file) && !(await choose('outside'))) return null;
       const show = shows.kindOf(disk, p.dir).data;
       const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music });
       const after = () => {
@@ -939,7 +1030,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (![head, tail].every((s) => Number.isFinite(s) && s >= 0 && s <= 5)) throw new Error('Room tone at the ends of a file is from 0 to 5 seconds');
       const files = chapterFiles(book, { names, extension: format });
       if ((head || tail) && !p.data.roomTone) throw new Error('Record room tone first');
-      const chosen = await choose('folder', { folder: path.join(p.dir, 'exports') });
+      const chosen = await choose('folder', { folder: p.exportsDir });
       if (!chosen) return null;
       idle();
       const stem = `${safeName(book.details.title)} - ${safeName(names.folder)}`;
@@ -947,6 +1038,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       // Never into a folder that already has things in it.
       for (let n = 2; disk.exists(folder) && disk.list(folder).length; n++) folder = path.join(chosen, `${stem} (${n})`);
       checkDestination(p, path.join(folder, 'x'));
+      if (outsideBook(p, folder) && !(await choose('outside'))) return null;
       disk.mkdir(folder);
       const items = files.map((f) => ({ ...f }));
       if (sample) items.push({ id: 'sample', name: names.sample, file: sampleFile(names.sample, format) });
@@ -978,7 +1070,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     async checkStart() {
       idle();
       const p = needProject();
-      const folder = await choose('check', { folder: path.join(p.dir, 'exports') });
+      const folder = await choose('check', { folder: p.exportsDir });
       if (!folder) return null;
       idle();
       const files = disk.list(folder).filter((n) => /\.(mp3|wav|flac|m4a|m4b|aac|ogg)$/i.test(n) && !n.startsWith('.'))
@@ -1061,10 +1153,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (channels.size !== 1) throw new Error('The audiobook file needs every recording in mono, or every one in stereo');
       const seconds = sections.reduce((n, s) => n + head + tail + book.section(s.id).clips.reduce((m, k) => m + book.seconds(k.id), 0), 0);
       const details = book.details;
-      const file = await choose('export', { name: safeName(details.title), extensions: ['m4b'], folder: path.join(p.dir, 'exports') });
+      const file = await choose('export', { name: safeName(details.title), extensions: ['m4b'], folder: p.exportsDir });
       if (!file) return null;
       idle();
       checkDestination(p, file);
+      if (outsideBook(p, file) && !(await choose('outside'))) return null;
       audiobook = {
         file, sections, head, tail, sampleRate, kbps, channels: [...channels][0], details, cover: coverOf(book),
         expected: seconds * sampleRate, index: 0, reader: null, stream: null, starts: [], frames: 0, out: null, writer: null,
@@ -1150,6 +1243,105 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     exportAbort: endExport,
 
     /** Choose a file, and copy it untouched into imported/. */
+    /** The teleprompter's words: the project's own copy, or null, and which project they're of. */
+    async scriptGet() {
+      const dir = project?.dir ?? null;
+      if (sent) return { dir, script: { title: sent.title, blocks: sent.blocks, read: {} }, sent: sent.from };
+      const kept = project ? script.load(disk, project) : null;
+      if (!kept?.source) return { dir, script: kept, reader: !!(readable(kept) && reader()) };
+      const words = await unlockedWords(kept.source);
+      if (!words) return { dir, script: { title: kept.title, blocks: [], read: kept.read, locked: true } };
+      return { dir, script: { title: words.title || kept.title, blocks: words.blocks, read: kept.read, book: true, until: unlocked.until, toAdd: newChapters(words).length } };
+    },
+    /** Open the project's book file with its password. `keep`: until the project is closed, an hour, or the rest of the day. */
+    async scriptUnlock({ password, keep } = {}) {
+      const p = needProject();
+      const kept = script.load(disk, p);
+      if (!kept?.source) throw new Error(bookwords.NOT_A_BOOK);
+      const stamp = stampOf(kept.source);
+      const words = await bookwords.open(await settled(kept.source), password);
+      if (needProject() !== p) return false;
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      const until = keep === 'hour' ? Date.now() + 3600000 : keep === 'day' ? midnight.getTime() : null;
+      unlocked = { dir: p.dir, source: kept.source, password: String(password), until, stamp, words };
+      return true;
+    },
+    /** Add the book's chapters that aren't in the project yet, in the book's order. */
+    async scriptChapters() {
+      idle();
+      const p = needProject();
+      const kept = script.load(disk, p);
+      const words = kept?.source ? await unlockedWords(kept.source) : null;
+      if (words) {
+        const book = Book.load(disk, p);
+        for (const name of newChapters(words)) book.addChapter(name);
+      }
+      return state();
+    },
+    /** Where the teleprompter was through a take. Nothing of the take is changed. */
+    scriptTrace({ take, samples } = {}) {
+      if (!sent && project && project.data.takes.some((one) => one.id === take)) script.keepTrace(disk, project, take, samples);
+    },
+    /** What a linked app sent: { from, name, text } or { from, path }. Refused while recording or exporting. */
+    scriptReceive({ from, name = '', text, path: file } = {}) {
+      try { idle(); } catch (err) { throw Object.assign(err, { code: 'busy' }); }
+      let words;
+      if (typeof file === 'string') {
+        // Never a file on another computer, and only the two formats this app says it takes.
+        if (!path.isAbsolute(file) || /^[\\/]{2}/.test(file) || !/\.(md|txt)$/i.test(file) || !disk.exists(file)) throw new Error(NOT_LOCAL);
+        words = script.read(path.basename(file), disk.readFile(file));
+      } else {
+        const given = String(name).replace(/[\u0000-\u001f\u007f\\/]+/g, ' ').trim();
+        const stem = given.replace(/\.(md|txt)$/i, '') || String(from);
+        words = script.read(`${stem}.${/\.txt$/i.test(given) ? 'txt' : 'md'}`, Buffer.from(String(text ?? ''), 'utf8'));
+      }
+      sent = { ...words, from: String(from) };
+    },
+    /** Put the sent words away, and show the project's own again. */
+    scriptSentDone() {
+      sent = null;
+    },
+
+    /** Choose a text, Markdown or Word file, and keep its words in the project. The file itself is only read. */
+    async scriptPick() {
+      idle();
+      const p = needProject();
+      let picked = await choose('script', { extensions: [...script.EXTENSIONS, 'rtbook', 'json'] });
+      if (!picked) return null;
+      idle();
+      if (needProject() !== p) return null;
+      // A book folder's marker leads to the book inside it.
+      if (path.basename(picked).toLowerCase() === 'recon-book.json') {
+        const found = await bookFolder.findBookFolder(path.dirname(picked));
+        if (!found.ok) throw new Error('That book folder can’t be read');
+        picked = path.join(found.dir, found.folders.story.name, 'book.rtbook');
+        if (!disk.exists(picked)) throw new Error('That book folder has no book file in it yet');
+      }
+      if (path.extname(picked).toLowerCase() === '.rtbook') {
+        if (disk.size(picked) > bookwords.MOST_BYTES || !bookwords.isSealed(await settled(picked))) throw new Error(bookwords.NOT_A_BOOK);
+        unlocked = null;
+        // Only where the book is goes into the project: nothing from inside it.
+        const kept = { title: path.basename(path.dirname(path.dirname(picked))), blocks: [], source: picked };
+        script.save(disk, p, kept);
+        sent = null;
+        return kept;
+      }
+      const words = script.read(path.basename(picked), disk.readFile(picked));
+      script.save(disk, p, { ...words, from: picked });
+      sent = null;
+      return words;
+    },
+
+    /** Show the text file in RT Markdown Reader. Never a book file: its words aren't written anywhere. */
+    async scriptInReader() {
+      const p = needProject();
+      const app = reader();
+      const from = readable(script.load(disk, p));
+      if (!app || !from) throw new Error(NO_READER);
+      await launchApp(app.launch, from);
+    },
+
     async importPick() {
       idle();
       const p = needProject();

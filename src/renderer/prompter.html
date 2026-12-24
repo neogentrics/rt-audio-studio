@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RT Audio Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="prompter.css">
+</head>
+<body>
+<div id="bar" role="toolbar">
+  <button id="open" data-t="prompter.open" data-t-title="prompter.openTip"></button>
+  <button id="smaller" data-t-label="prompter.smaller" data-t-title="prompter.smaller">A−</button>
+  <button id="bigger" data-t-label="prompter.bigger" data-t-title="prompter.bigger">A+</button>
+  <button id="slower" data-t="prompter.slower" data-t-title="prompter.speedTip"></button>
+  <button id="faster" data-t="prompter.faster" data-t-title="prompter.speedTip"></button>
+  <button id="scroll" data-t-title="prompter.scrollTip" aria-pressed="false" data-t="prompter.scroll"></button>
+  <button id="mirror" data-t="prompter.mirror" data-t-title="prompter.mirrorTip" aria-pressed="false"></button>
+  <button id="addChapters" data-t="prompter.addChapters" data-t-title="prompter.addChaptersTip" hidden></button>
+  <button id="inReader" data-t="prompter.inReader" data-t-title="prompter.inReaderTip" hidden></button>
+  <span id="sent" hidden></span>
+  <button id="sentDone" data-t="prompter.sentDone" data-t-title="prompter.sentDoneTip" hidden></button>
+  <span id="state" role="status" aria-live="polite"></span>
+  <button id="close" data-t="prompter.close"></button>
+</div>
+<form id="unlock" hidden>
+  <h2 data-t="prompter.locked"></h2>
+  <label><span data-t="prompter.password"></span> <input id="password" type="password" autocomplete="off" required></label>
+  <label><span data-t="prompter.keep"></span> <select id="keep">
+    <option value="book" data-t="prompter.keepBook"></option>
+    <option value="hour" data-t="prompter.keepHour"></option>
+    <option value="day" data-t="prompter.keepDay"></option>
+  </select></label>
+  <button id="unlockNow" data-t="prompter.unlock"></button>
+  <p data-t="prompter.lockedNote"></p>
+</form>
+<main id="page" tabindex="0" data-t-label="prompter.words"></main>
+<script src="words.js"></script>
+<script src="follow.js"></script>
+<script src="prompter.js"></script>
+</body>
+</html>

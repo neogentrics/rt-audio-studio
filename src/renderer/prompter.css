@@ -1,0 +1,21 @@
+/* The teleprompter: large white words on black, the usual for reading aloud from a screen. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; font-family: system-ui, sans-serif; }
+body { display: flex; flex-direction: column; }
+#bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #161616; border-bottom: 1px solid #555; font-size: 15px; }
+#bar button { font: inherit; color: #fff; background: #2b2b2b; border: 1px solid #8a8a8a; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+#bar button[aria-pressed="true"] { background: #fff; color: #000; }
+button:focus-visible, main:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
+#state { flex: 1; color: #cfcfcf; }
+#page { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8vw; line-height: 1.5; scrollbar-color: #555 #000; }
+/* Room above the first words and below the last, so any line can be brought to the reading height. */
+#page::before { content: ''; display: block; height: 30vh; }
+#page::after { content: ''; display: block; height: 65vh; }
+#page .marked { border-left: 6px solid #ff8a65; margin-left: -20px; padding-left: 14px; }
+[hidden] { display: none !important; }
+#unlock { margin: 8vh auto; padding: 0 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; max-width: 460px; font-size: 18px; line-height: 1.4; }
+#unlock h2 { margin: 0; font-size: 26px; color: #ffd54a; }
+#unlock input, #unlock select { font: inherit; padding: 8px 10px; background: #111; color: #fff; border: 1px solid #888; border-radius: 6px; }
+#page h2 { font-size: 0.8em; color: #ffd54a; margin: 1.6em 0 0.4em; }
+#page p { margin: 0 0 0.8em; }
+#page .empty { color: #cfcfcf; font-size: 20px; }
+#page.mirror { transform: scaleX(-1); }

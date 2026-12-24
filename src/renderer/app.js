@@ -53,8 +53,10 @@
   let shownKind = 'none';
 
   function showProject(state) {
-    if (state.project?.dir !== project?.dir) { acx = null; $('acxState').textContent = ''; }
+    const moved = state.project?.dir !== project?.dir;
+    if (moved) { acx = null; $('acxState').textContent = ''; }
     project = state.project;
+    if (moved) follow('idle', null, 0);
     $('workspace').hidden = !project;
     // The page says whether a project is open; the toolbar and the start buttons follow it (style.css).
     document.body.dataset.project = project ? 'open' : 'none';
@@ -182,13 +184,22 @@
   // the recording is as it arrives.
   let room = window.createRoomMeter();
   try { $('cancelNoise').checked = localStorage.getItem('rtas-cancel-noise') === 'on'; } catch { /* off, as at first */ }
+  $('openPrompter').addEventListener('click', () => rt.prompterOpen().catch(fail));
   $('cancelNoise').addEventListener('change', () => {
     room = window.createRoomMeter();
     $('speaking').textContent = '';
     try { localStorage.setItem('rtas-cancel-noise', $('cancelNoise').checked ? 'on' : 'off'); } catch { /* chosen for now */ }
   });
 
+  // The teleprompter follows: the page moves while the voice is heard, and goes back when the take does.
+  let followRoom = window.createRoomMeter();
+  let told = 0;
+  let heardVoice = false;
+  let recordingId = null;
+  const follow = (mode, takeId, at, moving = false, more = {}) => rt.follow({ mode, take: takeId, at, moving, dir: project?.dir ?? null, chapter: project?.chapters.find((c) => c.id === chapterId)?.name ?? null, ...more });
+
   function showLevel(piece) {
+    heardVoice = followRoom.add(piece.rmsDb, performance.now()) !== 'rest';
     const clipped = piece.clipped >= 2;
     const heardAs = $('cancelNoise').checked && !clipped ? room.add(piece.rmsDb, performance.now()) : 'voice';
     const asked = heardAs === 'unsure' ? t('record.speaking') : '';
@@ -438,6 +449,7 @@
       const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, quietRoom: !!what?.then, chapter: chapterId, again: what?.again?.id });
       job = what && { ...what, from };
       recording = true;
+      recordingId = r.id;
       say(job?.then ? t('record.countdown', { n: ROOM_SECONDS }) : job?.room ? t('retake.roomQuiet') : job?.again ? t('project.recordingAgain', { name: job.again.name }) : t('record.recording', { name: r.name }));
       $('micOff').hidden = true;
       $('whileRecording').hidden = !!job?.room;
@@ -465,6 +477,7 @@
     try {
       if (!why || why.reason !== 'mic-gone') await mic?.flush();
       recording = false;
+      follow('idle', null, 0);
       const r = await rt.recStop(why);
       showReady();
       document.body.classList.remove('recording');
@@ -518,6 +531,8 @@
   rt.onRecStatus((s) => {
     if (!recording) return;
     showLevel(s);
+    // A retake goes on from where it starts in the take it retakes, so the page goes back there.
+    if (!job?.room) follow('record', job?.retake?.parent ?? recordingId, (job?.retake ? job.retake.at / (take?.sampleRate || 1) : 0) + s.seconds, heardVoice);
     const left = s.secondsLeft === null ? '' : s.secondsLeft > 36000 ? t('record.roomLong') : t('record.room', { time: clock(s.secondsLeft) });
     $('recordTime').textContent = `● ${clock(s.seconds)}${left}${s.late ? t('record.late', { n: s.late }) : ''}`;
     const warning = s.spaceWarning ? t('record.diskWarning') : '';
@@ -581,6 +596,11 @@
     if (!take || !player) return;
     const at = player.position();
     const seconds = at / take.sampleRate;
+    // Only a place the person has moved to: a take just opened sits at its start, and the page stays where the reading got to.
+    if (!recording && ((force && at > 0) || (player.playing && performance.now() - told > 200))) {
+      told = performance.now();
+      follow('play', take.id, seconds);
+    }
     const total = take.frames / take.sampleRate;
     const text = t('listen.position', { at: clock(seconds, true), total: clock(total, true) });
     $('position').textContent = text;
@@ -904,6 +924,7 @@
     const into = ['audiobook', 'podcast'].includes(project?.purpose) && project.chapters.length > 0;
     $('recordInto').hidden = !into && !chapter;
     $('recordInto').textContent = chapter ? t('workas.into', { name: isCredits(chapter) ? t(`book.${chapter.id}`) : chapter.name }) : into ? t('workas.noInto') : '';
+    if (!recording && chapter) follow('marks', null, 0);
     const index = project?.chapters.indexOf(chapter) ?? -1;
     $('chapterTools').hidden = !chapter;
     // Chapter by chapter, a take is named for the chosen chapter: with none chosen, say so before it's recorded.
@@ -1512,6 +1533,8 @@
       b.dataset.using = r.using;
       return item(b);
     }));
+    // Marks not yet ticked, beside the words in the teleprompter.
+    follow('marks', take.id, 0, false, { marks: take.marks.filter((m) => !m.done && m.at !== null).map((m) => m.at / take.sampleRate) });
     $('todoTitle').hidden = !take.marks.length;
     $('todo').replaceChildren(...take.marks.map((m, i) => {
       const go = press2(m.at === null ? t('retake.markCut') : t('retake.markAt', { at: where(m.at) }), () => seek(m.at));
@@ -1984,6 +2007,11 @@
     rt.outsideSeen(list.map((one) => one.copy));
   }
   rt.onOutside((one) => showOutside([one]));
+  // The teleprompter asks for the book's chapters to be added to the project.
+  rt.onAsk(async (what) => {
+    if (what !== 'chapters' || !project || recording || changing || editing) return;
+    try { showProject(await rt.scriptChapters()); } catch (err) { fail(err); }
+  });
   $('outsideOk').addEventListener('click', () => { changedOutside.length = 0; $('outsideNotice').hidden = true; });
 
   // However the window is closed, or the app quit, it goes only when what was typed is saved.
@@ -2380,6 +2408,7 @@
     recipeApplyAll: () => applyRecipe(true),
     recipeDelete: () => { if (take) { $('recipeDelete').focus(); deleteRecipe(); } },
     copyInput: copyInputDetails,
+    prompter: () => $('openPrompter').click(),
     fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
   $('smartGet').addEventListener('click', () => askSmart(true));
@@ -2395,6 +2424,7 @@
 
   window.studio = {
     commands,
+    openFolder: () => switchProject(rt.openProject).catch(fail),
     ownExportPresets(list) {
       ownExports = list;
       showExportPresets();

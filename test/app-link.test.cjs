@@ -49,7 +49,7 @@ test('App Link on: it listens and says how to reach it, and off closes the socke
   assert.strictEqual(info.endpoint, endpointFor(a.dataDir));
   assert.ok(await reachable(info.endpoint));
   const hello = await call(info.endpoint, 'hello', {});
-  assert.deepStrictEqual(hello, { protocol: 1, minProtocol: 1, app: 'rt-audio-studio', name: 'RT Audio Studio', version: '1.5.0', accepts: [] });
+  assert.deepStrictEqual(hello, { protocol: 1, minProtocol: 1, app: 'rt-audio-studio', name: 'RT Audio Studio', version: '1.5.0', accepts: ['markdown', 'text'], kinds: ['chapter'] });
   // A connection that's open when the switch goes off doesn't carry on.
   const open = net.connect(info.endpoint);
   await new Promise((resolve) => open.on('connect', resolve));
@@ -71,7 +71,7 @@ test('linking: the person’s yes makes a key, every later request needs it, and
   const { key, app, name } = await call(endpoint, 'pair', PEER);
   assert.match(key, /^[0-9a-f]{64}$/);
   assert.deepStrictEqual([app, name, asked], ['rt-audio-studio', 'RT Audio Studio', [{ id: 'rt-story-tracker', name: 'RT Story Tracker' }]]);
-  // This app takes no document yet, and says so only to an app that's linked.
+  // An app that has nowhere to show a document takes none, and says so only to an app that's linked.
   assert.strictEqual(await refused(call(endpoint, 'open_document', { app: PEER.app, key: 'f'.repeat(64), text: 'hi' })), 'not_linked');
   assert.strictEqual(await refused(call(endpoint, 'open_document', { app: PEER.app, key, text: 'hi' })), 'not_allowed');
   assert.strictEqual(await refused(call(endpoint, 'open_document', { app: PEER.app, key, path: '/etc/passwd' })), 'not_allowed');
@@ -238,4 +238,36 @@ test('the switch survives a restart: it starts again only because the person tur
   const again = running(fresh(), []);
   await again.linking.start();
   assert.strictEqual(again.linking.link.running, false, 'a copy that was never switched on stays off');
+});
+
+test('a linked app’s document is handed on, with its kind only where the app does something with it', async () => {
+  const root = fresh();
+  const a = appIn(root);
+  const got = [];
+  a.link.open = async (document) => {
+    if (document.text === '') throw new Error('There are no words in that file');
+    if (document.text === 'later') throw Object.assign(new Error('Stop recording first'), { code: 'busy' });
+    got.push(document);
+  };
+  await a.link.start();
+  const { endpoint } = JSON.parse(fs.readFileSync(a.file, 'utf8'));
+  const { key } = await call(endpoint, 'pair', PEER);
+  const send = (params) => call(endpoint, 'open_document', { app: PEER.app, key, ...params });
+  assert.strictEqual(await refused(call(endpoint, 'open_document', { app: PEER.app, key: 'f'.repeat(64), text: 'hi' })), 'not_linked');
+  assert.deepStrictEqual(await send({ name: 'Chapter 2.md', text: 'Words', kind: 'chapter' }), { opened: true });
+  assert.deepStrictEqual(await send({ path: '/books/one.md', kind: 'research' }), { opened: true });
+  assert.deepStrictEqual(got, [{ from: 'RT Story Tracker', text: 'Words', name: 'Chapter 2.md', kind: 'chapter' }, { from: 'RT Story Tracker', path: '/books/one.md' }]);
+  assert.strictEqual(await refused(send({})), 'bad_request');
+  assert.strictEqual(await refused(send({ text: '' })), 'bad_request');
+  assert.strictEqual(await refused(send({ text: 'later' })), 'busy');
+  await a.link.stop();
+});
+
+test('README lists the kinds hello announces', async () => {
+  const a = appIn(fresh());
+  const { kinds, accepts } = a.link.handle('hello');
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const said = /hello` says it takes (.+) documents, with the kinds? (.+)\./.exec(readme);
+  const named = (text) => [...text.matchAll(/`([a-z]+)`/g)].map((m) => m[1]);
+  assert.deepStrictEqual([named(said[1]), named(said[2])], [accepts, kinds]);
 });

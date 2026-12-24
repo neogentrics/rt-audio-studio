@@ -2,7 +2,8 @@
 // RT Audio Studio, v1.0 slice 1: projects, recording, listening back, finished files and bringing audio in.
 // This process owns the disk and the numbers. The window owns the microphone, the speakers and the two encoders.
 const path = require('node:path');
-const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, session, shell, systemPreferences } = require('electron');
+const { spawn } = require('node:child_process');
+const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require('electron');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
 const { readGuides } = require('../core/guides');
@@ -10,12 +11,16 @@ const installed = require('../core/installed');
 const { checkForUpdate, RELEASES_PAGE, REPOSITORY } = require('../core/update');
 const { createUpdater, canSelfUpdate } = require('./updater');
 const { createLinking, linkAllFrom } = require('./link');
+const appsPanel = require('../core/apps-panel');
+const versions = require('../core/versions');
+const { appById } = require('../core/suite-apps');
 const api = require('./api');
 const words = require('../core/words');
 const { Settings, remembered } = require('../core/settings');
 const { due: whatsNewDue } = require('./core/whats-new-notes/notes');
 const { COMMANDS, CHOICES, menuTemplate, forProject, withUpdate, named, themeGroups } = require('../core/commands');
-const { list: themeList } = require('../core/themes');
+const { list: themeList, followed } = require('../core/themes');
+const sharedThemes = require('../core/shared-themes');
 const { list: lookList } = require('../core/looks');
 const { list: fontList } = require('../core/fonts');
 const effects = require('../core/effects');
@@ -53,6 +58,7 @@ const FILES = new Map([
   ['/app.js', path.join(RENDERER, 'app.js')],
   ['/compare.js', path.join(RENDERER, 'compare.js')],
   ['/room-meter.js', path.join(RENDERER, 'room-meter.js')],
+  ...['prompter.html', 'prompter.css', 'prompter.js', 'follow.js'].map((name) => [`/${name}`, path.join(RENDERER, name)]),
   ['/audio.js', path.join(RENDERER, 'audio.js')],
   ['/media.js', path.join(RENDERER, 'media.js')],
   ['/mic-worklet.js', path.join(RENDERER, 'mic-worklet.js')],
@@ -60,6 +66,7 @@ const FILES = new Map([
   ['/explain.js', path.join(RENDERER, 'explain.js')],
   ['/ui.js', path.join(RENDERER, 'ui.js')],
   ['/look-parts.js', path.join(RENDERER, 'look-parts.js')],
+  ['/apps.js', path.join(RENDERER, 'apps.js')],
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/tabs.js', path.join(RENDERER, 'tabs.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
@@ -94,9 +101,10 @@ function chooser() {
   return async (kind, { name = '', extensions = [], folder = '' } = {}) => {
     if (testDir) {
       const fs = require('node:fs');
-      if (kind === 'import' || kind === 'cover' || kind === 'check') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
+      if (kind === 'import' || kind === 'cover' || kind === 'check' || kind === 'script' || kind === 'theme') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
       if (kind === 'folder') return testDir;
+      if (kind === 'outside') return fs.existsSync(path.join(testDir, 'outside-yes.txt'));
       if (kind === 'newShow' || kind === 'show') return path.join(testDir, 'Show.rtshow');
       if (kind === 'newEpisode') return path.join(testDir, 'Episode.rtaudio');
       return path.join(testDir, 'Test.rtaudio');
@@ -132,8 +140,19 @@ function chooser() {
       const picked = await dialog.showOpenDialog(win, { title: 'Choose a cover picture', properties: ['openFile'], filters: [{ name: 'Picture', extensions }] });
       return picked.canceled ? null : picked.filePaths[0];
     }
+    if (kind === 'outside') {
+      // The warning every Recon Towers app gives before a file is saved where the others won't find it.
+      const r = await dialog.showMessageBox(win, { type: 'warning', message: 'Save outside the book folder?', detail: 'If you keep it outside this folder, these apps won\u2019t be able to track it.', buttons: ['Save it there', 'Cancel'], defaultId: 1, cancelId: 1 });
+      return r.response === 0;
+    }
+    if (kind === 'script') {
+      // Asked from the teleprompter's window, the dialog opens on that screen.
+      const picked = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() ?? win, { title: 'Words for the teleprompter', properties: ['openFile'], filters: [{ name: 'Text, Markdown, Word or a book', extensions }] });
+      return picked.canceled ? null : picked.filePaths[0];
+    }
     const r = await dialog.showOpenDialog(win, kind === 'open'
       ? { title: 'Open a project', properties: ['openDirectory'] }
+      : kind === 'theme' ? { title: 'Load a theme file', properties: ['openFile'], filters: [{ name: 'Theme', extensions }] }
       : { title: 'Bring in audio', properties: ['openFile'], filters: [{ name: 'Audio', extensions }] });
     return r.canceled ? null : r.filePaths[0];
   };
@@ -153,6 +172,18 @@ function sayInstalled() {
   const shared = sharedDir();
   const launch = underTest || installed.launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE, portable: process.env.PORTABLE_EXECUTABLE_FILE });
   try { installed.writeInstalled(api.disk, shared, { version: app.getVersion(), launch }); } catch (err) { console.error(err.message); }
+}
+
+/** Start another of the suite's apps with one file. A Mac's launch path is the .app, which `open` starts. */
+async function openWith(program, file = null) {
+  if (testDir) { require('node:fs').writeFileSync(path.join(testDir, 'launched.json'), JSON.stringify([program, file])); return; }
+  const files = file ? [file] : [];
+  const [run, args] = process.platform === 'darwin' ? ['/usr/bin/open', ['-a', program, ...files]] : [program, files];
+  await new Promise((resolve, reject) => {
+    const child = spawn(run, args, { detached: true, stdio: 'ignore' });
+    child.once('error', reject);
+    child.once('spawn', () => { child.unref(); resolve(); });
+  });
 }
 
 function open() {
@@ -177,6 +208,9 @@ function open() {
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
     practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
     draftsDir: path.join(app.getPath('userData'), 'drafts'),
+    scratchDir: path.join(app.getPath('userData'), 'recording'),
+    installedApps: () => installed.readInstalled(api.disk, sharedDir()),
+    launchApp: openWith,
     // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.
     // Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy is.
     fetchFile: async (url) => {
@@ -211,7 +245,24 @@ function open() {
     const flat = words.flatten(tables, words.pickLanguage(settings.value.language, app.getLocale()));
     return (flat[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
   };
-  linking = createLinking({ electron: { app, dialog, safeStorage }, disk: api.disk, settings, say, window: () => win, folder: sharedDir(), answer: answers });
+  let prompter = null;        // the teleprompter's window, opened below
+  linking = createLinking({ electron: { app, dialog, safeStorage }, disk: api.disk, settings, say, window: () => win, folder: sharedDir(), answer: answers,
+    // A linked app changed how it looks: follow it, unless that's been turned off here.
+    appearance: async (params) => {
+      if (!settings.value.followThemes) return false;
+      const changes = followed(params, require('../core/settings').LOOKS);
+      if (!Object.keys(changes).length) return false;
+      settings.set(changes);
+      if (win && !win.isDestroyed()) win.webContents.send('rt:ask', 'appearance');
+      return true;
+    },
+    // A linked app's chapter shows in the teleprompter, which opens for it.
+    open: async (document) => {
+      service.calls.scriptReceive(document);
+      if (prompter && !prompter.isDestroyed()) prompter.webContents.send('rt:words');
+      openPrompter();
+    },
+  });
   /** Link all answers `status` for the window: `error` is a code, so the window can say it in the person's language. */
   const linkReply = async (work) => {
     try { return { ...(await work()), error: '' }; } catch (err) { return { ...(await linking.state()), error: String(err?.code || 'failed') }; }
@@ -290,7 +341,31 @@ function open() {
   ipcMain.handle('rt:updateStatus', trusted(() => fakeUpdate ?? updater.status()));
   // The new version starts while this one is still closing, so this one stops claiming to be the only one running.
   ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
-  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, recent: _recent, ...changes }) => { settings.set(changes); return ui(); }));
+  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, recent: _recent, ...changes }) => {
+    settings.set(changes);
+    if (settings.value.followThemes && ['theme', 'surface', 'crystal', 'colorSafe'].some((key) => key in changes)) {
+      const { theme, surface, crystal, colorSafe } = settings.value;
+      linking.tell('appearance', { theme, surface, crystal, colorSafe }).catch((err) => console.error(`App Link: ${err.message}`));
+    }
+    return ui();
+  }));
+  // A person's own themes, kept once for every app in the suite's shared folder.
+  ipcMain.handle('rt:themesList', trusted(() => sharedThemes.listThemes(api.disk, sharedDir())));
+  ipcMain.handle('rt:themeSave', trusted((name) => { sharedThemes.saveTheme(api.disk, sharedDir(), name, settings.value.brand); return sharedThemes.listThemes(api.disk, sharedDir()); }));
+  ipcMain.handle('rt:themeUse', trusted((id) => {
+    const found = sharedThemes.listThemes(api.disk, sharedDir()).find((one) => one.id === id);
+    if (found) settings.set({ brand: found.brand });
+    return ui();
+  }));
+  // A theme file from anywhere: checked, kept for every app, and put on.
+  ipcMain.handle('rt:themeLoad', trusted(async () => {
+    const file = await chooser()('theme', { extensions: ['json'] });
+    if (!file) return null;
+    const { name, brand } = sharedThemes.readTheme(api.disk.readFile(file).toString('utf8'));
+    sharedThemes.saveTheme(api.disk, sharedDir(), name, brand);
+    settings.set({ brand });
+    return ui();
+  }));
   // What's new. After an update, once for each version: the notes of the versions since the one last shown. A first run has
   // nothing to be new since, and is only noted. `onStart` is the window asking after it opens; without it, it is the person
   // asking for this version's notes again (About), which changes nothing.
@@ -307,6 +382,41 @@ function open() {
   ipcMain.handle('rt:linkSet', trusted((on) => linkReply(() => linking.set(on === true))));
   ipcMain.handle('rt:linkPair', trusted((id) => linkReply(() => linking.pair(id))));
   ipcMain.handle('rt:linkUnlink', trusted((id) => linkReply(() => linking.unlink(id))));
+  // The apps panel: what is installed here (a file each app leaves) and, with App Link on, what answers.
+  const installedApps = () => installed.readInstalled(api.disk, sharedDir());
+  // The first look waits for App Link to have started, so the dot doesn't say it's off while it's still coming on.
+  let linkStarted = Promise.resolve();
+  // The latest versions, asked for only when the panel is opened or refreshed. Under test, a file stands in for the site.
+  const newest = versions.latestVersions({
+    read: async () => {
+      if (testDir) {
+        const file = path.join(testDir, 'versions.json');
+        try { return { status: 200, text: api.disk.readFile(file).toString('utf8') }; } catch { return { status: 404, text: '' }; }
+      }
+      const res = await fetch(versions.VERSIONS_URL, { headers: { 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(10000) });
+      return { status: res.status, text: await res.text() };
+    },
+  });
+  // The installer leaves its uninstaller beside the program: that copy updates itself.
+  const byInstaller = (entry) => process.platform === 'win32' && api.disk.exists(path.join(path.dirname(entry.launch), `Uninstall ${path.basename(entry.launch)}`));
+  ipcMain.handle('rt:apps', trusted(async (check) => {
+    await linkStarted;
+    const latest = check === true ? await newest() : null;
+    return appsPanel.panel({ installed: installedApps(), link: await linking.state(), self: installed.ID, latest, byInstaller });
+  }));
+  // Only the store's own page for that app, as its versions file says and versions.parse allows.
+  ipcMain.handle('rt:appDownload', trusted(async (id) => {
+    const url = (await newest()).apps[id]?.url;
+    if (url) await shell.openExternal(url);
+    return !!url;
+  }));
+  ipcMain.handle('rt:appOpen', trusted(async (id) => {
+    const other = installedApps().find((entry) => entry.id === id && entry.id !== installed.ID);
+    if (!other || !appById(other.id)) return false;
+    try { await openWith(other.launch); return true; } catch (err) { console.error(err.message); return false; }
+  }));
+  // Only the suite's own store pages, never an address the window names.
+  ipcMain.handle('rt:appGet', trusted((id) => { const other = appById(id); return other ? shell.openExternal(other.page) : null; }));
 
   win = new BrowserWindow({
     width: 1100,
@@ -319,6 +429,36 @@ function open() {
   });
   // A Mac takes no window icon: the Dock's is set instead, while the app runs from its source.
   if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(ICON);
+  // ---- The teleprompter: a window of its own, on a second screen when there is one ----
+
+  function openPrompter() {
+    if (prompter && !prompter.isDestroyed()) { prompter.focus(); return; }
+    const home = screen.getDisplayMatching(win.getBounds());
+    const other = screen.getAllDisplays().find((d) => d.id !== home.id);
+    prompter = new BrowserWindow({
+      ...(other ? { ...other.workArea } : { width: 900, height: 600 }),
+      minWidth: 480,
+      minHeight: 320,
+      title: 'RT Audio Studio',
+      icon: ICON,
+      backgroundColor: '#000000',
+      autoHideMenuBar: true,
+      webPreferences: { preload: path.join(__dirname, 'prompter-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
+    });
+    if (other) prompter.maximize();
+    prompter.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    prompter.webContents.on('will-navigate', (event) => event.preventDefault());
+    prompter.on('closed', () => { prompter = null; });
+    prompter.loadURL(`${ORIGIN}/prompter.html`);
+  }
+  const fromApp = (event) => event.senderFrame?.url.startsWith(`${ORIGIN}/`);
+  ipcMain.handle('rt:prompterOpen', trusted(() => openPrompter()));
+  ipcMain.on('rt:prompterClose', (event) => { if (fromApp(event)) prompter?.close(); });
+  ipcMain.on('rt:prompterAsk', (event, what) => { if (fromApp(event) && what === 'chapters') win.webContents.send('rt:ask', what); });
+  ipcMain.on('rt:follow', (event, message) => { if (fromApp(event) && prompter && !prompter.isDestroyed()) prompter.webContents.send('rt:follow', message); });
+  // It goes when the app's window goes.
+  win.on('closed', () => prompter?.destroy());
+
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   // However the window goes, a take being recorded is finished and kept first.
@@ -333,7 +473,7 @@ function open() {
   win.loadURL(`${ORIGIN}/index.html`);
   updater.start();
   // On only if the person turned it on before. Then, if another app's Link all started this one, it's asked about.
-  linking.start().catch((err) => console.error(`App Link: ${err.message}`));
+  linkStarted = linking.start().catch((err) => console.error(`App Link: ${err.message}`));
   app.on('will-quit', () => { linking.stop(); });
   const startedByLinkAll = linkAllFrom(process.argv);
   if (startedByLinkAll.asked) win.webContents.once('did-finish-load', () => { linking.linkAllAsked(startedByLinkAll).catch((err) => console.error(`App Link: ${err.message}`)); });
