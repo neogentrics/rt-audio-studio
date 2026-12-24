@@ -11,6 +11,8 @@ const installed = require('../core/installed');
 const { checkForUpdate, RELEASES_PAGE, REPOSITORY } = require('../core/update');
 const { createUpdater, canSelfUpdate } = require('./updater');
 const { createLinking, linkAllFrom } = require('./link');
+const appsPanel = require('../core/apps-panel');
+const { appById } = require('../core/suite-apps');
 const api = require('./api');
 const words = require('../core/words');
 const { Settings, remembered } = require('../core/settings');
@@ -62,6 +64,7 @@ const FILES = new Map([
   ['/explain.js', path.join(RENDERER, 'explain.js')],
   ['/ui.js', path.join(RENDERER, 'ui.js')],
   ['/look-parts.js', path.join(RENDERER, 'look-parts.js')],
+  ['/apps.js', path.join(RENDERER, 'apps.js')],
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/tabs.js', path.join(RENDERER, 'tabs.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
@@ -169,9 +172,10 @@ function sayInstalled() {
 }
 
 /** Start another of the suite's apps with one file. A Mac's launch path is the .app, which `open` starts. */
-async function openWith(program, file) {
+async function openWith(program, file = null) {
   if (testDir) { require('node:fs').writeFileSync(path.join(testDir, 'launched.json'), JSON.stringify([program, file])); return; }
-  const [run, args] = process.platform === 'darwin' ? ['/usr/bin/open', ['-a', program, file]] : [program, [file]];
+  const files = file ? [file] : [];
+  const [run, args] = process.platform === 'darwin' ? ['/usr/bin/open', ['-a', program, ...files]] : [program, files];
   await new Promise((resolve, reject) => {
     const child = spawn(run, args, { detached: true, stdio: 'ignore' });
     child.once('error', reject);
@@ -334,6 +338,16 @@ function open() {
   ipcMain.handle('rt:linkSet', trusted((on) => linkReply(() => linking.set(on === true))));
   ipcMain.handle('rt:linkPair', trusted((id) => linkReply(() => linking.pair(id))));
   ipcMain.handle('rt:linkUnlink', trusted((id) => linkReply(() => linking.unlink(id))));
+  // The apps panel: what is installed here (a file each app leaves) and, with App Link on, what answers.
+  const installedApps = () => installed.readInstalled(api.disk, sharedDir());
+  ipcMain.handle('rt:apps', trusted(async () => appsPanel.panel({ installed: installedApps(), link: await linking.state(), self: installed.ID })));
+  ipcMain.handle('rt:appOpen', trusted(async (id) => {
+    const other = installedApps().find((entry) => entry.id === id && entry.id !== installed.ID);
+    if (!other || !appById(other.id)) return false;
+    try { await openWith(other.launch); return true; } catch (err) { console.error(err.message); return false; }
+  }));
+  // Only the suite's own store pages, never an address the window names.
+  ipcMain.handle('rt:appGet', trusted((id) => { const other = appById(id); return other ? shell.openExternal(other.page) : null; }));
 
   win = new BrowserWindow({
     width: 1100,

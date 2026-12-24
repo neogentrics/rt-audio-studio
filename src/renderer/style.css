@@ -40,6 +40,14 @@ body[data-project="none"] .toolbar [data-when="project"], body[data-project="ope
 .toolbar .tb-btn svg, #prefsX svg { width: 20px; height: 20px; flex: none; }
 .toolbar .tb-btn span { display: none; }
 #themeButton span { display: inline !important; }
+/* The apps panel's dot only summarises: the words are on the button's name and in the panel. */
+#appsButton { position: relative; }
+#appsDot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--text); }
+#appsDot[data-dot="green"] { background: #2e9e4f; border-color: #2e9e4f; }
+#appsDot[data-dot="amber"] { background: #d98a00; border-color: #d98a00; }
+#appsDot[data-dot="grey"] { background: #8a8a8a; border-color: #8a8a8a; }
+#appsDot[data-dot="off"] { background: transparent; }
+#appsList li { margin: 0 0 10px; }
 #tools.names .tb-btn span { display: inline; }
 #tools.small .tb-btn { padding: 2px 4px; } #tools.small svg { width: 15px; height: 15px; }
 

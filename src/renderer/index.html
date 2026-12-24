@@ -36,8 +36,17 @@
   <div class="toolbar-end">
   <button id="exportTool" class="tb-btn" data-explained-by="toolbar" data-tool="export" data-when="project" data-t-label="menu.export" data-t-title="menu.export"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M4 17v4h16v-4"/></svg><span data-t="menu.export"></span></button>
   <button id="themeButton" data-explain="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span data-t="prefs.themeWord">Theme</span></button>
+  <button id="appsButton" data-explain="appsButton" class="tb-btn" aria-label="Recon Towers apps" data-t-title="prefs.appsTitle" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><i id="appsDot" data-dot="grey" aria-hidden="true"></i></button>
   </div>
 </header>
+<dialog id="appsDialog" class="shortcuts" aria-labelledby="appsTitle">
+  <h2 id="appsTitle" data-explain="appsPanel" data-t="prefs.appsTitle"></h2>
+  <p id="appsOff" data-t="prefs.appsDot.off" hidden></p>
+  <button type="button" id="appsOn" data-explain="appLinkOn" data-t="prefs.appLinkSwitch" hidden></button>
+  <ul id="appsList" class="plain" data-explained-by="appsPanel"></ul>
+  <p id="appsNote" class="small" role="status" aria-live="polite"></p>
+  <div class="row"><button type="button" id="appsRefresh" data-explain="appsRefresh" data-t="prefs.appsRefresh"></button> <form method="dialog"><button data-t="prefs.close"></button></form></div>
+</dialog>
 <div id="themePop" class="popover" role="dialog" data-t-label="prefs.themeButton" hidden>
   <div id="themeChoices"></div>
   <button id="customize" data-explain="customize" data-t="prefs.customize"></button>
@@ -583,5 +592,6 @@
 <script src="look-parts.js" type="module"></script>
 <script src="ui.js" type="module"></script>
 <script src="help.js" type="module"></script>
+<script src="apps.js" type="module"></script>
 </body>
 </html>
