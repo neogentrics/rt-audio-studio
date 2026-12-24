@@ -98,6 +98,7 @@ function chooser() {
       if (kind === 'import' || kind === 'cover' || kind === 'check' || kind === 'script') return fs.readFileSync(path.join(testDir, 'pick.txt'), 'utf8').trim();
       if (kind === 'export') return path.join(testDir, `export.${extensions[0]}`);
       if (kind === 'folder') return testDir;
+      if (kind === 'outside') return fs.existsSync(path.join(testDir, 'outside-yes.txt'));
       if (kind === 'newShow' || kind === 'show') return path.join(testDir, 'Show.rtshow');
       if (kind === 'newEpisode') return path.join(testDir, 'Episode.rtaudio');
       return path.join(testDir, 'Test.rtaudio');
@@ -132,6 +133,11 @@ function chooser() {
     if (kind === 'cover') {
       const picked = await dialog.showOpenDialog(win, { title: 'Choose a cover picture', properties: ['openFile'], filters: [{ name: 'Picture', extensions }] });
       return picked.canceled ? null : picked.filePaths[0];
+    }
+    if (kind === 'outside') {
+      // The warning every Recon Towers app gives before a file is saved where the others won't find it.
+      const r = await dialog.showMessageBox(win, { type: 'warning', message: 'Save outside the book folder?', detail: 'If you keep it outside this folder, these apps won\u2019t be able to track it.', buttons: ['Save it there', 'Cancel'], defaultId: 1, cancelId: 1 });
+      return r.response === 0;
     }
     if (kind === 'script') {
       // Asked from the teleprompter's window, the dialog opens on that screen.
@@ -183,6 +189,7 @@ function open() {
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
     practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
     draftsDir: path.join(app.getPath('userData'), 'drafts'),
+    scratchDir: path.join(app.getPath('userData'), 'recording'),
     // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.
     // Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy is.
     fetchFile: async (url) => {

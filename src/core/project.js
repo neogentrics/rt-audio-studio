@@ -11,6 +11,9 @@ const { LETTERS } = require('./file-names');   // the same fold as a book's expo
 
 const FORMAT = 1;
 const FOLDERS = ['takes', 'imported', 'exports', 'cache', 'edits'];
+const BOOK_ID = /^[A-Za-z0-9._-]{1,100}$/;
+// A book folder's exports go to audio/export (v1.8).
+const foldersFor = (data) => (data.book ? FOLDERS.map((f) => (f === 'exports' ? 'export' : f)) : FOLDERS);
 const PART = /^(.+)-(\d{3,})\.wav$/;
 const SAFE_BASE = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/;   // a base from project.json can't point outside takes/
 
@@ -70,14 +73,31 @@ class Project {
   }
 
   /** Open a project and bring back anything a crash left unfinished. `recovered` lists those takes. */
+  /**
+   * A project in a book folder's audio/ folder (v1.8), which may already hold other files. Never over recordings that
+   * are there without their project.json: that one may still be on its way from another computer.
+   */
+  static createInBook(disk, dir, { name, bookId, now = new Date() }) {
+    if (disk.exists(path.join(dir, 'project.json'))) throw new Error('That book folder has a project already');
+    const takes = path.join(dir, 'takes');
+    if (disk.exists(takes) && disk.list(takes).length) throw new Error('The book’s audio folder has recordings but no project yet. It may still be syncing.');
+    const data = { format: FORMAT, name, created: now.toISOString(), nextTake: 1, takes: [], purpose: 'audiobook', book: { id: bookId } };
+    disk.mkdir(dir);
+    for (const f of foldersFor(data)) disk.mkdir(path.join(dir, f));
+    const project = new Project(disk, dir, data);
+    project.save();
+    return project;
+  }
+
   static open(disk, dir) {
     const file = path.join(dir, 'project.json');
     if (!disk.exists(file)) throw new Error('That folder isn’t an RT Audio Studio project: it has no project.json.');
     const data = JSON.parse(disk.readFile(file).toString('utf8'));
     if (data.format !== FORMAT || !Array.isArray(data.takes)) throw new Error('This project was made by a version of RT Audio Studio that this one can’t read.');
     for (const take of data.takes) if (!SAFE_BASE.test(take.base)) throw new Error('project.json names a take file that isn’t allowed.');
+    if (data.book && !BOOK_ID.test(data.book.id)) delete data.book;
     const project = new Project(disk, dir, data);
-    for (const f of FOLDERS) disk.mkdir(path.join(dir, f));
+    for (const f of foldersFor(data)) disk.mkdir(path.join(dir, f));
     project.recovered = project.recover();
     return project;
   }
@@ -88,6 +108,47 @@ class Project {
 
   get takesDir() { return path.join(this.dir, 'takes'); }
 
+  get exportsDir() { return path.join(this.dir, this.data.book ? 'export' : 'exports'); }
+
+  /** A book folder may sit in a syncing drive, so it's recorded into a folder on this computer and moved in afterwards. */
+  get scratch() { return this.data.book && Project.scratchRoot ? path.join(Project.scratchRoot, `book-${this.data.book.id}`) : null; }
+
+  get recordDir() { return this.scratch ?? this.takesDir; }
+
+  /** The waveforms, which can be drawn again: kept on this computer too, since they're written while recording. */
+  get cacheDir() {
+    const dir = path.join(this.scratch ?? this.dir, 'cache');
+    this.disk.mkdir(dir);
+    return dir;
+  }
+
+  /** Where a take's file is: in takes/, or still where it was recorded. */
+  partPath(name) {
+    const kept = path.join(this.takesDir, path.basename(name));
+    if (this.scratch && !this.disk.exists(kept)) {
+      const waiting = path.join(this.scratch, path.basename(name));
+      if (this.disk.exists(waiting)) return waiting;
+    }
+    return kept;
+  }
+
+  /**
+   * Move what was recorded on this computer into takes/, each file whole: it takes its name only when all of it is there.
+   * A file that can't be moved stays where it is, is still played from there, and is tried again at the next opening.
+   */
+  async bringIn() {
+    const from = this.scratch;
+    if (!from || !this.disk.exists(from)) return 0;
+    let waiting = 0;
+    for (const name of this.disk.list(from)) {
+      const m = PART.exec(name);
+      // A take still being recorded stays.
+      if (!m || this.data.takes.some((t) => t.base === m[1] && t.state === 'recording')) continue;
+      try { await this.disk.moveInto(path.join(from, name), path.join(this.takesDir, name)); } catch (err) { console.error(err.message); waiting++; }
+    }
+    return waiting;
+  }
+
   take(id) {
     const found = this.data.takes.find((t) => t.id === id);
     if (!found) throw new Error('No such take');
@@ -97,7 +158,9 @@ class Project {
   /** The files of every take found in takes/, as base name → part files in order. */
   filesByBase() {
     const out = new Map();
-    for (const name of this.disk.list(this.takesDir)) {
+    const names = new Set(this.disk.list(this.takesDir));
+    if (this.scratch && this.disk.exists(this.scratch)) for (const name of this.disk.list(this.scratch)) names.add(name);
+    for (const name of names) {
       const m = PART.exec(name);
       if (!m) continue;
       if (!out.has(m[1])) out.set(m[1], []);
@@ -108,7 +171,7 @@ class Project {
   }
 
   partPaths(take) {
-    return take.parts.map((name) => path.join(this.takesDir, path.basename(name)));
+    return take.parts.map((name) => this.partPath(name));
   }
 
   /**
@@ -159,7 +222,7 @@ class Project {
     const parts = [];
     for (const name of names) {
       try {
-        const info = wav.repair(this.disk, path.join(this.takesDir, name));
+        const info = wav.repair(this.disk, this.partPath(name));
         if (!info.frames) continue;
         first ??= info;
         frames += info.frames;
@@ -210,5 +273,8 @@ function syncedFolder(dir) {
   const m = /[\\/](Dropbox|OneDrive[^\\/]*|Google ?Drive|My Drive|iCloud ?Drive|Mobile Documents|Nextcloud)([\\/]|$)/i.exec(dir);
   return m ? m[1] : null;
 }
+
+/** Where book folders' takes are recorded before they're moved in; set by the app. */
+Project.scratchRoot = null;
 
 module.exports = { Project, syncedFolder, stamp, fileLabel, recordStyle, RECORD_STYLES, PURPOSES, purposeOf };

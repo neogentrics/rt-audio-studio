@@ -17,6 +17,8 @@ const script = require('../core/script');
 const bookwords = require('../core/bookwords');
 const bookFolder = require('./core/book-folder/finder');
 const { readSettled } = require('./core/book-folder/settled-read');
+const { ensureFolder } = require('./core/book-folder/safe-write');
+const { MARKER_NAME } = require('./core/book-folder/marker');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
@@ -26,7 +28,7 @@ const { FileMeasure, mp3Info, judgeBook } = require('../core/store-check');
 const words = require('../core/words');
 const { M4bWriter, MAX_CHAPTERS } = require('../core/m4b');
 const M4B_KBPS = [96, 128, 160, 192];
-const { exportStream, exportWav, OutputFile, checkDestination } = require('../core/export');
+const { exportStream, exportWav, OutputFile, checkDestination, outsideBook } = require('../core/export');
 const { measure, InputCheck, LevelTotal, QUIET_DB: SPEECH_DB } = require('../core/levels');
 const practiceBook = require('../core/practice');
 const shows = require('../core/show');
@@ -50,7 +52,8 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, draftsDir = null, platform = process.platform }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, draftsDir = null, scratchDir = null, platform = process.platform }) {
+  Project.scratchRoot = scratchDir;
   const drafts = draftsDir ? createDrafts({ disk, folder: draftsDir }) : null;
   // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
   const audiobooks = platform === 'win32' || platform === 'darwin';
@@ -140,7 +143,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         notes: marker.kind === 'episode' ? marker.data.notes : '',
         channels,
         dir: project.dir,
-        synced: syncedFolder(project.dir),
+        // A book folder is recorded on this computer first, so a syncing drive can't get in a take's way.
+        synced: project.data.book ? null : syncedFolder(project.dir),
         roomTone: !!project.data.roomTone,
         chapters,
         credits: { opening: shown.get('opening') ?? null, closing: shown.get('closing') ?? null },
@@ -233,6 +237,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     project = next;
     // From here, what's in its files is remembered, so that a change made outside the app isn't written over unseen.
     disk.guard(next.dir);
+    // Anything recorded here that didn't reach the book folder last time goes in now.
+    if (next.scratch) next.bringIn().catch((err) => console.error(err.message));
     try { disk.readFile(path.join(next.dir, 'project.json')); } catch (err) { console.error(err.message); }
     try { recent.add({ dir: next.dir, name: next.data.name }); } catch (err) { console.error(err.message); }
     let typed = {};
@@ -264,7 +270,35 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     if (kind === 'new' && purpose === 'podcast') return showNew();
     const dir = await choose(kind);
     if (!dir) return null;
+    if (kind === 'open' && disk.exists(path.join(dir, MARKER_NAME))) return openBook(dir);
     return adopt(kind === 'new' ? Project.create(disk, dir, { purpose }) : Project.open(disk, dir));
+  }
+
+  /** A book folder (v1.8): this app's project is its audio/ folder, made the first time, and nothing is written outside it. */
+  async function openBook(dir) {
+    const found = await bookFolder.findBookFolder(dir);
+    if (!found.ok) {
+      if (found.reason === 'too_new') throw new Error('Update this app to open this book folder');
+      throw new Error(['syncing', 'changing'].includes(found.reason) ? 'The book folder is still syncing. Try again in a moment.' : 'That book folder can’t be read');
+    }
+    const audio = found.folders.audio.name;
+    await ensureFolder(found.dir, audio);          // refuses a link that leads out of the book folder
+    const home = path.join(found.dir, audio);
+    const file = path.join(home, 'project.json');
+    let next;
+    if (disk.exists(file)) {
+      await settled(file);
+      next = Project.open(disk, home);
+      if (!next.data.book) { next.data.book = { id: found.marker.bookId }; next.save(); disk.mkdir(next.exportsDir); }
+    } else {
+      next = Project.createInBook(disk, home, { name: found.marker.title, bookId: found.marker.bookId });
+    }
+    idle();
+    const result = adopt(next);
+    // The words come from the book file, when there is one and the project has none yet.
+    const sealed = path.join(found.dir, found.folders.story.name, 'book.rtbook');
+    if (!script.load(disk, next) && disk.exists(sealed)) script.save(disk, next, { title: found.marker.title, blocks: [], source: sealed });
+    return result;
   }
 
   /** A new show: a project that new episodes are made from. */
@@ -344,7 +378,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   async function peaksFor(source, reader) {
     let built = finishedPeaks.get(source);
     if (!built) {
-      built = await buildPeaks(disk, reader, path.join(project.dir, 'cache', `${project.take(source).base}.peaks`));
+      built = await buildPeaks(disk, reader, path.join(project.cacheDir, `${project.take(source).base}.peaks`));
       finishedPeaks.set(source, built);
     }
     return built.peaks;
@@ -684,7 +718,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       return { name: s.take.name, id: s.take.id };
     },
     recMark: () => (recording ? recording.session.mark() : 0),
-    recStop: (why) => finishRecording(why ? { reason: String(why.reason), message: String(why.message) } : null),
+    recStop(why) {
+      const p = project;
+      const done = finishRecording(why ? { reason: String(why.reason), message: String(why.message) } : null);
+      return p?.scratch ? p.bringIn().then(() => done) : done;
+    },
 
     async takeOpen(id) {
       closePlaying();
@@ -919,10 +957,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const p = needProject();
       const take = takeOf(id);
       const rate = checkFormat({ format, bits, kbps }, sampleRate || take.sampleRate);
-      const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: path.join(p.dir, 'exports') });
+      const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: p.exportsDir });
       if (!file) return null;
       idle();
       checkDestination(p, file);
+      if (outsideBook(p, file) && !(await choose('outside'))) return null;
       const edited = editedFor(id);
       let reader;
       try {
@@ -950,10 +989,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const rate = checkFormat({ format, bits, kbps }, sampleRate || book.takeOf(first.id).sampleRate);
       const details = book.details;
       if (format === 'mp3' && episodes.sectionsOf(book).length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
-      const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: path.join(p.dir, 'exports') });
+      const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: p.exportsDir });
       if (!file) return null;
       idle();
       checkDestination(p, file);
+      if (outsideBook(p, file) && !(await choose('outside'))) return null;
       const show = shows.kindOf(disk, p.dir).data;
       const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music });
       const after = () => {
@@ -981,7 +1021,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (![head, tail].every((s) => Number.isFinite(s) && s >= 0 && s <= 5)) throw new Error('Room tone at the ends of a file is from 0 to 5 seconds');
       const files = chapterFiles(book, { names, extension: format });
       if ((head || tail) && !p.data.roomTone) throw new Error('Record room tone first');
-      const chosen = await choose('folder', { folder: path.join(p.dir, 'exports') });
+      const chosen = await choose('folder', { folder: p.exportsDir });
       if (!chosen) return null;
       idle();
       const stem = `${safeName(book.details.title)} - ${safeName(names.folder)}`;
@@ -989,6 +1029,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       // Never into a folder that already has things in it.
       for (let n = 2; disk.exists(folder) && disk.list(folder).length; n++) folder = path.join(chosen, `${stem} (${n})`);
       checkDestination(p, path.join(folder, 'x'));
+      if (outsideBook(p, folder) && !(await choose('outside'))) return null;
       disk.mkdir(folder);
       const items = files.map((f) => ({ ...f }));
       if (sample) items.push({ id: 'sample', name: names.sample, file: sampleFile(names.sample, format) });
@@ -1020,7 +1061,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     async checkStart() {
       idle();
       const p = needProject();
-      const folder = await choose('check', { folder: path.join(p.dir, 'exports') });
+      const folder = await choose('check', { folder: p.exportsDir });
       if (!folder) return null;
       idle();
       const files = disk.list(folder).filter((n) => /\.(mp3|wav|flac|m4a|m4b|aac|ogg)$/i.test(n) && !n.startsWith('.'))
@@ -1103,10 +1144,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (channels.size !== 1) throw new Error('The audiobook file needs every recording in mono, or every one in stereo');
       const seconds = sections.reduce((n, s) => n + head + tail + book.section(s.id).clips.reduce((m, k) => m + book.seconds(k.id), 0), 0);
       const details = book.details;
-      const file = await choose('export', { name: safeName(details.title), extensions: ['m4b'], folder: path.join(p.dir, 'exports') });
+      const file = await choose('export', { name: safeName(details.title), extensions: ['m4b'], folder: p.exportsDir });
       if (!file) return null;
       idle();
       checkDestination(p, file);
+      if (outsideBook(p, file) && !(await choose('outside'))) return null;
       audiobook = {
         file, sections, head, tail, sampleRate, kbps, channels: [...channels][0], details, cover: coverOf(book),
         expected: seconds * sampleRate, index: 0, reader: null, stream: null, starts: [], frames: 0, out: null, writer: null,
