@@ -5,7 +5,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { wait, micSound, pretendAudio, start, DEVTOOLS, drive } = require('./driver.cjs');
+const { wait, micSound, pretendAudio, start, DEVTOOLS, connect, drive } = require('./driver.cjs');
+const { call } = require('../../src/core/app-link');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -46,5 +47,45 @@ test('the apps panel: what is installed, what App Link sees, and one button for 
   }
   await app.press('Escape');
   await app.until(`!document.getElementById('appsDialog').open`, 'closed');
+  assert.deepStrictEqual(app.problems, []);
+});
+
+test('a chapter a linked app sends opens in the teleprompter, and can be put away', { timeout: 200000 }, async (t) => {
+  const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-sent-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
+  fs.writeFileSync(path.join(profile, 'settings.json'), JSON.stringify({ appLink: true, seenVersion: require('../../package.json').version, tutorial: { done: true, offered: true, step: 0 } }));
+  const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_LINK_ANSWER: 'yes' };
+  const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(micSound(path.join(dialogs, 'mic.wav'), -9))], env, [DEVTOOLS]);
+  const app = await drive(child, port);
+  t.after(() => app.kill());
+
+  const file = path.join(dialogs, 'app-link', 'rt-audio-studio.json');
+  for (let i = 0; i < 100 && !fs.existsSync(file); i++) await wait(100);
+  const { endpoint } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const from = 'rt-story-tracker';
+  const { key } = await call(endpoint, 'pair', { app: from, name: 'RT Story Tracker', protocol: 1, minProtocol: 1, accepts: ['markdown', 'text'] });
+  const send = (params) => call(endpoint, 'open_document', { app: from, key, ...params });
+  assert.deepStrictEqual(await send({ name: 'Chapter 2.md', text: '# The Harbour\n\nIt was late.', kind: 'chapter' }), { opened: true });
+
+  let target;
+  for (let i = 0; i < 100 && !target; i++) {
+    target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((one) => one.url === 'app://rtas/prompter.html');
+    if (!target) await wait(100);
+  }
+  assert.ok(target, 'the teleprompter opened for it');
+  const { send: devtools, close } = await connect(target.webSocketDebuggerUrl, () => {});
+  t.after(close);
+  const there = async (expression) => (await devtools('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
+  const until = async (expression, what) => {
+    for (let i = 0; i < 200; i++) { if (await there(expression)) return; await wait(50); }
+    assert.fail(`Waited for ${what}: ${await there('document.body.innerText.slice(0, 400)')}`);
+  };
+  await until(`document.querySelector('#page h2')?.textContent === 'The Harbour'`, 'the chapter');
+  assert.strictEqual(await there(`document.getElementById('sent').textContent`), 'Sent from RT Story Tracker. Not saved here.');
+  // A second one, with the window already open.
+  await send({ name: 'Chapter 3.md', text: '# The Lighthouse\n\nMorning.' });
+  await until(`document.querySelector('#page h2')?.textContent === 'The Lighthouse'`, 'the next chapter');
+  await there(`document.getElementById('sentDone').click(); true`);
+  await until(`/No words yet/.test(document.getElementById('page').textContent) && document.getElementById('sentDone').hidden`, 'put away');
   assert.deepStrictEqual(app.problems, []);
 });
