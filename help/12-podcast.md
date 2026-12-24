@@ -31,6 +31,23 @@ Normally the intro plays, then your voice, then the outro, each on its own. Turn
 
 Set it on the show and every new episode starts with it, then change it in an episode if that one needs something else. It's off until you turn it on. The overlap makes the episode shorter by the time it shares, and the chapter times follow your voice: the first segment's chapter starts where your first words do, and the outro where your last words end. It's tested with made-up tones. How a real piece of music sounds under a real voice is for your ears to judge.
 
+## Music behind the talking
+
+Choose a music file under **Music behind the talking**, or take one of the sounds. It plays under the whole of the talking, from after the intro to before the outro, and repeats if it's shorter than the episode.
+
+- While you speak it stays low. **Under your voice by** sets how low; it's measured against your voice, so a loud song doesn't drown it.
+- When you pause for more than about a second and a half, it comes up a little, and goes down again before you carry on.
+- Where two segments meet and no break sound is set, it comes right up for the break length (10 seconds if you haven't set one), then the next segment starts. Untick **Bring it up between segments** to run them straight on.
+- During a break sound it steps out of the way.
+
+It's mixed when the episode is exported. Your recordings aren't changed.
+
+## Sounds
+
+The app makes a few sounds itself: chords for an intro or outro, two quiet backgrounds, chimes and a bell. You can use them anywhere. **Listen** plays one, and **Use it** puts a copy in the project.
+
+**Add one of mine…** keeps a copy of your own music or sound, so any episode can use it. **Take it out of my sounds** moves that copy aside; episodes that already use it keep theirs. Only use music you're allowed to use.
+
 ## The episode as one file
 **The episode** has what you need to publish it:
 

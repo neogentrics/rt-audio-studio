@@ -153,5 +153,46 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   await new Promise((r) => setTimeout(r, 2000));
   await click('record');
   await app.until(changed, 'the episode said to have changed');
+  // Sounds and the music behind the talking (#61, #64): listen to one, put another behind the talking, keep one of your own.
+  await app.until(idle, 'the last recording put away');
+  await click('tab-edit');
+  await app.evaluate(`window.Tabs.reveal(document.getElementById('soundPick')); true`);
+  await app.until(`document.querySelectorAll('#soundPick option').length === 5`, 'the app’s own sounds');
+  const choose = (id, value) => app.evaluate(`{ const e = document.getElementById('${id}'); e.value = '${value}'; e.dispatchEvent(new Event('change')); } true`);
+  await choose('soundPick', 'app:chimes');
+  await click('soundPlay');
+  await app.until(`document.getElementById('soundPlay').textContent === 'Stop'`, 'playing');
+  await app.until(`document.getElementById('soundPlay').textContent === 'Listen'`, 'played to its end', 30);
+  await choose('soundPick', 'app:warm-pad');
+  await choose('soundAs', 'bed');
+  await click('soundUse');
+  await app.until(`document.getElementById('bedState').textContent.includes('0:32') && !document.getElementById('bedChoose').disabled`, 'the pad behind the talking', 60);
+  await app.evaluate(`{ const s = document.querySelector('#joins select'); s.value = 'none'; s.dispatchEvent(new Event('change')); } true`);
+  await app.until(`document.querySelector('#joins select').value === 'none' && !document.getElementById('bedLevel').disabled`, 'the music fills the join');
+  await choose('bedLevel', '18');
+  await app.until(`document.getElementById('bedMessage').textContent !== ''`, 'the level kept');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Episode.rtaudio', 'episode.json'), 'utf8')).bed.level, 18);
+  fs.writeFileSync(path.join(dialogs, 'pick.txt'), music(path.join(dialogs, 'my jingle.wav'), 5));
+  await click('soundAdd');
+  await app.until(`document.querySelectorAll('#soundPick option').length === 6 && document.getElementById('soundPick').value === 'mine:my jingle.wav'`, 'my own sound kept');
+  await app.namesAll('the music and sounds panel');
+  if (process.env.RTAS_SHOTS) {
+    await app.evaluate(`document.getElementById('bedState').scrollIntoView(); true`);
+    fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'sounds.png'), Buffer.from((await app.send('Page.captureScreenshot')).data, 'base64'));
+  }
+  await click('soundRemove');
+  await app.until(`document.querySelectorAll('#soundPick option').length === 5`, 'my own sound taken out');
+  await click('tab-export');
+  await app.evaluate(`window.Tabs.reveal(document.getElementById('exportEpisode')); document.getElementById('episodeResult').dataset.state = ''; true`);
+  await click('exportEpisode');
+  await app.until(`['done', 'failed'].includes(document.getElementById('episodeResult').dataset.state) && !document.getElementById('exportEpisode').disabled`, 'the episode with music', 180);
+  assert.strictEqual(await app.evaluate(`document.getElementById('episodeResult').dataset.state`), 'done', await app.evaluate(`document.getElementById('episodeResult').textContent`));
+  const now = JSON.parse(fs.readFileSync(path.join(episodeDir, 'project.json'), 'utf8')).takes;
+  const spoken = JSON.parse(fs.readFileSync(path.join(episodeDir, 'chapters.json'), 'utf8')).chapters.flatMap((c) => c.clips)
+    .reduce((n, k) => { const x = now.find((y) => y.id === k.take); return n + x.frames / x.sampleRate; }, 0);
+  const behind = fs.readFileSync(path.join(dialogs, 'export.wav'));
+  const whole = behind.readUInt32LE(40) / behind.readUInt32LE(28);
+  t.diagnostic(`with music behind: ${whole.toFixed(2)} s from ${spoken.toFixed(2)} s of talking`);
+  assert.ok(Math.abs(whole - (12 + spoken + 10)) < 0.05, `intro 12 + talking ${spoken} + 10 of music between, against ${whole}`);
   assert.deepStrictEqual(app.problems, []);
 });

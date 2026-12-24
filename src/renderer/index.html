@@ -452,6 +452,34 @@
         <label><span data-t="show.musicFade"></span> <input type="number" id="musicFade" data-explain="musicFade" min="0.5" max="10" step="0.5" value="2"></label>
         <span id="musicState" class="small" aria-live="polite"></span>
       </div>
+      <h3 data-t="show.behindTitle" data-explain="behindTitle"></h3>
+      <p class="small" data-t="show.behindSay"></p>
+      <div class="row">
+        <span id="bedState" aria-live="polite"></span>
+        <button id="bedChoose" data-explain="bedChoose" data-t="show.bedChoose"></button>
+        <button id="bedRemove" data-explain="bedRemove" data-t="show.bedRemove"></button>
+        <label><span data-t="show.bedLevel"></span> <input type="number" id="bedLevel" data-explain="bedLevel" min="10" max="35" step="1" value="20"></label>
+        <label><input type="checkbox" id="bedBetween" data-explain="bedBetween" checked> <span data-t="show.bedBetween"></span></label>
+        <span id="bedMessage" class="small" aria-live="polite"></span>
+      </div>
+      <h3 data-t="show.soundsTitle" data-explain="soundsTitle"></h3>
+      <p class="small" data-t="show.soundsSay"></p>
+      <div class="row">
+        <label><span data-t="show.sound"></span> <select id="soundPick" data-explain="soundPick"></select></label>
+        <button id="soundPlay" data-explain="soundPlay" data-t="show.soundPlay"></button>
+        <label><span data-t="show.soundAs"></span> <select id="soundAs" data-explain="soundAs">
+          <option value="opening" data-t="show.intro"></option>
+          <option value="closing" data-t="show.outro"></option>
+          <option value="break" data-t="show.asBreak"></option>
+          <option value="bed" data-t="show.asBed"></option>
+        </select></label>
+        <button id="soundUse" data-explain="soundUse" data-t="show.soundUse"></button>
+      </div>
+      <div class="row">
+        <button id="soundAdd" data-explain="soundAdd" data-t="show.soundAdd"></button>
+        <button id="soundRemove" data-explain="soundRemove" data-t="show.soundRemove"></button>
+        <span id="soundState" class="small" aria-live="polite"></span>
+      </div>
     </section>
     <section id="segmentPanel" data-tab="record" aria-labelledby="segmentTakesTitle" hidden>
       <h2 id="segmentTakesTitle" data-explain="segmentTakes" data-t="chapters.takesTitle"></h2>

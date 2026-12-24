@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-24
+
+### In short
+
+- **Music behind the talking.** It stays low while you speak, comes up in your pauses and can fill the breaks between segments.
+- **Sounds.** A few the app makes itself, plus your own, kept to use in any episode.
+
+### Added
+
+- **Music behind the talking** on the Edit tab of a podcast: how far under your voice it sits, and whether it comes up between segments.
+- **Sounds**: chords, two quiet backgrounds, chimes and a bell made by the app. Listen, use one as an intro, outro, break or
+  background, and keep your own there too.
+
 ## [1.8.2] - 2026-12-24
 
 ### In short
