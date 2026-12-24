@@ -2424,6 +2424,7 @@
 
   window.studio = {
     commands,
+    openFolder: () => switchProject(rt.openProject).catch(fail),
     ownExportPresets(list) {
       ownExports = list;
       showExportPresets();

@@ -11,7 +11,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {
   theme: 'system', surface: 'solid', crystal: false, font: 'sans', colorSafe: false, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
-  recent: [], channels: 2, exportPresets: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
+  recent: [], channels: 2, exportPresets: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false }, firstStartAsked: false,
 };
 
 const RECENT = 8;
@@ -73,6 +73,7 @@ function clean(raw) {
     tools: Array.isArray(s.tools) ? [...new Set(s.tools.filter((t) => TOOLS.includes(t)))] : [...TOOLS],
     toolNames: s.toolNames === true,
     toolSmall: s.toolSmall === true,
+    firstStartAsked: s.firstStartAsked === true,
     tutorial: {
       done: s.tutorial?.done === true,
       offered: s.tutorial?.offered === true,

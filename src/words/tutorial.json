@@ -1,5 +1,12 @@
 {
  "title": ["Tutorial","Tutorial","Tutoriel","Tutorial"],
+ "welcome": ["Welcome","Bienvenida","Bienvenue","Willkommen"],
+ "used": ["Have you used RT Story Tracker, RT Press or RT Author Desk before?","¿Has usado antes RT Story Tracker, RT Press o RT Author Desk?","Avez-vous déjà utilisé RT Story Tracker, RT Press ou RT Author Desk ?","Haben Sie schon einmal RT Story Tracker, RT Press oder RT Author Desk benutzt?"],
+ "yes": ["Yes","Sí","Oui","Ja"],
+ "no": ["No","No","Non","Nein"],
+ "where": ["Where is the book folder you were working in? This app keeps your recordings in it, in a folder of its own.","¿Dónde está la carpeta del libro en la que trabajabas? Esta aplicación guarda tus grabaciones allí, en su propia carpeta.","Où se trouve le dossier du livre sur lequel vous travailliez ? Cette application y garde vos enregistrements, dans son propre dossier.","Wo ist der Buchordner, in dem Sie gearbeitet haben? Diese App speichert Ihre Aufnahmen darin, in einem eigenen Ordner."],
+ "choose": ["Choose the folder","Elegir la carpeta","Choisir le dossier","Ordner wählen"],
+ "none": ["I don’t have one","No tengo ninguna","Je n’en ai pas","Ich habe keinen"],
  "offer": ["Would you like a short tour? It uses a practice book of made-up sound, and nothing of yours is touched.","¿Quieres un recorrido breve? Usa un libro de práctica con sonidos generados y no toca nada tuyo.","Voulez-vous une courte visite ? Elle utilise un livre d’essai fait de sons générés et ne touche à rien de ce qui vous appartient.","Möchtest du eine kurze Tour? Sie benutzt ein Übungsbuch aus erzeugten Tönen und rührt nichts von dir an."],
  "start": ["Start","Empezar","Commencer","Starten"],
  "resume": ["Resume","Continuar","Reprendre","Fortsetzen"],

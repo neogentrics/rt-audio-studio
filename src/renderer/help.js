@@ -144,10 +144,25 @@ async function startTutorial() {
   watching = setInterval(() => { if (step !== null && step < STEPS.length - 1 && STEPS[step].done()) go(step + 1); }, 250);
 }
 
+// ---- The first start ----
+
+// Asked once, on a copy that hasn't been used, before the tour: someone who writes with the other apps already has a book
+// folder, and this app should work in it rather than start somewhere of its own.
+function askFirstStart() {
+  const then = () => { endTutorial(); offerTutorial(); };
+  const asked = (next) => async () => { await change({ firstStartAsked: true }); await next(); };
+  const where = () => panel(t('tutorial.where'), [
+    ['tutorial.choose', async () => { endTutorial(); await window.studio.openFolder(); await then(); }, true],
+    ['tutorial.none', then],
+  ], t('tutorial.welcome'));
+  panel(t('tutorial.used'), [['tutorial.yes', asked(where)], ['tutorial.no', asked(then)]], t('tutorial.welcome'));
+}
+
 /** Offered the first time, and again until it's finished or skipped, including after an update. */
 function offerTutorial() {
   const s = settings().tutorial;
   if (s.done || (s.offered && !s.step)) return;
+  if (!settings().firstStartAsked && !s.offered && !s.step) { askFirstStart(); return; }
   panel(t('tutorial.offer'), [
     [s.step ? 'tutorial.resume' : 'tutorial.start', () => startTutorial(), true],
     ['tutorial.skip', async () => { endTutorial(); await save({ offered: true, step: 0 }); }],

@@ -632,6 +632,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   await t.test('the tutorial, on its practice take, from the keyboard', async () => {
     // Offered the first time the app opened.
+    await app.until(`!!document.getElementById('tutorial-no')`, 'the first-start question');
+    await app.tabTo('tutorial-no');
+    await app.press('Enter');
     await app.until(`!document.getElementById('tutorial').hidden && !!document.getElementById('tutorial-start')`, 'the offer');
     await app.tabTo('tutorial-start');
     await app.press('Enter');
