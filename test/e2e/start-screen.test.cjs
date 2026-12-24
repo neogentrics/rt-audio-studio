@@ -136,7 +136,7 @@ test('the start screen: a card with Open, New and Import and the recent projects
     await app.press('Enter');
     await opened();
     assert.strictEqual(json(dir).purpose, 'recording');
-    await app.until(`document.querySelectorAll('#takes button').length === 1`, 'the imported take', 60);
+    await app.until(`document.querySelectorAll('#takes button.tab').length === 1`, 'the imported take', 60);
     assert.strictEqual(json(dir).takes[0].source, 'imported');
   });
 

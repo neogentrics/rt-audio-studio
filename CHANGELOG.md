@@ -6,15 +6,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
+### In short
+
+- **Tabs.** A project opens as Record, Recordings, Edit, Compare, Clean up and Export, laid out for a book or a podcast.
+- **A calmer start.** The microphone waits until you say you’re ready, then listens to the quiet room first.
+- **Keep, record again, delete and compare.** A second reading never replaces the first.
+- **Presets** for clean-up and finished files, with levels and units in plain words.
+- **Noise cancelling you can see** on the meter, stereo by default, and one switch for every tip.
+
 ### Added
 
-- **Tabs once a project is open:** Record, the recordings, Edit, Clean up, the book’s or episode’s details, and Export.
+- **Tabs once a project is open:** Record, the recordings, Edit, Compare, Clean up, the book’s or episode’s details, and Export.
 - **Switch what a project is.** A recording, an audiobook or a podcast, changed inside the project. Each has a layout of its own, and nothing is removed.
 - **One switch for every tip.** Turning the i buttons off also turns off the names shown on hovering.
 - **Levels in words.** The meter says Quiet, Normal or Loud, and **Show figures** adds the decibels.
+- **Plain words beside units** in the finished-file choices, and no decibels in the too-quiet advice.
+- **Noise cancelling you can see.** With it on, the meter rests until someone speaks and asks when it can’t tell. The recording is untouched.
 - **See where a take will go.** Under Record, the chapter or segment the next take goes into.
 - **A quiet microphone until you’re ready.** It listens only after **I’m ready to record**, or while it’s being tested.
 - **The room first.** Before a take, the app listens to the quiet room for 5 seconds and keeps it for noise clean-up.
+- **Keep, record again, delete.** Each take has the three. A second reading never replaces the first, and a deleted take can be put back.
+- **Compare.** Two recordings side by side, or one as it is now against how it was recorded.
+- **Stereo by default.** New projects record in stereo, and Preferences keeps the choice and the microphone.
+- **Copy input details** is under Help.
+- **Presets.** Clean-up presets for the kind of project and the microphone, one suggested from the microphone’s name. Export presets for books, podcasts and archives, and your own.
+
+### Changed
+
+- `semver` 7.8.6 and `minimatch` 11.0.10 everywhere, for two advisories.
 
 ## [1.6.4] - 2026-12-23
 

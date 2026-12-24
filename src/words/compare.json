@@ -1,0 +1,16 @@
+{
+ "title": ["Compare two recordings","Comparar dos grabaciones","Comparer deux enregistrements","Zwei Aufnahmen vergleichen"],
+ "lead": ["Play one, then press the other to carry on from the same moment. Keep the one you like.","Reproduce una y pulsa la otra para seguir desde el mismo punto. Conserva la que te guste.","Lisez l’une, puis appuyez sur l’autre pour continuer au même endroit. Gardez celle qui vous plaît.","Spiele eine ab und drücke dann die andere, um an derselben Stelle weiterzuhören. Behalte die bessere."],
+ "first": ["First","Primera","Premier","Erste"],
+ "second": ["Second","Segunda","Second","Zweite"],
+ "recording": ["Recording","Grabación","Enregistrement","Aufnahme"],
+ "version": ["Sound","Sonido","Son","Klang"],
+ "edited": ["As it is now","Como está ahora","Tel qu’il est","Wie jetzt"],
+ "original": ["As it was recorded","Como se grabó","Tel qu’enregistré","Wie aufgenommen"],
+ "playA": ["Play first","Reproducir la primera","Lire le premier","Erste abspielen"],
+ "playB": ["Play second","Reproducir la segunda","Lire le second","Zweite abspielen"],
+ "pause": ["Pause","Pausa","Pause","Pause"],
+ "both": ["Play one after the other","Reproducir una tras otra","Lire l’un après l’autre","Nacheinander abspielen"],
+ "waveA": ["Position in the first recording","Posición en la primera grabación","Position dans le premier enregistrement","Position in der ersten Aufnahme"],
+ "waveB": ["Position in the second recording","Posición en la segunda grabación","Position dans le second enregistrement","Position in der zweiten Aufnahme"]
+}

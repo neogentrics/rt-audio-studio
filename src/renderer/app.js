@@ -67,6 +67,7 @@
     // purposes (none) keeps everything, as a book does.
     $('chaptersGroup').hidden = project?.purpose === 'recording';
     showWorkspace();
+    window.Compare.update(project?.dir ?? null, project ? recordings() : []);
     if (!project) showRecent().catch(fail);
     showCheck();
     $('projectName').textContent = project ? project.name : t('app.noProject');
@@ -75,7 +76,8 @@
     // A plain recording has no chapter list, so every take is listed, filed or not.
     const loose = project.takes.filter((one) => project.purpose === 'recording' || !one.filed);
     $('takes').replaceChildren(...loose.map((one) => {
-      const marks = [one.source === 'imported' ? t('project.importedMark') : '', one.interrupted ? t('project.recoveredMark') : '',
+      const marks = [one.kept ? t('project.keptMark') : '', one.againOf && one.againOf !== one.name ? t('project.againMark', { name: one.againOf }) : '',
+        one.source === 'imported' ? t('project.importedMark') : '', one.interrupted ? t('project.recoveredMark') : '',
         one.stopped ? t('project.stoppedMark', { why: t.message(one.stopped) }) : '', one.late ? t('project.lateMark', { n: one.late }) : ''].filter(Boolean);
       const button = document.createElement('button');
       button.className = 'tab';
@@ -84,10 +86,11 @@
       button.setAttribute('aria-current', String(take?.id === one.id));
       button.addEventListener('click', () => selectTake(one.id).catch(fail));
       const li = document.createElement('li');
-      li.append(button);
+      li.append(button, takeActions(one.id, one.name, one.kept, one.swapFor));
       return li;
     }));
     $('noTakes').hidden = loose.length > 0;
+    showRemoved();
     if (project.bookProblem) say(t.message(project.bookProblem));
     $('roomState').textContent = t(project.roomTone ? 'retake.roomHave' : 'retake.roomNone');
   }
@@ -101,6 +104,7 @@
     chapterId = null;
     listening = false;
     showProject(state);
+    fitChannels();
     window.Tabs?.go('record');
     const notes = [];
     if (state.recovered?.length) notes.push(t('project.broughtBack', { list: state.recovered.map((r) => `${r.name} (${clock(r.seconds)})`).join(', ') }));
@@ -126,6 +130,8 @@
 
   function showOff() {
     heard = [];
+    room = window.createRoomMeter();
+    $('speaking').textContent = '';
     $('meterFill').style.width = '0%';
     $('meter').classList.remove('clipped');
     $('meter').setAttribute('aria-valuenow', '-60');
@@ -172,9 +178,30 @@
     return t(top >= LOUD_DB ? 'record.levelLoud' : top < QUIET_DB ? 'record.levelQuiet' : 'record.levelNormal');
   }
 
+  // With the room's noise cancelled, the meter rests until someone speaks, and asks when it can't tell. Only the meter:
+  // the recording is as it arrives.
+  let room = window.createRoomMeter();
+  try { $('cancelNoise').checked = localStorage.getItem('rtas-cancel-noise') === 'on'; } catch { /* off, as at first */ }
+  $('cancelNoise').addEventListener('change', () => {
+    room = window.createRoomMeter();
+    $('speaking').textContent = '';
+    try { localStorage.setItem('rtas-cancel-noise', $('cancelNoise').checked ? 'on' : 'off'); } catch { /* chosen for now */ }
+  });
+
   function showLevel(piece) {
-    const peak = Math.max(-60, Math.min(0, piece.peakDb));
     const clipped = piece.clipped >= 2;
+    const heardAs = $('cancelNoise').checked && !clipped ? room.add(piece.rmsDb, performance.now()) : 'voice';
+    const asked = heardAs === 'unsure' ? t('record.speaking') : '';
+    if ($('speaking').textContent !== asked) $('speaking').textContent = asked;
+    if (heardAs === 'rest') {
+      $('meterFill').style.width = '0%';
+      $('meter').classList.remove('clipped');
+      $('meter').setAttribute('aria-valuenow', '-60');
+      $('meterText').textContent = t('record.roomOnly');
+      $('meter').setAttribute('aria-valuetext', $('meterText').textContent);
+      return;
+    }
+    const peak = Math.max(-60, Math.min(0, piece.peakDb));
     $('meterFill').style.width = `${((peak + 60) / 60) * 100}%`;
     $('meter').classList.toggle('clipped', clipped);
     $('meter').setAttribute('aria-valuenow', peak.toFixed(0));
@@ -224,7 +251,6 @@
   const kHz = (rate) => `${Number((rate / 1000).toFixed(2))} kHz`;
   function showMicInfo() {
     $('inputLabel').hidden = $('channels').value !== '1';
-    $('copyInput').disabled = !mic;
     $('testMic').disabled = testing || recording || changing || !project;
     if (!mic) { $('micInfo').textContent = ''; return; }
     const inputs = mic.levels.peaks.length || mic.settings.channelCount || 1;
@@ -233,8 +259,9 @@
     if ($('micInfo').textContent !== text) $('micInfo').textContent = text;
   }
 
+  // Help → Copy input details: what the system says about the microphone, to paste when asking for help.
   function copyInputDetails() {
-    if (!mic) return;
+    if (!mic) { say(t('record.copyNeedsMic')); return; }
     const { deviceId, sampleRate, channelCount, echoCancellation, noiseSuppression, autoGainControl, latency } = mic.settings;
     const lines = [
       `RT Audio Studio, ${navigator.userAgent}`,
@@ -245,7 +272,7 @@
       `Recording at: ${mic.sampleRate} Hz, ${mic.channels === 2 ? 'stereo' : 'mono'}, input setting ${$('input').value}, using ${mic.levels.pick === null ? 'all inputs' : `input ${mic.levels.pick + 1}`}`,
       `Peak per input now: ${mic.levels.peaks.map((p, i) => `${i + 1}: ${p > 0 ? `${(20 * Math.log10(p)).toFixed(1)} dB` : 'silent'}`).join(', ') || 'nothing arriving'}`,
     ];
-    rt.copyText(lines.join('\n')).then(() => { $('copyInputState').textContent = t('episode.copied'); }).catch(fail);
+    rt.copyText(lines.join('\n')).then(() => say(t('record.copiedInput'))).catch(fail);
   }
 
   async function testMicrophone() {
@@ -291,7 +318,6 @@
     verdict = 'unchecked';
     hideAnyway();
     $('micNote').textContent = '';
-    $('copyInputState').textContent = '';
     const old = mic;
     mic = null;
     showMicInfo();
@@ -341,14 +367,35 @@
     if (!all.some((d) => d.kind === 'audioinput' && d.deviceId === wanted.id)) await stopRecording({ reason: 'mic-gone', message: 'The microphone was disconnected' });
   }
 
+  // ---- Stereo or mono ----
+
+  // What a new project records in, from Preferences. A project with recordings goes on in what they are: a book can't mix
+  // the two, and a retake has to match its take.
+  let preferred = 2;
+  function fitChannels() {
+    if (recording) return false;
+    const want = String(project?.channels ?? project?.takes[0]?.channels ?? preferred);
+    if ($('channels').value === want) return false;
+    $('channels').value = want;
+    return true;
+  }
+
+  // In stereo, a microphone on one input of an interface is heard on one side only: say so.
+  function oneSide() {
+    const [left = 0, right = 0] = mic.levels.peaks;
+    return mic.channels === 2 && mic.levels.peaks.length > 1 && Math.max(left, right) > 0.02 && Math.min(left, right) < 0.001;
+  }
+
   // A microphone that opens and then sends nothing is said out loud.
   setInterval(() => {
     if (!mic) return;
     showMicInfo();
     const silent = Date.now() - heardAt > 4000;
     const text = t('record.noData', { name: mic.label });
+    const side = t('record.oneSide');
     if (silent) $('micNote').textContent = text;
-    else if ($('micNote').textContent === text) $('micNote').textContent = '';
+    else if (oneSide()) $('micNote').textContent = side;
+    else if ([text, side].includes($('micNote').textContent)) $('micNote').textContent = '';
   }, 500);
 
   // ---- Recording ----
@@ -386,11 +433,12 @@
     window.Tabs?.go('record');
     try {
       player?.pause();
+      window.Compare.stop();
       mic.freeze(true);
-      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, quietRoom: !!what?.then, chapter: chapterId });
+      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, quietRoom: !!what?.then, chapter: chapterId, again: what?.again?.id });
       job = what && { ...what, from };
       recording = true;
-      say(job?.then ? t('record.countdown', { n: ROOM_SECONDS }) : job?.room ? t('retake.roomQuiet') : t('record.recording', { name: r.name }));
+      say(job?.then ? t('record.countdown', { n: ROOM_SECONDS }) : job?.room ? t('retake.roomQuiet') : job?.again ? t('project.recordingAgain', { name: job.again.name }) : t('record.recording', { name: r.name }));
       $('micOff').hidden = true;
       $('whileRecording').hidden = !!job?.room;
       $('roomRecord').disabled = true;
@@ -449,6 +497,7 @@
         if (goBack && !r.stopped) carryOn = { parent, end: applied.end };
       } else if (r.takeId) {
         await selectTake(r.takeId);
+        if (done?.again && done.from) window.Tabs?.go(done.from);   // back beside the first reading, to choose
         $('play').focus();
         if (goBack && !r.stopped) carryOn = { parent: r.takeId, end: take.frames };
       }
@@ -645,7 +694,10 @@
   async function togglePlay() {
     if (!player || recording) return;
     if (player.playing) player.pause();
-    else await player.play();
+    else {
+      window.Compare.stop();
+      await player.play();
+    }
     showPosition();
   }
 
@@ -692,7 +744,7 @@
         head.dataset.chapter = c;
         head.dataset.name = t(`book.${c}`);
         head.dataset.seconds = String(section.seconds);
-        parts.push(head, ...section.clips.map((clip) => clipButton(section, clip)));
+        parts.push(head, ...section.clips.flatMap((clip) => [clipButton(section, clip), takeActions(clip.id, clipName(clip), clip.kept)]));
       }
       $(`${c}Credits`).replaceChildren(...parts);
     }
@@ -719,7 +771,7 @@
         e.preventDefault();
         moveChapter(chapter.id, index + (e.key === 'ArrowUp' ? -1 : 1));
       });
-      li.append(head, ...chapter.clips.map((clip) => clipButton(chapter, clip)));
+      li.append(head, ...chapter.clips.flatMap((clip) => [clipButton(chapter, clip), takeActions(clip.id, clipName(clip), clip.kept)]));
       if (!chapter.clips.length) li.append(Object.assign(document.createElement('span'), { className: 'small clip', textContent: t('chapters.empty') }));
       li.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-chapter', chapter.id); e.dataTransfer.effectAllowed = 'move'; });
       li.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/x-chapter')) { e.preventDefault(); li.classList.add('over'); } });
@@ -738,10 +790,85 @@
   }
 
   function clipButton(section, clip) {
-    const b = press2(`${clipName(clip)}, ${clock(clip.seconds)}`, () => { chapterId = section.id; selectTake(clip.id).catch(fail); });
+    const b = press2(`${clipName(clip)}, ${clock(clip.seconds)}${clip.kept ? ` (${t('project.keptMark')})` : ''}`, () => { chapterId = section.id; selectTake(clip.id).catch(fail); });
     b.className = 'tab clip';
     b.dataset.id = clip.id;
     return b;
+  }
+
+  /** Every recording there is to hear, in chapters and out of them, the oldest first. */
+  function recordings() {
+    const made = new Map(project.takes.map((one) => [one.id, one.created]));
+    const sections = project.purpose === 'recording' ? [] : [project.credits.opening, ...project.chapters, project.credits.closing].filter(Boolean);
+    const inChapters = sections.flatMap((c) => c.clips.map((k) => ({
+      id: k.id, kept: k.kept, created: made.get(k.take) ?? '',
+      name: `${c.id === 'opening' || c.id === 'closing' ? t(`book.${c.id}`) : c.name}: ${clipName(k)}`,
+    })));
+    const loose = project.takes.filter((one) => project.purpose === 'recording' || !one.filed);
+    return [...inChapters, ...loose].sort((a, b) => a.created.localeCompare(b.created));
+  }
+
+  // ---- Keep, delete and record again (v1.7). Deleting takes a recording off the list; its files stay. ----
+
+  const sectionTitle = (id) => (id === 'opening' || id === 'closing' ? t(`book.${id}`) : project.chapters.find((c) => c.id === id)?.name ?? '');
+
+  /** The row under a recording. It shows on the recordings' own tab (style.css). */
+  function takeActions(id, name, kept, swapFor = null) {
+    const row = document.createElement('span');
+    row.className = 'take-actions';
+    row.dataset.for = id;
+    const button = (act, text, label, work) => {
+      const b = press2(text, () => { if (!recording && !changing && !busy && !editing) work().catch(fail); });
+      b.dataset.act = act;
+      if (label) b.setAttribute('aria-label', label);
+      row.append(b);
+      return b;
+    };
+    button('keep', t(kept ? 'project.kept' : 'project.keep'), t(kept ? 'project.keptNamed' : 'project.keepNamed', { name }), async () => {
+      showProject(await rt.takeKeep({ id, kept: !kept }));
+      actionOf(id, 'keep')?.focus();
+    }).setAttribute('aria-pressed', String(!!kept));
+    button('again', t('project.again'), t('project.againNamed', { name }), () => startRecording({ again: { id, name } }));
+    button('delete', t('project.delete'), t('project.deleteNamed', { name }), async () => {
+      const state = await rt.takeRemove({ id });
+      if (take?.id === id) await closeTake();
+      showProject(state);
+      say(t('project.wasDeleted', { name }));
+      $('removedTitle').focus();
+    });
+    if (swapFor) {
+      const section = sectionTitle(swapFor);
+      button('use', t('project.use', { section }), null, async () => {
+        await closeTake();
+        showProject(await rt.takeUse({ id }));
+        await selectTake(id);
+        say(t('project.wasUsed', { name, section }));
+        actionOf(id, 'keep')?.focus();
+      });
+    }
+    return row;
+  }
+
+  const actionOf = (id, act) => document.querySelector(`.take-actions[data-for="${CSS.escape(id)}"] [data-act="${act}"]`);
+
+  function showRemoved() {
+    const gone = project.removed;
+    $('removedBox').hidden = !gone.length;
+    $('removedTitle').textContent = t('project.removedTitle', { n: gone.length });
+    $('removed').replaceChildren(...gone.map((one) => {
+      const li = document.createElement('li');
+      const back = press2(t('project.putBack'), () => {
+        if (recording || changing || busy) return;
+        rt.takeRestore({ id: one.id }).then((state) => {
+          showProject(state);
+          say(t('project.wasRestored', { name: one.name }));
+          actionOf(one.id, 'keep')?.focus();
+        }).catch(fail);
+      });
+      back.setAttribute('aria-label', t('project.putBackNamed', { name: one.name }));
+      li.append(Object.assign(document.createElement('span'), { textContent: t('project.takeLine', { name: one.name, date: new Date(one.created).toLocaleString(t.lang), length: clock(one.seconds) }) }), back);
+      return li;
+    }));
   }
 
   /**
@@ -1279,21 +1406,38 @@
   let recipeNames = [];
   let sure = null;                 // the recipe a second press of Delete would remove
 
+  // The list holds the presets first, then the person's recipes. A preset's value starts with a character no name can.
+  const PRESETS = ['voice', 'laptop', 'usb', 'call'];
+  const PRESET = '\u0001';
+  let suggested = 'voice';
+  let picked = null;               // what the person chose in the list; until then the suggestion stands
+  const presetName = (id) => t(id === 'voice' && ['audiobook', 'podcast'].includes(project?.purpose) ? `effects.preset_voice_${project.purpose}` : `effects.preset_${id}`);
+
   function showRecipes(names = recipeNames) {
     recipeNames = names;
-    const chosen = $('recipeList').value;
-    $('recipeList').replaceChildren(...(names.length ? names.map((n) => new Option(n, n)) : [new Option(t('effects.noRecipes'), '')]));
-    if (names.includes(chosen)) $('recipeList').value = chosen;
-    for (const id of ['recipeApply', 'recipeApplyAll', 'recipeDelete', 'recipeList']) $(id).disabled = !names.length;
+    const group = (label, options) => {
+      const g = document.createElement('optgroup');
+      g.label = label;
+      g.append(...options);
+      return g;
+    };
+    const ready = PRESETS.map((id) => new Option(id === suggested ? t('effects.suggested', { name: presetName(id) }) : presetName(id), PRESET + id));
+    $('recipeList').replaceChildren(group(t('effects.presets'), ready), ...(names.length ? [group(t('effects.ownRecipes'), names.map((n) => new Option(n, n)))] : []));
+    $('recipeList').value = names.includes(picked) || PRESETS.some((id) => PRESET + id === picked) ? picked : PRESET + suggested;
     $('recipeApplyAll').textContent = t(project?.chapters.length ? 'effects.recipeApplyChapters' : 'effects.recipeApplyAll');
     notSure();
   }
   function notSure() {
+    $('recipeDelete').disabled = $('recipeList').value.startsWith(PRESET);
     sure = null;
     $('recipeDelete').textContent = t('effects.recipeDelete');
   }
   const loadRecipes = async () => {
-    try { showRecipes((await rt.recipes()).recipes); } catch (err) { showRecipes([]); $('recipeState').textContent = reason(err); }
+    try {
+      const r = await rt.recipes();
+      suggested = r.suggested;
+      showRecipes(r.recipes);
+    } catch (err) { showRecipes([]); $('recipeState').textContent = reason(err); }
   };
 
   async function saveRecipe() {
@@ -1301,7 +1445,8 @@
     try {
       const r = await rt.recipeSave($('recipeName').value);
       showRecipes(r.recipes);
-      $('recipeList').value = r.name;
+      $('recipeList').value = picked = r.name;
+      notSure();
       $('recipeState').textContent = t(r.replaced ? 'effects.recipeReplaced' : 'effects.recipeSaved', { name: r.name });
     } catch (err) {
       $('recipeState').textContent = reason(err);
@@ -1315,7 +1460,8 @@
     $('recipeState').textContent = '';
     let result = null;
     await change(async () => {
-      result = await rt.recipeApply(name, { all });
+      const preset = name.startsWith(PRESET);
+      result = await rt.recipeApply(preset ? name.slice(1) : name, { all, preset });
       return result.take ?? {};
     });
     if (!result) return;
@@ -1515,6 +1661,24 @@
 
   // ---- Finished files, and bringing audio in ----
 
+  /** A word beside a figure says what it is good for. The figure stays the option's value. */
+  function plainUnits() {
+    const say = (ids, text) => {
+      for (const id of ids) {
+        for (const o of $(id).options) {
+          const value = o.value;
+          o.value = value;
+          const said = text(Number(value));
+          if (said) o.textContent = said;
+        }
+      }
+    };
+    say(['kbps', 'bookKbps', 'm4bKbps', 'episodeKbps'], (n) => t(n < 128 ? 'export.kbpsSmall' : n === 128 ? 'export.kbpsSpeech' : n < 256 ? 'export.kbpsHigh' : 'export.kbpsLargest', { n }));
+    say(['bookRate', 'episodeRate'], (n) => t(n === 44100 ? 'export.rate44' : 'export.rate48'));
+  }
+  document.addEventListener('rt:words', plainUnits);
+
+
   function exportChoices() {
     const format = $('format').value;
     $('kbpsLabel').hidden = format !== 'mp3';
@@ -1522,10 +1686,54 @@
     const own = take?.sampleRate;
     const rates = format === 'mp3' ? [44100, 48000, 32000] : [0, 44100, 48000];
     const chosen = $('rate').value;
-    $('rate').replaceChildren(...rates.map((r) => new Option(r ? `${r} Hz` : t('export.ownRate', { rate: own }), String(r))));
+    const hz = (r) => (r === 44100 ? t('export.rate44') : r === 48000 ? t('export.rate48') : `${r} Hz`);
+    $('rate').replaceChildren(...rates.map((r) => new Option(r ? hz(r) : t('export.ownRate', { rate: own }), String(r))));
     if (rates.map(String).includes(chosen)) $('rate').value = chosen;
-    const bits = format === 'wav' ? [[24, '24'], [16, '16'], [32, t('export.floatBits')]] : [[24, '24'], [16, '16']];
+    const bits = format === 'wav' ? [[24, t('export.bits24')], [16, t('export.bits16')], [32, t('export.floatBits')]] : [[24, t('export.bits24')], [16, t('export.bits16')]];
     $('bits').replaceChildren(...bits.map(([v, label]) => new Option(label, String(v))));
+  }
+
+  // Format and quality set in one go: the well-known ones, the kind of project's own first, and the person's.
+  const EXPORTS = {
+    audiobook: { format: 'mp3', kbps: 192, sampleRate: 44100, bits: 24 },
+    podcast: { format: 'mp3', kbps: 128, sampleRate: 44100, bits: 24 },
+    archive: { format: 'wav', kbps: 192, sampleRate: 0, bits: 24 },
+  };
+  let ownExports = [];
+
+  function showExportPresets(chosen = $('exportPreset').value) {
+    const first = project?.purpose === 'audiobook' || project?.purpose === 'podcast' ? project.purpose : 'archive';
+    const ids = [first, ...Object.keys(EXPORTS).filter((id) => id !== first)];
+    $('exportPreset').replaceChildren(new Option(t('export.presetNone'), ''), ...ids.map((id) => new Option(t(`export.preset_${id}`), PRESET + id)), ...ownExports.map((p) => new Option(p.name, p.name)));
+    $('exportPreset').value = chosen;
+    if ($('exportPreset').selectedIndex < 0) $('exportPreset').value = '';
+    $('presetDelete').disabled = !ownExports.some((p) => p.name === $('exportPreset').value);
+  }
+
+  function useExportPreset() {
+    const value = $('exportPreset').value;
+    const preset = value.startsWith(PRESET) ? EXPORTS[value.slice(1)] : ownExports.find((p) => p.name === value);
+    $('presetDelete').disabled = !preset || value.startsWith(PRESET);
+    if (!preset) return;
+    $('format').value = preset.format;
+    exportChoices();
+    $('kbps').value = String(preset.kbps);
+    $('rate').value = String(preset.sampleRate);
+    $('bits').value = String(preset.bits);
+  }
+
+  function keepExportPresets(list, chosen) {
+    ownExports = list;
+    showExportPresets(chosen);
+    document.dispatchEvent(new CustomEvent('rt:prefer', { detail: { exportPresets: list } }));
+  }
+
+  function saveExportPreset() {
+    const name = $('presetName').value.trim().slice(0, 60);
+    if (!name) { $('presetName').focus(); return; }
+    const preset = { name, format: $('format').value, kbps: Number($('kbps').value), sampleRate: Number($('rate').value), bits: Number($('bits').value) };
+    $('presetName').value = '';
+    keepExportPresets([...ownExports.filter((p) => p.name !== name), preset], name);
   }
 
   function setBusy(on) {
@@ -1926,10 +2134,13 @@
     try { localStorage.setItem(INPUT_KEY, $('input').value); } catch { /* chosen for now */ }
     mic?.setInput($('input').value);
   });
-  $('copyInput').addEventListener('click', copyInputDetails);
   $('testMic').addEventListener('click', () => testMicrophone().catch(fail));
   $('copyTest').addEventListener('click', () => rt.copyText($('micTestOut').textContent).then(() => { $('copyTestState').textContent = t('episode.copied'); }).catch(fail));
-  $('channels').addEventListener('change', () => openMicrophone().catch(fail));
+  // Stereo or mono chosen here is also what the next new project starts with.
+  $('channels').addEventListener('change', () => {
+    document.dispatchEvent(new CustomEvent('rt:prefer', { detail: { channels: Number($('channels').value) } }));
+    openMicrophone().catch(fail);
+  });
   $('record').addEventListener('click', toggleRecord);
   $('micOff').addEventListener('click', () => {
     listening = false;
@@ -1950,6 +2161,10 @@
   $('zoomAll').addEventListener('click', () => setView(0, take.frames));
   $('output').addEventListener('change', () => player?.setOutput($('output').value).catch(fail));
   $('format').addEventListener('change', exportChoices);
+  $('exportPreset').addEventListener('change', useExportPreset);
+  for (const id of ['format', 'kbps', 'rate', 'bits']) $(id).addEventListener('change', () => showExportPresets(''));
+  $('presetSave').addEventListener('click', saveExportPreset);
+  $('presetDelete').addEventListener('click', () => keepExportPresets(ownExports.filter((p) => p.name !== $('exportPreset').value), ''));
   $('export').addEventListener('click', () => doExport());
   $('importAudio').addEventListener('click', () => bringIn());
   $('jumpForm').addEventListener('submit', (e) => {
@@ -2037,7 +2252,7 @@
   $('recipeApplyAll').addEventListener('click', () => applyRecipe(true));
   $('recipeDelete').addEventListener('click', () => deleteRecipe());
   $('recipeDelete').addEventListener('blur', notSure);
-  $('recipeList').addEventListener('change', notSure);
+  $('recipeList').addEventListener('change', () => { picked = $('recipeList').value; notSure(); });
   $('markMistake').addEventListener('click', () => markNow().catch(fail));
   $('markHere').addEventListener('click', () => markNow().catch(fail));
   $('goBack').addEventListener('click', goBackNow);
@@ -2164,6 +2379,7 @@
     recipeApply: () => applyRecipe(false),
     recipeApplyAll: () => applyRecipe(true),
     recipeDelete: () => { if (take) { $('recipeDelete').focus(); deleteRecipe(); } },
+    copyInput: copyInputDetails,
     fxClear: () => { if (take && Object.keys(take.effects).length) setEffects({}); },
   };
   $('smartGet').addEventListener('click', () => askSmart(true));
@@ -2171,8 +2387,32 @@
   $('smartYes').addEventListener('click', getSmart);
   $('smartRemove').addEventListener('click', removeSmart);
 
+  window.Compare.init({
+    rt, draw, clock, fail,
+    pauseMain: () => { player?.pause(); showPosition(); },
+    keep: async (id, kept) => showProject(await rt.takeKeep({ id, kept })),
+  });
+
   window.studio = {
     commands,
+    ownExportPresets(list) {
+      ownExports = list;
+      showExportPresets();
+    },
+    /** The choice in Preferences. With nothing recorded yet, it is used straight away. */
+    prefer(channels) {
+      preferred = channels;
+      if (!project?.takes.length && !project?.channels && fitChannels() && mic) openMicrophone().catch(fail);
+    },
+    /** The microphones there are, and the chosen one, for Preferences. */
+    async microphones() {
+      await listDevices();
+      return { options: [...$('mic').options].map((o) => [o.value, o.text]), value: $('mic').value };
+    },
+    chooseMic(value) {
+      $('mic').value = value;
+      $('mic').dispatchEvent(new Event('change'));
+    },
     /** The effects there are, from the app's own list, with a command to switch each one. */
     setEffectList(list) {
       if (fx) return;
@@ -2188,11 +2428,12 @@
       if (fx) nameEffects();
       showSmart();
       showProject({ project });
+      window.Compare.redraw();
       showReady();
       if (!listening && !recording) showOff();
       if (mic && !recording) advise(verdict);
       if (project) listDevices().catch(fail);
-      if (take) { clearReadings(); showRecipes(); showFacts(); showEdits(); exportChoices(); showPosition(true); }
+      if (take) { clearReadings(); showRecipes(); showFacts(); showEdits(); exportChoices(); showExportPresets(); showPosition(true); }
     },
     /** Open another project, as the tutorial does for its practice one. */
     saveTyped,

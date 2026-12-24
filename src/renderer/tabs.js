@@ -1,5 +1,5 @@
 'use strict';
-// The tabs of an open project: Record, Recordings, Edit, Clean up, the project's own details (Book, Show or Episode) and
+// The tabs of an open project: Record, Recordings, Edit, Compare, Clean up, the project's own details (Book, Show or Episode) and
 // Export last. Each part of the window says which tab it belongs to (`data-tab="edit"`, or several: `data-tab="recordings edit"`),
 // and only the parts of the tab in use are on screen. This file never decides whether a part is there: that stays with the app,
 // which hides a part when there is nothing for it (no take chosen, no book). It watches those `hidden` marks, and when a tab has
@@ -8,7 +8,7 @@
 
 (() => {
   /** The tabs in order. `details` appears only when the project has details of its own. */
-  const TABS = ['record', 'recordings', 'edit', 'cleanup', 'details', 'export'];
+  const TABS = ['record', 'recordings', 'edit', 'compare', 'cleanup', 'details', 'export'];
 
   /** The tabs to show, in the order in use, given whether the project has details of its own. */
   function tabsFor(hasDetails, order = TABS) {
@@ -132,7 +132,10 @@
         const running = ['audiobook', 'podcast'].includes(main.dataset.work);
         const name = window.t(running ? 'chapters.title' : 'tabs.recordings');
         if ($('tab-recordings').textContent !== name) $('tab-recordings').textContent = name;
-        if (main.dataset.tabNow !== active) main.dataset.tabNow = active;
+        if (main.dataset.tabNow !== active) {
+          main.dataset.tabNow = active;
+          document.dispatchEvent(new Event('rt:tab'));
+        }
         const panels = $('tabPanels');
         if (panels.getAttribute('aria-labelledby') !== `tab-${active}`) panels.setAttribute('aria-labelledby', `tab-${active}`);
         let anything = false;

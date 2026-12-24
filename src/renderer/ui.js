@@ -96,6 +96,8 @@ function fillChoices(rebuild) {
   else { for (const p of pickers) p.update(pickerChoice()); syncFonts(); }
   $('colorSafe').checked = ui.settings.colorSafe;
   $('explainOn').checked = ui.settings.explain;
+  $('prefChannels').value = String(ui.settings.channels);
+  showMics();
   for (const input of document.querySelectorAll('[data-brand]')) input.value = ui.settings.brand[input.dataset.brand] || '#3b5bdb';
   $('bodyFont').replaceChildren(option('', t('prefs.themeOwn')), ...FONT_CHOICES.body.map((f) => option(f, f)));
   $('bodyFont').value = ui.settings.brand.bodyFont || '';
@@ -192,6 +194,8 @@ function render(next, first = false) {
   fillChoices(first || languageChanged);
   toolbar();
   window.studio.setEffectList(ui.effects);
+  window.studio.prefer(ui.settings.channels);
+  window.studio.ownExportPresets(ui.settings.exportPresets);
   window.studio.redraw();
   window.explain.turn(ui.settings.explain);
   window.explain.refresh();
@@ -199,6 +203,14 @@ function render(next, first = false) {
 }
 
 async function change(changes) { render(await rt.setSettings(changes)); }
+$('prefChannels').addEventListener('change', () => change({ channels: Number($('prefChannels').value) }));
+$('prefMic').addEventListener('change', () => window.studio.chooseMic($('prefMic').value));
+document.addEventListener('rt:prefer', (e) => change(e.detail));
+async function showMics() {
+  const { options, value } = await window.studio.microphones();
+  $('prefMic').replaceChildren(...options.map(([v, text]) => option(v, text)));
+  $('prefMic').value = value;
+}
 // Another project, or another kind of one: the menus, the palette and the words follow it.
 document.addEventListener('rt:kind', async () => render(await rt.ui()));
 

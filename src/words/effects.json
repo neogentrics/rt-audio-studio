@@ -47,7 +47,6 @@
  "recipes": ["Recipes","Recetas","Recettes","Rezepte"],
  "recipeName": ["Name for these settings","Nombre para estos ajustes","Nom de ces réglages","Name für diese Einstellungen"],
  "recipeSave": ["Save as a recipe","Guardar como receta","Enregistrer comme recette","Als Rezept speichern"],
- "recipeChoose": ["Recipe","Receta","Recette","Rezept"],
  "recipeApply": ["Use the recipe on this take","Usar la receta en esta toma","Appliquer la recette à cette prise","Rezept auf diese Aufnahme anwenden"],
  "recipeApplyAll": ["Use the recipe on every take","Usar la receta en todas las tomas","Appliquer la recette à toutes les prises","Rezept auf alle Aufnahmen anwenden"],
  "recipeDelete": ["Delete the recipe","Eliminar la receta","Supprimer la recette","Rezept löschen"],
@@ -72,5 +71,15 @@
  "smartHere": ["It’s here and ready. The Smart noise removal effect below uses it.","Está lista. El efecto de eliminación inteligente de ruido de abajo la usa.","Il est là et prêt. L’effet de suppression intelligente du bruit ci-dessous l’utilise.","Sie ist da und bereit. Der Effekt „Intelligente Rauschunterdrückung“ unten nutzt sie."],
  "smartWorking": ["Downloading…","Descargando…","Téléchargement…","Wird geladen…"],
  "smartDone": ["Smart noise removal is ready.","La eliminación inteligente de ruido está lista.","La suppression intelligente du bruit est prête.","Die intelligente Rauschunterdrückung ist bereit."],
- "smartRemoved": ["Smart noise removal was removed. Takes that use it will ask for it again.","Se quitó la eliminación inteligente de ruido. Las tomas que la usan la pedirán de nuevo.","La suppression intelligente du bruit a été retirée. Les prises qui l’utilisent la redemanderont.","Die intelligente Rauschunterdrückung wurde entfernt. Takes, die sie nutzen, fragen wieder danach."]
+ "smartRemoved": ["Smart noise removal was removed. Takes that use it will ask for it again.","Se quitó la eliminación inteligente de ruido. Las tomas que la usan la pedirán de nuevo.","La suppression intelligente du bruit a été retirée. Les prises qui l’utilisent la redemanderont.","Die intelligente Rauschunterdrückung wurde entfernt. Takes, die sie nutzen, fragen wieder danach."],
+ "recipeChoose": ["Preset or recipe","Ajuste o receta","Préréglage ou recette","Vorlage oder Rezept"],
+ "presets": ["Presets","Ajustes","Préréglages","Vorlagen"],
+ "ownRecipes": ["Your recipes","Tus recetas","Vos recettes","Deine Rezepte"],
+ "suggested": ["{name} (suggested)","{name} (sugerido)","{name} (conseillé)","{name} (empfohlen)"],
+ "preset_voice_audiobook": ["Audiobook voice","Voz de audiolibro","Voix de livre audio","Hörbuchstimme"],
+ "preset_voice_podcast": ["Podcast voice","Voz de pódcast","Voix de podcast","Podcaststimme"],
+ "preset_voice": ["Clear voice","Voz clara","Voix claire","Klare Stimme"],
+ "preset_laptop": ["Laptop microphone","Micrófono del portátil","Micro d’ordinateur portable","Laptop-Mikrofon"],
+ "preset_usb": ["USB microphone","Micrófono USB","Micro USB","USB-Mikrofon"],
+ "preset_call": ["Call or interview","Llamada o entrevista","Appel ou entretien","Anruf oder Interview"]
 }

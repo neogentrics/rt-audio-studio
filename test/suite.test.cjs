@@ -90,7 +90,7 @@ test('menus: short, Help in the suite’s order, and every command can be run by
   assert.deepStrictEqual(menu.map((m) => m.label), ['File', 'Edit', 'View', 'Take', 'Clean up', 'Book', 'Podcast', 'Help']);
   const labels = (id) => menu.find((m) => m.id === id).submenu.filter((i) => i.type !== 'separator').map((i) => i.label);
   assert.ok(labels('file').length <= 20, 'the suite’s cap on File');
-  assert.deepStrictEqual(labels('help'), ['Help Center', 'Tutorial', 'Check for Updates…', 'About RT Audio Studio 9.9.9']);
+  assert.deepStrictEqual(labels('help'), ['Help Center', 'Tutorial', 'Copy input details', 'Check for Updates…', 'About RT Audio Studio 9.9.9']);
   const inMenus = new Set(menu.flatMap((m) => m.submenu ?? []).map((i) => i.id));
   for (const c of COMMANDS.filter(Boolean)) assert.ok(inMenus.has(c[0]), `${c[0]} is in a menu`);
 });

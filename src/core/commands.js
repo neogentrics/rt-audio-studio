@@ -94,6 +94,7 @@ const COMMANDS = [
   // The suite's order for Help.
   ['helpCenter', 'help', 'menu.helpCenter', 'F1'],
   ['tutorial', 'help', 'menu.tutorial'],
+  ['copyInput', 'help', 'record.copyInput'],
   ['checkUpdates', 'help', 'menu.checkUpdates'],
   ['about', 'help', 'menu.about'],
 ];

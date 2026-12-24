@@ -11,7 +11,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 const DEFAULTS = {
   theme: 'system', surface: 'solid', crystal: false, font: 'sans', colorSafe: false, explain: true, appLink: false, seenVersion: '', brand: {}, language: 'system',
-  recent: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
+  recent: [], channels: 2, exportPresets: [], tools: TOOLS, toolNames: false, toolSmall: false, tutorial: { done: false, step: 0, offered: false },
 };
 
 const RECENT = 8;
@@ -30,6 +30,24 @@ const remembered = (list, entry) => recentList([entry, ...list]);
 
 const one = (value, list, fallback) => (list.includes(value) ? value : fallback);
 
+/** The person's own export presets: each name once, and only formats and qualities the app writes. */
+const exportPresets = (raw) => {
+  const out = [];
+  for (const p of Array.isArray(raw) ? raw : []) {
+    const name = String(p?.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 60);
+    if (!name || out.some((x) => x.name === name) || !['wav', 'flac', 'mp3'].includes(p.format)) continue;
+    out.push({
+      name,
+      format: p.format,
+      kbps: one(p.kbps, [96, 128, 160, 192, 224, 256, 320], 192),
+      sampleRate: one(p.sampleRate, p.format === 'mp3' ? [44100, 48000, 32000] : [0, 44100, 48000], p.format === 'mp3' ? 44100 : 0),
+      bits: one(p.bits, p.format === 'wav' ? [24, 16, 32] : [24, 16], 24),
+    });
+    if (out.length === 20) break;
+  }
+  return out;
+};
+
 function clean(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const brand = {};
@@ -47,6 +65,8 @@ function clean(raw) {
     seenVersion: /^\d+\.\d+\.\d+$/.test(s.seenVersion ?? '') ? s.seenVersion : '',   // the version last shown What's new, kept by the app only
     appLink: s.appLink === true,              // off until the person turns it on, and only ever by choosing to
     recent: recentList(s.recent),
+    channels: s.channels === 1 ? 1 : 2,       // what a new project records in: stereo unless mono is chosen
+    exportPresets: exportPresets(s.exportPresets),
     explain: s.explain !== false,            // on unless it's been turned off
     brand,
     language: one(s.language, ['system', 'en', 'es', 'fr', 'de'], 'system'),

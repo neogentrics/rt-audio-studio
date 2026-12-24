@@ -113,5 +113,7 @@
  "pickerYourFonts": ["Your fonts","Tus fuentes","Vos polices","Deine Schriften"],
  "pickerAddFont": ["Add a font…","Añadir una fuente…","Ajouter une police…","Schrift hinzufügen…"],
  "pickerRemove": ["Remove","Quitar","Retirer","Entfernen"],
- "pickerSelected": ["Selected","Seleccionado","Sélectionné","Ausgewählt"]
+ "pickerSelected": ["Selected","Seleccionado","Sélectionné","Ausgewählt"],
+ "mic": ["Microphone","Micrófono","Microphone","Mikrofon"],
+ "newChannels": ["Channels for new projects","Canales para proyectos nuevos","Canaux des nouveaux projets","Kanäle für neue Projekte"]
 }

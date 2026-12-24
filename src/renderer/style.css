@@ -73,6 +73,19 @@ main { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr)
 .side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 60vh; overflow: auto; }
 .side .tab { width: 100%; text-align: start; }
 .tab[aria-current="true"] { border: 2px solid var(--accent); font-weight: 600; }
+/* Keep, record again and delete: under each recording, on the recordings' own tab. */
+.take-actions { display: none; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
+main[data-tab-now="recordings"] .take-actions { display: flex; }
+.take-actions button { padding: 3px 10px; font-size: 0.9em; }
+.take-actions [aria-pressed="true"] { border: 2px solid var(--accent); font-weight: 600; }
+#chapters .take-actions, #openingCredits .take-actions, #closingCredits .take-actions { margin-inline-start: 14px; }
+.compare-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .compare-sides { grid-template-columns: minmax(0, 1fr); } }
+.compare-side { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.compare-side h3 { margin: 0; }
+.compare-side select { max-width: 100%; }
+.compare-side canvas { width: 100%; cursor: pointer; }
+#removed li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 #record { font-size: 1.15rem; padding: 12px 34px; min-width: 11rem; }
 .record-main { align-items: center; gap: 14px; }
 #recordTime { font-size: 1.15rem; font-variant-numeric: tabular-nums; }

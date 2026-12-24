@@ -88,6 +88,7 @@
       <button role="tab" id="tab-record" data-go="record" data-t="tabs.record"></button>
       <button role="tab" id="tab-recordings" data-go="recordings" data-t="tabs.recordings"></button>
       <button role="tab" id="tab-edit" data-go="edit" data-t="tabs.edit"></button>
+      <button role="tab" id="tab-compare" data-go="compare" data-t="tabs.compare"></button>
       <button role="tab" id="tab-cleanup" data-go="cleanup" data-t="tabs.cleanup"></button>
       <button role="tab" id="tab-details" data-go="details" data-t="tabs.details" hidden></button>
       <button role="tab" id="tab-export" data-go="export" data-t="tabs.export"></button>
@@ -127,6 +128,7 @@
     <h2 id="takesTitle" data-explain="takes" data-t="project.takes"></h2>
     <ul id="takes" data-explained-by="takes"></ul>
     <p id="noTakes" data-t="project.noTakes"></p>
+    <details id="removedBox" data-explained-by="takes" hidden><summary id="removedTitle"></summary><ul id="removed"></ul></details>
     <button id="importAudio" data-explain="importAudio" data-t="menu.import"></button>
     </div>
   </nav>
@@ -156,9 +158,13 @@
         <button id="micOff" type="button" data-explain="micOff" data-t="record.micOff" hidden></button>
         <button id="testMic" data-explain="testMic" data-t="record.testMic" disabled></button>
       </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="cancelNoise" data-explain="cancelNoise"> <span data-t="record.cancelNoise"></span></label>
+        <span id="speaking" role="status"></span>
+      </div>
       <p id="advice" aria-live="polite"></p>
       <p id="micNote" aria-live="polite"></p>
-      <div class="row"><span id="micInfo"></span> <button id="copyInput" data-explain="copyInput" data-t="record.copyInput" disabled></button> <span id="copyInputState" aria-live="polite"></span></div>
+      <div class="row"><span id="micInfo"></span></div>
       <div id="micTest" hidden>
         <p id="micTestState" aria-live="polite"></p>
         <pre id="micTestOut"></pre>
@@ -252,6 +258,30 @@
       <ul id="pauseList" data-explained-by="pauses" data-t-label="retake.pauses"></ul>
     </section>
 
+    <section id="comparePanel" data-tab="compare" aria-labelledby="compareTitle" hidden>
+      <h2 id="compareTitle" data-explain="compareTitle" data-t="compare.title"></h2>
+      <p class="small" data-t="compare.lead"></p>
+      <div class="compare-sides">
+        <div class="compare-side" role="group" data-t-label="compare.first">
+          <h3 data-t="compare.first"></h3>
+          <label><span data-t="compare.recording"></span> <select id="cmpTakeA" data-explain="cmpTake"></select></label>
+          <label><span data-t="compare.version"></span> <select id="cmpKindA" data-explain="cmpKind"><option value="edited" data-t="compare.edited"></option><option value="original" data-t="compare.original"></option></select></label>
+          <canvas id="cmpWaveA" data-explain="cmpWave" width="500" height="90" tabindex="0" role="slider" data-t-label="compare.waveA" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+          <p id="cmpPosA"></p>
+          <div class="row"><button id="cmpPlayA" data-explain="cmpPlay" class="big-btn" disabled></button> <button id="cmpKeepA" data-explain="cmpKeep" disabled></button></div>
+        </div>
+        <div class="compare-side" role="group" data-t-label="compare.second">
+          <h3 data-t="compare.second"></h3>
+          <label><span data-t="compare.recording"></span> <select id="cmpTakeB" data-explain="cmpTake"></select></label>
+          <label><span data-t="compare.version"></span> <select id="cmpKindB" data-explain="cmpKind"><option value="edited" data-t="compare.edited"></option><option value="original" data-t="compare.original"></option></select></label>
+          <canvas id="cmpWaveB" data-explain="cmpWave" width="500" height="90" tabindex="0" role="slider" data-t-label="compare.waveB" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+          <p id="cmpPosB"></p>
+          <div class="row"><button id="cmpPlayB" data-explain="cmpPlay" class="big-btn" disabled></button> <button id="cmpKeepB" data-explain="cmpKeep" disabled></button></div>
+        </div>
+      </div>
+      <div class="row"><button id="cmpBoth" data-explain="cmpBoth" data-t="compare.both" disabled></button></div>
+    </section>
+
     <section id="fxPanel" data-tab="cleanup" aria-labelledby="fxTitle" hidden>
       <h2 id="fxTitle" data-explain="fxTitle" data-t="effects.title"></h2>
       <div class="row">
@@ -293,6 +323,12 @@
 
     <section id="exportPanel" data-tab="export" aria-labelledby="exportTitle" hidden>
       <h2 id="exportTitle" data-explain="exportTitle" data-t="export.title"></h2>
+      <div class="row">
+        <label><span data-t="export.preset"></span> <select id="exportPreset" data-explain="exportPreset"></select></label>
+        <label><span data-t="export.presetName"></span> <input id="presetName" data-explain="presetName" maxlength="60" size="18"></label>
+        <button id="presetSave" data-explain="presetSave" data-t="export.presetSave"></button>
+        <button id="presetDelete" data-explain="presetDelete" data-t="export.presetDelete" disabled></button>
+      </div>
       <div class="row">
         <label><span data-t="export.format"></span> <select id="format" data-explain="format"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3" data-t="export.mp3"></option></select></label>
         <label id="kbpsLabel"><span data-t="export.kbps"></span> <select id="kbps" data-explain="kbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
@@ -484,6 +520,8 @@
         <h3 data-t="prefs.tabGeneral"></h3>
         <label><span data-t="prefs.language"></span> <select id="language" data-explain="language"></select></label>
         <label class="check"><input type="checkbox" id="explainOn" data-explain="explainOn"> <span data-t="prefs.explain"></span></label>
+        <label><span data-t="prefs.mic"></span> <select id="prefMic" data-explain="prefMic"></select></label>
+        <label><span data-t="prefs.newChannels"></span> <select id="prefChannels" data-explain="prefChannels"><option value="2" data-t="record.stereo"></option><option value="1" data-t="record.mono"></option></select></label>
       </section>
       <section class="prefs-pane" id="prefsPane-link" role="tabpanel" aria-labelledby="prefsTab-link" hidden>
         <h3 data-t="prefs.appLink" data-explain="appLink"></h3>
@@ -537,6 +575,8 @@
 <script src="core/whats-new/whats-new.js"></script>
 <script src="media.js"></script>
 <script src="audio.js"></script>
+<script src="compare.js"></script>
+<script src="room-meter.js"></script>
 <script src="app.js"></script>
 <script src="tabs.js"></script>
 <script src="look-parts.js" type="module"></script>

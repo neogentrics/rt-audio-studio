@@ -35,5 +35,8 @@ Press `A`, or choose **Hear without effects**, at any moment, also while playing
 
 The waveform shows the sound before effects. These effects have been tested on made-up sound, so listen to your own result before you use it.
 
+## Presets
+Settings ready to use, at the top of the **Preset or recipe** list: a voice preset for the kind of project, **Laptop microphone**, **USB microphone** and **Call or interview**. The one suggested goes by the microphone's name. The app can't tell what a sound is, so choose **Call or interview** yourself. An audiobook's presets aim at -20 dB RMS with peaks under -3 dB, a podcast's at -16 LUFS. They reduce noise only when the room tone fits the take. Choose **Use the recipe on this take**, listen, and undo with `Ctrl+Z` if you don't like it.
+
 ## Recipes
 Name your settings and choose **Save as a recipe**. **Use the recipe on this take**, or **on every take**, so a whole book sounds the same. Each take can undo it with `Ctrl+Z`. A take that can't use it, such as one recorded with other microphone settings from your room tone, is left alone and named. Noise reduction uses the project's latest room tone. Deleting a recipe takes two presses and can't be undone.
