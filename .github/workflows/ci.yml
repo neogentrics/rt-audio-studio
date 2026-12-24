@@ -1,8 +1,9 @@
 name: CI
 
+# One run for each push: a branch is tested by its pull request, main by the push that merges it.
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
