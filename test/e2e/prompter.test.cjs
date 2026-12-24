@@ -51,6 +51,7 @@ test('the teleprompter opens, reads a file, and follows a recording', { timeout:
   assert.ok(await there(`[...document.querySelectorAll('button')].every((b) => b.textContent.trim() && (b.getAttribute('aria-label') || b.textContent).trim().length > 1)`), 'every button named');
   const top = () => there(`document.getElementById('page').scrollTop`);
   assert.strictEqual(await top(), 0);
+  assert.ok(await there(`document.getElementById('bar').getBoundingClientRect().top === 0 && document.documentElement.scrollHeight <= window.innerHeight`), 'the buttons stay on the screen');
 
   // The room is heard first, and the page waits for the take itself.
   await app.listen();
