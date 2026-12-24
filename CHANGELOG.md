@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-24
+
+### In short
+
+- **A teleprompter** on a second screen, with your words moving as you speak.
+- **Your book, straight in.** Open a book folder or RT Story Tracker’s book file, or have a linked app send a chapter.
+- **The Recon Towers apps panel** shows what is installed, linked and out of date.
+- **Themes across apps.** Save your own theme once, and let linked apps change look together.
+
 ### Added
 
 - Save your colours and font as a theme every Recon Towers app can offer, or load a theme file. With App Link on, theme, look and colour-safe can change together across linked apps that support it.

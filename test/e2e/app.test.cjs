@@ -1709,7 +1709,7 @@ test('the shared update card and App Link’s switch, in the app run from its so
     assert.deepStrictEqual([info.protocol, info.id], [1, 'rt-audio-studio']);
     const { key } = await call(info.endpoint, 'pair', PEER, 10000);
     assert.match(key, /^[0-9a-f]{64}$/);
-    assert.strictEqual(await code(call(info.endpoint, 'open_document', { app: PEER.app, key, text: 'x' })), 'not_allowed');
+    assert.strictEqual(await code(call(info.endpoint, 'open_document', { app: PEER.app, key, text: '' })), 'bad_request', 'linked: a document is looked at, and an empty one is refused');
     await app.press('Escape');
     await prefs(app);
     await app.until(`document.querySelector('#appLinkApps li[data-app="rt-story-tracker"]')?.textContent.startsWith('RT Story Tracker: Linked')`, 'the linked app in the list');
@@ -1724,7 +1724,7 @@ test('the shared update card and App Link’s switch, in the app run from its so
     for (let at = 0; at < 50 && !fs.existsSync(file); at++) await wait(100);
     assert.ok(await listening(), 'still on after a restart');
     const again = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert.strictEqual(await code(call(again.endpoint, 'open_document', { app: PEER.app, key, text: 'x' })), 'not_allowed', 'the same key still works');
+    assert.strictEqual(await code(call(again.endpoint, 'open_document', { app: PEER.app, key, text: '' })), 'bad_request', 'the same key still works');
   });
 
   await t.test('turned off, it stops listening and takes its file away, and stays off after a restart', async () => {
