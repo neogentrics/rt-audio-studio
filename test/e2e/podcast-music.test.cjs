@@ -9,9 +9,20 @@ const path = require('node:path');
 const { micSound, pretendAudio, start, DEVTOOLS, drive } = require('./driver.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
+
+/** A 16-bit WAV of one tone, in a kind of file unlike the voice's. */
+function music(file, seconds, { rate = 44100, channels = 2, hz = 440 } = {}) {
+  const data = Buffer.alloc(seconds * rate * channels * 2);
+  for (let i = 0; i < seconds * rate; i++) for (let c = 0; c < channels; c++) data.writeInt16LE(Math.round(6000 * Math.sin((2 * Math.PI * hz * i) / rate)), (i * channels + c) * 2);
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(channels, 22);
+  head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * channels * 2, 28); head.writeUInt16LE(channels * 2, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(data.length, 40);
+  fs.writeFileSync(file, Buffer.concat([head, data]));
+  return file;
+}
 const TONE = path.join(ROOT, 'test', 'fixtures', 'audio', 'tone.wav');
 
-test('a podcast has its intro, outro and break sounds on the Edit tab', { timeout: 180000 }, async (t) => {
+test('a podcast has its intro, outro and break sounds on the Edit tab', { timeout: 300000 }, async (t) => {
   const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-music-'));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
   const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link'), RTAS_INSTALLED_LAUNCH: process.execPath };
@@ -58,5 +69,44 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
     await app.evaluate(`document.getElementById('musicPanel').scrollIntoView(); true`);
     fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'music.png'), Buffer.from((await app.send('Page.captureScreenshot')).data, 'base64'));
   }
+  // The job itself: an episode from this show, two segments recorded, 40 s of intro music cut to 12, a break between them,
+  // and the one file written. The music is stereo at 44.1 kHz whatever the microphone gives.
+  await app.evaluate(`document.getElementById('breakList').querySelector('button').click(); true`);
+  await app.until(`!document.querySelector('#breakList li')`, 'the short break out');
+  fs.writeFileSync(path.join(dialogs, 'pick.txt'), music(path.join(dialogs, 'long intro.wav'), 40));
+  await click('introChoose');
+  await app.until(`document.getElementById('introState').textContent.includes('0:40') && !document.getElementById('introChoose').disabled`, 'the long intro');
+  fs.writeFileSync(path.join(dialogs, 'pick.txt'), music(path.join(dialogs, 'sting.wav'), 4, { rate: 22050, channels: 1, hz: 660 }));
+  await click('breakAdd');
+  await app.until(`document.querySelectorAll('#breakList li').length === 1 && !document.getElementById('breakAdd').disabled`, 'the new break');
+  await app.press('k', { ctrl: true });
+  await app.until(`document.getElementById('palette').open`, 'the palette');
+  await app.type('new episode');
+  await app.press('Enter');
+  await app.until(`document.getElementById('projectName').textContent === 'Episode' && !document.getElementById('workspace').hidden`, 'the episode');
+  await click('tab-record');
+  await app.listen();
+  for (const n of [1, 2]) {
+    await click('newChapter');
+    await app.until(`document.querySelectorAll('#chapters > li').length === ${n} && !document.getElementById('record').disabled`, `segment ${n}`);
+    await click('record');
+    await app.until(`document.getElementById('record').dataset.t === 'record.stop'`, 'recording');
+    await new Promise((r) => setTimeout(r, 3000));
+    await click('record');
+    await app.until(`document.querySelectorAll('#chapters > li [data-id]').length === ${n} && !document.getElementById('record').disabled`, `segment ${n} recorded`);
+  }
+  await click('tab-export');
+  await app.evaluate(`window.Tabs.reveal(document.getElementById('exportEpisode')); const f = document.getElementById('episodeFormat'); f.value = 'wav'; f.dispatchEvent(new Event('change')); true`);
+  await app.until(`!document.getElementById('exportEpisode').disabled`, 'ready to export');
+  await click('exportEpisode');
+  await app.until(`['done', 'failed'].includes(document.getElementById('episodeResult').dataset.state) && !document.getElementById('exportEpisode').disabled`, 'the episode file', 120);
+  assert.strictEqual(await app.evaluate(`document.getElementById('episodeResult').dataset.state`), 'done', await app.evaluate(`document.getElementById('episodeResult').textContent`));
+  const episodeDir = path.join(dialogs, 'Episode.rtaudio');
+  const takes = JSON.parse(fs.readFileSync(path.join(episodeDir, 'project.json'), 'utf8')).takes.filter((x) => x.source === 'recorded');
+  const voice = takes.reduce((n, x) => n + x.frames / x.sampleRate, 0);
+  const wav = fs.readFileSync(path.join(dialogs, 'export.wav'));
+  const long = wav.readUInt32LE(40) / wav.readUInt32LE(28);
+  t.diagnostic(`the episode: ${long.toFixed(2)} s from ${voice.toFixed(2)} s of talking, at ${wav.readUInt32LE(24)} Hz, ${wav.readUInt16LE(22)} channel(s)`);
+  assert.ok(Math.abs(long - (12 + voice + 4)) < 0.05, `intro 12 + talking ${voice} + break 4 against ${long}`);
   assert.deepStrictEqual(app.problems, []);
 });
