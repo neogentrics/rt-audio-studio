@@ -204,7 +204,7 @@ function signature(disk, project, book, { music: under = null, lengths = null, b
     }
     return [id, take.id, edits];
   };
-  const heard = sectionsOf(book).flatMap((s) => (s.clip ? [s.clip] : book.section(s.id).clips.map((k) => k.id))).map(mark);
+  const heard = sectionsOf(book).filter((s) => s.kind !== 'gap').flatMap((s) => (s.clip ? [s.clip] : book.section(s.id).clips.map((k) => k.id))).map(mark);
   // Only an episode with background music has it in its mark, so the marks of the others stay as they were.
   const behindIt = backing(book) ? [mark(backing(book).id), bed.settings(behind)] : [];
   return crypto.createHash('sha256').update(JSON.stringify([heard, music.settings(under), lengths, ...behindIt])).digest('hex');

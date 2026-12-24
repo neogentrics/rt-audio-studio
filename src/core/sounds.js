@@ -39,7 +39,8 @@ const BUILT_IN = {
       chord(out, name, bar * 8, 8, 0.03);
       for (let i = 0; i < 12; i++) {
         const n = CHORDS[name][[0, 1, 2, 3, 2, 1][i % 6]] + 12;
-        tone(out, { at: bar * 8 + i * (2 / 3), length: 1.2, freq: note(n), loud: 0.16, release: 0.3, decay: 0.45, partials: [[1, 1], [2, 0.25]] });
+        const at = bar * 8 + i * (2 / 3);
+        tone(out, { at, length: Math.min(1.2, 32 - at), freq: note(n), loud: 0.16, release: 0.3, decay: 0.45, partials: [[1, 1], [2, 0.25]] });
       }
     }),
   },
@@ -66,7 +67,7 @@ function wavOf(id) {
 
 function library(disk, folder, extensions) {
   const takes = (file) => extensions.includes(path.extname(file).slice(1).toLowerCase());
-  const mine = () => (folder && disk.exists(folder) ? disk.list(folder).filter(takes).sort((a, b) => a.localeCompare(b)) : []);
+  const mine = () => (folder && disk.exists(folder) ? disk.list(folder).filter(takes).sort((a, b) => path.parse(a).name.localeCompare(path.parse(b).name)) : []);
   const where = (name) => {
     if (!mine().includes(name)) throw new Error('That sound isn’t there any more');
     return path.join(folder, name);
