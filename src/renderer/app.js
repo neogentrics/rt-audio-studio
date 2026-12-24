@@ -2132,12 +2132,26 @@
     await switchProject(() => rt.newProject({ purpose: 'recording' })).catch(fail);
     if (project) $('importAudio').click();
   });
+  // Off the list, and the keyboard is left on the next one that can be removed, or on Open project.
+  async function forgetRecent(dir) {
+    await rt.forgetRecent({ dir });
+    await showRecent();
+    (document.querySelector('#recentList .forget') ?? $('openProject')).focus();
+  }
   async function showRecent() {
     const list = await rt.recentList();
     $('noRecent').hidden = list.length > 0;
     $('recentList').replaceChildren(...list.map((one) => {
       const li = document.createElement('li');
-      if (!one.exists) { li.className = 'gone'; li.textContent = t('start.notFound', { name: one.name || one.dir }); return li; }
+      if (!one.exists) {
+        li.className = 'gone';
+        const forget = Object.assign(document.createElement('button'), { type: 'button', className: 'forget', textContent: t('start.forget') });
+        forget.dataset.forget = one.dir;
+        forget.setAttribute('aria-label', t('start.forgetName', { name: one.name || one.dir }));
+        forget.addEventListener('click', () => forgetRecent(one.dir).catch(fail));
+        li.append(Object.assign(document.createElement('span'), { textContent: t('start.notFound', { name: one.name || one.dir }) }), forget);
+        return li;
+      }
       const b = document.createElement('button');
       b.dataset.dir = one.dir;
       const name = document.createElement('strong');

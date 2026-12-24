@@ -65,6 +65,8 @@ body[data-project="none"] .toolbar [data-when="project"], body[data-project="ope
 .recent button { flex: 1; display: grid; text-align: start; gap: 2px; }
 .recent button small { opacity: .8; overflow-wrap: anywhere; }
 .recent .gone { color: var(--muted); }
+.recent .gone span { flex: 1; overflow-wrap: anywhere; }
+.recent button.forget { flex: none; display: inline-block; color: var(--text); }
 .kind-dialog { max-width: min(36rem, 92vw); }
 .kind-dialog h2 { margin-bottom: 10px; }
 .kinds { display: grid; gap: 8px; margin-bottom: 12px; }

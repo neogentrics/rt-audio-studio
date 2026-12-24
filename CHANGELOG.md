@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-24
+
+### In short
+
+- **Old entries can go.** A recent project whose folder is gone now has **Remove from list** beside it.
+- **Nothing is deleted.** Only the list changes; files on your computer are left as they are.
+
+### Fixed
+
+- Recent projects kept listing folders that no longer exist, with no way to remove them.
+
 ## [1.8.0] - 2026-12-24
 
 ### In short

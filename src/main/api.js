@@ -52,7 +52,7 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {}, remove() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform }) {
   Project.scratchRoot = scratchDir;
   const drafts = draftsDir ? createDrafts({ disk, folder: draftsDir }) : null;
   // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
@@ -582,6 +582,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     newProject: ({ purpose } = {}) => switchProject('new', purpose ?? null),
     /** The projects opened last, newest first, and whether each is still there. */
     recentList: () => recent.list().map((r) => ({ ...r, exists: disk.exists(path.join(r.dir, 'project.json')) })),
+    /** Take one off the list. Nothing on disk is touched: it only stops being offered. */
+    forgetRecent({ dir }) {
+      recent.remove(dir);
+      return calls.recentList();
+    },
     /** One of those, and only one of those. */
     async openRecent({ dir }) {
       idle();

@@ -155,3 +155,25 @@ test('the start screen: a card with Open, New and Import and the recent projects
     assert.deepStrictEqual(app.problems, []);
   });
 });
+
+test('a recent project whose folder is gone can be removed from the list, from the keyboard', { timeout: 120000 }, async (t) => {
+  const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-gone-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
+  const recent = ['UI test recording', 'UI test podcast'].map((name) => ({ dir: path.join(dialogs, `${name}.rtaudio`), name }));
+  fs.writeFileSync(path.join(profile, 'settings.json'), JSON.stringify({ recent, seenVersion: require('../../package.json').version, tutorial: { done: true, offered: true, step: 0 } }));
+  const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link') };
+  const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(micSound(path.join(dialogs, 'mic.wav'), -9))], env, [DEVTOOLS]);
+  const app = await drive(child, port);
+  t.after(() => app.kill());
+  const count = () => app.evaluate(`document.querySelectorAll('#recentList li').length`);
+  await app.until(`document.querySelectorAll('#recentList .forget').length === 2`, 'both, with a way off the list');
+  await app.namesAll('the start card with projects that are gone');
+  await app.evaluate(`document.querySelector('#recentList .forget').focus(); true`);
+  await app.press('Enter');
+  await app.until(`document.querySelectorAll('#recentList li').length === 1 && document.activeElement.classList.contains('forget')`, 'one left, and the keyboard on it');
+  await app.press('Enter');
+  await app.until(`!document.getElementById('noRecent').hidden && document.activeElement.id === 'openProject'`, 'an empty list');
+  assert.strictEqual(await count(), 0);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'), 'utf8')).recent, []);
+  assert.deepStrictEqual(app.problems, []);
+});
