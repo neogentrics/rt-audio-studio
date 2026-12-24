@@ -1,20 +1,36 @@
 'use strict';
-// The What's new window, as one self-contained part (v1.6). Every Recon Towers app is to carry this window, so it knows
-// nothing of this app: it builds its own dialog, takes its words and what to do with its two buttons from the page that
+// The What's new window, the same in every Recon Towers app (first built in RT Audio Studio 1.6). It knows nothing of the
+// app: it builds its own dialog, takes its words and what to do with its two buttons from the page that
 // creates it, and styles itself from the theme's variables only (whats-new.css).
 //
-//   const window = RTWhatsNew.create({ t, openOnline, onBuilt });
-//   window.show({ title, entries });
+//   const whatsNew = RTWhatsNew.create({ openOnline });
+//   whatsNew.show({ heading, entries });
 //
-//   t(key, params)   the page's way of saying words: the part asks for about.whatsNewIn, about.whatsNewVersion,
-//                    about.whatsNewMore, about.whatsNewLess, about.whatsNewOnline, about.whatsNewNone and prefs.close
 //   openOnline()     what the "read it online" button does
-//   onBuilt(root)    called once, with the dialog, so the page can add what it adds to every control (this app's eyes)
-//   entries          [{ version, lead, points: [{ title, text }], blocks }] newest first, as src/core/whats-new.js makes them
+//   t(key, params)   optional: the app's own way of saying words. Without it the part uses WORDS below, in the language
+//                    of the page (<html lang>). It asks for the keys of WORDS.
+//   onBuilt(root)    optional: called once, with the dialog, so the app can add what it adds to every control
+//   entries          [{ version, lead, points: [{ title, text }], blocks }] newest first, as whats-new-notes makes them
 //
 // A version's few plain points lead; every change is one click away, with one button for all the versions. A version
 // that has no plain points shows its notes as they are. Nothing in the notes is run: they are turned into elements here.
 (() => {
+  const WORDS = {
+    'about.whatsNew': ['What’s new in this version', 'Novedades de esta versión', 'Nouveautés de cette version', 'Neu in dieser Version'],
+    'about.whatsNewOnline': ['Read all the release notes online', 'Leer todas las notas de versión en línea', 'Lire toutes les notes de version en ligne', 'Alle Versionshinweise online lesen'],
+    'about.whatsNewNone': ['No release notes came with this copy of the app.', 'Esta copia de la aplicación no incluye notas de versión.', 'Cette copie de l’application n’inclut pas de notes de version.', 'Diese Kopie der App enthält keine Versionshinweise.'],
+    'about.whatsNewVersion': ['Version {version}', 'Versión {version}', 'Version {version}', 'Version {version}'],
+    'about.whatsNewMore': ['Show every change', 'Mostrar todos los cambios', 'Afficher tous les changements', 'Alle Änderungen zeigen'],
+    'about.whatsNewLess': ['Show the short list', 'Mostrar la lista corta', 'Afficher la liste courte', 'Kurze Liste zeigen'],
+    'about.whatsNewIn': ['The notes are written in English.', 'Las notas están escritas en inglés.', 'Les notes sont rédigées en anglais.', 'Die Hinweise sind auf Englisch geschrieben.'],
+    'prefs.close': ['Close', 'Cerrar', 'Fermer', 'Schließen'],
+  };
+  const LANGUAGES = ['en', 'es', 'fr', 'de'];
+  const own = (key, params = {}) => {
+    const at = Math.max(0, LANGUAGES.indexOf((document.documentElement.lang || 'en').slice(0, 2).toLowerCase()));
+    return (WORDS[key]?.[at] ?? key).replace(/\{(\w+)\}/g, (all, name) => params[name] ?? all);
+  };
+
   const el = (tag, text, attrs = {}) => Object.assign(document.createElement(tag), text === undefined ? {} : { textContent: text }, attrs);
 
   /** Notes as elements: headings, paragraphs and lists, with **bold**, *italics* and `code` kept. */
@@ -31,7 +47,7 @@
     return out;
   }
 
-  function create({ t, openOnline = () => {}, onBuilt = () => {} }) {
+  function create({ t = own, openOnline = () => {}, onBuilt = () => {} } = {}) {
     const dialog = el('dialog', undefined, { id: 'whatsNew', className: 'wn' });
     dialog.setAttribute('aria-labelledby', 'whatsNewTitle');
     const title = el('h2', undefined, { id: 'whatsNewTitle' });
@@ -120,5 +136,5 @@
     };
   }
 
-  window.RTWhatsNew = { create };
+  window.RTWhatsNew = { create, WORDS };
 })();
