@@ -145,5 +145,13 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   const long = wav.readUInt32LE(40) / wav.readUInt32LE(28);
   t.diagnostic(`the episode: ${long.toFixed(2)} s from ${voice.toFixed(2)} s of talking, at ${wav.readUInt32LE(24)} Hz, ${wav.readUInt16LE(22)} channel(s)`);
   assert.ok(Math.abs(long - (12 + voice + 4)) < 0.05, `intro 12 + talking ${voice} + break 4 against ${long}`);
+  // Once exported, a change is said so (#62).
+  const changed = `!document.getElementById('episodeChanged').hidden`;
+  assert.strictEqual(await app.evaluate(changed), false);
+  await click('tab-record');
+  await startRecording('redoPart', 'recording after the export');
+  await new Promise((r) => setTimeout(r, 2000));
+  await click('record');
+  await app.until(changed, 'the episode said to have changed');
   assert.deepStrictEqual(app.problems, []);
 });

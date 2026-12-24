@@ -145,6 +145,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         lengths: marker.data?.lengths ?? null,
         showName: marker.kind === 'episode' ? marker.data.show : null,
         notes: marker.kind === 'episode' ? marker.data.notes : '',
+        changedSinceExport: changedSinceExport(project, book, marker),
         channels,
         dir: project.dir,
         // A book folder is recorded on this computer first, so a syncing drive can't get in a take's way.
@@ -374,6 +375,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   /** A take with its edits, ready to read. The take's own files are only ever read. */
+  /** Has this episode changed since it was last exported? */
+  function changedSinceExport(p, book, { kind, data }) {
+    if (kind !== 'episode' || !data.exported || !book) return false;
+    try { return episodes.signature(disk, p, book, data) !== data.exported; } catch { return true; }
+  }
+
   function editedFor(id) {
     const p = needProject();
     const take = takeOf(id);
@@ -1052,7 +1059,9 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (outsideBook(p, file) && !(await choose('outside'))) return null;
       const show = shows.kindOf(disk, p.dir).data;
       const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music, cuts: show.lengths });
+      const mark = episodes.signature(disk, p, book, show);
       const after = () => {
+        shows.setExported(disk, p, mark);
         const notes = notesFor(words);
         const stem = path.join(path.dirname(file), `${path.basename(file, path.extname(file))} - ${safeName(String(words.notesFile))}.txt`);
         disk.writeFileAtomic(stem, notes.text);

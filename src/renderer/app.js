@@ -53,6 +53,7 @@
   let shownKind = 'none';
 
   function showProject(state) {
+    if (state?.project) $('episodeChanged').hidden = !state.project.changedSinceExport;
     const moved = state.project?.dir !== project?.dir;
     if (moved) { acx = null; $('acxState').textContent = ''; }
     project = state.project;
@@ -2210,6 +2211,7 @@
       const r = await window.media.exportEpisode(options, (stage) => { $('episodeResult').textContent = t(`export.${stage}`); });
       if (!r) { $('episodeResult').textContent = ''; $('episodeResult').dataset.state = ''; return; }
       $('episodeResult').textContent = t('episode.saved', { file: r.file });
+      $('episodeChanged').hidden = true;
       $('episodeResult').dataset.state = 'done';
     } catch (err) {
       $('episodeResult').textContent = t('export.failed', { why: reason(err) });

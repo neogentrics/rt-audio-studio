@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-24
+
+### In short
+
+- **Record a part again.** Choose a chapter or segment, record it again and press **I’m finished**: the new one takes its place.
+- **Takes.** Record a few, listen, and keep the one you want, or export them all.
+
+### Added
+
+- **Takes for this chapter** (or segment) on the Record tab: record it again, record another take, **Keep this one**, and export all of its takes as WAV files.
+- The Export tab says when an episode has changed since you last exported it.
+
 ## [1.8.1] - 2026-12-24
 
 ### In short

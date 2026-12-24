@@ -20,5 +20,6 @@
  "intro": ["Intro","Introducción","Intro","Intro"],
  "outro": ["Outro","Cierre","Outro","Outro"],
  "chapters": ["Chapters","Capítulos","Chapitres","Kapitel"],
- "notesFile": ["Show notes","Notas del episodio","Notes d’épisode","Shownotes"]
+ "notesFile": ["Show notes","Notas del episodio","Notes d’épisode","Shownotes"],
+ "changed": ["This episode has changed since you last exported it. Export it again for a new file.","Este episodio ha cambiado desde la última exportación. Expórtalo otra vez para tener un archivo nuevo.","Cet épisode a changé depuis son dernier export. Exportez-le à nouveau pour obtenir un nouveau fichier.","Diese Folge wurde seit dem letzten Export geändert. Exportiere sie erneut, um eine neue Datei zu erhalten."]
 }
