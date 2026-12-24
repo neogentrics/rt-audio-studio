@@ -51,6 +51,9 @@ test('the chosen microphone, its input, and unplugging it in the middle of a tak
   await app.evaluate(DEVICES);
   await app.newProjectAs('audiobook');
   await app.listen();
+  // Stereo is how a new project starts; an interface's inputs are chosen between for a mono take.
+  assert.strictEqual(await app.evaluate(`document.getElementById('channels').value`), '2');
+  await choose('channels', '1');
   await app.evaluate(`document.getElementById('levelFigures').click(); true`);
   await app.until(`document.querySelectorAll('#mic option').length === 3 && !document.getElementById('record').disabled`, 'the pretend devices');
   await app.namesAll('the input picker and details');
@@ -67,6 +70,12 @@ test('the chosen microphone, its input, and unplugging it in the middle of a tak
   await peak(-16.5, -13.5, 'both mixed: the same voice 6 dB down');
   await choose('input', 'auto');
   await peak(-10.5, -8, 'automatic again');
+
+  await choose('channels', '2');
+  await app.until(`/Only one side/.test(document.getElementById('micNote').textContent)`, 'told that stereo hears one side');
+  await choose('channels', '1');
+  await app.until(`document.getElementById('micNote').textContent === '' && /Input 2/.test(document.getElementById('micInfo').textContent)`, 'mono again');
+  await peak(-10.5, -8, 'and at its full level');
 
   await app.evaluate(`document.getElementById('testMic').click(); true`);
   await app.until(`/Test 1 of 7/.test(document.getElementById('micTestState').textContent) && document.getElementById('record').disabled`, 'the microphone test, with Record off');

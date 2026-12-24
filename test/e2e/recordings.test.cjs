@@ -114,7 +114,20 @@ test('record, keep, record again, delete and put back, compare and export, using
     await click('#tab-recordings');
     await click('#takes li:nth-child(1) button.tab');
     await app.until(`!document.getElementById('exportPanel').hidden`, 'the take is open');
+
+    // A preset cleans it, the one suggested for the microphone; another sets the finished file.
+    await click('#tab-cleanup');
+    await app.until(`/suggested/.test(document.getElementById('recipeList').selectedOptions[0]?.text) && document.getElementById('recipeDelete').disabled`, 'a preset suggested');
+    await click('#recipeApply');
+    await app.until(`Number(document.getElementById('recipeState').dataset.changed) >= 1 && document.getElementById('fx-compressor').checked`, 'used', 60);
+    await shot('cleanup');
     await click('#tab-export');
+    await run(`(() => { const s = document.getElementById('exportPreset'); s.value = '\\u0001podcast'; s.dispatchEvent(new Event('change')); return true; })()`);
+    assert.deepStrictEqual(await run(`[document.getElementById('format').value, document.getElementById('kbps').value, document.getElementById('rate').value]`), ['mp3', '128', '44100']);
+    await run(`document.getElementById('presetName').value = 'mine'; true`);
+    await click('#presetSave');
+    await app.until(`document.getElementById('exportPreset').value === 'mine' && !document.getElementById('presetDelete').disabled`, 'your own preset');
+    await shot('export');
     await click('#export');
     await app.until(`document.getElementById('exportResult').dataset.state === 'done'`, 'the file', 60);
     assert.ok(fs.readdirSync(dialogs).some((f) => f.startsWith('export.')));

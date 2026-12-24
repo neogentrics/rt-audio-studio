@@ -58,6 +58,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   const record = async (seconds, { warned = null } = {}) => {
     await app.listen();
+    // Mono, as the levels measured below are: a new project starts in stereo.
+    await app.evaluate(`(() => { const s = document.getElementById('channels'); if (s.value !== '1') { s.value = '1'; s.dispatchEvent(new Event('change')); } })()`);
     await app.until(`!document.getElementById('record').disabled && !['', 'unchecked'].includes(document.getElementById('advice').dataset.state ?? '')`, 'the check before a take');
     await app.press('r');
     if (warned) {
