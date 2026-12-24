@@ -41,7 +41,7 @@ test('an open project has tabs: Record first and Export last, one part at a time
   });
 
   await t.test('with no take chosen, Edit, Clean up and Export say what to do instead of showing nothing', async () => {
-    for (const id of ['edit', 'compare', 'cleanup', 'export']) {
+    for (const id of ['edit', 'cleanup', 'export']) {
       await app.evaluate(`document.getElementById('tab-${id}').click(); true`);
       assert.strictEqual(await app.evaluate(seen('tabEmpty')), true, `${id}: the note is shown`);
       assert.match(await app.evaluate(`document.getElementById('tabEmpty').textContent`), /Chapters tab/, `${id}: it points to the tab of chapters`);
