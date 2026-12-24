@@ -340,7 +340,9 @@ function open() {
   ipcMain.handle('rt:linkUnlink', trusted((id) => linkReply(() => linking.unlink(id))));
   // The apps panel: what is installed here (a file each app leaves) and, with App Link on, what answers.
   const installedApps = () => installed.readInstalled(api.disk, sharedDir());
-  ipcMain.handle('rt:apps', trusted(async () => appsPanel.panel({ installed: installedApps(), link: await linking.state(), self: installed.ID })));
+  // The first look waits for App Link to have started, so the dot doesn't say it's off while it's still coming on.
+  let linkStarted = Promise.resolve();
+  ipcMain.handle('rt:apps', trusted(async () => { await linkStarted; return appsPanel.panel({ installed: installedApps(), link: await linking.state(), self: installed.ID }); }));
   ipcMain.handle('rt:appOpen', trusted(async (id) => {
     const other = installedApps().find((entry) => entry.id === id && entry.id !== installed.ID);
     if (!other || !appById(other.id)) return false;
@@ -405,7 +407,7 @@ function open() {
   win.loadURL(`${ORIGIN}/index.html`);
   updater.start();
   // On only if the person turned it on before. Then, if another app's Link all started this one, it's asked about.
-  linking.start().catch((err) => console.error(`App Link: ${err.message}`));
+  linkStarted = linking.start().catch((err) => console.error(`App Link: ${err.message}`));
   app.on('will-quit', () => { linking.stop(); });
   const startedByLinkAll = linkAllFrom(process.argv);
   if (startedByLinkAll.asked) win.webContents.once('did-finish-load', () => { linking.linkAllAsked(startedByLinkAll).catch((err) => console.error(`App Link: ${err.message}`)); });

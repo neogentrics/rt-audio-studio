@@ -60,8 +60,9 @@ $('appsButton').addEventListener('click', async () => {
 });
 $('appsRefresh').addEventListener('click', () => look());
 $('appsOn').addEventListener('click', async () => {
-  await rt.linkSet(true);
+  const answer = await rt.linkSet(true);
   await look();
+  if (answer.error) $('appsNote').textContent = t(`prefs.appLinkError.${answer.error}`, { name: '' });
   $('appsRefresh').focus();
 });
 $('appsDialog').addEventListener('close', () => look());
