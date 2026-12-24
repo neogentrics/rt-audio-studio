@@ -87,5 +87,21 @@ test('a chapter a linked app sends opens in the teleprompter, and can be put awa
   await until(`document.querySelector('#page h2')?.textContent === 'The Lighthouse'`, 'the next chapter');
   await there(`document.getElementById('sentDone').click(); true`);
   await until(`/No words yet/.test(document.getElementById('page').textContent) && document.getElementById('sentDone').hidden`, 'put away');
+
+  // The linked app changes its theme, and this one follows.
+  assert.deepStrictEqual(await call(endpoint, 'appearance', { app: from, key, theme: 'dark', surface: 'solid', colorSafe: true }), { applied: true });
+  await app.until(`document.documentElement.dataset.theme === 'dark' && document.documentElement.dataset.colors === 'safe'`, 'the look to follow');
+
+  // A theme of their own, saved for every app.
+  await app.evaluate(`const input = document.querySelector('[data-brand="accent"]'); input.value = '#2255aa'; input.dispatchEvent(new Event('change')); true`);
+  await wait(500);
+  await app.evaluate(`document.getElementById('themeName').value = 'Harbour'; document.getElementById('saveTheme').click(); true`);
+  await app.until(`[...document.getElementById('sharedTheme').options].some((o) => o.textContent === 'Harbour')`, 'the saved theme');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'app-link', 'themes', 'harbour.json'), 'utf8')).accent, '#2255aa');
+  // And a theme file from elsewhere is brought in.
+  fs.writeFileSync(path.join(dialogs, 'given.json'), JSON.stringify({ kind: 'recon-towers-theme', format: 1, name: 'Given', accent: '#884400' }));
+  fs.writeFileSync(path.join(dialogs, 'pick.txt'), path.join(dialogs, 'given.json'));
+  await app.evaluate(`document.getElementById('loadTheme').click(); true`);
+  await app.until(`document.querySelector('[data-brand="accent"]').value === '#884400' && [...document.getElementById('sharedTheme').options].some((o) => o.textContent === 'Given')`, 'the loaded theme');
   assert.deepStrictEqual(app.problems, []);
 });
