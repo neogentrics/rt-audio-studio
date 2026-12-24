@@ -102,7 +102,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   const record = async (button, done, what) => {
     await click('tab-record');
     await click(button);
-    await app.until(`document.body.classList.contains('recording')`, what);
+    await app.until(`document.body.classList.contains('recording')`, `${what}: ${await app.evaluate(`JSON.stringify([document.getElementById('redoPart').disabled, document.getElementById('segmentPanel').hidden, document.getElementById('segmentName').textContent, document.getElementById('recordAnyway').hidden, document.getElementById('recordWarning').textContent])`)} ${app.problems}`);
     assert.strictEqual(await app.evaluate(`document.getElementById('record').textContent`), button === 'redoPart' ? 'I’m finished' : 'Stop recording');
     await new Promise((r) => setTimeout(r, 3000));
     await click('record');
