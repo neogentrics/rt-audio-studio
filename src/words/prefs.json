@@ -62,7 +62,7 @@
  "themeName": ["Name","Nombre","Nom","Name"],
  "themeSave": ["Save for every app","Guardar para todas las apps","Enregistrer pour toutes les applications","Für alle Apps speichern"],
  "themeLoad": ["Load a theme file…","Cargar un archivo de tema…","Charger un fichier de thème…","Design-Datei laden…"],
- "themeKept": ["Saved. The other Recon Towers apps can use it too.","Guardado. Las demás apps de Recon Towers también pueden usarlo.","Enregistré. Les autres applications Recon Towers peuvent aussi l’utiliser.","Gespeichert. Die anderen Recon Towers-Apps können es auch verwenden."],
+ "themeKept": ["Saved. The other {company} apps can use it too.","Guardado. Las demás apps de {company} también pueden usarlo.","Enregistré. Les autres applications {company} peuvent aussi l’utiliser.","Gespeichert. Die anderen {company}-Apps können es auch verwenden."],
  "reset": ["Reset","Restablecer","Réinitialiser","Zurücksetzen"],
  "language": ["Language","Idioma","Langue","Sprache"],
  "systemLanguage": ["The system’s language","El idioma del sistema","La langue du système","Sprache des Systems"],
