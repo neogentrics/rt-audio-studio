@@ -1,4 +1,4 @@
-/* The What's new window (parts/whats-new). Only the theme's own variables are used, so it takes any app's theme and look. It
+/* The What's new window. Only the theme's own variables are used, so it takes any app's theme and look. It
    grows and shrinks with the window: its size is a share of the window's, within a smallest and a largest. */
 dialog.wn { width: clamp(22rem, 76vw, 66rem); max-width: none; height: clamp(20rem, 84vh, 54rem); max-height: none; padding: 0; overflow: hidden;
   border: 2px solid var(--accent); box-shadow: 0 18px 60px rgb(0 0 0 / .45); }

@@ -13,7 +13,7 @@ const { createLinking, linkAllFrom } = require('./link');
 const api = require('./api');
 const words = require('../core/words');
 const { Settings, remembered } = require('../core/settings');
-const whatsNew = require('../core/whats-new');
+const { due: whatsNewDue } = require('./core/whats-new-notes/notes');
 const { COMMANDS, CHOICES, menuTemplate, forProject, withUpdate, named, themeGroups } = require('../core/commands');
 const { list: themeList } = require('../core/themes');
 const { list: lookList } = require('../core/looks');
@@ -61,8 +61,8 @@ const FILES = new Map([
   ['/help.js', path.join(RENDERER, 'help.js')],
   ['/tabs.js', path.join(RENDERER, 'tabs.js')],
   ['/icon.svg', path.join(ROOT, 'build', 'icon.svg')],
-  // The What's new window, a self-contained part that other apps carry too.
-  ...['whats-new.js', 'whats-new.css'].map((name) => [`/parts/whats-new/${name}`, path.join(RENDERER, 'parts', 'whats-new', name)]),
+  // The What's new window, the same in every app, as copied from recon-core (core.lock).
+  ...['whats-new.js', 'whats-new.css'].map((name) => [`/core/whats-new/${name}`, path.join(RENDERER, 'core', 'whats-new', name)]),
   // The shared update card, as copied from recon-core at a tag (core.lock), and the line that lets its plain script load.
   ['/notice-shim.js', path.join(RENDERER, 'notice-shim.js')],
   ...['update-notice.js', 'update-notice.css'].map((name) => [`/core/update-notice/${name}`, path.join(RENDERER, 'core', 'update-notice', name)]),
@@ -296,14 +296,9 @@ function open() {
     const current = app.getVersion();
     let changelog = '';
     try { changelog = api.disk.readFile(path.join(ROOT, 'CHANGELOG.md')).toString('utf8'); } catch { /* a copy without it has nothing to show */ }
-    if (!onStart) return whatsNew.notesSince(changelog, '', current);
-    const seen = settings.value.seenVersion;
-    if (seen === current) return null;
-    const first = settings.fresh && !seen;
-    const back = seen && whatsNew.older(current, seen);       // an older copy than the one last run: nothing is new, and nothing is forgotten
-    const notes = first || back ? { versions: [] } : whatsNew.notesSince(changelog, seen, current);
-    if (!back) settings.set({ seenVersion: current });
-    return notes.versions.length ? { ...notes, version: current } : null;
+    const { notes, remember } = whatsNewDue({ changelog, current, seen: settings.value.seenVersion, fresh: settings.fresh, onStart: !!onStart });
+    if (remember) settings.set({ seenVersion: remember });
+    return notes;
   }));
   // App Link's switch cannot be turned on by a setting changed behind its back: it goes through linking.set, which starts it.
   ipcMain.handle('rt:linkState', trusted(() => linkReply(() => linking.state())));

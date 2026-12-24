@@ -23,7 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 /** A shared repository this app takes from: which of its folders, where they land, and the lock that records them. */
 export const CORE = {
   repository: 'neogentrics/recon-core',
-  pieces: ['update-notice'],
+  pieces: ['update-notice', 'whats-new'],
   into: 'src/renderer/core',      // the update card runs in the page, so it lands with the page's files
   lock: 'core.lock',
   script: 'scripts/core-sync.mjs',
