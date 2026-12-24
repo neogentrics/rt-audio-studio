@@ -313,6 +313,7 @@ function open() {
     source: `https://github.com/${REPOSITORY}`,
     download: RELEASES_PAGE,
     acxRules: ACX.url,
+    patreon: 'https://www.patreon.com/ReconTowersSoftware',
   };
   const DOCUMENTS = { license: 'LICENSE', notices: 'THIRD_PARTY_NOTICES.md' };
   const details = () => `RT Audio Studio ${app.getVersion()}. Electron ${process.versions.electron}, Chromium ${process.versions.chrome}, Node ${process.versions.node}. ${os.type()} ${os.release()} ${process.arch}`;
@@ -321,7 +322,11 @@ function open() {
   ipcMain.handle('rt:copyDetails', trusted(() => clipboard.writeText(details())));
   ipcMain.handle('rt:copyText', trusted((text) => clipboard.writeText(String(text).slice(0, 100000))));
   // The window names a link, never an address.
-  ipcMain.handle('rt:openLink', trusted((which) => { if (Object.hasOwn(LINKS, which)) return shell.openExternal(LINKS[which]); return null; }));
+  ipcMain.handle('rt:openLink', trusted((which) => { if (!Object.hasOwn(LINKS, which)) return null;
+    // Under test no browser is started: the address is written down instead.
+    if (testDir) return fs.writeFileSync(path.join(testDir, 'opened.txt'), LINKS[which]);
+    return shell.openExternal(LINKS[which]);
+  }));
   ipcMain.handle('rt:document', trusted((which) => (Object.hasOwn(DOCUMENTS, which) ? api.disk.readFile(path.join(ROOT, DOCUMENTS[which])).toString('utf8') : '')));
   const selfUpdates = canSelfUpdate({ platform: process.platform, env: process.env, packaged: app.isPackaged, supported: checkSystem().ok });
   updater = createUpdater({

@@ -428,6 +428,13 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await byName('about');
     await app.until(`document.getElementById('about').open && /Electron [0-9]+/.test(document.getElementById('aboutDetails').textContent)`, 'About');
     assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#aboutLinks button')].map((b) => b.textContent)`), ['Website', 'What’s new in this version', 'Report a problem or suggest a feature', 'Source code']);
+    // Support us on Patreon, by keyboard: the address is written down under test, not opened.
+    assert.strictEqual(await app.evaluate(`document.getElementById('patreon').textContent`), 'Support us on Patreon');
+    await app.tabTo('patreon');
+    await app.press('Enter');
+    const opened = path.join(dialogs, 'opened.txt');
+    for (let i = 0; i < 100 && !(fs.existsSync(opened) && fs.readFileSync(opened, 'utf8')); i++) await new Promise((done) => setTimeout(done, 50));
+    assert.strictEqual(fs.readFileSync(opened, 'utf8'), 'https://www.patreon.com/ReconTowersSoftware');
     await app.tabTo('notices');
     await app.press('Enter');
     await app.until(`/LAME/.test(document.getElementById('aboutText').textContent)`, 'the notices');

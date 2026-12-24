@@ -8,6 +8,7 @@
  "reportText": ["Opens the issues page on {github}.","Abre la página de incidencias en {github}.","Ouvre la page des tickets sur {github}.","Öffnet die Issues-Seite auf {github}."],
  "source": ["Source code","Código fuente","Code source","Quellcode"],
  "sourceText": ["The code, on {github}.","El código, en {github}.","Le code, sur {github}.","Der Code auf {github}."],
+ "patreon": ["Support us on Patreon","Apóyanos en Patreon","Soutenez-nous sur Patreon","Unterstütze uns auf Patreon"],
  "copy": ["Copy details","Copiar detalles","Copier les détails","Details kopieren"],
  "copied": ["Copied.","Copiado.","Copié.","Kopiert."],
  "rights": ["© {year} {company}. All rights reserved.","© {year} {company}. Todos los derechos reservados.","© {year} {company}. Tous droits réservés.","© {year} {company}. Alle Rechte vorbehalten."],
