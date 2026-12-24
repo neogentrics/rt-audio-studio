@@ -15,6 +15,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **See where a take will go.** Under Record, the chapter or segment the next take goes into.
 - **A quiet microphone until you’re ready.** It listens only after **I’m ready to record**, or while it’s being tested.
 - **The room first.** Before a take, the app listens to the quiet room for 5 seconds and keeps it for noise clean-up.
+- **Keep, record again, delete.** Each take has the three. A second reading never replaces the first, and a deleted take can be put back.
+- **Compare.** Two recordings side by side, or one as it is now against how it was recorded.
 
 ## [1.6.4] - 2026-12-23
 

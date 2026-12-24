@@ -1,7 +1,7 @@
 # Getting started
 
 ## The parts of a project
-An open project is in tabs: **Record**, the list of recordings, **Edit**, **Clean up**, the book’s or episode’s details, and **Export**.
+An open project is in tabs: **Record**, the list of recordings, **Edit**, **Compare**, **Clean up**, the book’s or episode’s details, and **Export**.
 
 **This project is** switches between a recording, an audiobook and a podcast. An audiobook keeps its chapters beside the record button, a podcast has its segments above it, and a plain recording has neither. Nothing is removed by switching, so you can switch back.
 
