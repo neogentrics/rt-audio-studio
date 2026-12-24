@@ -27,7 +27,7 @@ test('the start screen: a card with Open, New and Import and the recent projects
   const seen = (id) => app.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); window.Tabs?.reveal(e); return !!e && e.getClientRects().length > 0 && !e.closest('[hidden]'); })()`);
   const json = (d) => JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8'));
   const opened = () => app.until(`!document.getElementById('workspace').hidden`, 'the project');
-  const recent = () => app.evaluate(`[...document.querySelectorAll('#recentList li')].map((li) => ({ text: li.textContent.trim(), button: !!li.querySelector('button') }))`);
+  const recent = () => app.evaluate(`[...document.querySelectorAll('#recentList li')].map((li) => ({ text: li.textContent.trim(), button: !!li.querySelector('button[data-dir]') }))`);
 
   await launch();
 
@@ -117,7 +117,7 @@ test('the start screen: a card with Open, New and Import and the recent projects
     assert.deepStrictEqual(app.problems, []);
   });
 
-  await t.test('the recent list is newest first, and a folder that has gone is said to be gone and can’t be pressed', async () => {
+  await t.test('the recent list is newest first, and a folder that has gone is said to be gone and can’t be opened', async () => {
     await launch();
     await app.until(`document.querySelectorAll('#recentList li').length === 2`, 'the recent list');
     assert.deepStrictEqual((await recent()).map((r) => r.text), [`Show${show}`, `Test${dir}`]);
