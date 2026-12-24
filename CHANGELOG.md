@@ -6,13 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-## [1.8.2] - 2026-12-24
+## [1.8.1] - 2026-12-24
 
 ### In short
 
 - **Tabs that look like tabs.** The steps of the work (Record, Edit, Export and the rest) are now clearly tabs on the panel below.
 - **Intro, outro and breaks.** A podcast's **Edit** tab now has them all, with a break sound you can put between segments.
 - **Lengths.** Play 10 to 30 seconds of your intro and outro music, faded out where it's cut.
+- **Old entries can go.** A recent project whose folder is gone now has **Remove from list** beside it.
 
 ### Added
 
@@ -28,17 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 
 - The parts-of-the-work tabs looked like another row of buttons.
-
-## [1.8.1] - 2026-12-24
-
-### In short
-
-- **Old entries can go.** A recent project whose folder is gone now has **Remove from list** beside it.
-- **Nothing is deleted.** Only the list changes; files on your computer are left as they are.
-
-### Fixed
-
-- Recent projects kept listing folders that no longer exist, with no way to remove them.
+- Recent projects kept listing folders that no longer exist, with no way to remove them. Only the list changes: nothing on
+  your computer is deleted.
 
 ## [1.8.0] - 2026-12-24
 
