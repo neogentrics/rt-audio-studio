@@ -118,5 +118,5 @@ test('in a book folder, a recording read into a named chapter has a file named f
   service.calls.recStart({ sampleRate: RATE, channels: 1, chapter: id });
   for (let i = 0; i < 20; i++) service.recChunk(sound());
   await service.calls.recStop();
-  assert.deepStrictEqual(fs.readdirSync(path.join(b.folder, 'audio', 'takes')), ['The Old Harbour_Take-1.wav']);
+  assert.deepStrictEqual(fs.readdirSync(path.join(b.folder, 'audio', 'takes')), ['The Old Harbour_Take-1-001.wav']);
 });
