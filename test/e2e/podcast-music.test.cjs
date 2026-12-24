@@ -18,7 +18,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(micSound(path.join(dialogs, 'mic.wav'), -9))], env, [DEVTOOLS]);
   const app = await drive(child, port);
   t.after(() => app.kill());
-  const dir = path.join(dialogs, 'Test.rtaudio');
+  const dir = path.join(dialogs, 'Show.rtshow');
   const saved = (file) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
   const click = (id) => app.evaluate(`document.getElementById('${id}').click(); true`);
 
