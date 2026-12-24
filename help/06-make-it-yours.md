@@ -47,6 +47,8 @@ If another app's *Link all* opens this one while App Link is off, you are asked 
 
 The squares at the right end of the toolbar open **Recon Towers apps**: each of the other apps, whether it’s linked, open, installed or not, and one button for it. **Open** starts it, **Link** asks it to link, and **Get it** opens its page on the store. The dot only sums up: green when an app is linked, amber when some were found, grey when none were, and empty while App Link is off. The panel looks when the app starts, when you open it and when you press **Refresh**. Finding an app never links it.
 
+When an installed app has a newer release, the panel says **Update available** with both versions, and offers **Open to update** or **Download**. To know that, opening or refreshing the panel asks recontowers.com for one file of version numbers, at most once a day. Nothing about you, or about what’s installed, is sent. Offline, it says it couldn’t check and carries on.
+
 ## When an update is ready
 
 A card at the bottom of the window says *Version X is ready to install*. **Restart to update** installs it and opens the app again, and it waits if you are recording or a file is being written. **Later** hides the card until you next start the app and leaves a dot on the Help button.

@@ -1,7 +1,7 @@
 # Common questions
 
 ## Does anything leave my computer?
-No. Recording, playing back, exporting and bringing audio in all happen on your computer. The network is used to find new versions of the app, and, only if you choose *Get smart noise removal*, once to download that one small file. Nothing about you or your recordings is sent either time. New versions are kept on GitHub, and the noise remover on a download service called jsDelivr. Each sees your internet address, as any website you download from does.
+No. Recording, playing back, exporting and bringing audio in all happen on your computer. The network is used to find new versions of the app (and, when you open the Recon Towers apps panel, of the other apps), and, only if you choose *Get smart noise removal*, once to download that one small file. Nothing about you or your recordings is sent either time. New versions are kept on GitHub, and the noise remover on a download service called jsDelivr. Each sees your internet address, as any website you download from does.
 
 ## How do I get a new version?
 It depends on how you got the app.
