@@ -135,7 +135,7 @@ function chooser() {
     }
     if (kind === 'script') {
       // Asked from the teleprompter's window, the dialog opens on that screen.
-      const picked = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() ?? win, { title: 'Words for the teleprompter', properties: ['openFile'], filters: [{ name: 'Text, Markdown or Word', extensions }] });
+      const picked = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() ?? win, { title: 'Words for the teleprompter', properties: ['openFile'], filters: [{ name: 'Text, Markdown, Word or a book', extensions }] });
       return picked.canceled ? null : picked.filePaths[0];
     }
     const r = await dialog.showOpenDialog(win, kind === 'open'
@@ -351,6 +351,7 @@ function open() {
   const fromApp = (event) => event.senderFrame?.url.startsWith(`${ORIGIN}/`);
   ipcMain.handle('rt:prompterOpen', trusted(() => openPrompter()));
   ipcMain.on('rt:prompterClose', (event) => { if (fromApp(event)) prompter?.close(); });
+  ipcMain.on('rt:prompterAsk', (event, what) => { if (fromApp(event) && what === 'chapters') win.webContents.send('rt:ask', what); });
   ipcMain.on('rt:follow', (event, message) => { if (fromApp(event) && prompter && !prompter.isDestroyed()) prompter.webContents.send('rt:follow', message); });
   // It goes when the app's window goes.
   win.on('closed', () => prompter?.destroy());

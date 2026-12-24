@@ -2007,6 +2007,11 @@
     rt.outsideSeen(list.map((one) => one.copy));
   }
   rt.onOutside((one) => showOutside([one]));
+  // The teleprompter asks for the book's chapters to be added to the project.
+  rt.onAsk(async (what) => {
+    if (what !== 'chapters' || !project || recording || changing || editing) return;
+    try { showProject(await rt.scriptChapters()); } catch (err) { fail(err); }
+  });
   $('outsideOk').addEventListener('click', () => { changedOutside.length = 0; $('outsideNotice').hidden = true; });
 
   // However the window is closed, or the app quit, it goes only when what was typed is saved.

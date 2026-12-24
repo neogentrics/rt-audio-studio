@@ -1,6 +1,7 @@
 'use strict';
 // What the window can ask for. No Electron in here: the dialogs, the way to send to the window and the way to keep
 // the computer awake are handed in. The window never names a file: every path comes from a dialog or the project.
+const fs = require('node:fs');
 const path = require('node:path');
 const { Disk } = require('../core/disk');
 const { Project, syncedFolder, fileLabel, recordStyle, purposeOf, RECORD_STYLES, PURPOSES } = require('../core/project');
@@ -13,6 +14,9 @@ const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const presets = require('../core/presets');
 const script = require('../core/script');
+const bookwords = require('../core/bookwords');
+const bookFolder = require('./core/book-folder/finder');
+const { readSettled } = require('./core/book-folder/settled-read');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
@@ -184,6 +188,43 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     for (const done of finishedPeaks.values()) done.cache.close();
     finishedPeaks.clear();
     project = null;
+    unlocked = null;
+  }
+
+  // ---- A book file, unlocked (v1.8): the password and the words are held here, in memory, and nowhere else ----
+
+  let unlocked = null;          // { dir, source, password, until, stamp, words }
+
+  /** A file from the book folder, whole: never one still changing, and never a cloud placeholder. */
+  async function settled(file) {
+    const got = await readSettled(file);
+    if (got.state === 'ready') return got.data;
+    throw new Error(got.state === 'missing' ? 'The book file isn’t there any more' : 'The book file is still syncing. Try again in a moment.');
+  }
+
+  const stampOf = (file) => { try { const s = fs.statSync(file); return `${s.size}:${s.mtimeMs}`; } catch { return null; } };
+
+  /** The book's words if it's unlocked for this project and still in time, read again when the file has changed. */
+  async function unlockedWords(source) {
+    if (!unlocked || unlocked.dir !== project?.dir || unlocked.source !== source) return null;
+    if (unlocked.until !== null && Date.now() >= unlocked.until) { unlocked = null; return null; }
+    const stamp = stampOf(source);
+    if (stamp && stamp !== unlocked.stamp) {
+      const held = unlocked;
+      try {
+        const words = await bookwords.open(await settled(source), held.password);
+        Object.assign(held, { words, stamp });
+      } catch (err) { console.error(err.message); }     // the words in hand are kept until the new file can be read
+    }
+    return unlocked?.words ?? null;
+  }
+
+  const sameName = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  /** The book's chapters that the project doesn't have yet. */
+  function newChapters(words) {
+    let have;
+    try { have = new Set(Book.load(disk, project).chapters.map((c) => sameName(c.name))); } catch { return []; }
+    return words.chapters.filter((name) => !have.has(sameName(name)));
   }
 
   /** Make the project in hand the open one, and put it first among the recent ones. */
@@ -1152,7 +1193,40 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
 
     /** Choose a file, and copy it untouched into imported/. */
     /** The teleprompter's words: the project's own copy, or null, and which project they're of. */
-    scriptGet: () => ({ dir: project?.dir ?? null, script: project ? script.load(disk, project) : null }),
+    async scriptGet() {
+      const dir = project?.dir ?? null;
+      const kept = project ? script.load(disk, project) : null;
+      if (!kept?.source) return { dir, script: kept };
+      const words = await unlockedWords(kept.source);
+      if (!words) return { dir, script: { title: kept.title, blocks: [], read: kept.read, locked: true } };
+      return { dir, script: { title: words.title || kept.title, blocks: words.blocks, read: kept.read, book: true, until: unlocked.until, toAdd: newChapters(words).length } };
+    },
+    /** Open the project's book file with its password. `keep`: until the project is closed, an hour, or the rest of the day. */
+    async scriptUnlock({ password, keep } = {}) {
+      const p = needProject();
+      const kept = script.load(disk, p);
+      if (!kept?.source) throw new Error(bookwords.NOT_A_BOOK);
+      const stamp = stampOf(kept.source);
+      const words = await bookwords.open(await settled(kept.source), password);
+      if (needProject() !== p) return false;
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      const until = keep === 'hour' ? Date.now() + 3600000 : keep === 'day' ? midnight.getTime() : null;
+      unlocked = { dir: p.dir, source: kept.source, password: String(password), until, stamp, words };
+      return true;
+    },
+    /** Add the book's chapters that aren't in the project yet, in the book's order. */
+    async scriptChapters() {
+      idle();
+      const p = needProject();
+      const kept = script.load(disk, p);
+      const words = kept?.source ? await unlockedWords(kept.source) : null;
+      if (words) {
+        const book = Book.load(disk, p);
+        for (const name of newChapters(words)) book.addChapter(name);
+      }
+      return state();
+    },
     /** Where the teleprompter was through a take. Nothing of the take is changed. */
     scriptTrace({ take, samples } = {}) {
       if (project && project.data.takes.some((one) => one.id === take)) script.keepTrace(disk, project, take, samples);
@@ -1161,10 +1235,25 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     async scriptPick() {
       idle();
       const p = needProject();
-      const picked = await choose('script', { extensions: script.EXTENSIONS });
+      let picked = await choose('script', { extensions: [...script.EXTENSIONS, 'rtbook', 'json'] });
       if (!picked) return null;
       idle();
       if (needProject() !== p) return null;
+      // A book folder's marker leads to the book inside it.
+      if (path.basename(picked).toLowerCase() === 'recon-book.json') {
+        const found = await bookFolder.findBookFolder(path.dirname(picked));
+        if (!found.ok) throw new Error('That book folder can’t be read');
+        picked = path.join(found.dir, found.folders.story.name, 'book.rtbook');
+        if (!disk.exists(picked)) throw new Error('That book folder has no book file in it yet');
+      }
+      if (path.extname(picked).toLowerCase() === '.rtbook') {
+        if (disk.size(picked) > bookwords.MOST_BYTES || !bookwords.isSealed(await settled(picked))) throw new Error(bookwords.NOT_A_BOOK);
+        unlocked = null;
+        // Only where the book is goes into the project: nothing from inside it.
+        const kept = { title: path.basename(path.dirname(path.dirname(picked))), blocks: [], source: picked };
+        script.save(disk, p, kept);
+        return kept;
+      }
       const words = script.read(path.basename(picked), disk.readFile(picked));
       script.save(disk, p, words);
       return words;

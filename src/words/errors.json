@@ -101,5 +101,16 @@
  "wordFile": ["That Word file can’t be read","No se puede leer ese archivo de Word","Ce fichier Word est illisible","Diese Word-Datei lässt sich nicht lesen"],
  "promptKinds": ["The teleprompter opens text, Markdown and Word files","El teleprompter abre archivos de texto, Markdown y Word","Le prompteur ouvre les fichiers texte, Markdown et Word","Der Teleprompter öffnet Text-, Markdown- und Word-Dateien"],
  "promptBig": ["That file is too big for the teleprompter","Ese archivo es demasiado grande para el teleprompter","Ce fichier est trop gros pour le prompteur","Diese Datei ist zu groß für den Teleprompter"],
- "promptNoWords": ["There are no words in that file","Ese archivo no tiene texto","Ce fichier ne contient aucun texte","In dieser Datei steht kein Text"]
+ "promptNoWords": ["There are no words in that file","Ese archivo no tiene texto","Ce fichier ne contient aucun texte","In dieser Datei steht kein Text"],
+ "bookNot": ["That isn’t a book file this app can open","Esta aplicación no puede abrir ese archivo de libro","Cette application ne peut pas ouvrir ce fichier de livre","Diese Buchdatei kann die App nicht öffnen"],
+ "bookNewer": ["Update RT Audio Studio to open this book","Actualiza {app} para abrir este libro","Mettez {app} à jour pour ouvrir ce livre","Aktualisiere {app}, um dieses Buch zu öffnen"],
+ "bookGone": ["The book file isn’t there any more","El archivo del libro ya no está","Le fichier du livre n’est plus là","Die Buchdatei ist nicht mehr da"],
+ "bookSyncing": ["The book file is still syncing. Try again in a moment.","El archivo del libro aún se está sincronizando. Inténtalo en un momento.","Le fichier du livre est encore en cours de synchronisation. Réessayez dans un instant.","Die Buchdatei wird noch synchronisiert. Versuch es gleich noch einmal."],
+ "folderBad": ["That book folder can’t be read","No se puede leer esa carpeta de libro","Ce dossier de livre est illisible","Dieser Buchordner lässt sich nicht lesen"],
+ "folderEmpty": ["That book folder has no book file in it yet","Esa carpeta de libro aún no tiene archivo de libro","Ce dossier de livre ne contient pas encore de fichier de livre","Dieser Buchordner enthält noch keine Buchdatei"],
+ "bookPassword": ["The password is wrong, or the file was changed","La contraseña es incorrecta, o el archivo ha cambiado","Le mot de passe est faux, ou le fichier a été modifié","Das Passwort ist falsch, oder die Datei wurde verändert"],
+ "bookPlain": ["This isn’t an encrypted book file","Esto no es un archivo de libro cifrado","Ce n’est pas un fichier de livre chiffré","Das ist keine verschlüsselte Buchdatei"],
+ "bookFormatNewer": ["This book file was made by a newer version of the app. Update the app to open it","Este archivo lo creó una versión más nueva. Actualiza la aplicación para abrirlo","Ce fichier vient d’une version plus récente. Mettez l’application à jour pour l’ouvrir","Diese Datei stammt von einer neueren Version. Aktualisiere die App, um sie zu öffnen"],
+ "bookHeavy": ["This file asks for more than this app will spend to open it","Este archivo pide más de lo que esta aplicación gastará en abrirlo","Ce fichier demande plus que ce que l’application acceptera pour l’ouvrir","Diese Datei verlangt mehr, als die App zum Öffnen aufwendet"],
+ "bookNoPassword": ["The password can’t be empty","La contraseña no puede estar vacía","Le mot de passe ne peut pas être vide","Das Passwort darf nicht leer sein"]
 }

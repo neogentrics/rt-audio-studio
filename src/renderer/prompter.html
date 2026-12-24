@@ -15,9 +15,21 @@
   <button id="faster" data-t="prompter.faster" data-t-title="prompter.speedTip"></button>
   <button id="scroll" data-t-title="prompter.scrollTip" aria-pressed="false" data-t="prompter.scroll"></button>
   <button id="mirror" data-t="prompter.mirror" data-t-title="prompter.mirrorTip" aria-pressed="false"></button>
+  <button id="addChapters" data-t="prompter.addChapters" data-t-title="prompter.addChaptersTip" hidden></button>
   <span id="state" role="status" aria-live="polite"></span>
   <button id="close" data-t="prompter.close"></button>
 </div>
+<form id="unlock" hidden>
+  <h2 data-t="prompter.locked"></h2>
+  <label><span data-t="prompter.password"></span> <input id="password" type="password" autocomplete="off" required></label>
+  <label><span data-t="prompter.keep"></span> <select id="keep">
+    <option value="book" data-t="prompter.keepBook"></option>
+    <option value="hour" data-t="prompter.keepHour"></option>
+    <option value="day" data-t="prompter.keepDay"></option>
+  </select></label>
+  <button id="unlockNow" data-t="prompter.unlock"></button>
+  <p data-t="prompter.lockedNote"></p>
+</form>
 <main id="page" tabindex="0" data-t-label="prompter.words"></main>
 <script src="words.js"></script>
 <script src="follow.js"></script>

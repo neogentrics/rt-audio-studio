@@ -38,12 +38,19 @@
     keep('size', size);
   }
 
+  let relock = null;            // drops the words from the screen when the time they were unlocked for runs out
+
   async function load() {
     const got = await api.get();
     const script = got.script;
     dir = got.dir;
     read = script?.read ?? {};
     reading = chapter = null;
+    clearTimeout(relock);
+    if (script?.until) relock = setTimeout(() => load().catch((err) => console.error(err.message)), Math.max(0, script.until - Date.now()) + 100);
+    $('unlock').hidden = !script?.locked;
+    page.hidden = Boolean(script?.locked);
+    $('addChapters').hidden = !script?.toAdd;
     const parts = script ? script.blocks.map((b) => Object.assign(document.createElement(b.type === 'h' ? 'h2' : 'p'), { textContent: b.text }))
       : [Object.assign(document.createElement('p'), { className: 'empty', textContent: t('prompter.empty') })];
     page.replaceChildren(...parts);
@@ -137,9 +144,26 @@
     try {
       if (await api.pick()) { await load(); show(''); }
     } catch (err) {
-      show(t.message(String(err.message).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')));
+      said(err);
     }
   });
+  const said = (err) => show(t.message(String(err.message).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')));
+  $('unlock').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const password = $('password').value;
+    $('password').value = '';
+    show(t('prompter.opening'));
+    $('unlockNow').disabled = true;
+    try {
+      if (await api.unlock(password, $('keep').value)) { await load(); show(''); page.focus(); }
+    } catch (err) {
+      said(err);
+      $('password').focus();
+    } finally {
+      $('unlockNow').disabled = false;
+    }
+  });
+  $('addChapters').addEventListener('click', () => { api.addChapters(); $('addChapters').hidden = true; });
   $('smaller').addEventListener('click', () => resize(-4));
   $('bigger').addEventListener('click', () => resize(4));
   const pace = (by) => {
@@ -157,7 +181,7 @@
   });
   $('close').addEventListener('click', () => api.close());
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select')) return;
     if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setAuto(!auto); }
     else if (e.key === '+' || e.key === '=') resize(4);
     else if (e.key === '-') resize(-4);

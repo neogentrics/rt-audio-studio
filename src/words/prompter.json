@@ -18,5 +18,16 @@
  "empty": ["No words yet. Choose Open words to read from a text, Markdown or Word file.","Aún no hay texto. Elige Abrir texto para leer de un archivo de texto, Markdown o Word.","Pas encore de texte. Choisissez Ouvrir un texte pour lire un fichier texte, Markdown ou Word.","Noch kein Text. Wähle Text öffnen, um aus einer Text-, Markdown- oder Word-Datei zu lesen."],
  "following": ["Following you","Siguiéndote","Vous suit","Folgt dir"],
  "waiting": ["Waiting for your voice","Esperando tu voz","En attente de votre voix","Wartet auf deine Stimme"],
- "playing": ["Following the playback","Siguiendo la reproducción","Suit la lecture","Folgt der Wiedergabe"]
+ "playing": ["Following the playback","Siguiendo la reproducción","Suit la lecture","Folgt der Wiedergabe"],
+ "locked": ["This book is locked","Este libro está bloqueado","Ce livre est verrouillé","Dieses Buch ist gesperrt"],
+ "password": ["Book password","Contraseña del libro","Mot de passe du livre","Buchpasswort"],
+ "keep": ["Stay unlocked","Mantener desbloqueado","Rester déverrouillé","Entsperrt lassen"],
+ "keepBook": ["Until the project is closed","Hasta cerrar el proyecto","Jusqu’à la fermeture du projet","Bis das Projekt geschlossen wird"],
+ "keepHour": ["For an hour","Durante una hora","Pendant une heure","Eine Stunde lang"],
+ "keepDay": ["For today","Hasta hoy a medianoche","Pour aujourd’hui","Für heute"],
+ "unlock": ["Open the book","Abrir el libro","Ouvrir le livre","Buch öffnen"],
+ "lockedNote": ["The password is never saved, and the words aren’t copied into the project.","La contraseña no se guarda y el texto no se copia al proyecto.","Le mot de passe n’est jamais enregistré et le texte n’est pas copié dans le projet.","Das Passwort wird nie gespeichert, und der Text wird nicht ins Projekt kopiert."],
+ "opening": ["Opening the book…","Abriendo el libro…","Ouverture du livre…","Buch wird geöffnet…"],
+ "addChapters": ["Add its chapters","Añadir sus capítulos","Ajouter ses chapitres","Kapitel übernehmen"],
+ "addChaptersTip": ["Add the book’s chapters that the project doesn’t have yet","Añade los capítulos del libro que aún no están en el proyecto","Ajoute les chapitres du livre qui manquent au projet","Fügt die Kapitel des Buchs hinzu, die im Projekt fehlen"]
 }

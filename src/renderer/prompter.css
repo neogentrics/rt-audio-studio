@@ -11,6 +11,10 @@ button:focus-visible, main:focus-visible { outline: 3px solid #ffd54a; outline-o
 #page::before { content: ''; display: block; height: 30vh; }
 #page::after { content: ''; display: block; height: 65vh; }
 #page .marked { border-left: 6px solid #ff8a65; margin-left: -20px; padding-left: 14px; }
+[hidden] { display: none !important; }
+#unlock { margin: 8vh auto; padding: 0 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; max-width: 460px; font-size: 18px; line-height: 1.4; }
+#unlock h2 { margin: 0; font-size: 26px; color: #ffd54a; }
+#unlock input, #unlock select { font: inherit; padding: 8px 10px; background: #111; color: #fff; border: 1px solid #888; border-radius: 6px; }
 #page h2 { font-size: 0.8em; color: #ffd54a; margin: 1.6em 0 0.4em; }
 #page p { margin: 0 0 0.8em; }
 #page .empty { color: #cfcfcf; font-size: 20px; }

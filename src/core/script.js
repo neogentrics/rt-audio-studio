@@ -16,9 +16,9 @@ const unescape = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, name) =
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
 });
 
-/** One file out of a zip, which is what a .docx is. */
-function unzip(bytes, wanted) {
-  const bad = () => new Error('That Word file can’t be read');
+/** One file out of a zip, which is what a .docx is, and what's inside a book file. */
+function unzip(bytes, wanted, refusal = 'That Word file can’t be read', most = 4 * MOST_BYTES) {
+  const bad = () => new Error(refusal);
   let end = bytes.length - 22;
   while (end >= 0 && bytes.readUInt32LE(end) !== 0x06054b50) end--;
   if (end < 0) throw bad();
@@ -31,7 +31,7 @@ function unzip(bytes, wanted) {
       const data = bytes.subarray(start, start + size);
       if (method === 0) return data;
       if (method !== 8) throw bad();
-      try { return zlib.inflateRawSync(data, { maxOutputLength: 4 * MOST_BYTES }); } catch { throw bad(); }
+      try { return zlib.inflateRawSync(data, { maxOutputLength: most }); } catch { throw bad(); }
     }
     at += 46 + nameLength + extra + comment;
   }
@@ -74,6 +74,9 @@ function tidy(blocks, markdown) {
     .slice(0, MOST_BLOCKS);
 }
 
+/** Headings and paragraphs, cleaned: no control characters, nothing empty. */
+const plainBlocks = (blocks) => tidy(blocks, false);
+
 /** The words of a file, from its name and bytes. */
 function read(name, bytes) {
   const ext = path.extname(name).slice(1).toLowerCase();
@@ -92,14 +95,15 @@ const trace = (samples) => (Array.isArray(samples) ? samples : [])
   .slice(0, 5000)
   .map((s) => [Math.round(s[0] * 10) / 10, s[1]]);
 
-/** The project's words, or null when it has none or they can't be read. */
+/** The project's words, or null when it has none or they can't be read. From a book file, only where it is (`source`). */
 function load(disk, project) {
   if (!disk.exists(file(project))) return null;
   try {
     const data = JSON.parse(disk.readFile(file(project)).toString('utf8'));
     if (data.format !== FORMAT || !Array.isArray(data.blocks)) return null;
     const read = Object.fromEntries(Object.entries(data.read ?? {}).slice(-500).map(([take, samples]) => [take, trace(samples)]));
-    return { title: String(data.title ?? '').slice(0, 120), blocks: tidy(data.blocks, false), read };
+    const source = typeof data.source === 'string' && data.source ? { source: data.source } : {};
+    return { title: String(data.title ?? '').slice(0, 120), blocks: tidy(data.blocks, false), read, ...source };
   } catch { return null; }
 }
 
@@ -114,4 +118,4 @@ function save(disk, project, script) {
   disk.writeFileAtomic(file(project), `${JSON.stringify({ format: FORMAT, ...script }, null, 2)}\n`);
 }
 
-module.exports = { read, load, save, keepTrace, EXTENSIONS };
+module.exports = { read, load, save, keepTrace, unzip, plainBlocks, EXTENSIONS };
