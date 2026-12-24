@@ -67,6 +67,7 @@
     // purposes (none) keeps everything, as a book does.
     $('chaptersGroup').hidden = project?.purpose === 'recording';
     showWorkspace();
+    window.Compare.update(project?.dir ?? null, project ? recordings() : []);
     if (!project) showRecent().catch(fail);
     showCheck();
     $('projectName').textContent = project ? project.name : t('app.noProject');
@@ -75,7 +76,8 @@
     // A plain recording has no chapter list, so every take is listed, filed or not.
     const loose = project.takes.filter((one) => project.purpose === 'recording' || !one.filed);
     $('takes').replaceChildren(...loose.map((one) => {
-      const marks = [one.source === 'imported' ? t('project.importedMark') : '', one.interrupted ? t('project.recoveredMark') : '',
+      const marks = [one.kept ? t('project.keptMark') : '', one.againOf && one.againOf !== one.name ? t('project.againMark', { name: one.againOf }) : '',
+        one.source === 'imported' ? t('project.importedMark') : '', one.interrupted ? t('project.recoveredMark') : '',
         one.stopped ? t('project.stoppedMark', { why: t.message(one.stopped) }) : '', one.late ? t('project.lateMark', { n: one.late }) : ''].filter(Boolean);
       const button = document.createElement('button');
       button.className = 'tab';
@@ -84,10 +86,11 @@
       button.setAttribute('aria-current', String(take?.id === one.id));
       button.addEventListener('click', () => selectTake(one.id).catch(fail));
       const li = document.createElement('li');
-      li.append(button);
+      li.append(button, takeActions(one.id, one.name, one.kept, one.swapFor));
       return li;
     }));
     $('noTakes').hidden = loose.length > 0;
+    showRemoved();
     if (project.bookProblem) say(t.message(project.bookProblem));
     $('roomState').textContent = t(project.roomTone ? 'retake.roomHave' : 'retake.roomNone');
   }
@@ -386,11 +389,12 @@
     window.Tabs?.go('record');
     try {
       player?.pause();
+      window.Compare.stop();
       mic.freeze(true);
-      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, quietRoom: !!what?.then, chapter: chapterId });
+      const r = await rt.recStart({ sampleRate: mic.sampleRate, channels: mic.channels, device: mic.label || $('mic').selectedOptions[0]?.text, retakeOf: what?.retake?.parent, room: !!what?.room, quietRoom: !!what?.then, chapter: chapterId, again: what?.again?.id });
       job = what && { ...what, from };
       recording = true;
-      say(job?.then ? t('record.countdown', { n: ROOM_SECONDS }) : job?.room ? t('retake.roomQuiet') : t('record.recording', { name: r.name }));
+      say(job?.then ? t('record.countdown', { n: ROOM_SECONDS }) : job?.room ? t('retake.roomQuiet') : job?.again ? t('project.recordingAgain', { name: job.again.name }) : t('record.recording', { name: r.name }));
       $('micOff').hidden = true;
       $('whileRecording').hidden = !!job?.room;
       $('roomRecord').disabled = true;
@@ -449,6 +453,7 @@
         if (goBack && !r.stopped) carryOn = { parent, end: applied.end };
       } else if (r.takeId) {
         await selectTake(r.takeId);
+        if (done?.again && done.from) window.Tabs?.go(done.from);   // back beside the first reading, to choose
         $('play').focus();
         if (goBack && !r.stopped) carryOn = { parent: r.takeId, end: take.frames };
       }
@@ -645,7 +650,10 @@
   async function togglePlay() {
     if (!player || recording) return;
     if (player.playing) player.pause();
-    else await player.play();
+    else {
+      window.Compare.stop();
+      await player.play();
+    }
     showPosition();
   }
 
@@ -692,7 +700,7 @@
         head.dataset.chapter = c;
         head.dataset.name = t(`book.${c}`);
         head.dataset.seconds = String(section.seconds);
-        parts.push(head, ...section.clips.map((clip) => clipButton(section, clip)));
+        parts.push(head, ...section.clips.flatMap((clip) => [clipButton(section, clip), takeActions(clip.id, clipName(clip), clip.kept)]));
       }
       $(`${c}Credits`).replaceChildren(...parts);
     }
@@ -719,7 +727,7 @@
         e.preventDefault();
         moveChapter(chapter.id, index + (e.key === 'ArrowUp' ? -1 : 1));
       });
-      li.append(head, ...chapter.clips.map((clip) => clipButton(chapter, clip)));
+      li.append(head, ...chapter.clips.flatMap((clip) => [clipButton(chapter, clip), takeActions(clip.id, clipName(clip), clip.kept)]));
       if (!chapter.clips.length) li.append(Object.assign(document.createElement('span'), { className: 'small clip', textContent: t('chapters.empty') }));
       li.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-chapter', chapter.id); e.dataTransfer.effectAllowed = 'move'; });
       li.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/x-chapter')) { e.preventDefault(); li.classList.add('over'); } });
@@ -738,10 +746,85 @@
   }
 
   function clipButton(section, clip) {
-    const b = press2(`${clipName(clip)}, ${clock(clip.seconds)}`, () => { chapterId = section.id; selectTake(clip.id).catch(fail); });
+    const b = press2(`${clipName(clip)}, ${clock(clip.seconds)}${clip.kept ? ` (${t('project.keptMark')})` : ''}`, () => { chapterId = section.id; selectTake(clip.id).catch(fail); });
     b.className = 'tab clip';
     b.dataset.id = clip.id;
     return b;
+  }
+
+  /** Every recording there is to hear, in chapters and out of them, the oldest first. */
+  function recordings() {
+    const made = new Map(project.takes.map((one) => [one.id, one.created]));
+    const sections = project.purpose === 'recording' ? [] : [project.credits.opening, ...project.chapters, project.credits.closing].filter(Boolean);
+    const inChapters = sections.flatMap((c) => c.clips.map((k) => ({
+      id: k.id, kept: k.kept, created: made.get(k.take) ?? '',
+      name: `${c.id === 'opening' || c.id === 'closing' ? t(`book.${c.id}`) : c.name}: ${clipName(k)}`,
+    })));
+    const loose = project.takes.filter((one) => project.purpose === 'recording' || !one.filed);
+    return [...inChapters, ...loose].sort((a, b) => a.created.localeCompare(b.created));
+  }
+
+  // ---- Keep, delete and record again (v1.7). Deleting takes a recording off the list; its files stay. ----
+
+  const sectionTitle = (id) => (id === 'opening' || id === 'closing' ? t(`book.${id}`) : project.chapters.find((c) => c.id === id)?.name ?? '');
+
+  /** The row under a recording. It shows on the recordings' own tab (style.css). */
+  function takeActions(id, name, kept, swapFor = null) {
+    const row = document.createElement('span');
+    row.className = 'take-actions';
+    row.dataset.for = id;
+    const button = (act, text, label, work) => {
+      const b = press2(text, () => { if (!recording && !changing && !busy && !editing) work().catch(fail); });
+      b.dataset.act = act;
+      if (label) b.setAttribute('aria-label', label);
+      row.append(b);
+      return b;
+    };
+    button('keep', t(kept ? 'project.kept' : 'project.keep'), t(kept ? 'project.keptNamed' : 'project.keepNamed', { name }), async () => {
+      showProject(await rt.takeKeep({ id, kept: !kept }));
+      actionOf(id, 'keep')?.focus();
+    }).setAttribute('aria-pressed', String(!!kept));
+    button('again', t('project.again'), t('project.againNamed', { name }), () => startRecording({ again: { id, name } }));
+    button('delete', t('project.delete'), t('project.deleteNamed', { name }), async () => {
+      const state = await rt.takeRemove({ id });
+      if (take?.id === id) await closeTake();
+      showProject(state);
+      say(t('project.wasDeleted', { name }));
+      $('removedTitle').focus();
+    });
+    if (swapFor) {
+      const section = sectionTitle(swapFor);
+      button('use', t('project.use', { section }), null, async () => {
+        await closeTake();
+        showProject(await rt.takeUse({ id }));
+        await selectTake(id);
+        say(t('project.wasUsed', { name, section }));
+        actionOf(id, 'keep')?.focus();
+      });
+    }
+    return row;
+  }
+
+  const actionOf = (id, act) => document.querySelector(`.take-actions[data-for="${CSS.escape(id)}"] [data-act="${act}"]`);
+
+  function showRemoved() {
+    const gone = project.removed;
+    $('removedBox').hidden = !gone.length;
+    $('removedTitle').textContent = t('project.removedTitle', { n: gone.length });
+    $('removed').replaceChildren(...gone.map((one) => {
+      const li = document.createElement('li');
+      const back = press2(t('project.putBack'), () => {
+        if (recording || changing || busy) return;
+        rt.takeRestore({ id: one.id }).then((state) => {
+          showProject(state);
+          say(t('project.wasRestored', { name: one.name }));
+          actionOf(one.id, 'keep')?.focus();
+        }).catch(fail);
+      });
+      back.setAttribute('aria-label', t('project.putBackNamed', { name: one.name }));
+      li.append(Object.assign(document.createElement('span'), { textContent: t('project.takeLine', { name: one.name, date: new Date(one.created).toLocaleString(t.lang), length: clock(one.seconds) }) }), back);
+      return li;
+    }));
   }
 
   /**
@@ -2171,6 +2254,12 @@
   $('smartYes').addEventListener('click', getSmart);
   $('smartRemove').addEventListener('click', removeSmart);
 
+  window.Compare.init({
+    rt, draw, clock, fail,
+    pauseMain: () => { player?.pause(); showPosition(); },
+    keep: async (id, kept) => showProject(await rt.takeKeep({ id, kept })),
+  });
+
   window.studio = {
     commands,
     /** The effects there are, from the app's own list, with a command to switch each one. */
@@ -2188,6 +2277,7 @@
       if (fx) nameEffects();
       showSmart();
       showProject({ project });
+      window.Compare.redraw();
       showReady();
       if (!listening && !recording) showOff();
       if (mic && !recording) advise(verdict);

@@ -50,7 +50,7 @@ test('a project switches between recording, audiobook and podcast, and each look
     const side = await box('.side');
     const panels = await box('#tabPanels');
     assert.ok(side && side.right <= panels.left, 'the chapters are to the left of the controls');
-    assert.deepStrictEqual(await tabs(), ['Record', 'Chapters', 'Edit', 'Clean up', 'Book', 'Export']);
+    assert.deepStrictEqual(await tabs(), ['Record', 'Chapters', 'Edit', 'Compare', 'Clean up', 'Book', 'Export']);
     // No i is left in the list for a control that isn't on this tab: two are for the chapters' name and the new chapter.
     assert.strictEqual(await app.evaluate(`[...document.querySelectorAll('.side .eye')].filter((e) => e.getClientRects().length > 0).length`), 2);
     await record();
@@ -65,7 +65,7 @@ test('a project switches between recording, audiobook and podcast, and each look
     const panels = await box('#tabPanels');
     assert.ok(side && side.bottom <= panels.top, 'the running order is above the controls');
     await app.until(`document.getElementById('tab-details').textContent === 'Episode'`, 'the episode tab');
-    assert.deepStrictEqual(await tabs(), ['Record', 'Segments', 'Edit', 'Clean up', 'Episode', 'Export']);
+    assert.deepStrictEqual(await tabs(), ['Record', 'Segments', 'Edit', 'Compare', 'Clean up', 'Episode', 'Export']);
     assert.strictEqual(await text('episodeFrom'), 'An episode of its own, not made from a show.');
     assert.match(await text('workAsState'), /Nothing was removed/);
     await shot('podcast');
@@ -75,10 +75,10 @@ test('a project switches between recording, audiobook and podcast, and each look
     await as('recording');
     assert.strictEqual(await box('.side'), null);
     await app.until(`document.querySelector('#workTabs [data-go="details"]').hidden`, 'no details tab');
-    assert.deepStrictEqual(await tabs(), ['Record', 'Recordings', 'Edit', 'Clean up', 'Export']);
+    assert.deepStrictEqual(await tabs(), ['Record', 'Recordings', 'Edit', 'Compare', 'Clean up', 'Export']);
     await shot('recording');
     await click('#tab-recordings');
-    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#takes button').length`), 1);
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#takes button.tab').length`), 1);
     await click('#tab-record');
   });
 
@@ -86,7 +86,7 @@ test('a project switches between recording, audiobook and podcast, and each look
     await as('audiobook');
     await app.until(`document.querySelector('#chaptersTitle').textContent === 'Chapters'`, 'the book words');
     assert.strictEqual(await app.evaluate(`document.querySelectorAll('#chapters li').length`), 1);
-    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#takes button').length`), 0);
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#takes button.tab').length`), 0);
     assert.strictEqual(await app.evaluate(`document.querySelectorAll('#chapters button').length > 1`), true);
   });
 

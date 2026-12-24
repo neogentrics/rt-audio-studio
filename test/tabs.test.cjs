@@ -8,8 +8,8 @@ const { TABS, tabsFor, resolve, move, belongs, arrange, place, nudge } = require
 const { load, flatten, LANGUAGES } = require('../src/core/words');
 
 test('the tabs come in the order Record, Recordings, Edit, Clean up, details, Export last; details only when there are some', () => {
-  assert.deepStrictEqual(TABS, ['record', 'recordings', 'edit', 'cleanup', 'details', 'export']);
-  assert.deepStrictEqual(tabsFor(false), ['record', 'recordings', 'edit', 'cleanup', 'export']);
+  assert.deepStrictEqual(TABS, ['record', 'recordings', 'edit', 'compare', 'cleanup', 'details', 'export']);
+  assert.deepStrictEqual(tabsFor(false), ['record', 'recordings', 'edit', 'compare', 'cleanup', 'export']);
   assert.deepStrictEqual(tabsFor(true), TABS);
   assert.strictEqual(tabsFor(true).at(-1), 'export');
 });
@@ -76,16 +76,16 @@ test('every script and stylesheet the page asks for is one the app serves (one l
 test('a saved order is made whole: unknown and repeated names go, and a tab it lacks sits by its usual neighbour', () => {
   assert.deepStrictEqual(arrange(null), TABS);
   assert.deepStrictEqual(arrange('nonsense'), TABS);
-  assert.deepStrictEqual(arrange(['export', 'record', 'record', 'gone']), ['export', 'record', 'recordings', 'edit', 'cleanup', 'details']);
+  assert.deepStrictEqual(arrange(['export', 'record', 'record', 'gone']), ['export', 'record', 'recordings', 'edit', 'compare', 'cleanup', 'details']);
 });
 
 test('a tab can be put beside another, or stepped along the ones on screen, and the arrows then follow that order', () => {
   const moved = place(TABS, 'export', 'record', false);
-  assert.deepStrictEqual(moved, ['export', 'record', 'recordings', 'edit', 'cleanup', 'details']);
+  assert.deepStrictEqual(moved, ['export', 'record', 'recordings', 'edit', 'compare', 'cleanup', 'details']);
   assert.strictEqual(move('export', 'ArrowRight', true, moved), 'record');
   assert.strictEqual(move('edit', 'Home', true, moved), 'export');
   assert.strictEqual(place(TABS, 'edit', 'edit', true), TABS);
-  assert.deepStrictEqual(nudge(TABS, 'cleanup', 'ArrowRight', false), ['record', 'recordings', 'edit', 'details', 'export', 'cleanup']);
+  assert.deepStrictEqual(nudge(TABS, 'cleanup', 'ArrowRight', false), ['record', 'recordings', 'edit', 'compare', 'details', 'export', 'cleanup']);
   assert.strictEqual(nudge(TABS, 'record', 'ArrowLeft', true), TABS);
   assert.strictEqual(nudge(TABS, 'export', 'ArrowRight', true), TABS);
   assert.strictEqual(nudge(TABS, 'edit', 'Home', true), TABS);

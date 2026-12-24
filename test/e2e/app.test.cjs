@@ -221,10 +221,10 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     for (const ext of ['wav', 'flac', 'mp3', 'm4a']) {
       const file = path.join(FIXTURES, `tone.${ext}`);
       fs.writeFileSync(path.join(dialogs, 'pick.txt'), file);
-      const before = await app.evaluate(`document.querySelectorAll('#takes button').length`);
+      const before = await app.evaluate(`document.querySelectorAll('#takes button.tab').length`);
       await app.tabTo('importAudio');
       await app.press('Enter');
-      await app.until(`document.querySelectorAll('#takes button').length === ${before + 1} && !document.getElementById('importAudio').disabled`, `the ${ext} take`);
+      await app.until(`document.querySelectorAll('#takes button.tab').length === ${before + 1} && !document.getElementById('importAudio').disabled`, `the ${ext} take`);
       const data = JSON.parse(fs.readFileSync(path.join(dir, 'project.json')));
       const take = data.takes.at(-1);
       assert.deepStrictEqual([take.source, take.sampleRate, take.channels, take.state], ['imported', 44100, 1, 'done'], ext);
@@ -699,7 +699,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('o', { ctrl: true });  // the buttons for New and Open are gone with a project open; the shortcut is not
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
     await app.listen();
-    await app.evaluate(`document.querySelector('#takes button').click(); true`);
+    await app.evaluate(`document.querySelector('#takes button.tab').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
   });
 
@@ -750,7 +750,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.tabTo('introChoose');
     await app.press('Enter');
     await app.until(`document.getElementById('introState').textContent.startsWith('Intro: Intro (2)') && !document.getElementById('introChoose').disabled`, 'the new intro');
-    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#takes button').length`), 1, 'the first intro is a loose take again');
+    assert.strictEqual(await app.evaluate(`document.querySelectorAll('#takes button.tab').length`), 1, 'the first intro is a loose take again');
     assert.strictEqual(await app.evaluate(`document.querySelectorAll('#openingCredits .clip').length`), 1);
 
     // An episode from it: its own project, with the show's intro and outro in place.
@@ -856,7 +856,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('o', { ctrl: true });  // the buttons for New and Open are gone with a project open; the shortcut is not
     await app.until(`document.getElementById('projectName').textContent === 'Test' && !document.getElementById('record').disabled`, 'the project again');
     await app.listen();
-    await app.evaluate(`document.querySelector('#takes button').click(); true`);
+    await app.evaluate(`document.querySelector('#takes button.tab').click(); true`);
     await app.until(`!document.getElementById('listen').hidden`, 'a take');
   });
 
@@ -1010,7 +1010,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Until the change has been drawn too: another edit asked for before then is ignored.
     const edits = (n) => app.until(`document.getElementById('editCount').dataset.edits === '${n}' && !document.body.dataset.editing`, `${n} edits in force`);
     const openFirst = async () => {
-      await app.focus(`document.querySelector('#takes button')`);
+      await app.focus(`document.querySelector('#takes button.tab')`);
       await app.press('Enter');
       await app.until(`!document.getElementById('editPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
       await app.focus(`document.getElementById('play')`);
@@ -1086,7 +1086,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('Enter');
     await app.until(`document.getElementById('projectName').textContent === 'Test'`, 'the project');
     const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'project.json')));
-    const listed = () => app.evaluate(`document.querySelectorAll('#takes button').length`);
+    const listed = () => app.evaluate(`document.querySelectorAll('#takes button.tab').length`);
     const frames = () => app.evaluate(`Number(document.getElementById('editCount').dataset.frames)`);
     const takesBefore = await listed();
 
@@ -1144,7 +1144,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const room = data().takes.find((one) => one.id === data().roomTone);
     assert.ok(room.source === 'roomtone' && Math.abs(room.frames / room.sampleRate - 10) < 0.5);
     assert.strictEqual(await listed(), takesBefore + 1);
-    await app.focus(`[...document.querySelectorAll('#takes button')].find((b) => b.dataset.id === '${first.id}')`);
+    await app.focus(`[...document.querySelectorAll('#takes button.tab')].find((b) => b.dataset.id === '${first.id}')`);
     await app.press('Enter');
     await app.until(`!document.getElementById('reviewPanel').hidden && document.querySelectorAll('#retakes button').length === 1`, 'the take, with its retake, after a restart');
 
@@ -1178,7 +1178,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   });
 
   await t.test('clean up, from the keyboard: effects on and off, before and after, and the same file twice', async () => {
-    await app.focus(`document.querySelector('#takes button')`);
+    await app.focus(`document.querySelector('#takes button.tab')`);
     await app.press('Enter');
     await app.until(`!document.getElementById('fxPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
     const on = (list) => app.until(`document.getElementById('fxPanel').dataset.on === '${list}' && !document.body.dataset.editing`, `the effects “${list}”`);
@@ -1269,7 +1269,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
   });
 
   await t.test('smart noise removal: said first, fetched after a yes, a wrong file refused, then used, switched off and removed', async () => {
-    await app.focus(`document.querySelector('#takes button')`);
+    await app.focus(`document.querySelector('#takes button.tab')`);
     await app.press('Enter');
     await app.until(`!document.getElementById('fxPanel').hidden && document.getElementById('listenTitle').textContent === 'Take 1' && !document.body.dataset.editing`, 'the first take');
     const on = (list) => app.until(`document.getElementById('fxPanel').dataset.on === '${list}' && !document.body.dataset.editing`, `the effects “${list}”`);
@@ -1362,7 +1362,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // Every step waits until the app has finished: a change asked for while one is still being made is ignored.
     const settled = (what, condition) => app.until(`!!(${condition}) && !document.body.dataset.editing`, what);
     const count = (n) => settled(`${n} chapters`, `document.querySelectorAll('#chapters li').length === ${n}`);
-    await app.focus(`[...document.querySelectorAll('#takes button')][0]`);
+    await app.focus(`[...document.querySelectorAll('#takes button.tab')][0]`);
     await app.press('Enter');
     await app.until(`!document.getElementById('listen').hidden && document.getElementById('listenTitle').textContent === 'Take 1'`, 'the first take');
     const recorded = await app.evaluate(`Number(document.getElementById('position').dataset.total)`);
@@ -1445,7 +1445,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
 
   await t.test('a book as files, from the keyboard: details, credits with their reminders, and MP3 chapter files', async () => {
     const settled = (what, condition, seconds) => app.until(`!!(${condition}) && !document.body.dataset.editing`, what, seconds);
-    await app.focus(`[...document.querySelectorAll('#takes button')][0]`);
+    await app.focus(`[...document.querySelectorAll('#takes button.tab')][0]`);
     await app.press('Enter');
     await settled('the first take', `/is open/.test(document.getElementById('notice').textContent) && document.getElementById('listenTitle').textContent === 'Take 1'`);
     await app.focus(`document.getElementById('play')`);
@@ -1617,7 +1617,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     t.diagnostic(`force-closed after ${given.toFixed(2)} s had arrived: ${kept.toFixed(2)} s kept`);
     assert.ok(take.interrupted);
     assert.ok(kept >= given - 1, `kept ${kept} of ${given}`);
-    assert.match(await app.evaluate(`[...document.querySelectorAll('#takes button')].at(-1).textContent`), /recovered/);
+    assert.match(await app.evaluate(`[...document.querySelectorAll('#takes button.tab')].at(-1).textContent`), /recovered/);
   });
 
   await t.test('too quiet a microphone is warned about before a take', async () => {

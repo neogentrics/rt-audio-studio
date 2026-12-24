@@ -88,6 +88,7 @@
       <button role="tab" id="tab-record" data-go="record" data-t="tabs.record"></button>
       <button role="tab" id="tab-recordings" data-go="recordings" data-t="tabs.recordings"></button>
       <button role="tab" id="tab-edit" data-go="edit" data-t="tabs.edit"></button>
+      <button role="tab" id="tab-compare" data-go="compare" data-t="tabs.compare"></button>
       <button role="tab" id="tab-cleanup" data-go="cleanup" data-t="tabs.cleanup"></button>
       <button role="tab" id="tab-details" data-go="details" data-t="tabs.details" hidden></button>
       <button role="tab" id="tab-export" data-go="export" data-t="tabs.export"></button>
@@ -127,6 +128,7 @@
     <h2 id="takesTitle" data-explain="takes" data-t="project.takes"></h2>
     <ul id="takes" data-explained-by="takes"></ul>
     <p id="noTakes" data-t="project.noTakes"></p>
+    <details id="removedBox" data-explained-by="takes" hidden><summary id="removedTitle"></summary><ul id="removed"></ul></details>
     <button id="importAudio" data-explain="importAudio" data-t="menu.import"></button>
     </div>
   </nav>
@@ -250,6 +252,30 @@
       </div>
       <p id="pauseCount" aria-live="polite"></p>
       <ul id="pauseList" data-explained-by="pauses" data-t-label="retake.pauses"></ul>
+    </section>
+
+    <section id="comparePanel" data-tab="compare" aria-labelledby="compareTitle" hidden>
+      <h2 id="compareTitle" data-explain="compareTitle" data-t="compare.title"></h2>
+      <p class="small" data-t="compare.lead"></p>
+      <div class="compare-sides">
+        <div class="compare-side" role="group" data-t-label="compare.first">
+          <h3 data-t="compare.first"></h3>
+          <label><span data-t="compare.recording"></span> <select id="cmpTakeA" data-explain="cmpTake"></select></label>
+          <label><span data-t="compare.version"></span> <select id="cmpKindA" data-explain="cmpKind"><option value="edited" data-t="compare.edited"></option><option value="original" data-t="compare.original"></option></select></label>
+          <canvas id="cmpWaveA" data-explain="cmpWave" width="500" height="90" tabindex="0" role="slider" data-t-label="compare.waveA" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+          <p id="cmpPosA"></p>
+          <div class="row"><button id="cmpPlayA" data-explain="cmpPlay" class="big-btn" disabled></button> <button id="cmpKeepA" data-explain="cmpKeep" disabled></button></div>
+        </div>
+        <div class="compare-side" role="group" data-t-label="compare.second">
+          <h3 data-t="compare.second"></h3>
+          <label><span data-t="compare.recording"></span> <select id="cmpTakeB" data-explain="cmpTake"></select></label>
+          <label><span data-t="compare.version"></span> <select id="cmpKindB" data-explain="cmpKind"><option value="edited" data-t="compare.edited"></option><option value="original" data-t="compare.original"></option></select></label>
+          <canvas id="cmpWaveB" data-explain="cmpWave" width="500" height="90" tabindex="0" role="slider" data-t-label="compare.waveB" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+          <p id="cmpPosB"></p>
+          <div class="row"><button id="cmpPlayB" data-explain="cmpPlay" class="big-btn" disabled></button> <button id="cmpKeepB" data-explain="cmpKeep" disabled></button></div>
+        </div>
+      </div>
+      <div class="row"><button id="cmpBoth" data-explain="cmpBoth" data-t="compare.both" disabled></button></div>
     </section>
 
     <section id="fxPanel" data-tab="cleanup" aria-labelledby="fxTitle" hidden>
@@ -537,6 +563,7 @@
 <script src="core/whats-new/whats-new.js"></script>
 <script src="media.js"></script>
 <script src="audio.js"></script>
+<script src="compare.js"></script>
 <script src="app.js"></script>
 <script src="tabs.js"></script>
 <script src="look-parts.js" type="module"></script>

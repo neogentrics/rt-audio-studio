@@ -158,10 +158,20 @@ class Book {
   }
 
   /** Put a take that's in no chapter at the end of one. */
-  addTake(chapterId, takeId) {
+  addTake(chapterId, takeId, at = Infinity) {
     this.project.take(takeId);
     if (this.sections.some((c) => c.clips.some((k) => k.take === takeId))) throw new Error('That recording is already in a chapter');
-    this.change(() => { this.section(chapterId).clips.push({ id: takeId, take: takeId }); });
+    this.change(() => { const { clips } = this.section(chapterId); clips.splice(Math.min(at, clips.length), 0, { id: takeId, take: takeId }); });
+  }
+
+  /** Put a take that's in no chapter where a clip is, and take that clip out. A split recording has to be joined first. */
+  replace(clipId, takeId) {
+    this.project.take(takeId);
+    const found = this.find(clipId);
+    if (!found) throw new Error('No such take');
+    const others = this.sections.some((c) => c.clips.some((k) => k !== found.clip && k.take === found.clip.take));
+    if (found.clip.id !== found.clip.take || others) throw new Error('This recording is split between chapters. Join them first.');
+    this.change(() => { this.find(clipId).chapter.clips[found.index] = { id: takeId, take: takeId }; });
   }
 
   /** Move a clip to the end of another chapter. */

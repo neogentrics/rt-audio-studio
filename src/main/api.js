@@ -12,6 +12,7 @@ const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pause
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const { Book } = require('../core/book');
+const takes = require('../core/takes');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
 const { tagFile, MAX_CHAPTERS: MAX_MP3_CHAPTERS } = require('../core/tags');
 const { readCover } = require('../core/cover');
@@ -100,11 +101,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         parts.set(k.take, part);
         let seconds = 0;
         let name = k.take;
+        let kept = false;
         try {
-          name = project.take(k.take).name;
+          ({ name, kept = false } = project.take(k.take));
           seconds = book.seconds(k.id);
         } catch { /* a list that can't be read: the clip is still shown, and says so when opened */ }
-        return { id: k.id, take: k.take, name, part: clipCount(k.take) > 1 ? part : 0, seconds };
+        return { id: k.id, take: k.take, name, part: clipCount(k.take) > 1 ? part : 0, seconds, kept };
       });
       return { id: chapter.id, name: chapter.name, clips, seconds: clips.reduce((n, c) => n + c.seconds, 0) };
     })()]));
@@ -114,6 +116,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     const firstClip = sections.flatMap((c) => c.clips)[0];
     let channels = null;
     try { channels = firstClip ? book.takeOf(firstClip.id).channels : null; } catch { /* then no level is suggested */ }
+    const nameOf = (id) => project.data.takes.find((t) => t.id === id)?.name ?? null;
+    /** The chapter another reading of this take is in, so this one can be offered in its place. */
+    const swapFor = (take) => {
+      if (!book) return null;
+      try { return takes.standingIn(project, book, take)?.section.id ?? null; } catch { return null; }
+    };
     return {
       project: {
         name: project.data.name,
@@ -137,11 +145,15 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         bookProblem,
         // Room tone, and a retake its take can still reach (in place, or by undo and redo), aren't listed by themselves.
         // A retake that nothing can reach any more is listed again, so no recording is ever out of sight.
-        takes: project.data.takes.filter((t) => t.state === 'done' && t.source !== 'roomtone' && !(t.source === 'retake' && reachable(t))).map((t) => ({
+        takes: project.data.takes.filter((t) => !t.removed && t.state === 'done' && t.source !== 'roomtone' && !(t.source === 'retake' && reachable(t))).map((t) => ({
           filed: filed.has(t.id),
+          kept: !!t.kept, againOf: t.again ? nameOf(t.again) : null, swapFor: swapFor(t),
           id: t.id, name: t.name, created: t.created, source: t.source, sampleRate: t.sampleRate, channels: t.channels,
           seconds: t.frames / t.sampleRate, interrupted: !!t.interrupted, stopped: t.stopped?.message ?? null, late: t.late || 0,
         })),
+        // Deleted ones, the last deleted first. Their files are still in the project.
+        removed: project.data.takes.filter((t) => t.removed).sort((a, b) => b.removed.at.localeCompare(a.removed.at))
+          .map((t) => ({ id: t.id, name: t.name, created: t.created, seconds: t.frames / t.sampleRate })),
       },
     };
   }
@@ -152,8 +164,19 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     playing = null;
   }
 
+  // The two sides of the Compare tab: what each is reading. Only ever read.
+  const compared = {};
+  const asked = { a: 0, b: 0 };
+  function compareShut(slot) {
+    asked[slot]++;
+    for (const r of compared[slot]?.sources.values() ?? []) r.close();
+    delete compared[slot];
+  }
+
   function closeProject() {
     closePlaying();
+    compareShut('a');
+    compareShut('b');
     held = null;
     gains.clear();
     for (const done of finishedPeaks.values()) done.cache.close();
@@ -438,8 +461,38 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     return { text: episodes.showNotes({ title: book.details.title, show: data.show, notes: data.notes, times, total, heading: String(words.chapters) }), times: episodes.chapterTimes(times, total), total };
   }
 
+  /** Keep, delete, put back or use a recording, and give back the project as it then is. */
+  function onTakes(work) {
+    idle();
+    const p = needProject();
+    work(p, Book.load(disk, p));
+    return state();
+  }
+
+  /** A take as it came from the microphone: none of its edits or effects. */
+  function recordedFor(id) {
+    const p = needProject();
+    const take = takeOf(id);
+    const reader = new TakeReader(disk, p.partPaths(take));
+    const sources = new Map([[take.id, reader]]);
+    const list = new EditList({ disk, file: EditList.fileFor(p, take), source: take.id, history: [], applied: 0 });
+    return { sources, reader: new EditedReader({ state: list.state(new Map([[take.id, reader.frames]])), source: take.id, sources }) };
+  }
+
   const calls = {
     state,
+    takeKeep: ({ id, kept }) => onTakes((p, book) => takes.keep(p, book, id, !!kept)),
+    takeRemove: ({ id }) => onTakes((p, book) => {
+      const take = takes.remove(p, book, id);
+      compareShut('a');
+      compareShut('b');
+      if (playing?.takeId === take.id) closePlaying();
+    }),
+    takeRestore: ({ id }) => onTakes((p, book) => takes.restore(p, book, id)),
+    takeUse: ({ id }) => onTakes((p, book) => {
+      takes.use(p, book, id);
+      closePlaying();
+    }),
     newProject: ({ purpose } = {}) => switchProject('new', purpose ?? null),
     /** The projects opened last, newest first, and whether each is still there. */
     recentList: () => recent.list().map((r) => ({ ...r, exists: disk.exists(path.join(r.dir, 'project.json')) })),
@@ -565,7 +618,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       return { ...piece, verdict: check.input.add(piece) };
     },
 
-    recStart({ sampleRate, channels, device, retakeOf = null, room = false, quietRoom = false, chapter = null }) {
+    recStart({ sampleRate, channels, device, retakeOf = null, room = false, quietRoom = false, chapter = null, again = null }) {
       idle();
       checkSound({ sampleRate, channels });
       const p = needProject();
@@ -573,11 +626,18 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         const parent = takeOf(retakeOf);
         if (parent.sampleRate !== sampleRate || parent.channels !== channels) throw new Error('Record a retake with the same sample rate and channels as the take');
       }
+      // Recorded again: a second take beside the first, named for its chapter and not put in it.
+      const first = again ? takeOf(again) : null;
+      const section = first ? Book.load(disk, p).find(again)?.chapter.id ?? null : null;
       const source = room ? 'roomtone' : retakeOf ? 'retake' : 'recorded';
-      const label = room ? null : chapterLabel(chapter, retakeOf);
+      const label = room ? null : chapterLabel(first ? section : chapter, retakeOf);
       const s = new RecordSession({ project: p, sampleRate, channels, device: String(device || '').slice(0, 200), source, parent: retakeOf, label });
+      if (first) {
+        s.take.again = takes.groupOf(first);
+        try { p.save(); } catch { /* saved again when the take ends */ }
+      }
       // Room tone heard on the way into a take is only kept if the room really was quiet.
-      recording = { session: s, release: keepAwake(), chunks: 0, chapter: retakeOf || room ? null : chapter, hush: room && quietRoom ? { peakDb: -Infinity } : null };
+      recording = { session: s, release: keepAwake(), chunks: 0, chapter: retakeOf || room || first ? null : chapter, hush: room && quietRoom ? { peakDb: -Infinity } : null };
       return { name: s.take.name };
     },
     recMark: () => (recording ? recording.session.mark() : 0),
@@ -767,6 +827,35 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (by < 0) p.list.undo();
       else p.list.redo();
       return changed();
+    },
+    /** One side of the Compare tab, ready to play, with the picture of its sound. Null if something else was chosen since. */
+    async compareOpen({ slot, id, original = false, columns = 500 }) {
+      if (slot !== 'a' && slot !== 'b') throw new Error('No such take');
+      compareShut(slot);
+      const run = asked[slot];
+      const opened = original ? recordedFor(id) : editedFor(id);
+      let kept = false;
+      try {
+        const peaks = new Map();
+        for (const [source, reader] of opened.sources) peaks.set(source, await peaksFor(source, reader));
+        const { reader } = opened;
+        const effects = original ? {} : reader.state.effects;
+        const { gainDb } = original ? { gainDb: 0 } : await loudnessGain(reader);
+        if (run !== asked[slot]) return null;
+        compared[slot] = { sources: opened.sources, reader: new ProcessedReader(reader, effects, gainDb) };
+        kept = true;
+        return {
+          frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels,
+          columns: new EditedPeaks(reader, peaks).view(0, reader.frames, Math.max(1, Math.min(4000, columns | 0))),
+        };
+      } finally {
+        if (!kept) for (const r of opened.sources.values()) r.close();
+      }
+    },
+    compareRead: (slot, start, count) => compared[slot]?.reader.read(start, Math.min(count, 1 << 20)) ?? null,
+    compareClose() {
+      compareShut('a');
+      compareShut('b');
     },
     takeView(start, end, columns) {
       if (!playing) return null;

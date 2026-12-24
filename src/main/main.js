@@ -51,6 +51,7 @@ const FILES = new Map([
   ['/index.html', path.join(RENDERER, 'index.html')],
   ['/style.css', path.join(RENDERER, 'style.css')],
   ['/app.js', path.join(RENDERER, 'app.js')],
+  ['/compare.js', path.join(RENDERER, 'compare.js')],
   ['/audio.js', path.join(RENDERER, 'audio.js')],
   ['/media.js', path.join(RENDERER, 'media.js')],
   ['/mic-worklet.js', path.join(RENDERER, 'mic-worklet.js')],
