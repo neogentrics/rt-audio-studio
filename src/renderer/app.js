@@ -1944,6 +1944,141 @@
     }
   }
 
+  function episodeChoices() {
+    $('episodeKbpsLabel').hidden = $('episodeFormat').value !== 'mp3';
+    $('exportEpisode').disabled = busy || recording || !project?.chapters.length;
+  }
+
+  /** The show notes as they would be saved now, so what is shown is what will be written. */
+  async function refreshNotes() {
+    let ok = true;
+    try {
+      const r = await rt.episodeNotesText(podcastWords());
+      notesFull = r.text;
+      notesTimes = r.times;
+    } catch {
+      ok = false;
+      notesFull = '';
+      notesTimes = '';
+    }
+    $('showNotesText').value = notesFull;
+    $('notesNone').hidden = ok;
+    for (const id of ['copyTimes', 'copyNotes']) $(id).disabled = !ok;
+  }
+
+  async function saveNotes() {
+    if (await saveTyped()) $('notesState').textContent = t('episode.notesSaved');
+  }
+
+  // ---- What's typed is kept (v1.6.2) ----
+  // The book's details, a chapter's name and the show notes are saved a moment after typing stops, on leaving the box, and
+  // before anything that would drop them: another project, restarting to update, closing the window.
+
+  const typedBoxes = () => [...document.querySelectorAll('[data-detail]'), $('chapterName'), $('episodeNotes')];
+  let typedTimer = 0;
+
+  /** Whether a box holds typing that isn't saved yet, in the project that's open. */
+  const unsaved = (box) => !!project && box.dataset.dir === project.dir && box.value !== box.dataset.kept;
+
+  /** Put the kept words in a box, unless it's being typed in or holds typing still to be saved. `of` is which chapter's. */
+  function fill(box, value, of = '') {
+    if (box.dataset.dir === project.dir && box.dataset.of === of) {
+      if (document.activeElement === box || unsaved(box)) return;
+    } else if (unsaved(box)) saveTyped();       // another chapter is about to be shown: its name box is wanted
+    box.value = value;
+    Object.assign(box.dataset, { kept: box.value, dir: project.dir, of });
+  }
+
+  /** What's typed and not saved, as the main process takes it, or null. */
+  function pendingTyped() {
+    const changes = {};
+    const details = [...document.querySelectorAll('[data-detail]')].filter(unsaved);
+    if (details.length) changes.details = Object.fromEntries(details.map((i) => [i.dataset.detail, i.value]));
+    // A chapter with its name box empty keeps the name it has, and one that's gone has no name to keep.
+    const name = $('chapterName');
+    if (unsaved(name) && name.value.trim() && project.chapters.some((c) => c.id === name.dataset.of)) changes.chapter = { id: name.dataset.of, name: name.value };
+    if (unsaved($('episodeNotes')) && project.kind === 'episode') changes.notes = $('episodeNotes').value;
+    return Object.keys(changes).length ? { dir: project.dir, ...changes } : null;
+  }
+
+  /** Save it now. False if it couldn't be, which has then been said. */
+  async function saveTyped() {
+    clearTimeout(typedTimer);
+    const changes = pendingTyped();
+    if (!changes) return true;
+    const sent = typedBoxes().filter(unsaved).map((box) => [box, box.value]);
+    try {
+      const state = await rt.fields(changes);
+      for (const [box, value] of sent) box.dataset.kept = value;
+      afterPointer(() => { if (state.project?.dir === project?.dir) redrawKept(state); });
+      return true;
+    } catch (err) {
+      say(t('project.notSaved', { why: reason(err) }));
+      return false;
+    }
+  }
+
+  // Redrawing replaces the buttons in the lists: not while one is being pressed, and the keyboard stays where it was.
+  let pointerHeld = false;
+  let waiting = null;
+  function afterPointer(work) {
+    if (pointerHeld) waiting = work;
+    else work();
+  }
+  addEventListener('pointerdown', () => { pointerHeld = true; }, true);
+  for (const type of ['pointerup', 'pointercancel']) {
+    addEventListener(type, () => {
+      pointerHeld = false;
+      const work = waiting;
+      waiting = null;
+      if (work) setTimeout(work);
+    }, true);
+  }
+  function redrawKept(state) {
+    const had = document.activeElement;
+    const { chapter, id } = had?.dataset ?? {};
+    showProject(state);
+    if (had && !had.isConnected) document.querySelector(chapter ? `[data-chapter="${chapter}"]` : `[data-id="${id}"]`)?.focus();
+  }
+
+  // ---- Project files changed outside the app, and closing ----
+
+  const changedOutside = [];
+  function showOutside(list) {
+    for (const one of list) if (!changedOutside.some((o) => o.copy === one.copy)) changedOutside.push(one);
+    if (!changedOutside.length) return;
+    $('outsideText').textContent = changedOutside.map((one) => t('project.changedOutside', one)).join(' ');
+    $('outsideNotice').hidden = false;
+    rt.outsideSeen(list.map((one) => one.copy));
+  }
+  rt.onOutside((one) => showOutside([one]));
+  // The teleprompter asks for the book's chapters to be added to the project.
+  rt.onAsk(async (what) => {
+    if (what !== 'chapters' || !project || recording || changing || editing) return;
+    try { showProject(await rt.scriptChapters()); } catch (err) { fail(err); }
+  });
+  $('outsideOk').addEventListener('click', () => { changedOutside.length = 0; $('outsideNotice').hidden = true; });
+
+  // However the window is closed, or the app quit, it goes only when what was typed is saved.
+  addEventListener('beforeunload', (event) => {
+    clearTimeout(typedTimer);
+    // A number box saves what's in it on losing the keyboard. The typed boxes are handed over here instead.
+    if (!typedBoxes().includes(document.activeElement)) document.activeElement?.blur?.();
+    const answer = rt.closing(pendingTyped());
+    if (answer.close) return;
+    event.preventDefault();
+    event.returnValue = false;
+    showOutside(answer.outside);
+    if (answer.why) say(t('project.notClosed', { why: reason(answer.why) }));
+    if (answer.stopped) setTimeout(() => stopRecording().catch(fail));
+  });
+
+  async function copyText(text) {
+    if (!text) return;
+    await rt.copyText(text);
+    $('copyState').textContent = t('episode.copied');
+  }
+
   async function removeBreak(clip, name) {
     if (busy || recording) return;
     try {
