@@ -17,3 +17,8 @@ You can still choose **Record anyway**. A clipped peak is marked with a shape an
 If the disk fills or the microphone is unplugged, the take stops, and what reached the disk is kept. The app shows how much room is left, and asks the computer not to sleep during a take.
 
 In Mono, a two-input interface may be mixed down from both inputs. If your take is much quieter than expected, try Stereo.
+
+## Teleprompter
+Choose **Teleprompter** under Record, or in the **View** menu, for your words in large type in a window of their own. With a second screen it opens there. **Open words…** reads a text, Markdown or Word file; a copy of the words is kept in the project, and the file is only read.
+
+While you record, the page moves as you speak and waits when you stop. Record a part again, or listen back from somewhere, and the page goes back with you. **Slower** and **Faster** match it to your reading, **A−** and **A+** change the size, **Mirror** (`M`) is for a mirror in front of a camera, and **Scroll** (`Space`) moves the page without recording.
