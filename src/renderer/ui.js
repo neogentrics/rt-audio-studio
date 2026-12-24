@@ -79,6 +79,8 @@ function dressPicker(host) {
   // The picker's file chooser is hidden, and "Add a font…" is the button that opens it; the chooser is named all the same.
   host.querySelector('.rt-file')?.setAttribute('aria-label', t('prefs.pickerAddFont'));
   window.explain.attach(host);
+  // The pop-up is drawn when first opened, after every other eye has its name: these get theirs now.
+  window.explain.refresh();
 }
 
 // The Theme button, the same in every app (the theme's theme-button.js). It draws its picker when first opened.
