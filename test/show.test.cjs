@@ -86,7 +86,7 @@ test('a new episode starts with the show’s intro, outro, room tone, recipes, c
   // It is its own project, and says where it came from.
   const reopened = Project.open(disk, dir);
   assert.strictEqual(reopened.data.name, 'Episode 1');
-  assert.deepStrictEqual(show.kindOf(disk, dir), { kind: 'episode', data: { recipe: 'My voice', show: 'Our Show', notes: '', music: { on: false, overlap: 5, levelDb: -18, fade: 2 } } });
+  assert.deepStrictEqual(show.kindOf(disk, dir), { kind: 'episode', data: { recipe: 'My voice', show: 'Our Show', notes: '', music: { on: false, overlap: 5, levelDb: -18, fade: 2 }, lengths: { intro: 0, outro: 0, break: 0 } } });
   const book = Book.load(disk, reopened);
   assert.deepStrictEqual(book.chapters, []);
   assert.deepStrictEqual(book.section('opening').clips.map((k) => k.take), [s.intro.id]);
@@ -193,7 +193,9 @@ test('an episode needs a chapter, a recording in each, and the same sound format
   book.addChapter('Empty');
   await assert.rejects(() => episode.episodeReader(disk, ep, book), /no recording/);
   assert.throws(() => episode.loudnessFor('loud'), /Choose one/);
+  // Music is brought to the voice's kind of sound, but the segments themselves have to match.
+  book.addTake(book.chapters[0].id, record(ep, 2, {}).id);
   const stereo = record(ep, 2, { channels: 2 });
-  book.addTake(book.chapters[0].id, stereo.id);
+  book.addTake(book.addChapter('Stereo'), stereo.id);
   await assert.rejects(() => episode.episodeReader(disk, ep, book), /same sample rate and channels/);
 });

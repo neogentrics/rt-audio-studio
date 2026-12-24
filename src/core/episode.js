@@ -56,7 +56,7 @@ async function episodeReader(disk, project, book, { gainFor, under, cuts } = {})
       const { kind } = sections[i];
       if (kind !== 'chapter') parts[i] = bumpers.fitted(parts[i], kind, kept[bumpers.KEY[kind]], settings.fade, voiced);
       else if (parts[i].sampleRate !== voiced.sampleRate || parts[i].channels !== voiced.channels) {
-        throw new Error('The intro, the chapters and the outro need the same sample rate and channels');
+        throw new Error('The segments need the same sample rate and channels');
       }
     }
     if (!settings.on || !settings.overlap) return new JoinedReader(parts);

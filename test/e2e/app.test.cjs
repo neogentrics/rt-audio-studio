@@ -733,22 +733,22 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`document.getElementById('newChapter').textContent === 'New segment'`, 'the podcast’s words');
     assert.deepStrictEqual(await app.evaluate(`[document.getElementById('bookPanel').hidden, document.getElementById('detailsBlock').parentElement.id, document.getElementById('coverBlock').parentElement.id, document.getElementById('detail-narrator').checkVisibility(), document.getElementById('detail-title').checkVisibility(), document.querySelector('#openingCredits .tab')?.dataset.name]`), [true, 'showPanel', 'showPanel', false, true, 'Intro']);
     // Music under speech, set on the show: half a second of the intro's music under the first words.
-    assert.strictEqual(await app.evaluate(`document.getElementById('showMusicOn').checked`), false, 'off to begin with');
-    assert.strictEqual(await app.evaluate(`document.getElementById('showMusicOverlap').disabled`), true, 'the numbers wait for it to be on');
-    await app.tabTo('showMusicOn');
+    assert.strictEqual(await app.evaluate(`document.getElementById('musicOn').checked`), false, 'off to begin with');
+    assert.strictEqual(await app.evaluate(`document.getElementById('musicOverlap').disabled`), true, 'the numbers wait for it to be on');
+    await app.tabTo('musicOn');
     await app.press(' ');
-    await app.until(`document.getElementById('showMusicState').textContent === 'Music settings saved.' && !document.getElementById('showMusicOverlap').disabled`, 'the music turned on');
-    await app.tabTo('showMusicOverlap');
-    await app.evaluate(`document.getElementById('showMusicOverlap').value = ''; true`);
+    await app.until(`document.getElementById('musicState').textContent === 'Music settings saved.' && !document.getElementById('musicOverlap').disabled`, 'the music turned on');
+    await app.tabTo('musicOverlap');
+    await app.evaluate(`document.getElementById('musicOverlap').value = ''; true`);
     await app.type('0.5');
     await app.press('Tab');
-    await app.until(`document.getElementById('showMusicOverlap').value === '0.5' && document.getElementById('showMusicState').textContent === 'Music settings saved.'`, 'the overlap set');
+    await app.until(`document.getElementById('musicOverlap').value === '0.5' && document.getElementById('musicState').textContent === 'Music settings saved.'`, 'the overlap set');
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dialogs, 'Show.rtshow', 'show.json'), 'utf8')).music, { on: true, overlap: 0.5, levelDb: -18, fade: 2 });
-    await app.tabTo('showMusicLevel');
-    await app.evaluate(`document.getElementById('showMusicLevel').value = ''; document.getElementById('showMusicState').textContent = ''; true`);
+    await app.tabTo('musicLevel');
+    await app.evaluate(`document.getElementById('musicLevel').value = ''; document.getElementById('musicState').textContent = ''; true`);
     await app.type('-99');
     await app.press('Tab');
-    await app.until(`document.getElementById('showMusicState').textContent.includes('outside') && document.getElementById('showMusicLevel').value === '-18'`, 'a level that can’t be is refused and the kept one comes back');
+    await app.until(`document.getElementById('musicState').textContent.includes('outside') && document.getElementById('musicLevel').value === '-18'`, 'a level that can’t be is refused and the kept one comes back');
     await app.namesAll('the show with music settings');
     // A different intro replaces the first, and the first stays in the list of takes.
     pick('tone.flac');
@@ -767,7 +767,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.strictEqual(await app.evaluate(`document.getElementById('detail-title').value`), 'Episode');
     assert.strictEqual(await app.evaluate(`document.getElementById('episodeLevel').value`), 'mono', 'mono recordings are offered the mono level');
     assert.strictEqual(await app.evaluate(`document.getElementById('exportEpisode').disabled`), true, 'nothing to export yet');
-    assert.deepStrictEqual(await app.evaluate(`['On', 'Overlap', 'Level', 'Fade'].map((n) => { const e = document.getElementById('episodeMusic' + n); return n === 'On' ? e.checked : e.value; })`), [true, '0.5', '-18', '2'], 'the show’s music settings came with the episode');
+    assert.deepStrictEqual(await app.evaluate(`['On', 'Overlap', 'Level', 'Fade'].map((n) => { const e = document.getElementById('music' + n); return n === 'On' ? e.checked : e.value; })`), [true, '0.5', '-18', '2'], 'the show’s music settings came with the episode');
 
     // Two segments, each with a recording.
     for (const [n, file] of [[1, 'tone.wav'], [2, 'tone.mp3']]) {

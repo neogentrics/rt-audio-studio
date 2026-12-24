@@ -1765,14 +1765,8 @@
     for (const b of $('workAs').querySelectorAll('[data-as]')) b.disabled = on || recording;
     // The audiobook button has its own rules, so it's worked out again whenever the app becomes busy or free.
     showAudiobook();
-    if (project?.kind === 'episode') { episodeChoices(); showMusic('episode'); }
-    if (project?.kind === 'show') {
-      showMusic('show');
-      for (const [which, id] of [['opening', 'intro'], ['closing', 'outro']]) {
-        $(`${id}Choose`).disabled = on || recording;
-        $(`${id}Remove`).disabled = on || !project.credits[which]?.clips.length;
-      }
-    }
+    if (project?.kind === 'episode') episodeChoices();
+    showBumpers();
   }
 
   async function doExport() {
@@ -1837,18 +1831,8 @@
     const kind = project?.kind;
     $('showPanel').hidden = kind !== 'show';
     $('episodePanel').hidden = kind !== 'episode';
+    showBumpers();
     if (kind === 'show') {
-      for (const which of ['opening', 'closing']) {
-        const id = which === 'opening' ? 'intro' : 'outro';
-        const clip = project.credits[which]?.clips[0];
-        const section = project.credits[which];
-        $(`${id}State`).textContent = clip
-          ? t('show.creditIs', { what: creditWords(which), name: clip.name, time: clock(section.seconds) })
-          : t('show.creditNone', { what: creditWords(which) });
-        $(`${id}Remove`).disabled = !clip || busy;
-        $(`${id}Choose`).disabled = busy || recording;
-      }
-      showMusic('show');
       rt.recipes().then(({ recipes: names }) => {
         const chosen = names.includes(project.recipe) ? project.recipe : '';
         $('showRecipe').replaceChildren(new Option(t('show.recipeNone'), ''), ...names.map((n) => new Option(n, n)));
@@ -1865,199 +1849,135 @@
         $('episodeResult').textContent = '';
         $('episodeResult').dataset.state = '';
       }
-      showMusic('episode');
       episodeChoices();
       refreshNotes().catch(fail);
     }
   }
 
-  /** Music under speech, in the show's panel or the episode's. The boxes show what's kept, unless one is being typed in. */
-  function showMusic(pre) {
+  /** Intro, outro, breaks and music under speech (the Edit tab of a show or an episode). The boxes show what's kept, unless one is being typed in. */
+  function showBumpers() {
+    const on = project?.kind === 'show' || project?.kind === 'episode';
+    $('musicPanel').hidden = !on;
+    if (!on) return;
+    for (const which of ['opening', 'closing']) {
+      const id = which === 'opening' ? 'intro' : 'outro';
+      const section = project.credits[which];
+      const clip = section?.clips[0];
+      $(`${id}State`).textContent = clip
+        ? t('show.creditIs', { what: creditWords(which), name: clip.name, time: clock(section.seconds) })
+        : t('show.creditNone', { what: creditWords(which) });
+      $(`${id}Choose`).disabled = busy || recording;
+      $(`${id}Remove`).disabled = !clip || busy || recording;
+    }
+    $('breakAdd').disabled = busy || recording;
+    for (const id of ['intro', 'outro', 'break']) {
+      const box = $(`${id}Seconds`);
+      if (document.activeElement !== box) box.value = project.lengths?.[id] ? String(project.lengths[id]) : '';
+      box.disabled = busy || recording;
+    }
+    const breaks = project.breaks?.clips ?? [];
+    $('breakNone').hidden = breaks.length > 0;
+    $('breakList').replaceChildren(...breaks.map((clip) => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      const out = Object.assign(document.createElement('button'), { type: 'button', textContent: t('show.breakTakeOut'), disabled: busy || recording });
+      out.dataset.clip = clip.id;
+      out.setAttribute('aria-label', t('show.breakTakeOutName', { name: clip.name }));
+      out.addEventListener('click', () => removeBreak(clip.id, clip.name));
+      li.append(Object.assign(document.createElement('span'), { textContent: t('show.breakIs', { name: clip.name, time: clock(clip.seconds) }) }), out);
+      return li;
+    }));
+    // One choice for each place two segments meet.
+    const held = document.activeElement?.closest?.('#joins') ? document.activeElement.dataset.chapter : null;
+    $('joins').replaceChildren(...(breaks.length ? project.chapters.slice(1) : []).map((chapter) => {
+      const label = document.createElement('label');
+      const pick = document.createElement('select');
+      pick.dataset.chapter = chapter.id;
+      pick.disabled = busy || recording;
+      pick.append(...breaks.map((k) => new Option(k.name, k.id)), new Option(t('show.breakNo'), 'none'));
+      pick.value = chapter.breakBefore ?? 'none';
+      pick.addEventListener('change', () => rt.chapters('breakBefore', { id: chapter.id, clip: pick.value }).then((r) => { showProject(r); if (project.kind === 'episode') refreshNotes().catch(fail); }).catch(fail));
+      label.append(Object.assign(document.createElement('span'), { textContent: t('show.breakBefore', { name: chapter.name }) }), pick);
+      return label;
+    }));
+    if (held) $('joins').querySelector(`[data-chapter="${held}"]`)?.focus();
+    showMusic();
+  }
+
+  function showMusic() {
     const m = project.music;
     if (!m) return;
     const boxes = { On: 'on', Overlap: 'overlap', Level: 'levelDb', Fade: 'fade' };
     for (const [id, key] of Object.entries(boxes)) {
-      const el = $(`${pre}Music${id}`);
+      const el = $(`music${id}`);
       if (document.activeElement === el) continue;
       if (key === 'on') el.checked = m.on; else el.value = String(m[key]);
       if (key !== 'on') el.disabled = busy || !m.on;
     }
-    $(`${pre}MusicOn`).disabled = busy;
+    $('musicOn').disabled = busy;
   }
 
-  async function saveMusic(pre) {
+  async function saveMusic() {
     if (!project || busy || recording) return;
-    const value = (id) => Number($(`${pre}Music${id}`).value);
-    const state = $(`${pre}MusicState`);
+    const value = (id) => Number($(`music${id}`).value);
+    const state = $('musicState');
     try {
-      showProject(await rt.musicSet({ on: $(`${pre}MusicOn`).checked, overlap: value('Overlap'), levelDb: value('Level'), fade: value('Fade') }));
+      showProject(await rt.musicSet({ on: $('musicOn').checked, overlap: value('Overlap'), levelDb: value('Level'), fade: value('Fade') }));
       state.textContent = t('show.musicSaved');
       if (project.kind === 'episode') refreshNotes().catch(fail);
     } catch (err) {
       state.textContent = reason(err);
-      showMusic(pre);
+      showMusic();
     }
   }
 
-  function episodeChoices() {
-    $('episodeKbpsLabel').hidden = $('episodeFormat').value !== 'mp3';
-    $('exportEpisode').disabled = busy || recording || !project?.chapters.length;
-  }
-
-  /** The show notes as they would be saved now, so what is shown is what will be written. */
-  async function refreshNotes() {
-    let ok = true;
+  async function saveSeconds(id) {
+    if (!project || busy || recording) return;
+    const state = $('lengthState');
     try {
-      const r = await rt.episodeNotesText(podcastWords());
-      notesFull = r.text;
-      notesTimes = r.times;
-    } catch {
-      ok = false;
-      notesFull = '';
-      notesTimes = '';
-    }
-    $('showNotesText').value = notesFull;
-    $('notesNone').hidden = ok;
-    for (const id of ['copyTimes', 'copyNotes']) $(id).disabled = !ok;
-  }
-
-  async function saveNotes() {
-    if (await saveTyped()) $('notesState').textContent = t('episode.notesSaved');
-  }
-
-  // ---- What's typed is kept (v1.6.2) ----
-  // The book's details, a chapter's name and the show notes are saved a moment after typing stops, on leaving the box, and
-  // before anything that would drop them: another project, restarting to update, closing the window.
-
-  const typedBoxes = () => [...document.querySelectorAll('[data-detail]'), $('chapterName'), $('episodeNotes')];
-  let typedTimer = 0;
-
-  /** Whether a box holds typing that isn't saved yet, in the project that's open. */
-  const unsaved = (box) => !!project && box.dataset.dir === project.dir && box.value !== box.dataset.kept;
-
-  /** Put the kept words in a box, unless it's being typed in or holds typing still to be saved. `of` is which chapter's. */
-  function fill(box, value, of = '') {
-    if (box.dataset.dir === project.dir && box.dataset.of === of) {
-      if (document.activeElement === box || unsaved(box)) return;
-    } else if (unsaved(box)) saveTyped();       // another chapter is about to be shown: its name box is wanted
-    box.value = value;
-    Object.assign(box.dataset, { kept: box.value, dir: project.dir, of });
-  }
-
-  /** What's typed and not saved, as the main process takes it, or null. */
-  function pendingTyped() {
-    const changes = {};
-    const details = [...document.querySelectorAll('[data-detail]')].filter(unsaved);
-    if (details.length) changes.details = Object.fromEntries(details.map((i) => [i.dataset.detail, i.value]));
-    // A chapter with its name box empty keeps the name it has, and one that's gone has no name to keep.
-    const name = $('chapterName');
-    if (unsaved(name) && name.value.trim() && project.chapters.some((c) => c.id === name.dataset.of)) changes.chapter = { id: name.dataset.of, name: name.value };
-    if (unsaved($('episodeNotes')) && project.kind === 'episode') changes.notes = $('episodeNotes').value;
-    return Object.keys(changes).length ? { dir: project.dir, ...changes } : null;
-  }
-
-  /** Save it now. False if it couldn't be, which has then been said. */
-  async function saveTyped() {
-    clearTimeout(typedTimer);
-    const changes = pendingTyped();
-    if (!changes) return true;
-    const sent = typedBoxes().filter(unsaved).map((box) => [box, box.value]);
-    try {
-      const state = await rt.fields(changes);
-      for (const [box, value] of sent) box.dataset.kept = value;
-      afterPointer(() => { if (state.project?.dir === project?.dir) redrawKept(state); });
-      return true;
+      showProject(await rt.lengthsSet({ [id]: Number($(`${id}Seconds`).value) }));
+      state.textContent = t('show.musicSaved');
+      if (project.kind === 'episode') refreshNotes().catch(fail);
     } catch (err) {
-      say(t('project.notSaved', { why: reason(err) }));
-      return false;
+      state.textContent = reason(err);
+      $(`${id}Seconds`).value = project.lengths?.[id] ? String(project.lengths[id]) : '';
     }
   }
 
-  // Redrawing replaces the buttons in the lists: not while one is being pressed, and the keyboard stays where it was.
-  let pointerHeld = false;
-  let waiting = null;
-  function afterPointer(work) {
-    if (pointerHeld) waiting = work;
-    else work();
-  }
-  addEventListener('pointerdown', () => { pointerHeld = true; }, true);
-  for (const type of ['pointerup', 'pointercancel']) {
-    addEventListener(type, () => {
-      pointerHeld = false;
-      const work = waiting;
-      waiting = null;
-      if (work) setTimeout(work);
-    }, true);
-  }
-  function redrawKept(state) {
-    const had = document.activeElement;
-    const { chapter, id } = had?.dataset ?? {};
-    showProject(state);
-    if (had && !had.isConnected) document.querySelector(chapter ? `[data-chapter="${chapter}"]` : `[data-id="${id}"]`)?.focus();
-  }
-
-  // ---- Project files changed outside the app, and closing ----
-
-  const changedOutside = [];
-  function showOutside(list) {
-    for (const one of list) if (!changedOutside.some((o) => o.copy === one.copy)) changedOutside.push(one);
-    if (!changedOutside.length) return;
-    $('outsideText').textContent = changedOutside.map((one) => t('project.changedOutside', one)).join(' ');
-    $('outsideNotice').hidden = false;
-    rt.outsideSeen(list.map((one) => one.copy));
-  }
-  rt.onOutside((one) => showOutside([one]));
-  // The teleprompter asks for the book's chapters to be added to the project.
-  rt.onAsk(async (what) => {
-    if (what !== 'chapters' || !project || recording || changing || editing) return;
-    try { showProject(await rt.scriptChapters()); } catch (err) { fail(err); }
-  });
-  $('outsideOk').addEventListener('click', () => { changedOutside.length = 0; $('outsideNotice').hidden = true; });
-
-  // However the window is closed, or the app quit, it goes only when what was typed is saved.
-  addEventListener('beforeunload', (event) => {
-    clearTimeout(typedTimer);
-    // A number box saves what's in it on losing the keyboard. The typed boxes are handed over here instead.
-    if (!typedBoxes().includes(document.activeElement)) document.activeElement?.blur?.();
-    const answer = rt.closing(pendingTyped());
-    if (answer.close) return;
-    event.preventDefault();
-    event.returnValue = false;
-    showOutside(answer.outside);
-    if (answer.why) say(t('project.notClosed', { why: reason(answer.why) }));
-    if (answer.stopped) setTimeout(() => stopRecording().catch(fail));
-  });
-
-  async function copyText(text) {
-    if (!text) return;
-    await rt.copyText(text);
-    $('copyState').textContent = t('episode.copied');
+  async function removeBreak(clip, name) {
+    if (busy || recording) return;
+    try {
+      showProject(await rt.chapters('takeOut', { clip }));
+      say(t('show.breakOut', { name }));
+    } catch (err) { fail(err); }
+    $('breakAdd').focus();
   }
 
   async function chooseCredit(which) {
-    if (busy || recording || project?.kind !== 'show') return;
-    const old = project.credits[which]?.clips.map((c) => c.id) ?? [];
+    if (busy || recording || !['show', 'episode'].includes(project?.kind)) return;
+    // An intro or outro is replaced; break sounds are added to.
+    const old = which === 'break' ? [] : project.credits[which]?.clips.map((c) => c.id) ?? [];
     setBusy(true);
     try {
       let name = '';
       const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); }, which);
       if (r) {
         let latest = r;
-        // The one there was goes out of the show, and stays in the list of takes, since nothing is ever deleted.
+        // The one there was goes out, and stays in the list of takes, since nothing is ever deleted.
         for (const clip of old) latest = await rt.chapters('takeOut', { clip });
         showProject(latest);
-        say(t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
+        say(which === 'break' ? t('show.breakAdded', { name: project.breaks.clips.at(-1)?.name ?? name }) : t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
       }
     } catch (err) {
       say(t('project.importFailed', { why: reason(err) }));
     } finally {
       setBusy(false);
-      $(which === 'opening' ? 'introChoose' : 'outroChoose').focus();
+      $({ opening: 'introChoose', closing: 'outroChoose', break: 'breakAdd' }[which]).focus();
     }
   }
 
   async function removeCredit(which) {
-    if (busy || recording || project?.kind !== 'show') return;
+    if (busy || recording || !['show', 'episode'].includes(project?.kind)) return;
     let latest = null;
     try {
       for (const clip of project.credits[which]?.clips ?? []) latest = await rt.chapters('takeOut', { clip: clip.id });
@@ -2266,9 +2186,9 @@
   $('outroChoose').addEventListener('click', () => chooseCredit('closing'));
   $('introRemove').addEventListener('click', () => removeCredit('opening'));
   $('outroRemove').addEventListener('click', () => removeCredit('closing'));
-  for (const pre of ['show', 'episode']) {
-    for (const id of ['On', 'Overlap', 'Level', 'Fade']) $(`${pre}Music${id}`).addEventListener('change', () => saveMusic(pre));
-  }
+  $('breakAdd').addEventListener('click', () => chooseCredit('break'));
+  for (const id of ['intro', 'outro', 'break']) $(`${id}Seconds`).addEventListener('change', () => saveSeconds(id));
+  for (const id of ['On', 'Overlap', 'Level', 'Fade']) $(`music${id}`).addEventListener('change', saveMusic);
   $('showRecipe').addEventListener('change', () => rt.showSet({ recipe: $('showRecipe').value }).then(showProject).catch(fail));
   $('saveNotes').addEventListener('click', () => saveNotes());
   $('episodeNotes').addEventListener('change', () => saveNotes());
