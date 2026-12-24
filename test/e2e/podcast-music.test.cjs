@@ -90,10 +90,10 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
     await click('newChapter');
     await app.until(`document.querySelectorAll('#chapters > li').length === ${n} && !document.getElementById('record').disabled`, `segment ${n}`);
     await click('record');
-    await app.until(`document.getElementById('record').dataset.t === 'record.stop'`, 'recording');
+    await app.until(`document.body.classList.contains('recording')`, 'recording');
     await new Promise((r) => setTimeout(r, 3000));
     await click('record');
-    await app.until(`document.querySelectorAll('#chapters > li [data-id]').length === ${n} && !document.getElementById('record').disabled`, `segment ${n} recorded`);
+    await app.until(`!document.body.classList.contains('recording') && document.querySelectorAll('#chapters > li [data-id]').length === ${n} && !document.getElementById('record').disabled`, `segment ${n} recorded`);
   }
   await click('tab-export');
   await app.evaluate(`window.Tabs.reveal(document.getElementById('exportEpisode')); const f = document.getElementById('episodeFormat'); f.value = 'wav'; f.dispatchEvent(new Event('change')); true`);
