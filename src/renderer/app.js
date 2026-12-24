@@ -480,6 +480,8 @@
       if (!why || why.reason !== 'mic-gone') await mic?.flush();
       recording = false;
       follow('idle', null, 0);
+      // Until the take is put away a press does nothing, so the button says so. Not `disabled`: that would drop the focus.
+      .setAttribute('aria-disabled', 'true');
       const r = await rt.recStop(why);
       showReady();
       document.body.classList.remove('recording');
@@ -527,6 +529,7 @@
     } finally {
       recording = false;
       changing = false;
+      .removeAttribute('aria-disabled');
       verdict = 'unchecked';
       mic?.freeze(false);
     }

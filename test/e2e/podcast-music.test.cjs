@@ -96,7 +96,7 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   await app.until(`document.getElementById('projectName').textContent === 'Episode' && !document.getElementById('workspace').hidden`, 'the episode');
   await click('tab-record');
   await app.listen();
-  const idle = `!document.body.classList.contains('recording') && document.getElementById('record').textContent === 'Record' && !document.getElementById('record').disabled`;
+  const idle = `!document.body.classList.contains('recording') && document.getElementById('record').textContent === 'Record' && !document.getElementById('record').disabled && !document.getElementById('record').hasAttribute('aria-disabled')`;
   for (const n of [1, 2]) {
     await click('newChapter');
     await app.until(`document.querySelectorAll('#chapters > li').length === ${n} && ${idle}`, `segment ${n}`);
