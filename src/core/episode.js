@@ -8,6 +8,7 @@ const { JoinedReader, sectionReader } = require('./assemble');
 const { ProcessedReader, solveGain } = require('./effects');
 const music = require('./music');
 const bumpers = require('./bumpers');
+const bed = require('./bed');
 
 /**
  * The levels offered. Apple Podcasts asks for about -16 LUFS, give or take 1, with peaks no higher than -1 dB, and says
@@ -23,50 +24,86 @@ const loudnessFor = (level) => {
   return { loudness: { measure: 'lufs', target: found.lufs, ceilingDb: found.ceilingDb } };
 };
 
-/** The sections an episode is made of, in order: intro, chapters with the breaks between them, outro. Each needs a recording. */
-function sectionsOf(book) {
+/** The background music chosen, or null. */
+const backing = (book) => book.section('bed').clips[0] ?? null;
+
+/**
+ * The sections an episode is made of, in order: intro, chapters with the breaks between them, outro. Each needs a
+ * recording. With background music, two chapters with no break sound between them have a 'gap' for the music to fill,
+ * unless that's turned off.
+ */
+function sectionsOf(book, behind) {
   if (!book.chapters.length) throw new Error('The episode has no chapters yet');
   const sections = [
     ...(book.section('opening').clips.length ? [{ id: 'opening', kind: 'opening' }] : []),
     ...book.chapters.flatMap((c, i) => {
       const clip = book.breakBefore(i);
-      return [...(clip ? [{ id: 'break', kind: 'break', clip: clip.id }] : []), { id: c.id, kind: 'chapter', name: c.name }];
+      const gap = i && !clip && backing(book) && bed.settings(behind).between ? [{ id: 'gap', kind: 'gap' }] : [];
+      return [...gap, ...(clip ? [{ id: 'break', kind: 'break', clip: clip.id }] : []), { id: c.id, kind: 'chapter', name: c.name }];
     }),
     ...(book.section('closing').clips.length ? [{ id: 'closing', kind: 'closing' }] : []),
   ];
-  if (sections.some((s) => !book.section(s.id).clips.length)) throw new Error('A chapter with no recording can’t be exported');
+  if (sections.some((s) => s.kind !== 'gap' && !book.section(s.id).clips.length)) throw new Error('A chapter with no recording can’t be exported');
   return sections;
+}
+
+/** How long the music plays for between two segments: the break length, or what a break starts with. */
+const gapSeconds = (cuts) => bumpers.lengths(cuts).break || bumpers.FIRST.break;
+
+/** Lay the background music over the mixed episode: from the first words to the last, clear of the intro and outro. */
+function addBacking(mix, { opening, voice, closing }, music, { level }, spans) {
+  const place = (r) => mix.layers.find((l) => l.reader === r).at;
+  const voiceAt = place(voice);
+  const from = Math.max(voiceAt, opening ? opening.frames : 0);
+  const to = Math.min(voiceAt + voice.frames, closing ? place(closing) : Infinity);
+  if (to <= from) { music.close(); return; }
+  mix.layers.push(bed.layer({ voice, voiceAt, music, at: from, frames: to - from, level, ...spans }));
 }
 
 /**
  * The sound of the whole episode before its own level is set, with each recording's edits and effects. With `under` on,
  * the intro's music runs on under the first words and the outro's music starts under the last (see music.js). `cuts` is
- * how much of the intro, outro and breaks plays; they're brought to the voice's kind of sound (see bumpers.js).
+ * how much of the intro, outro and breaks plays; they're brought to the voice's kind of sound (see bumpers.js). `behind`
+ * is how the background music plays, when there's any (see bed.js).
  */
-async function episodeReader(disk, project, book, { gainFor, under, cuts } = {}) {
+async function episodeReader(disk, project, book, { gainFor, under, cuts, bed: behind } = {}) {
   const parts = [];
+  let background = null;
   try {
-    const sections = sectionsOf(book);
+    const sections = sectionsOf(book, behind);
     const settings = music.settings(under);
     for (const section of sections) {
-      const part = await sectionReader(disk, project, book, section.id, { gainFor, only: section.clip });
-      parts.push(part);
+      parts.push(section.kind === 'gap' ? null : await sectionReader(disk, project, book, section.id, { gainFor, only: section.clip }));
     }
     const voiced = parts[sections.findIndex((s) => s.kind === 'chapter')];
     const kept = bumpers.lengths(cuts);
     for (let i = 0; i < parts.length; i++) {
       const { kind } = sections[i];
-      if (kind !== 'chapter') parts[i] = bumpers.fitted(parts[i], kind, kept[bumpers.KEY[kind]], settings.fade, voiced);
+      if (kind === 'gap') {
+        const frames = Math.round(gapSeconds(cuts) * voiced.sampleRate);
+        parts[i] = new bumpers.MemoryReader(new Float32Array(frames * voiced.channels), voiced.sampleRate, voiced.channels);
+      } else if (kind !== 'chapter') parts[i] = bumpers.fitted(parts[i], kind, kept[bumpers.KEY[kind]], settings.fade, voiced);
       else if (parts[i].sampleRate !== voiced.sampleRate || parts[i].channels !== voiced.channels) {
         throw new Error('The segments need the same sample rate and channels');
       }
     }
-    if (!settings.on || !settings.overlap) return new JoinedReader(parts);
+    const clip = backing(book);
+    if (!clip && (!settings.on || !settings.overlap)) return new JoinedReader(parts);
+    if (clip) background = bumpers.matched(await sectionReader(disk, project, book, 'bed', { gainFor, only: clip.id }), voiced);
     const pick = (kind) => { const i = sections.findIndex((s) => s.kind === kind); return i < 0 ? null : parts[i]; };
-    const voice = new JoinedReader(parts.filter((_, i) => sections[i].kind === 'chapter' || sections[i].kind === 'break'));
-    return music.underVoice({ opening: pick('opening'), voice, closing: pick('closing') }, settings);
+    const middle = sections.map((s, i) => ({ ...s, part: parts[i] })).filter((s) => !['opening', 'closing'].includes(s.kind));
+    const voice = new JoinedReader(middle.map((s) => s.part));
+    const sides = { opening: pick('opening'), voice, closing: pick('closing') };
+    const mix = music.underVoice(sides, settings);
+    if (background) {
+      const spans = (kind) => middle.flatMap((s, i) => (s.kind === kind
+        ? [{ from: voice.starts[i] / voice.sampleRate, to: (voice.starts[i] + s.part.frames) / voice.sampleRate }] : []));
+      addBacking(mix, sides, background, bed.settings(behind), { breaks: spans('break'), gaps: spans('gap') });
+    }
+    return mix;
   } catch (err) {
-    for (const p of parts) p.close();
+    for (const p of parts) p?.close();
+    background?.close();
     throw err;
   }
 }
@@ -75,9 +112,9 @@ async function episodeReader(disk, project, book, { gainFor, under, cuts } = {})
  * The episode ready to be written: joined, then brought to `level` as a whole, with the peaks held at the ceiling.
  * Returns the reader and what was done to the level.
  */
-async function leveledEpisode(disk, project, book, level, { gainFor, onProgress, under, cuts } = {}) {
+async function leveledEpisode(disk, project, book, level, { gainFor, onProgress, under, cuts, bed: behind } = {}) {
   const effects = loudnessFor(level);
-  const joined = await episodeReader(disk, project, book, { gainFor, under, cuts });
+  const joined = await episodeReader(disk, project, book, { gainFor, under, cuts, bed: behind });
   try {
     const solved = await solveGain(joined, effects, { onProgress });
     return { reader: new ProcessedReader(joined, effects, solved.gainDb), solved, level: LEVELS[level] };
@@ -91,13 +128,14 @@ async function leveledEpisode(disk, project, book, level, { gainFor, onProgress,
 const secondsOf = (book, id, only) => book.section(id).clips.filter((k) => !only || k.id === only).reduce((n, k) => n + book.seconds(k.id), 0);
 
 /** The seconds of the intro, of the chapters and breaks together, and of the outro, as they play. */
-function lengths(book, cuts) {
+function lengths(book, cuts, behind) {
   const kept = bumpers.lengths(cuts);
   return {
     intro: bumpers.playing(secondsOf(book, 'opening'), kept.intro),
-    voice: book.chapters.reduce((n, c, i) => {
-      const clip = book.breakBefore(i);
-      return n + secondsOf(book, c.id) + (clip ? bumpers.playing(secondsOf(book, 'break', clip.id), kept.break) : 0);
+    voice: sectionsOf(book, behind).reduce((n, s) => {
+      if (s.kind === 'chapter') return n + secondsOf(book, s.id);
+      if (s.kind === 'break') return n + bumpers.playing(secondsOf(book, 'break', s.clip), kept.break);
+      return s.kind === 'gap' ? n + gapSeconds(cuts) : n;
     }, 0),
     outro: bumpers.playing(secondsOf(book, 'closing'), kept.outro),
   };
@@ -108,13 +146,14 @@ function lengths(book, cuts) {
  * voice does, so with music under the voice the first chapter starts before the intro's music ends, and the outro starts
  * where the last chapter's voice ends. A break isn't a chapter of its own: it ends the one before it.
  */
-function timeline(book, names, under, cuts) {
-  const place = music.layout(lengths(book, cuts), under);
+function timeline(book, names, under, cuts, behind) {
+  const place = music.layout(lengths(book, cuts, behind), under);
   const kept = bumpers.lengths(cuts);
   let at = place.voiceStart;
   const times = [];
-  for (const s of sectionsOf(book)) {
+  for (const s of sectionsOf(book, behind)) {
     if (s.kind === 'break') { at += bumpers.playing(secondsOf(book, 'break', s.clip), kept.break); continue; }
+    if (s.kind === 'gap') { at += gapSeconds(cuts); continue; }
     const start = s.kind === 'opening' ? 0 : s.kind === 'closing' ? place.voiceEnd : at;
     times.push({ id: s.id, name: s.kind === 'chapter' ? s.name : names[s.kind], start });
     if (s.kind === 'chapter') at += secondsOf(book, s.id);
@@ -154,8 +193,8 @@ function showNotes({ title, show, notes, times, total, heading }) {
  * A mark of what an episode sounds like: its recordings in order, the edits in force on each, the lengths and the music.
  * Kept at each export, so the app can say when the episode has changed since (#62).
  */
-function signature(disk, project, book, { music: under = null, lengths = null } = {}) {
-  const heard = sectionsOf(book).flatMap((s) => (s.clip ? [s.clip] : book.section(s.id).clips.map((k) => k.id))).map((id) => {
+function signature(disk, project, book, { music: under = null, lengths = null, bed: behind = null } = {}) {
+  const mark = (id) => {
     const take = book.takeOf(id);
     const file = path.join(project.dir, 'edits', `${id === take.id ? take.base : id}.json`);
     let edits = [];
@@ -164,8 +203,11 @@ function signature(disk, project, book, { music: under = null, lengths = null } 
       edits = (data.history ?? []).slice(0, data.applied);
     }
     return [id, take.id, edits];
-  });
-  return crypto.createHash('sha256').update(JSON.stringify([heard, music.settings(under), lengths])).digest('hex');
+  };
+  const heard = sectionsOf(book).flatMap((s) => (s.clip ? [s.clip] : book.section(s.id).clips.map((k) => k.id))).map(mark);
+  // Only an episode with background music has it in its mark, so the marks of the others stay as they were.
+  const behindIt = backing(book) ? [mark(backing(book).id), bed.settings(behind)] : [];
+  return crypto.createHash('sha256').update(JSON.stringify([heard, music.settings(under), lengths, ...behindIt])).digest('hex');
 }
 
 module.exports = { signature, LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, lengths, timeline, clock, chapterTimes, showNotes };

@@ -34,6 +34,8 @@ const practiceBook = require('../core/practice');
 const shows = require('../core/show');
 const episodes = require('../core/episode');
 const bumpers = require('../core/bumpers');
+const bed = require('../core/bed');
+const sounds = require('../core/sounds');
 const music = require('../core/music');
 const smart = require('../core/denoise');
 const { createDrafts, asText } = require('../core/drafts');
@@ -53,9 +55,10 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {}, remove() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {}, remove() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform, soundsDir = null }) {
   Project.scratchRoot = scratchDir;
   const drafts = draftsDir ? createDrafts({ disk, folder: draftsDir }) : null;
+  const library = sounds.library(disk, soundsDir, AUDIO);
   // Decision 7: the audiobook file on Windows and Mac only, where the system's own AAC encoder is used.
   const audiobooks = platform === 'win32' || platform === 'darwin';
   let project = null;
@@ -143,6 +146,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         recipe: marker.data?.recipe ?? null,
         music: marker.data?.music ?? null,
         lengths: marker.data?.lengths ?? null,
+        bed: marker.data?.bed ?? null,
         showName: marker.kind === 'episode' ? marker.data.show : null,
         notes: marker.kind === 'episode' ? marker.data.notes : '',
         changedSinceExport: changedSinceExport(project, book, marker),
@@ -154,6 +158,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         chapters,
         credits: { opening: shown.get('opening') ?? null, closing: shown.get('closing') ?? null },
         breaks: shown.get('break') ?? null,
+        backing: shown.get('bed') ?? null,
         details: book?.details ?? null,
         cover: book?.data.cover ?? null,
         audiobooks,
@@ -542,7 +547,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   function nameCredit(take, which) {
-    const label = { opening: 'Intro', closing: 'Outro', break: 'Break' }[which];
+    const label = { opening: 'Intro', closing: 'Outro', break: 'Break', bed: 'Background' }[which];
     let name = label;
     for (let n = 2; project.data.takes.some((t) => t !== take && t.name === name); n++) name = `${label} (${n})`;
     take.name = name;
@@ -555,7 +560,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     const { kind, data } = shows.kindOf(disk, p.dir);
     if (kind !== 'episode') throw new Error('Only an episode has show notes');
     const book = Book.load(disk, p);
-    const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, data.music, data.lengths);
+    const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, data.music, data.lengths, data.bed);
     return { text: episodes.showNotes({ title: book.details.title, show: data.show, notes: data.notes, times, total, heading: String(words.chapters) }), times: episodes.chapterTimes(times, total), total };
   }
 
@@ -695,6 +700,29 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       idle();
       shows.setMusic(disk, needProject(), music.checked(raw));
       return state();
+    },
+    /** How the background music plays: how far under the voice, and whether it fills the places segments meet. */
+    bedSet(raw) {
+      idle();
+      shows.setBed(disk, needProject(), bed.checked(raw));
+      return state();
+    },
+    /** The sounds to choose from: the app's own, and those saved (#64). */
+    soundsList: () => library.list(),
+    async soundAdd() {
+      const file = await choose('import', { extensions: AUDIO });
+      if (!file) return null;
+      const id = await library.add(file);
+      return { id, sounds: library.list() };
+    },
+    async soundRemove(id) {
+      await library.remove(id);
+      return library.list();
+    },
+    /** A sound's file, to listen to before choosing it. */
+    soundRead(id) {
+      const found = library.find(id);
+      return new Uint8Array(found.bytes ?? disk.readFile(found.from));
     },
     /** How much of the intro, outro and breaks plays. Only those named are changed. */
     lengthsSet(raw) {
@@ -1051,14 +1079,14 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       if (!first) throw new Error('The episode has no chapters yet');
       const rate = checkFormat({ format, bits, kbps }, sampleRate || book.takeOf(first.id).sampleRate);
       const details = book.details;
-      if (format === 'mp3' && episodes.sectionsOf(book).filter((s) => s.kind !== 'break').length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
+      if (format === 'mp3' && episodes.sectionsOf(book).filter((s) => s.kind !== 'break' && s.kind !== 'gap').length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
       const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: p.exportsDir });
       if (!file) return null;
       idle();
       checkDestination(p, file);
       if (outsideBook(p, file) && !(await choose('outside'))) return null;
       const show = shows.kindOf(disk, p.dir).data;
-      const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music, cuts: show.lengths });
+      const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music, cuts: show.lengths, bed: show.bed });
       const mark = episodes.signature(disk, p, book, show);
       const after = () => {
         shows.setExported(disk, p, mark);
@@ -1067,7 +1095,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         disk.writeFileAtomic(stem, notes.text);
       };
       // MP3 carries the chapters, the cover and the notes inside it. A chapter ends where the next one starts, and the last at the end.
-      const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, show.music, show.lengths);
+      const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, show.music, show.lengths, show.bed);
       const chapters = times.map((c, i) => ({ title: c.name, start: c.start, end: times[i + 1]?.start ?? total }));
             return startFile(reader, file, { format, rate, bits }, { ...details, album: show.show || details.title, title: details.title, genre: 'Podcast', notes: show.notes, chapters }, after);
     },
@@ -1398,10 +1426,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       await launchApp(app.launch, from);
     },
 
-    async importPick() {
+    /** A file the person chooses, or with `sound` one from the library, copied into the project to be brought in. */
+    async importPick({ sound } = {}) {
       idle();
       const p = needProject();
-      const file = await choose('import', { extensions: AUDIO });
+      const held = sound ? library.find(sound) : null;
+      const file = held ? held.from ?? held.file : await choose('import', { extensions: AUDIO });
       if (!file) return null;
       idle();
       const ext = path.extname(file);
@@ -1409,7 +1439,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const stem = path.basename(file, ext);
       let copy = path.join(p.dir, 'imported', `${stem}${ext}`);
       for (let n = 2; disk.exists(copy); n++) copy = path.join(p.dir, 'imported', `${stem} (${n})${ext}`);
-      await disk.copyNew(file, copy);
+      if (held?.bytes) { disk.mkdir(path.dirname(copy)); disk.writeFileAtomic(copy, held.bytes); }
+      else await disk.copyNew(file, copy);
       importing = { copy, handle: disk.open(copy), take: null, writer: null };
       return { name: path.basename(file), size: importing.handle.size };
     },
@@ -1437,6 +1468,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         else for (const part of result.parts) disk.remove(part);
         project.finishTake(job.take, whole ? result : { parts: [], frames: 0 });
         // The first piece of music put in an empty place plays for a set length, which can be changed.
+        const behind = whole && chapter === 'bed';
         const bumper = whole && chapter ? bumpers.KEY[chapter] : null;
         const fresh = bumper && !Book.load(disk, project).section(chapter).clips.length;
         if (whole && chapter) intoChapter(chapter, job.take.id);
@@ -1445,7 +1477,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
           if (kind && !data.lengths[bumper]) shows.setLengths(disk, project, { [bumper]: bumpers.FIRST[bumper] });
         }
         // The intro and outro of a show are named so, and the show's recipe isn't put on them.
-        if (bumper) nameCredit(job.take, chapter);
+        if (bumper || behind) nameCredit(job.take, chapter);
         else if (whole) applyShowRecipe(job.take);
         if (result.stopped) throw new Error(result.stopped.message);
       }

@@ -9,7 +9,7 @@ const path = require('node:path');
 const { EditList, total, toTimeline, toSource } = require('./edits');
 
 const FORMAT = 1;
-const CREDITS = ['opening', 'closing', 'break'];  // sections of their own: before the chapters, after them, and a podcast's break sounds
+const CREDITS = ['opening', 'closing', 'break', 'bed'];  // sections of their own: before the chapters, after them, and a podcast's break sounds and background music
 const DETAILS = ['title', 'author', 'narrator', 'series'];
 const cannotRead = () => new Error('This project’s chapter list can’t be read. The file is left as it is.');
 const tidy = (name) => String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120);
@@ -68,7 +68,7 @@ class Book {
   }
 
   /** The credits and chapters, in the order they're read. */
-  get sections() { return [this.credits('opening'), ...this.chapters, this.credits('closing'), this.credits('break')]; }
+  get sections() { return [this.credits('opening'), ...this.chapters, this.credits('closing'), this.credits('break'), this.credits('bed')]; }
 
   /** The break sound played before a chapter: the one chosen for it, or the first there is. null for none, and before the first chapter. */
   breakBefore(index) {

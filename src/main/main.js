@@ -209,6 +209,7 @@ function open() {
     practiceDir: path.join(app.getPath('userData'), 'Practice.rtaudio'),
     draftsDir: path.join(app.getPath('userData'), 'drafts'),
     scratchDir: path.join(app.getPath('userData'), 'recording'),
+    soundsDir: path.join(app.getPath('userData'), 'sounds'),
     installedApps: () => installed.readInstalled(api.disk, sharedDir()),
     launchApp: openWith,
     // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.

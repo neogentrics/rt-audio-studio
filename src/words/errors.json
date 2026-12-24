@@ -123,5 +123,7 @@
  "folderSyncing": ["The book folder is still syncing. Try again in a moment.","La carpeta del libro aún se está sincronizando. Inténtalo en un momento.","Le dossier du livre est encore en cours de synchronisation. Réessayez dans un instant.","Der Buchordner wird noch synchronisiert. Versuch es gleich noch einmal."],
  "folderTaken": ["That book folder has a project already","Esa carpeta de libro ya tiene un proyecto","Ce dossier de livre contient déjà un projet","Dieser Buchordner hat schon ein Projekt"],
  "folderHalf": ["The book’s audio folder has recordings but no project yet. It may still be syncing.","La carpeta audio del libro tiene grabaciones pero aún no un proyecto. Puede que se esté sincronizando.","Le dossier audio du livre contient des enregistrements mais pas encore de projet. Il est peut-être en cours de synchronisation.","Der Audio-Ordner des Buchs hat Aufnahmen, aber noch kein Projekt. Vielleicht wird er noch synchronisiert."],
- "nameTaken": ["A file of that name is there already","Ya hay un archivo con ese nombre","Un fichier de ce nom existe déjà","Eine Datei mit diesem Namen ist schon da"]
+ "nameTaken": ["A file of that name is there already","Ya hay un archivo con ese nombre","Un fichier de ce nom existe déjà","Eine Datei mit diesem Namen ist schon da"],
+ "soundGone": ["That sound isn’t there any more","Ese sonido ya no está","Ce son n’est plus là","Diesen Klang gibt es nicht mehr"],
+ "soundNoPlace": ["That sound can’t be saved here","Ese sonido no se puede guardar aquí","Ce son ne peut pas être gardé ici","Dieser Klang kann hier nicht gespeichert werden"]
 }

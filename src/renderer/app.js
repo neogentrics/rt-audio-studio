@@ -1939,7 +1939,10 @@
   function showBumpers() {
     const on = project?.kind === 'show' || project?.kind === 'episode';
     $('musicPanel').hidden = !on;
+    if (!on || recording || busy) stopSound();
     if (!on) return;
+    showBacking();
+    showSounds();
     for (const which of ['opening', 'closing']) {
       const id = which === 'opening' ? 'intro' : 'outro';
       const section = project.credits[which];
@@ -1983,6 +1986,111 @@
     }));
     if (held) $('joins').querySelector(`[data-chapter="${held}"]`)?.focus();
     showMusic();
+  }
+
+  function showBacking() {
+    const clip = project.backing?.clips[0];
+    $('bedState').textContent = clip ? t('show.bedIs', { name: clip.name, time: clock(project.backing.seconds) }) : t('show.bedNone');
+    $('bedChoose').disabled = busy || recording;
+    $('bedRemove').disabled = !clip || busy || recording;
+    const set = project.bed ?? { level: 20, between: true };
+    if (document.activeElement !== $('bedLevel')) $('bedLevel').value = String(set.level);
+    $('bedBetween').checked = set.between;
+    $('bedLevel').disabled = $('bedBetween').disabled = !clip || busy || recording;
+  }
+
+  async function saveBacking() {
+    if (!project || busy || recording) return;
+    const state = $('bedMessage');
+    try {
+      showProject(await rt.bedSet({ level: Number($('bedLevel').value), between: $('bedBetween').checked }));
+      state.textContent = t('show.musicSaved');
+      if (project.kind === 'episode') refreshNotes().catch(fail);
+    } catch (err) {
+      state.textContent = reason(err);
+      $('bedLevel').value = String(project.bed?.level ?? 20);
+      showBacking();
+    }
+  }
+
+  // ---- The sounds to choose from (#64): the app's own, and the ones saved here. ----
+
+  const TUNES = { 'soft-chords': 'tuneSoftChords', 'warm-pad': 'tuneWarmPad', 'slow-pulse': 'tuneSlowPulse', chimes: 'tuneChimes', bell: 'tuneBell' };
+  let soundList = null;          // null until first asked for
+  let auditing = null;          // the sound being listened to: { context }
+
+  function showSounds() {
+    if (!soundList) {
+      soundList = [];
+      rt.soundsList().then(fillSounds).catch((err) => { soundList = null; fail(err); });
+    }
+    const id = $('soundPick').value;
+    for (const button of ['soundPlay', 'soundUse']) $(button).disabled = !id || busy || recording;
+    $('soundAdd').disabled = busy || recording;
+    $('soundRemove').disabled = !id.startsWith('mine:') || busy || recording;
+  }
+
+  function fillSounds(list, chosen) {
+    soundList = list;
+    const was = chosen ?? $('soundPick').value;
+    const group = (label, items, name) => {
+      const box = Object.assign(document.createElement('optgroup'), { label });
+      box.append(...items.map((s) => new Option(name(s), s.id)));
+      return box;
+    };
+    const mine = list.filter((s) => s.id.startsWith('mine:'));
+    $('soundPick').replaceChildren(
+      group(t('show.soundsApp'), list.filter((s) => s.id.startsWith('app:')), (s) => t(`show.${TUNES[s.name]}`)),
+      ...(mine.length ? [group(t('show.soundsMine'), mine, (s) => s.name)] : []),
+    );
+    if (list.some((s) => s.id === was)) $('soundPick').value = was;
+    if (project) showSounds();
+  }
+
+  function stopSound() {
+    if (!auditing) return;
+    auditing.context.close().catch(() => {});
+    auditing = null;
+    $('soundPlay').textContent = t('show.soundPlay');
+  }
+
+  async function playSound() {
+    if (auditing) { stopSound(); return; }
+    const mine = { context: new AudioContext() };
+    auditing = mine;
+    $('soundPlay').textContent = t('show.soundStop');
+    try {
+      const bytes = await rt.soundRead($('soundPick').value);
+      const buffer = await mine.context.decodeAudioData(bytes.slice().buffer);
+      if (auditing !== mine) return;
+      const source = mine.context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(mine.context.destination);
+      source.onended = () => { if (auditing === mine) stopSound(); };
+      source.start();
+    } catch (err) {
+      if (auditing === mine) { stopSound(); $('soundState').textContent = reason(err); }
+    }
+  }
+
+  async function addSound() {
+    if (busy || recording) return;
+    try {
+      const r = await rt.soundAdd();
+      if (!r) return;
+      fillSounds(r.sounds, r.id);
+      $('soundState').textContent = t('show.soundAdded', { name: $('soundPick').selectedOptions[0].textContent });
+    } catch (err) { $('soundState').textContent = reason(err); }
+  }
+
+  async function removeSound() {
+    if (busy || recording) return;
+    stopSound();
+    const name = $('soundPick').selectedOptions[0]?.textContent;
+    try {
+      fillSounds(await rt.soundRemove($('soundPick').value));
+      $('soundState').textContent = t('show.soundRemoved', { name });
+    } catch (err) { $('soundState').textContent = reason(err); }
   }
 
   function showMusic() {
@@ -2169,26 +2277,29 @@
     $('breakAdd').focus();
   }
 
-  async function chooseCredit(which) {
+  async function chooseCredit(which, sound) {
     if (busy || recording || !['show', 'episode'].includes(project?.kind)) return;
     // An intro or outro is replaced; break sounds are added to.
-    const old = which === 'break' ? [] : project.credits[which]?.clips.map((c) => c.id) ?? [];
+    const old = which === 'break' ? [] : (which === 'bed' ? project.backing : project.credits[which])?.clips.map((c) => c.id) ?? [];
+    stopSound();
     setBusy(true);
     try {
       let name = '';
-      const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); }, which);
+      const r = await window.media.importAudio((picked) => { name = picked; say(t('project.bringingIn', { name })); }, which, sound);
       if (r) {
         let latest = r;
         // The one there was goes out, and stays in the list of takes, since nothing is ever deleted.
         for (const clip of old) latest = await rt.chapters('takeOut', { clip });
         showProject(latest);
-        say(which === 'break' ? t('show.breakAdded', { name: project.breaks.clips.at(-1)?.name ?? name }) : t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
+        if (which === 'bed') say(t('show.bedChosen', { name: project.backing.clips[0]?.name ?? name }));
+        else say(which === 'break' ? t('show.breakAdded', { name: project.breaks.clips.at(-1)?.name ?? name }) : t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
+        if (project.kind === 'episode') refreshNotes().catch(fail);
       }
     } catch (err) {
       say(t('project.importFailed', { why: reason(err) }));
     } finally {
       setBusy(false);
-      $({ opening: 'introChoose', closing: 'outroChoose', break: 'breakAdd' }[which]).focus();
+      $(sound ? 'soundUse' : { opening: 'introChoose', closing: 'outroChoose', break: 'breakAdd', bed: 'bedChoose' }[which]).focus();
     }
   }
 
@@ -2196,10 +2307,14 @@
     if (busy || recording || !['show', 'episode'].includes(project?.kind)) return;
     let latest = null;
     try {
-      for (const clip of project.credits[which]?.clips ?? []) latest = await rt.chapters('takeOut', { clip: clip.id });
-      if (latest) { showProject(latest); say(t('show.creditOut', { what: creditWords(which) })); }
+      for (const clip of (which === 'bed' ? project.backing : project.credits[which])?.clips ?? []) latest = await rt.chapters('takeOut', { clip: clip.id });
+      if (latest) {
+        showProject(latest);
+        say(which === 'bed' ? t('show.bedOut') : t('show.creditOut', { what: creditWords(which) }));
+        if (project.kind === 'episode') refreshNotes().catch(fail);
+      }
     } catch (err) { fail(err); }
-    $(which === 'opening' ? 'introChoose' : 'outroChoose').focus();
+    $({ opening: 'introChoose', closing: 'outroChoose', bed: 'bedChoose' }[which]).focus();
   }
 
   async function exportEpisode() {
@@ -2404,6 +2519,14 @@
   $('introRemove').addEventListener('click', () => removeCredit('opening'));
   $('outroRemove').addEventListener('click', () => removeCredit('closing'));
   $('breakAdd').addEventListener('click', () => chooseCredit('break'));
+  $('bedChoose').addEventListener('click', () => chooseCredit('bed'));
+  $('bedRemove').addEventListener('click', () => removeCredit('bed'));
+  for (const id of ['bedLevel', 'bedBetween']) $(id).addEventListener('change', saveBacking);
+  $('soundPick').addEventListener('change', () => { stopSound(); showSounds(); });
+  $('soundPlay').addEventListener('click', () => playSound());
+  $('soundUse').addEventListener('click', () => chooseCredit($('soundAs').value, $('soundPick').value));
+  $('soundAdd').addEventListener('click', () => addSound());
+  $('soundRemove').addEventListener('click', () => removeSound());
   $('redoPart').addEventListener('click', () => recordPart(true).catch(fail));
   $('anotherTake').addEventListener('click', () => recordPart(false).catch(fail));
   $('takesExport').addEventListener('click', () => exportTakes().catch(fail));
