@@ -22,6 +22,17 @@ function draw() {
     const about = Object.assign(document.createElement('span'), { className: 'small', textContent: t(`prefs.appsAbout.${app.id}`) });
     const head = Object.assign(document.createElement('strong'), { textContent: name, translate: false });
     li.append(head, ` ${words}. `, about);
+    if (app.update) {
+      li.append(' ', Object.assign(document.createElement('span'), { className: 'apps-update', textContent: `${t('prefs.appsUpdate')}: ${t('prefs.appsUpdateLine', app.update)}.` }));
+      const how = app.update.button;
+      if (how) {
+        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: t(`prefs.appsUpdateDo.${how}`) });
+        button.dataset.act = `update-${how}`;
+        button.setAttribute('aria-label', `${button.textContent} ${name}`);
+        button.addEventListener('click', () => act({ id: app.id, action: how }, name).catch((err) => console.error(err.message)));
+        li.append(' ', button);
+      }
+    }
     if (app.action) {
       const button = Object.assign(document.createElement('button'), { type: 'button', textContent: t(`prefs.appsDo.${app.action}`) });
       button.dataset.act = app.action;
@@ -32,16 +43,19 @@ function draw() {
     return li;
   });
   $('appsList').replaceChildren(...rows);
+  if (seen.unreachable) $('appsNote').textContent = t('prefs.appsUnreachable');
 }
 
-async function look() {
-  seen = await rt.apps();
+// `check` also asks the store's site for the latest versions: when the panel is opened or refreshed, never at start.
+async function look(check = false) {
+  seen = await rt.apps(check);
   draw();
 }
 
 async function act(app, name) {
   $('appsNote').textContent = '';
   if (app.action === 'get') { await rt.appGet(app.id); return; }
+  if (app.action === 'download') { await rt.appDownload(app.id); return; }
   if (app.action === 'open') {
     if (!(await rt.appOpen(app.id))) $('appsNote').textContent = t('prefs.appsNotOpened', { name });
     return;
@@ -54,11 +68,11 @@ async function act(app, name) {
 
 $('appsButton').addEventListener('click', async () => {
   $('appsNote').textContent = '';
-  await look();
+  await look(true);
   if (!$('appsDialog').open) $('appsDialog').showModal();
   window.explain.refresh();
 });
-$('appsRefresh').addEventListener('click', () => look());
+$('appsRefresh').addEventListener('click', () => { $('appsNote').textContent = ''; return look(true); });
 $('appsOn').addEventListener('click', async () => {
   const answer = await rt.linkSet(true);
   await look();

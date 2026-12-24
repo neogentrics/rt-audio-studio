@@ -12,6 +12,7 @@ const { checkForUpdate, RELEASES_PAGE, REPOSITORY } = require('../core/update');
 const { createUpdater, canSelfUpdate } = require('./updater');
 const { createLinking, linkAllFrom } = require('./link');
 const appsPanel = require('../core/apps-panel');
+const versions = require('../core/versions');
 const { appById } = require('../core/suite-apps');
 const api = require('./api');
 const words = require('../core/words');
@@ -342,7 +343,30 @@ function open() {
   const installedApps = () => installed.readInstalled(api.disk, sharedDir());
   // The first look waits for App Link to have started, so the dot doesn't say it's off while it's still coming on.
   let linkStarted = Promise.resolve();
-  ipcMain.handle('rt:apps', trusted(async () => { await linkStarted; return appsPanel.panel({ installed: installedApps(), link: await linking.state(), self: installed.ID }); }));
+  // The latest versions, asked for only when the panel is opened or refreshed. Under test, a file stands in for the site.
+  const newest = versions.latestVersions({
+    read: async () => {
+      if (testDir) {
+        const file = path.join(testDir, 'versions.json');
+        try { return { status: 200, text: api.disk.readFile(file).toString('utf8') }; } catch { return { status: 404, text: '' }; }
+      }
+      const res = await fetch(versions.VERSIONS_URL, { headers: { 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(10000) });
+      return { status: res.status, text: await res.text() };
+    },
+  });
+  // The installer leaves its uninstaller beside the program: that copy updates itself.
+  const byInstaller = (entry) => process.platform === 'win32' && api.disk.exists(path.join(path.dirname(entry.launch), `Uninstall ${path.basename(entry.launch)}`));
+  ipcMain.handle('rt:apps', trusted(async (check) => {
+    await linkStarted;
+    const latest = check === true ? await newest() : null;
+    return appsPanel.panel({ installed: installedApps(), link: await linking.state(), self: installed.ID, latest, byInstaller });
+  }));
+  // Only the store's own page for that app, as its versions file says and versions.parse allows.
+  ipcMain.handle('rt:appDownload', trusted(async (id) => {
+    const url = (await newest()).apps[id]?.url;
+    if (url) await shell.openExternal(url);
+    return !!url;
+  }));
   ipcMain.handle('rt:appOpen', trusted(async (id) => {
     const other = installedApps().find((entry) => entry.id === id && entry.id !== installed.ID);
     if (!other || !appById(other.id)) return false;

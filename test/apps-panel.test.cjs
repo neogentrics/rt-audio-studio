@@ -42,4 +42,37 @@ test('the words on the panel are the suite’s', () => {
   for (const [dot, said] of Object.entries(suite.DOTS)) assert.strictEqual(english[`prefs.appsDot.${dot}`], said);
   assert.strictEqual(english['prefs.appsTitle'], suite.TITLE);
   assert.strictEqual(english['prefs.appLinkNeeds'], suite.UPDATE.needs);
+  assert.deepStrictEqual(['appsUpdate', 'appsUnreachable', 'appsUpdateDo.open', 'appsUpdateDo.download'].map((k) => english[`prefs.${k}`]),
+    [suite.UPDATE.available, suite.UPDATE.unreachable, suite.UPDATE.open, suite.UPDATE.download]);
+  assert.strictEqual(english['prefs.appsUpdateLine'], suite.updateLine({ have: '{have}', latest: '{latest}' }));
+});
+
+test('a newer release is a nudge with the way to get it, and the versions file is read once a day', async () => {
+  const { latestVersions, parse } = require('../src/core/versions');
+  const text = JSON.stringify({ apps: {
+    'rt-press': { version: '2.9.0', url: 'https://recontowers.com/apps/rt-press/' },
+    'rt-markdown-reader': { version: '3.22.0', url: 'https://example.com/not-ours' },
+    'rt-author-desk': { version: 'soon' }, 'someone-else': { version: '9.9.9' },
+  } });
+  assert.deepStrictEqual(parse(text), { 'rt-markdown-reader': { version: '3.22.0', url: '' }, 'rt-press': { version: '2.9.0', url: 'https://recontowers.com/apps/rt-press/' } });
+  assert.strictEqual(parse('<!doctype html>'), null);
+
+  let reads = 0, at = 1000, status = 200;
+  const newest = latestVersions({ now: () => at, read: async () => { reads += 1; if (!status) throw new Error('offline'); return { status, text }; } });
+  status = 0;
+  assert.strictEqual((await newest()).state, 'failed');
+  status = 200;
+  const latest = await newest();
+  await newest();
+  assert.strictEqual(reads, 2, 'a failure is tried again, an answer is kept');
+  at += 25 * 60 * 60 * 1000;
+  status = 404;
+  assert.deepStrictEqual(await newest(), { state: 'none', apps: {} });
+
+  const installed = [{ id: 'rt-press', version: '2.8.0', launch: '/opt/press.AppImage' }, { id: 'rt-markdown-reader', version: '3.22.0', launch: '/opt/reader' }];
+  const got = panel({ installed, self, latest, platform: 'linux' });
+  assert.deepStrictEqual(row(got, 'rt-press').update, { have: '2.8.0', latest: '2.9.0', button: 'open' });
+  assert.strictEqual(row(got, 'rt-markdown-reader').update, undefined);
+  assert.strictEqual(row(panel({ installed, self, latest, platform: 'darwin' }), 'rt-press').update.button, 'download');
+  assert.strictEqual(panel({ self, latest: { state: 'failed', apps: {} } }).unreachable, true);
 });
