@@ -27,14 +27,16 @@ test('record, keep, record again, delete and put back, compare and export, using
     const { data } = await app.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(process.env.RTAS_SHOTS, `${name}.png`), Buffer.from(data, 'base64'));
   };
-  const stopped = () => app.until(`document.getElementById('whileRecording').hidden && !document.getElementById('record').disabled`, 'stopped', 60);
+  // A take is done with once it's open and the keyboard is on Play: until then another can't be started.
+  const stopped = () => app.until(`document.getElementById('whileRecording').hidden && !document.getElementById('record').disabled && document.activeElement?.id === 'play'`, 'stopped', 60);
+  const stop = () => run(`document.activeElement?.blur(); document.getElementById('record').click(); true`);
   const record = async (n) => {
     await click('#tab-record');
     await app.listen();
     await click('#record');
     await app.until(`!document.getElementById('whileRecording').hidden`, 'recording', 60);
     await wait(900);
-    await click('#record');
+    await stop();
     await stopped();
     await app.until(`document.querySelectorAll('#takes button.tab').length === ${n}`, `${n} takes`);
   };
@@ -62,7 +64,7 @@ test('record, keep, record again, delete and put back, compare and export, using
     await app.until(`!document.getElementById('whileRecording').hidden`, 'recording again', 60);
     assert.match(await run(`document.getElementById('notice').textContent`), /Take 2 again/);
     await wait(900);
-    await click('#record');
+    await stop();
     await stopped();
     await app.until(`document.querySelectorAll('#takes button.tab').length === 3 && window.Tabs.active() === 'recordings'`, 'back on the recordings');
     assert.match(await run(`document.querySelectorAll('#takes button.tab')[2].textContent`), /another go at Take 2/);
@@ -129,7 +131,7 @@ test('record, keep, record again, delete and put back, compare and export, using
     await click('#record');
     await app.until(`!document.getElementById('whileRecording').hidden`, 'recording', 60);
     await wait(900);
-    await click('#record');
+    await stop();
     await stopped();
     await app.until(`document.querySelectorAll('#chapters button.clip').length === 1`, 'in the chapter');
     await click('#tab-recordings');
@@ -137,7 +139,7 @@ test('record, keep, record again, delete and put back, compare and export, using
     await click('#chapters [data-act="again"]');
     await app.until(`!document.getElementById('whileRecording').hidden`, 'recording again', 60);
     await wait(900);
-    await click('#record');
+    await stop();
     await stopped();
     await app.until(`!!document.querySelector('#takes [data-act="use"]')`, 'offered for the chapter');
     assert.strictEqual(await run(`document.querySelector('#chapters button.clip').dataset.id`), first);
