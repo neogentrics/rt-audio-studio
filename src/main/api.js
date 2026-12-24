@@ -11,6 +11,7 @@ const { EditList, EditedReader, EditedPeaks, slice, cuts, retakeRun, toTimeline,
 const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pauses');
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
+const presets = require('../core/presets');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
@@ -744,25 +745,29 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const onProgress = (f) => send('rt:progress', f);
       return { without: await readings(p.reader, { onProgress }), with: await readings(processed, { onProgress }) };
     },
-    recipes: () => ({ recipes: recipes.list(disk, needProject()).map((r) => r.name) }),
+    recipes: () => ({ recipes: recipes.list(disk, needProject()).map((r) => r.name), suggested: presets.suggest(playing ? takeOf(playing.id).device : null) }),
     /** Save the open take's effects under a name. */
     recipeSave(name) {
       idle();
       if (!playing) throw new Error('No such take');
       const saved = recipes.save(disk, needProject(), name, playing.reader.state.effects);
-      return { ...saved, ...calls.recipes() };
+      return { ...saved, recipes: calls.recipes().recipes };
     },
     recipeDelete(name) {
       idle();
       recipes.remove(disk, needProject(), name);
-      return calls.recipes();
+      return { recipes: calls.recipes().recipes };
     },
-    /** Use a recipe on the open take, or on every take in the list. What can't take it is left as it was, and named. */
-    async recipeApply(name, { all = false } = {}) {
+    /** Use a recipe, or a preset, on the open take or on every take in the list. What can't take it is left as it was, and named. */
+    async recipeApply(name, { all = false, preset = false } = {}) {
       idle();
       const p = needProject();
-      const recipe = recipes.find(disk, p, name);
-      if (recipe.effects.noise && !p.data.roomTone) throw new Error('Record room tone first');
+      // A preset reduces noise only on a take the room tone fits.
+      const room = p.data.roomTone ? p.take(p.data.roomTone) : null;
+      const kind = state().project.purpose;
+      const recipeFor = (t) => (preset ? { effects: presets.cleanup(name, kind, !!room && room.sampleRate === t.sampleRate && room.channels === t.channels) } : saved);
+      const saved = preset ? null : recipes.find(disk, p, name);
+      if (saved?.effects.noise && !p.data.roomTone) throw new Error('Record room tone first');
       // On everything means every chapter, once there are chapters, and every take before that.
       const now = state().project;
       const label = (clip) => (clip.part ? `${clip.name} (${clip.part})` : clip.name);
@@ -775,7 +780,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const result = { applied: [], unchanged: [], skipped: [] };
       for (const { clip, name: shown } of targets) {
         try {
-          result[recipes.applyToTake(disk, p, takeOf(clip), recipe, clip) ? 'applied' : 'unchanged'].push(shown);
+          result[recipes.applyToTake(disk, p, takeOf(clip), recipeFor(takeOf(clip)), clip) ? 'applied' : 'unchanged'].push(shown);
         } catch (err) {
           if (!all) throw err;
           result.skipped.push({ name: shown, why: err.message });

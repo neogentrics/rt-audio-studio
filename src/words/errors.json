@@ -96,5 +96,6 @@
  "notRecentProject": ["That project isn’t one of the recent ones","Ese proyecto no es uno de los recientes","Ce projet ne fait pas partie des récents","Dieses Projekt gehört nicht zu den zuletzt geöffneten"],
  "otherProject": ["That project isn’t open any more","Ese proyecto ya no está abierto","Ce projet n’est plus ouvert","Dieses Projekt ist nicht mehr geöffnet"],
  "keptDelete": ["This recording is kept. Release it before deleting it.","Esta grabación está marcada para conservar. Desmárcala antes de eliminarla.","Cet enregistrement est gardé. Libérez-le avant de le supprimer.","Diese Aufnahme ist zum Behalten markiert. Hebe das vor dem Löschen auf."],
- "noOtherReading": ["No chapter has another reading of this recording","Ningún capítulo tiene otra versión de esta grabación","Aucun chapitre ne contient une autre version de cet enregistrement","Kein Kapitel enthält eine andere Version dieser Aufnahme"]
+ "noOtherReading": ["No chapter has another reading of this recording","Ningún capítulo tiene otra versión de esta grabación","Aucun chapitre ne contient une autre version de cet enregistrement","Kein Kapitel enthält eine andere Version dieser Aufnahme"],
+ "presetMissing": ["There’s no preset with that name","No hay ningún ajuste con ese nombre","Aucun préréglage ne porte ce nom","Es gibt keine Vorlage mit diesem Namen"]
 }

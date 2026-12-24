@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Compare.** Two recordings side by side, or one as it is now against how it was recorded.
 - **Stereo by default.** New projects record in stereo, and Preferences keeps the choice and the microphone.
 - **Copy input details** is under Help.
+- **Presets.** Clean-up presets for the kind of project and the microphone, one suggested from the microphone’s name. Export presets for books, podcasts and archives, and your own.
 
 ### Changed
 

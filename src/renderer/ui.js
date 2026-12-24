@@ -195,6 +195,7 @@ function render(next, first = false) {
   toolbar();
   window.studio.setEffectList(ui.effects);
   window.studio.prefer(ui.settings.channels);
+  window.studio.ownExportPresets(ui.settings.exportPresets);
   window.studio.redraw();
   window.explain.turn(ui.settings.explain);
   window.explain.refresh();

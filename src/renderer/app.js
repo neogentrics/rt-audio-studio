@@ -1406,21 +1406,38 @@
   let recipeNames = [];
   let sure = null;                 // the recipe a second press of Delete would remove
 
+  // The list holds the presets first, then the person's recipes. A preset's value starts with a character no name can.
+  const PRESETS = ['voice', 'laptop', 'usb', 'call'];
+  const PRESET = '\u0001';
+  let suggested = 'voice';
+  let picked = null;               // what the person chose in the list; until then the suggestion stands
+  const presetName = (id) => t(id === 'voice' && ['audiobook', 'podcast'].includes(project?.purpose) ? `effects.preset_voice_${project.purpose}` : `effects.preset_${id}`);
+
   function showRecipes(names = recipeNames) {
     recipeNames = names;
-    const chosen = $('recipeList').value;
-    $('recipeList').replaceChildren(...(names.length ? names.map((n) => new Option(n, n)) : [new Option(t('effects.noRecipes'), '')]));
-    if (names.includes(chosen)) $('recipeList').value = chosen;
-    for (const id of ['recipeApply', 'recipeApplyAll', 'recipeDelete', 'recipeList']) $(id).disabled = !names.length;
+    const group = (label, options) => {
+      const g = document.createElement('optgroup');
+      g.label = label;
+      g.append(...options);
+      return g;
+    };
+    const ready = PRESETS.map((id) => new Option(id === suggested ? t('effects.suggested', { name: presetName(id) }) : presetName(id), PRESET + id));
+    $('recipeList').replaceChildren(group(t('effects.presets'), ready), ...(names.length ? [group(t('effects.ownRecipes'), names.map((n) => new Option(n, n)))] : []));
+    $('recipeList').value = names.includes(picked) || PRESETS.some((id) => PRESET + id === picked) ? picked : PRESET + suggested;
     $('recipeApplyAll').textContent = t(project?.chapters.length ? 'effects.recipeApplyChapters' : 'effects.recipeApplyAll');
     notSure();
   }
   function notSure() {
+    $('recipeDelete').disabled = $('recipeList').value.startsWith(PRESET);
     sure = null;
     $('recipeDelete').textContent = t('effects.recipeDelete');
   }
   const loadRecipes = async () => {
-    try { showRecipes((await rt.recipes()).recipes); } catch (err) { showRecipes([]); $('recipeState').textContent = reason(err); }
+    try {
+      const r = await rt.recipes();
+      suggested = r.suggested;
+      showRecipes(r.recipes);
+    } catch (err) { showRecipes([]); $('recipeState').textContent = reason(err); }
   };
 
   async function saveRecipe() {
@@ -1428,7 +1445,8 @@
     try {
       const r = await rt.recipeSave($('recipeName').value);
       showRecipes(r.recipes);
-      $('recipeList').value = r.name;
+      $('recipeList').value = picked = r.name;
+      notSure();
       $('recipeState').textContent = t(r.replaced ? 'effects.recipeReplaced' : 'effects.recipeSaved', { name: r.name });
     } catch (err) {
       $('recipeState').textContent = reason(err);
@@ -1442,7 +1460,8 @@
     $('recipeState').textContent = '';
     let result = null;
     await change(async () => {
-      result = await rt.recipeApply(name, { all });
+      const preset = name.startsWith(PRESET);
+      result = await rt.recipeApply(preset ? name.slice(1) : name, { all, preset });
       return result.take ?? {};
     });
     if (!result) return;
@@ -1653,6 +1672,49 @@
     if (rates.map(String).includes(chosen)) $('rate').value = chosen;
     const bits = format === 'wav' ? [[24, '24'], [16, '16'], [32, t('export.floatBits')]] : [[24, '24'], [16, '16']];
     $('bits').replaceChildren(...bits.map(([v, label]) => new Option(label, String(v))));
+  }
+
+  // Format and quality set in one go: the well-known ones, the kind of project's own first, and the person's.
+  const EXPORTS = {
+    audiobook: { format: 'mp3', kbps: 192, sampleRate: 44100, bits: 24 },
+    podcast: { format: 'mp3', kbps: 128, sampleRate: 44100, bits: 24 },
+    archive: { format: 'wav', kbps: 192, sampleRate: 0, bits: 24 },
+  };
+  let ownExports = [];
+
+  function showExportPresets(chosen = $('exportPreset').value) {
+    const first = project?.purpose === 'audiobook' || project?.purpose === 'podcast' ? project.purpose : 'archive';
+    const ids = [first, ...Object.keys(EXPORTS).filter((id) => id !== first)];
+    $('exportPreset').replaceChildren(new Option(t('export.presetNone'), ''), ...ids.map((id) => new Option(t(`export.preset_${id}`), PRESET + id)), ...ownExports.map((p) => new Option(p.name, p.name)));
+    $('exportPreset').value = chosen;
+    if ($('exportPreset').selectedIndex < 0) $('exportPreset').value = '';
+    $('presetDelete').disabled = !ownExports.some((p) => p.name === $('exportPreset').value);
+  }
+
+  function useExportPreset() {
+    const value = $('exportPreset').value;
+    const preset = value.startsWith(PRESET) ? EXPORTS[value.slice(1)] : ownExports.find((p) => p.name === value);
+    $('presetDelete').disabled = !preset || value.startsWith(PRESET);
+    if (!preset) return;
+    $('format').value = preset.format;
+    exportChoices();
+    $('kbps').value = String(preset.kbps);
+    $('rate').value = String(preset.sampleRate);
+    $('bits').value = String(preset.bits);
+  }
+
+  function keepExportPresets(list, chosen) {
+    ownExports = list;
+    showExportPresets(chosen);
+    document.dispatchEvent(new CustomEvent('rt:prefer', { detail: { exportPresets: list } }));
+  }
+
+  function saveExportPreset() {
+    const name = $('presetName').value.trim().slice(0, 60);
+    if (!name) { $('presetName').focus(); return; }
+    const preset = { name, format: $('format').value, kbps: Number($('kbps').value), sampleRate: Number($('rate').value), bits: Number($('bits').value) };
+    $('presetName').value = '';
+    keepExportPresets([...ownExports.filter((p) => p.name !== name), preset], name);
   }
 
   function setBusy(on) {
@@ -2080,6 +2142,10 @@
   $('zoomAll').addEventListener('click', () => setView(0, take.frames));
   $('output').addEventListener('change', () => player?.setOutput($('output').value).catch(fail));
   $('format').addEventListener('change', exportChoices);
+  $('exportPreset').addEventListener('change', useExportPreset);
+  for (const id of ['format', 'kbps', 'rate', 'bits']) $(id).addEventListener('change', () => showExportPresets(''));
+  $('presetSave').addEventListener('click', saveExportPreset);
+  $('presetDelete').addEventListener('click', () => keepExportPresets(ownExports.filter((p) => p.name !== $('exportPreset').value), ''));
   $('export').addEventListener('click', () => doExport());
   $('importAudio').addEventListener('click', () => bringIn());
   $('jumpForm').addEventListener('submit', (e) => {
@@ -2167,7 +2233,7 @@
   $('recipeApplyAll').addEventListener('click', () => applyRecipe(true));
   $('recipeDelete').addEventListener('click', () => deleteRecipe());
   $('recipeDelete').addEventListener('blur', notSure);
-  $('recipeList').addEventListener('change', notSure);
+  $('recipeList').addEventListener('change', () => { picked = $('recipeList').value; notSure(); });
   $('markMistake').addEventListener('click', () => markNow().catch(fail));
   $('markHere').addEventListener('click', () => markNow().catch(fail));
   $('goBack').addEventListener('click', goBackNow);
@@ -2310,6 +2376,10 @@
 
   window.studio = {
     commands,
+    ownExportPresets(list) {
+      ownExports = list;
+      showExportPresets();
+    },
     /** The choice in Preferences. With nothing recorded yet, it is used straight away. */
     prefer(channels) {
       preferred = channels;
@@ -2344,7 +2414,7 @@
       if (!listening && !recording) showOff();
       if (mic && !recording) advise(verdict);
       if (project) listDevices().catch(fail);
-      if (take) { clearReadings(); showRecipes(); showFacts(); showEdits(); exportChoices(); showPosition(true); }
+      if (take) { clearReadings(); showRecipes(); showFacts(); showEdits(); exportChoices(); showExportPresets(); showPosition(true); }
     },
     /** Open another project, as the tutorial does for its practice one. */
     saveTyped,

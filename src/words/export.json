@@ -20,5 +20,13 @@
  "wasHigh": [" The first encoding came out {off} dB high, so it was encoded again to match."," La primera codificación salió {off} dB más alta, así que se codificó de nuevo para igualarla."," Le premier encodage était trop fort de {off} dB, il a donc été refait."," Die erste Kodierung war {off} dB zu laut und wurde deshalb wiederholt."],
  "noRoom": [" It wasn’t raised to match, because the take’s peaks leave no room."," No se subió para igualarlo porque los picos de la toma no dejan margen."," Le niveau n’a pas été relevé, car les crêtes de la prise ne laissent aucune marge."," Der Pegel wurde nicht angehoben, weil die Spitzen der Aufnahme keinen Spielraum lassen."],
  "over": [" Its peaks go over full scale, so lower the take’s level before using it."," Sus picos superan el máximo, así que baja el nivel de la toma antes de usarlo."," Ses crêtes dépassent le maximum : baissez le niveau de la prise avant de l’utiliser."," Die Spitzen liegen über dem Maximum. Senke vor der Verwendung den Pegel der Aufnahme."],
- "failed": ["The export didn’t finish: {why}","La exportación no terminó: {why}","L’exportation n’a pas abouti : {why}","Der Export wurde nicht abgeschlossen: {why}"]
+ "failed": ["The export didn’t finish: {why}","La exportación no terminó: {why}","L’exportation n’a pas abouti : {why}","Der Export wurde nicht abgeschlossen: {why}"],
+ "preset": ["Preset","Ajuste","Préréglage","Vorlage"],
+ "presetNone": ["As chosen","Como está elegido","Selon les choix","Wie gewählt"],
+ "preset_audiobook": ["Audiobook: MP3 192 kbps, 44.1 kHz","Audiolibro: MP3 192 kbps, 44,1 kHz","Livre audio : MP3 192 kbit/s, 44,1 kHz","Hörbuch: MP3 192 kbps, 44,1 kHz"],
+ "preset_podcast": ["Podcast: MP3 128 kbps, 44.1 kHz","Pódcast: MP3 128 kbps, 44,1 kHz","Podcast : MP3 128 kbit/s, 44,1 kHz","Podcast: MP3 128 kbps, 44,1 kHz"],
+ "preset_archive": ["Archive: WAV 24-bit","Archivo: WAV 24 bits","Archive : WAV 24 bits","Archiv: WAV 24 Bit"],
+ "presetName": ["Name for your preset","Nombre de tu ajuste","Nom de votre préréglage","Name deiner Vorlage"],
+ "presetSave": ["Save preset","Guardar ajuste","Enregistrer le préréglage","Vorlage speichern"],
+ "presetDelete": ["Delete preset","Eliminar ajuste","Supprimer le préréglage","Vorlage löschen"]
 }

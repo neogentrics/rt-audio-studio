@@ -324,6 +324,12 @@
     <section id="exportPanel" data-tab="export" aria-labelledby="exportTitle" hidden>
       <h2 id="exportTitle" data-explain="exportTitle" data-t="export.title"></h2>
       <div class="row">
+        <label><span data-t="export.preset"></span> <select id="exportPreset" data-explain="exportPreset"></select></label>
+        <label><span data-t="export.presetName"></span> <input id="presetName" data-explain="presetName" maxlength="60" size="18"></label>
+        <button id="presetSave" data-explain="presetSave" data-t="export.presetSave"></button>
+        <button id="presetDelete" data-explain="presetDelete" data-t="export.presetDelete" disabled></button>
+      </div>
+      <div class="row">
         <label><span data-t="export.format"></span> <select id="format" data-explain="format"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3" data-t="export.mp3"></option></select></label>
         <label id="kbpsLabel"><span data-t="export.kbps"></span> <select id="kbps" data-explain="kbps"><option>96</option><option>128</option><option>160</option><option selected>192</option><option>224</option><option>256</option><option>320</option></select></label>
         <label><span data-t="export.rate"></span> <select id="rate" data-explain="rate"></select></label>
