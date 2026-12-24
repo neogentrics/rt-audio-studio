@@ -170,7 +170,7 @@ function sayInstalled() {
 
 /** Start another of the suite's apps with one file. A Mac's launch path is the .app, which `open` starts. */
 async function openWith(program, file) {
-  if (testDir) { fs.writeFileSync(path.join(testDir, 'launched.json'), JSON.stringify([program, file])); return; }
+  if (testDir) { require('node:fs').writeFileSync(path.join(testDir, 'launched.json'), JSON.stringify([program, file])); return; }
   const [run, args] = process.platform === 'darwin' ? ['/usr/bin/open', ['-a', program, file]] : [program, [file]];
   await new Promise((resolve, reject) => {
     const child = spawn(run, args, { detached: true, stdio: 'ignore' });
