@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **Teleprompter.** Your words from a text, Markdown or Word file, large, in a window of their own or on a second screen. The page moves as you speak, waits when you stop, and goes back when you record a part again.
+- **Marks on the page.** Mistakes marked while recording show beside the paragraph you were reading, and choosing a chapter brings up its heading.
 
 ## [1.7.0] - 2026-12-23
 

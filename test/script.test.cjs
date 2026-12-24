@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const zlib = require('node:zlib');
 const script = require('../src/core/script');
-const { createFollower } = require('../src/renderer/follow.js');
+const { createFollower, traced, blockAt } = require('../src/renderer/follow.js');
 
 /** A .docx with one file in it, deflated, as Word writes them. */
 function docx(xml) {
@@ -61,4 +61,14 @@ test('the page moves with the voice, waits for it, and goes back when the take d
   assert.strictEqual(hear(2.5, true), 25);
   assert.strictEqual(hear(1, false, 'play'), 10, 'listening back moves it too');
   assert.strictEqual(follower.follow({ mode: 'record', take: 2, at: 0, moving: false }, 7, 10), 7, 'a new take starts where the page is');
+});
+
+test('which paragraph was read when is noted, and a retake replaces what came after it', () => {
+  let read = [];
+  for (const [at, block] of [[0, 0], [1, 0], [2, 1], [3, 1], [4, 2]]) read = traced(read, at, block);
+  assert.deepStrictEqual(read, [[0, 0], [2, 1], [4, 2]]);
+  assert.deepStrictEqual([blockAt(read, 1), blockAt(read, 3.9), blockAt(read, 9), blockAt([], 1)], [0, 1, 2, null]);
+  read = traced(read, 2.5, 1);
+  assert.deepStrictEqual(read, [[0, 0], [2, 1]], 'what was read after 2.5 s is to be read again');
+  assert.deepStrictEqual(traced(read, 3, 3), [[0, 0], [2, 1], [3, 3]]);
 });

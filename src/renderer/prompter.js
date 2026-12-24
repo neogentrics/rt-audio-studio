@@ -13,6 +13,11 @@
   let dir = null;
   let lastAt = null;
   let place = 0;                // the scroll position, kept as a fraction of a pixel
+  let read = {};                // for each take, which paragraph was being read when
+  let reading = null;           // the take being recorded, until its reading is saved
+  let chapter = null;
+  let shownTake = null;
+  let marks = [];
 
   try {
     size = Math.min(120, Math.max(20, Number(localStorage.getItem('rtas-prompter-size')) || size));
@@ -37,11 +42,44 @@
     const got = await api.get();
     const script = got.script;
     dir = got.dir;
+    read = script?.read ?? {};
+    reading = chapter = null;
     const parts = script ? script.blocks.map((b) => Object.assign(document.createElement(b.type === 'h' ? 'h2' : 'p'), { textContent: b.text }))
       : [Object.assign(document.createElement('p'), { className: 'empty', textContent: t('prompter.empty') })];
     page.replaceChildren(...parts);
     page.scrollTop = place = 0;
     document.title = script ? script.title : t('prompter.title');
+  }
+
+  // ---- Chapters and marks ----
+
+  const blocks = () => [...page.querySelectorAll('h2, p:not(.empty)')];
+  /** The paragraph at the reading height, a third of the way down. */
+  const atReading = () => {
+    const line = page.scrollTop + page.clientHeight / 3;
+    return Math.max(0, blocks().findLastIndex((b) => b.offsetTop - page.offsetTop <= line));
+  };
+  const plainName = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+  /** The chapter chosen in the app is brought to the reading height, when the words have a heading for it. */
+  function toChapter(name) {
+    if (name === chapter) return;
+    chapter = name;
+    const wanted = plainName(name);
+    if (!wanted) return;
+    const heads = [...page.querySelectorAll('h2')];
+    const found = heads.find((h) => plainName(h.textContent) === wanted) ?? heads.find((h) => ` ${plainName(h.textContent)} `.includes(` ${wanted} `));
+    if (found) page.scrollTop = place = found.offsetTop - page.offsetTop - page.clientHeight / 3 + 8;
+  }
+
+  /** Beside each paragraph a mistake was marked in. */
+  function showMarks() {
+    const all = blocks();
+    for (const b of all) b.classList.remove('marked');
+    for (const at of marks) {
+      const block = window.blockAt(read[shownTake], at);
+      if (block !== null) all[block]?.classList.add('marked');
+    }
   }
 
   function setAuto(on) {
@@ -70,12 +108,28 @@
       lastAt = null;
       await load();
     }
+    if (message.mode !== 'record' && reading !== null) {
+      const take = reading;
+      reading = null;
+      await api.trace(take, read[take]);
+    }
+    if (message.marks) {
+      shownTake = message.take;
+      marks = message.marks;
+      showMarks();
+    }
+    toChapter(message.chapter);
+    if (message.mode === 'marks') return;
     if (message.mode === 'idle') { lastAt = null; show(''); return; }
     if (message.mode === 'record') setAuto(false);
     const passed = lastAt !== null && message.at > lastAt ? Math.min(1, message.at - lastAt) : 0;
     lastAt = message.at;
     const next = follower.follow(message, place, pixelsASecond() * passed);
     if (next !== place) { place = next; page.scrollTo({ top: next }); }
+    if (message.mode === 'record') {
+      reading = message.take;
+      read[reading] = window.traced(read[reading] ?? [], message.at, atReading());
+    }
     show(message.mode === 'play' ? t('prompter.playing') : t(message.moving ? 'prompter.following' : 'prompter.waiting'));
   };
 

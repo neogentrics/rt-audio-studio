@@ -43,6 +43,24 @@
     };
   }
 
-  if (typeof window === 'undefined') module.exports = { createFollower };
-  else window.createFollower = createFollower;
+  /** The trace with a new report in it: a paragraph is noted when it changes, and going back drops what came after. */
+  function traced(samples, at, block) {
+    const kept = samples.filter(([t]) => t < at - BACK_S / 2);
+    const before = samples.filter(([t]) => t <= at);
+    if (kept.length < samples.length && before.length < samples.length) return kept.at(-1)?.[1] === block ? kept : [...kept, [at, block]];
+    return samples.at(-1)?.[1] === block ? samples : [...samples, [at, block]];
+  }
+
+  /** The paragraph being read at a moment, or null when the take's reading isn't known that far. */
+  function blockAt(samples, at) {
+    let found = null;
+    for (const [t, block] of samples ?? []) {
+      if (t > at) break;
+      found = block;
+    }
+    return found ?? samples?.[0]?.[1] ?? null;
+  }
+
+  if (typeof window === 'undefined') module.exports = { createFollower, traced, blockAt };
+  else Object.assign(window, { createFollower, traced, blockAt });
 })();

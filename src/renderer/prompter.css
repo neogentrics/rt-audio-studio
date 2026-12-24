@@ -10,6 +10,7 @@ button:focus-visible, main:focus-visible { outline: 3px solid #ffd54a; outline-o
 /* Room above the first words and below the last, so any line can be brought to the reading height. */
 #page::before { content: ''; display: block; height: 30vh; }
 #page::after { content: ''; display: block; height: 65vh; }
+#page .marked { border-left: 6px solid #ff8a65; margin-left: -20px; padding-left: 14px; }
 #page h2 { font-size: 0.8em; color: #ffd54a; margin: 1.6em 0 0.4em; }
 #page p { margin: 0 0 0.8em; }
 #page .empty { color: #cfcfcf; font-size: 20px; }

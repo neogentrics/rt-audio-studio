@@ -196,7 +196,7 @@
   let told = 0;
   let heardVoice = false;
   let recordingId = null;
-  const follow = (mode, takeId, at, moving = false) => rt.follow({ mode, take: takeId, at, moving, dir: project?.dir ?? null });
+  const follow = (mode, takeId, at, moving = false, more = {}) => rt.follow({ mode, take: takeId, at, moving, dir: project?.dir ?? null, chapter: project?.chapters.find((c) => c.id === chapterId)?.name ?? null, ...more });
 
   function showLevel(piece) {
     heardVoice = followRoom.add(piece.rmsDb, performance.now()) !== 'rest';
@@ -924,6 +924,7 @@
     const into = ['audiobook', 'podcast'].includes(project?.purpose) && project.chapters.length > 0;
     $('recordInto').hidden = !into && !chapter;
     $('recordInto').textContent = chapter ? t('workas.into', { name: isCredits(chapter) ? t(`book.${chapter.id}`) : chapter.name }) : into ? t('workas.noInto') : '';
+    if (!recording && chapter) follow('marks', null, 0);
     const index = project?.chapters.indexOf(chapter) ?? -1;
     $('chapterTools').hidden = !chapter;
     // Chapter by chapter, a take is named for the chosen chapter: with none chosen, say so before it's recorded.
@@ -1532,6 +1533,8 @@
       b.dataset.using = r.using;
       return item(b);
     }));
+    // Marks not yet ticked, beside the words in the teleprompter.
+    follow('marks', take.id, 0, false, { marks: take.marks.filter((m) => !m.done && m.at !== null).map((m) => m.at / take.sampleRate) });
     $('todoTitle').hidden = !take.marks.length;
     $('todo').replaceChildren(...take.marks.map((m, i) => {
       const go = press2(m.at === null ? t('retake.markCut') : t('retake.markAt', { at: where(m.at) }), () => seek(m.at));

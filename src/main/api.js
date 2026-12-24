@@ -1153,6 +1153,10 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     /** Choose a file, and copy it untouched into imported/. */
     /** The teleprompter's words: the project's own copy, or null, and which project they're of. */
     scriptGet: () => ({ dir: project?.dir ?? null, script: project ? script.load(disk, project) : null }),
+    /** Where the teleprompter was through a take. Nothing of the take is changed. */
+    scriptTrace({ take, samples } = {}) {
+      if (project && project.data.takes.some((one) => one.id === take)) script.keepTrace(disk, project, take, samples);
+    },
     /** Choose a text, Markdown or Word file, and keep its words in the project. The file itself is only read. */
     async scriptPick() {
       idle();

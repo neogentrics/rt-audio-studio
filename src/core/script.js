@@ -86,18 +86,32 @@ function read(name, bytes) {
 
 const file = (project) => path.join(project.dir, 'script.json');
 
+/** Which paragraph was being read when, in one take: [seconds, paragraph] each time it changed. */
+const trace = (samples) => (Array.isArray(samples) ? samples : [])
+  .filter((s) => Array.isArray(s) && Number.isFinite(s[0]) && s[0] >= 0 && Number.isInteger(s[1]) && s[1] >= 0 && s[1] < MOST_BLOCKS)
+  .slice(0, 5000)
+  .map((s) => [Math.round(s[0] * 10) / 10, s[1]]);
+
 /** The project's words, or null when it has none or they can't be read. */
 function load(disk, project) {
   if (!disk.exists(file(project))) return null;
   try {
     const data = JSON.parse(disk.readFile(file(project)).toString('utf8'));
     if (data.format !== FORMAT || !Array.isArray(data.blocks)) return null;
-    return { title: String(data.title ?? '').slice(0, 120), blocks: tidy(data.blocks, false) };
+    const read = Object.fromEntries(Object.entries(data.read ?? {}).slice(-500).map(([take, samples]) => [take, trace(samples)]));
+    return { title: String(data.title ?? '').slice(0, 120), blocks: tidy(data.blocks, false), read };
   } catch { return null; }
+}
+
+/** Keep where the reading was, through one take, so its marks can be shown beside the words. */
+function keepTrace(disk, project, take, samples) {
+  const script = load(disk, project);
+  if (!script) return;
+  save(disk, project, { ...script, read: { ...script.read, [take]: trace(samples) } });
 }
 
 function save(disk, project, script) {
   disk.writeFileAtomic(file(project), `${JSON.stringify({ format: FORMAT, ...script }, null, 2)}\n`);
 }
 
-module.exports = { read, load, save, EXTENSIONS };
+module.exports = { read, load, save, keepTrace, EXTENSIONS };

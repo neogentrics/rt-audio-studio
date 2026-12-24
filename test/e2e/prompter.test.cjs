@@ -58,12 +58,18 @@ test('the teleprompter opens, reads a file, and follows a recording', { timeout:
   await app.until(`!document.getElementById('record').disabled`, 'ready');
   await run(`document.getElementById('record').click(); true`);
   await until(`document.getElementById('page').scrollTop > 100`, 'the page moving with the voice');
+  await run(`document.getElementById('markMistake').click(); true`);
   assert.match(await there(`document.getElementById('state').textContent`), /Following/);
   await run(`document.getElementById('record').click(); true`);
   await app.until(`document.getElementById('whileRecording').hidden && !document.getElementById('record').disabled`, 'stopped', 60);
   const after = await top();
   await wait(800);
   assert.strictEqual(await top(), after, 'the page stays where the reading got to');
+
+  // The mistake marked while reading is shown beside its paragraph.
+  await until(`document.querySelectorAll('#page .marked').length === 1`, 'the mark beside the words');
+  await wait(300);
+  assert.strictEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(dialogs, 'Test.rtaudio', 'script.json'), 'utf8')).read).length, 1, 'where the reading was is kept');
 
   // Mirrored and larger, and kept in the project for next time.
   await there(`document.getElementById('mirror').click(); document.getElementById('bigger').click(); true`);
