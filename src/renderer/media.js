@@ -157,8 +157,8 @@
     }
   }
 
-  async function importAudio(onStage, chapter, sound) {
-    const picked = await window.rt.importPick(sound ? { sound } : {});
+  async function importAudio(onStage, chapter, sound, guestOf) {
+    const picked = await window.rt.importPick({ ...(sound ? { sound } : {}), ...(guestOf ? { guestOf } : {}) });
     if (!picked) return null;
     onStage(picked.name);
     try {

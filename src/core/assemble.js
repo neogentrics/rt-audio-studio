@@ -3,7 +3,7 @@
 // effects, read like one take. For a chapter file, room tone goes at each end as ordinary room-tone pieces of the first
 // and last takes, so it goes through the same effects as the speech beside it.
 const { EditedReader } = require('./edits');
-const { TakeReader } = require('./take-reader');
+const { sourceReader } = require('./guests');
 const { ProcessedReader, solveGain } = require('./effects');
 const { exportName } = require('./file-names');
 
@@ -95,7 +95,7 @@ async function sectionReader(disk, project, book, sectionId, { head = 0, tail = 
       }
       const sources = new Map();
       try {
-        for (const id of ids) sources.set(id, new TakeReader(disk, project.partPaths(project.take(id))));
+        for (const id of ids) sources.set(id, sourceReader(disk, project, project.take(id)));
         const edited = new EditedReader({ state: wanted, source: take.id, sources });
         if (parts.length && !matches(parts[0], edited)) throw new Error('The recordings in one chapter need the same sample rate and channels');
         parts.push(new ProcessedReader(edited, wanted.effects, (await solve(edited)).gainDb));

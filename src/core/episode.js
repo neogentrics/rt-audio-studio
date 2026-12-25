@@ -9,6 +9,7 @@ const { ProcessedReader, solveGain } = require('./effects');
 const music = require('./music');
 const bumpers = require('./bumpers');
 const bed = require('./bed');
+const { stamp } = require('./guests');
 
 /**
  * The levels offered. Apple Podcasts asks for about -16 LUFS, give or take 1, with peaks no higher than -1 dB, and says
@@ -223,7 +224,9 @@ function signature(disk, project, book, { music: under = null, lengths = null, b
       const data = JSON.parse(disk.readFile(file).toString('utf8'));
       edits = (data.history ?? []).slice(0, data.applied);
     }
-    return [id, take.id, edits];
+    // Only a recording with a guest on it has that in its mark, so the marks of the others stay as they were.
+    const together = stamp(project, take);
+    return together ? [id, take.id, edits, together] : [id, take.id, edits];
   };
   const heard = (b) => sectionsOf(b).filter((s) => s.kind !== 'gap').flatMap((s) => (s.clip ? [s.clip] : b.section(s.id).clips.map((k) => k.id))).map(mark);
   // Only an episode with background music has it in its mark, so the marks of the others stay as they were. The same

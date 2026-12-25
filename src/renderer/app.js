@@ -659,6 +659,7 @@
     $('listen').hidden = true;
     $('editPanel').hidden = true;
     $('reviewPanel').hidden = true;
+    $('guestsPanel').hidden = true;
     $('fxPanel').hidden = true;
     clearReadings();
     $('exportPanel').hidden = true;
@@ -683,6 +684,8 @@
     $('listen').hidden = false;
     $('editPanel').hidden = false;
     $('reviewPanel').hidden = false;
+    $('guestsPanel').hidden = false;
+    $('guestState').textContent = '';
     $('fxPanel').hidden = false;
     $('recipeState').textContent = '';
     await loadRecipes();
@@ -892,8 +895,10 @@
       const li = document.createElement('li');
       const back = press2(t('project.putBack'), () => {
         if (recording || changing || busy) return;
-        rt.takeRestore({ id: one.id }).then((state) => {
+        rt.takeRestore({ id: one.id }).then(async (state) => {
           showProject(state);
+          // A guest put back on the recording that's open is heard at once.
+          if (take && one.guestOf === take.takeId) await selectTake(take.id);
           say(t('project.wasRestored', { name: one.name }));
           actionOf(one.id, 'keep')?.focus();
         }).catch(fail);
@@ -1309,8 +1314,84 @@
     $('editCount').textContent = t('edit.count', { n: take.undo, cuts: take.cuts.length });
     Object.assign($('editCount').dataset, { edits: String(take.undo), frames: String(take.frames), recorded: String(take.recordedFrames) });
     showReview();
+    showGuests();
     showEffects();
     showStarts();
+  }
+
+  // ---- Guests (v1.10) ----
+
+  /** Who else is on the open recording. The rows are made again after every change, and the keyboard is put back. */
+  function showGuests() {
+    const list = $('guestList');
+    const had = list.contains(document.activeElement) ? document.activeElement.id : null;
+    list.replaceChildren(...take.guests.map((g, i) => {
+      const li = document.createElement('li');
+      const field = (kind, words, input) => {
+        input.id = `guest-${kind}-${i}`;
+        input.setAttribute('aria-label', t(`guests.${kind}Of`, { name: g.name }));
+        const label = document.createElement('label');
+        label.append(Object.assign(document.createElement('span'), { textContent: words }), ' ', input);
+        return label;
+      };
+      const set = (what) => change(() => rt.guestSet(take.id, g.id, what));
+      const number = (value, step, give) => {
+        const input = Object.assign(document.createElement('input'), { type: 'number', step, value });
+        input.addEventListener('change', () => {
+          if (input.value === '' || !Number.isFinite(Number(input.value))) { input.value = value; return; }
+          give(Number(input.value));
+        });
+        return input;
+      };
+      const button = (kind, words, run) => {
+        const b = press2(words, run);
+        b.id = `guest-${kind}-${i}`;
+        b.setAttribute('aria-label', t(`guests.${kind}Of`, { name: g.name }));
+        return b;
+      };
+      const mute = Object.assign(document.createElement('input'), { type: 'checkbox', checked: g.mute });
+      mute.addEventListener('change', () => set({ mute: mute.checked }));
+      li.append(
+        Object.assign(document.createElement('strong'), { textContent: g.name }),
+        field('start', t('guests.start'), number(Number(g.seconds.toFixed(2)), '0.05', (seconds) => set({ seconds }))),
+        button('here', t('guests.here'), () => set({ here: player.at })),
+        field('level', t('guests.level'), number(g.gainDb, '1', (gainDb) => set({ gainDb }))),
+        field('mute', t('guests.mute'), mute),
+        button('remove', t('guests.remove'), () => removeGuest(g)),
+      );
+      return li;
+    }));
+    if (had) $(had)?.focus();
+  }
+
+  async function removeGuest(g) {
+    await change(() => rt.guestRemove(take.id, g.id));
+    if (take && !take.guests.some((one) => one.id === g.id)) {
+      showProject(await rt.state());
+      $('guestState').textContent = t('guests.removed', { name: g.name });
+      $('addGuest').focus();
+    }
+  }
+
+  async function addGuest() {
+    if (!take || busy || recording || editing) return;
+    const host = take.id;
+    let name = '';
+    player.pause();
+    setBusy(true);
+    try {
+      // The guest goes by the file's name without its ending, here as in the list.
+      const r = await window.media.importAudio((picked) => { name = picked.replace(/\.[^.]+$/, ''); $('guestState').textContent = t('guests.bringing', { name }); }, null, null, host);
+      if (r) {
+        showProject(r);
+        await selectTake(host);
+        $('guestState').textContent = t('guests.added', { name });
+      }
+    } catch (err) {
+      $('guestState').textContent = t('project.importFailed', { why: reason(err) });
+    } finally {
+      setBusy(false);
+    }
   }
 
   // ---- Effects ----
@@ -2614,6 +2695,7 @@
   $('roomRecord').addEventListener('click', recordRoom);
   $('backSentence').addEventListener('click', () => backSentence().catch(fail));
   $('retake').addEventListener('click', () => startRetake().catch(fail));
+  $('addGuest').addEventListener('click', () => addGuest().catch(fail));
   $('fillRoom').addEventListener('click', fillRoom);
   $('useRoom').addEventListener('click', useRoom);
   $('findPauses').addEventListener('click', findPauses);

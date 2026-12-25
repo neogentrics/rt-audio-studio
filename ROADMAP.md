@@ -46,7 +46,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.7](#v17--tabs-a-quiet-room-and-a-calmer-record-screen) | Tabs, a quiet room and a calmer record screen | Released, 1.7.0 |
 | [v1.8](#v18--the-page) | The page | Released, 1.8.0 |
 | [v1.9](#v19--more-on-the-page) | More on the page | Released |
-| [v1.10](#v110--more-than-one-voice) | More than one voice | Planned |
+| [v1.10](#v110--more-than-one-voice) | More than one voice | 🚧 Under way: 1.10.0 (guests' files) released |
 | [v1.11](#v111--local-transcripts) | Local transcripts | Planned |
 | [v1.12](#v112--check-it-against-the-book) | Check it against the book | Planned |
 | [v1.13](#v113--edit-by-the-words) | Edit by the words | Planned |
@@ -236,16 +236,16 @@ Only sounds we have the right to share go in the library: our own, or CC0, or CC
 
 ## v1.10 — More than one voice
 
-🙋 Guests, in the room or sent in by file.
+🙋 Guests, in the room or sent in by file. Released in small steps: **1.10.0** brings in guests' files. Next, lining them up by itself (1.10.1), then a cast list for full-cast books (#66). Several microphones needs real gear to try, so it comes when it can be tried.
 
 | Feature | Size | Details |
 |---|:-:|---|
 | 🙋 Several microphones | L | Owner, 21 December 2026: sound from another app, such as a Discord call, should arrive as its own track and not be mixed into the microphone. How that is captured differs by computer and is untried. Record two or more people on one computer, each on their own track. How many depends on what step zero finds. **Asked for again by the owner, 18 December 2026; plan, not started.** Each input device (several microphones, capture devices) is assigned to its own track and all record at once. **What the app has today:** one input at a time, made into one take. Version 1.5.2 (in testing, not released) adds choosing which input of an interface a mono take comes from, but it is still one take on one track, so this row is not built. |
 | 🙋 Voices onto their own tracks | L | Owner, 18 December 2026. **Plan and research, not started, and not promised.** When a second voice or sound shows up in a recording, it goes onto a separate track by itself, so two people never overlap on one track (overlap makes a recording that has to be redone). **With separate microphones this is simple:** each microphone is already its own track, and the app can warn the moment a second one picks up a voice. **Separating overlapping voices from one microphone is hard:** it needs a source-separation or speaker model. Before anything is promised the research must report what is realistic for quality, speed on an ordinary computer, and the licence of every model and library: permissive licences only (MIT, BSD, Apache and the like), never GPL or AGPL, and any model with its own terms goes to the owner. The likely first step is a warning and a split suggestion, with the separation itself only if the research says it is good enough. |
-| 🙋 Guests' files | M | Bring in the file a remote guest recorded on their side. |
+| 🙋 Guests' files ✅ | M | Bring in the file a remote guest recorded on their side. **Built, in 1.10.0:** up to eight on a recording, each starting where you set it. |
 | Line up the tracks | M | Finds where the tracks match and lines them up, even if one clock ran a little fast. |
-| A guest's guide | S | A short page to send a guest: how to record their side and what to send back. |
-| Track levels | M | Level, cleanup and mute for each person, so a quiet guest matches you. |
+| A guest's guide ✅ | S | A short page to send a guest: how to record their side and what to send back. **Built, in 1.10.0:** in the help, under Guests. |
+| Track levels | M | Level, cleanup and mute for each person, so a quiet guest matches you. **Level and mute are in 1.10.0;** cleanup for each person on their own is still to come. |
 
 **Test:** two recordings of the same talk, started at different times on different computers, line up within a few milliseconds and stay there for an hour.
 
