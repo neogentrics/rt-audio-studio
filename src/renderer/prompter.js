@@ -109,6 +109,14 @@
     page.scrollTo({ top: place, behavior: still.matches ? 'auto' : 'smooth' });
   }
 
+  // A window made another size keeps the lit paragraph at the reading height.
+  addEventListener('resize', () => {
+    const lit = blocks().findIndex((b) => b.classList.contains('now'));
+    if (lit < 0) return;
+    unmark();
+    bring(lit);
+  });
+
   /** While an estimate is followed, the person can say where the reading really is. */
   function fix(on) {
     fixing = on?.samples.length || on?.pinned ? on : null;

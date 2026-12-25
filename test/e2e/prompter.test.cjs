@@ -234,6 +234,14 @@ test('a recording brought in is followed on the page by estimate, and can be cor
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'prompter-estimate.png'), Buffer.from(shot.result?.data ?? shot.data, 'base64'));
   }
+  // Made small, the window keeps the lit paragraph in view.
+  await send('Emulation.setDeviceMetricsOverride', { width: 480, height: 320, deviceScaleFactor: 1, mobile: false });
+  await until(`(() => { const p = document.getElementById('page'); const lit = p.querySelector('.now').getBoundingClientRect(); const seen = p.getBoundingClientRect(); return lit.top >= seen.top - 2 && lit.top < seen.bottom; })()`, 'the lit paragraph in view');
+  if (process.env.RTAS_SHOTS) {
+    const small = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'est-small.png'), Buffer.from(small.result?.data ?? small.data, 'base64'));
+  }
+  await send('Emulation.clearDeviceMetricsOverride');
   await there(`document.getElementById('forget').click(); true`);
   await until(`document.getElementById('forget').hidden`, 'estimated again');
   assert.deepStrictEqual(kept(), {});
