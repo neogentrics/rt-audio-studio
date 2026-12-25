@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### In short
 
 - **Two versions of an episode:** your music, and copyright-free music, for places that might claim yours.
-- Each music spot can hold a copyright-free pick, and one press of **Export** can make both files.
+- **A copyright-free pick** can go in each music spot, and one press of **Export** can make both files.
 
 ### Added
 
