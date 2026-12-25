@@ -95,6 +95,12 @@ const trace = (samples) => (Array.isArray(samples) ? samples : [])
   .slice(0, 5000)
   .map((s) => [Math.round(s[0] * 10) / 10, s[1]]);
 
+/** The person's corrections to where an estimated reading is: each a place in a recording, and the paragraph read there. */
+const pinned = (list) => (Array.isArray(list) ? list : [])
+  .filter((p) => typeof p?.src === 'string' && Number.isInteger(p.frame) && p.frame >= 0 && Number.isInteger(p.block) && p.block >= 0 && p.block < MOST_BLOCKS)
+  .slice(0, 500)
+  .map(({ src, frame, block }) => ({ src, frame, block }));
+
 /** The project's words, or null when it has none or they can't be read. From a book file, only where it is (`source`). */
 function load(disk, project) {
   if (!disk.exists(file(project))) return null;
@@ -105,7 +111,8 @@ function load(disk, project) {
     const source = typeof data.source === 'string' && data.source ? { source: data.source } : {};
     // `from`: the text file the words were read out of, so it can be opened in RT Markdown Reader.
     const from = typeof data.from === 'string' && data.from ? { from: data.from } : {};
-    return { title: String(data.title ?? '').slice(0, 120), blocks: tidy(data.blocks, false), read, ...source, ...from };
+    const pins = Object.fromEntries(Object.entries(data.pins ?? {}).slice(-500).map(([take, list]) => [take, pinned(list)]));
+    return { title: String(data.title ?? '').slice(0, 120), blocks: tidy(data.blocks, false), read, ...(Object.keys(pins).length ? { pins } : {}), ...source, ...from };
   } catch { return null; }
 }
 
@@ -116,8 +123,18 @@ function keepTrace(disk, project, take, samples) {
   save(disk, project, { ...script, read: { ...script.read, [take]: trace(samples) } });
 }
 
+/** Keep the corrections made to one take; an empty list forgets them. */
+function keepPins(disk, project, take, list) {
+  const script = load(disk, project);
+  if (!script) return;
+  const pins = { ...script.pins };
+  if (list.length) pins[take] = pinned(list);
+  else delete pins[take];
+  save(disk, project, { ...script, pins });
+}
+
 function save(disk, project, script) {
   disk.writeFileAtomic(file(project), `${JSON.stringify({ format: FORMAT, ...script }, null, 2)}\n`);
 }
 
-module.exports = { read, load, save, keepTrace, unzip, plainBlocks, EXTENSIONS };
+module.exports = { read, load, save, keepTrace, keepPins, unzip, plainBlocks, EXTENSIONS };

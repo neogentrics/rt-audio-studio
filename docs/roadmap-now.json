@@ -1,15 +1,15 @@
 {
   "now": {
-    "title": "1.8.0 is out. 1.9, more on the page, is next.",
-    "note": "1.8.0 is released for Windows, Mac and Linux (24 December 2026): a teleprompter on a second screen, opening a book folder or RT Story Tracker’s book file, a chapter sent from a linked app, the Recon Towers apps panel, and themes you save once for every app. Themes changing together across apps waits for another app to support it. Tested by the automated tests: not tried by hand on a real Windows or Mac screen, with a real microphone, or with a real RT Story Tracker. The builds are unsigned, so your computer warns you the first time.",
+    "title": "1.9.0 is out: recordings you already have follow on the page.",
+    "note": "1.9.0 is released for Windows, Mac and Linux (25 December 2026). Tested by the automated tests and on computer speech: not tried by hand on a real Windows or Mac screen, or with a person’s narration. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {
         "title": "Waiting for you: editing like Audacity",
         "text": "Pick any of these: a retake that starts a few seconds early so you hear yourself; marking several stretches and recording them again one after another; looping and zooming to the selection; making a selection louder, quieter or silent; splitting a take into pieces you can drag."
       },
       {
-        "title": "Next: 1.9, more on the page",
-        "text": "Following a narration you already have on the page, and a check of the script for writing patterns. Planned; nothing is built yet."
+        "title": "New in 1.9: recordings you already have",
+        "text": "Bring in a narration and the teleprompter follows it by estimate; click a paragraph as it begins to put it right. The check of the script for writing patterns waits for your go."
       },
       {
         "title": "Asked for, not started: recording several inputs",

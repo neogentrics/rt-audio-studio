@@ -45,7 +45,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.6](#v16--a-calmer-interface-and-store-checks) | A calmer interface, and store checks | ✅ Interface released ([1.6.0](https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.6.0)); store rows follow |
 | [v1.7](#v17--tabs-a-quiet-room-and-a-calmer-record-screen) | Tabs, a quiet room and a calmer record screen | Released, 1.7.0 |
 | [v1.8](#v18--the-page) | The page | Released, 1.8.0 |
-| [v1.9](#v19--more-on-the-page) | More on the page | Planned |
+| [v1.9](#v19--more-on-the-page) | More on the page | Released |
 | [v1.10](#v110--more-than-one-voice) | More than one voice | Planned |
 | [v1.11](#v111--local-transcripts) | Local transcripts | Planned |
 | [v1.12](#v112--check-it-against-the-book) | Check it against the book | Planned |
@@ -230,9 +230,9 @@ Only sounds we have the right to share go in the library: our own, or CC0, or CC
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Recordings you already have | M | Moved here from 1.8, 21 December 2026 (owner). Bring in a narration made before, by you or a narrator whose rights you hold, and follow it on the page as if it had been recorded here. |
+| 🙋 Recordings you already have | M | Moved here from 1.8, 21 December 2026 (owner). **Built, in 1.9.0.** Bring in a narration made before, by you or a narrator whose rights you hold, and follow it on the page. Where each paragraph is comes from its length and the pauses, with no AI, so it is an estimate that you correct by clicking a paragraph as it begins. Exact placing from the words themselves comes with transcripts (v1.11 and v1.12). Tried on made-up sound and computer speech, not yet on a person's narration. |
 | Marks on the page | M | **Already built, in 1.8.0:** marks you made while recording show beside the paragraph you were reading. |
-| 🙋 Writing patterns in the script | M | Moved here from 1.8, 21 December 2026 (owner). A check on the script text, the same one every Recon Towers app that edits text will have. It finds words and phrases repeated within a chapter, repeated sentence openings, very even sentence lengths, stock phrases and writing habits that AI tends to leave, and the person's own list of phrases never to write. It runs on your computer with no AI, and every flag says why (*used 6 times in this chapter*). Flags are marks you accept, reject or ignore, never applied for you, and an ignored one stays ignored. Each rule can be turned off. The banned-phrase list is kept once for all apps in the shared App Link folder, so a phrase added in another app is flagged here. An optional AI pass, off until you turn it on, with your own choice of service including a local model, finds what rules can't. It doesn't promise to get past AI detectors. Not scheduled: the owner has asked that no session start on it until he says go, and it follows RT Markdown Reader's v3.15, which sets the shared rules and engine. |
+| 🙋 Writing patterns in the script | M | **Not in 1.9.0: waits for the owner's go.** Moved here from 1.8, 21 December 2026 (owner). A check on the script text, the same one every Recon Towers app that edits text will have. It finds words and phrases repeated within a chapter, repeated sentence openings, very even sentence lengths, stock phrases and writing habits that AI tends to leave, and the person's own list of phrases never to write. It runs on your computer with no AI, and every flag says why (*used 6 times in this chapter*). Flags are marks you accept, reject or ignore, never applied for you, and an ignored one stays ignored. Each rule can be turned off. The banned-phrase list is kept once for all apps in the shared App Link folder, so a phrase added in another app is flagged here. An optional AI pass, off until you turn it on, with your own choice of service including a local model, finds what rules can't. It doesn't promise to get past AI detectors. Not scheduled: the owner has asked that no session start on it until he says go, and it follows RT Markdown Reader's v3.15, which sets the shared rules and engine. |
 
 ## v1.10 — More than one voice
 

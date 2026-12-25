@@ -85,8 +85,8 @@ over two hours, haven't been tried yet.*
 
 ## What's next
 
-**1.8.0** is what is released (a teleprompter, your book opened straight from its folder or book file, the Recon Towers apps panel, and everything before it). After it come
-more on the page in 1.9, then checks against each store's rules, more than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
+**1.9.0** is what is released (recordings you already have followed on the page, a teleprompter, your book opened straight from its folder or book file, the Recon Towers apps panel, and everything before it). After it come
+checks against each store's rules, more than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).
 

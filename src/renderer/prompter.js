@@ -18,6 +18,9 @@
   let chapter = null;
   let shownTake = null;
   let marks = [];
+  let guess = null;             // where a take that was never followed is estimated to be: { take, chapter, samples, pinned }
+  let fixing = null;            // the estimate being followed now, which the person can correct
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   try {
     size = Math.min(120, Math.max(20, Number(localStorage.getItem('rtas-prompter-size')) || size));
@@ -45,7 +48,8 @@
     const script = got.script;
     dir = got.dir;
     read = script?.read ?? {};
-    reading = chapter = null;
+    reading = chapter = guess = null;
+    fix(null);
     clearTimeout(relock);
     if (script?.until) relock = setTimeout(() => load().catch((err) => console.error(err.message)), Math.max(0, script.until - Date.now()) + 100);
     $('unlock').hidden = !script?.locked;
@@ -82,12 +86,87 @@
     if (found) page.scrollTop = place = found.offsetTop - page.offsetTop - page.clientHeight / 3 + 8;
   }
 
+  // ---- A take that was never followed: one brought in, or recorded without the words open ----
+
+  const followed = (take) => Boolean(read[take]?.length);
+  const words = () => blocks().map((b) => ({ type: b.tagName === 'H2' ? 'h' : 'p', text: b.textContent }));
+  async function ask(take, more = {}) {
+    const name = chapter;
+    guess = { take, chapter: name, ...await api.guess({ take, chapter: name, blocks: words(), ...more }) };
+  }
+
+  function unmark() {
+    for (const b of page.querySelectorAll('.now')) b.classList.remove('now');
+  }
+
+  /** The paragraph is lit and brought to the reading height. */
+  function bring(block) {
+    const found = blocks()[block];
+    if (!found || found.classList.contains('now')) return;
+    unmark();
+    found.classList.add('now');
+    place = found.offsetTop - page.offsetTop - page.clientHeight / 3 + 8;
+    page.scrollTo({ top: place, behavior: still.matches ? 'auto' : 'smooth' });
+  }
+
+  // A window made another size keeps the lit paragraph at the reading height.
+  addEventListener('resize', () => {
+    const lit = blocks().findIndex((b) => b.classList.contains('now'));
+    if (lit < 0) return;
+    unmark();
+    bring(lit);
+  });
+
+  /** While an estimate is followed, the person can say where the reading really is. */
+  function fix(on) {
+    fixing = on?.samples.length || on?.pinned ? on : null;
+    page.classList.toggle('fixable', Boolean(on));
+    $('nextNow').hidden = !fixing?.samples.length;
+    $('forget').hidden = !fixing?.pinned;
+  }
+
+  async function placed({ take, at }) {
+    if (followed(take)) {
+      fix(null);
+      bring(window.blockAt(read[take], at));
+      show(t('prompter.playing'));
+      return;
+    }
+    // A locked book, or no words yet: there is no page to place it on.
+    if (page.hidden || !blocks().length) { fix(null); show(''); return; }
+    if (guess?.take !== take || guess.chapter !== chapter) {
+      // Kept even when it fails, so that a take that can't be read isn't tried again at every report.
+      const name = chapter;
+      try { await ask(take); } catch (err) { guess = { take, chapter: name, samples: [], pinned: 0 }; said(err); return; }
+    }
+    fix(guess);
+    if (!guess.samples.length) { show(t('prompter.noEstimate')); return; }
+    bring(window.blockAt(guess.samples, at));
+    show(t(guess.pinned ? 'prompter.corrected' : 'prompter.estimated'));
+  }
+
+  /** The person says which paragraph is being read now. */
+  function correct(block) {
+    if (!page.classList.contains('fixable') || lastAt === null || block < 0 || !blocks()[block]) return;
+    const at = lastAt;
+    turn = turn.then(async () => {
+      if (!guess) return;
+      await ask(guess.take, { pin: [at, block] });
+      fix(guess);
+      unmark();
+      bring(block);
+      show(t('prompter.corrected'));
+    }).catch(said);
+  }
+  const nextNow = () => correct(blocks().findIndex((b) => b.classList.contains('now')) + 1);
+
   /** Beside each paragraph a mistake was marked in. */
   function showMarks() {
     const all = blocks();
     for (const b of all) b.classList.remove('marked');
+    const samples = followed(shownTake) ? read[shownTake] : guess?.take === shownTake ? guess.samples : null;
     for (const at of marks) {
-      const block = window.blockAt(read[shownTake], at);
+      const block = window.blockAt(samples, at);
       if (block !== null) all[block]?.classList.add('marked');
     }
   }
@@ -123,19 +202,25 @@
       reading = null;
       await api.trace(take, read[take]);
     }
+    toChapter(message.chapter);
     if (message.marks) {
       shownTake = message.take;
       marks = message.marks;
+      // Sent after each change to the take, so an estimate made before it is out of date.
+      guess = null;
+      if (marks.length && !followed(shownTake) && !page.hidden && blocks().length) await ask(shownTake).catch((err) => console.error(err.message));
       showMarks();
     }
-    toChapter(message.chapter);
     if (message.mode === 'marks') return;
-    if (message.mode === 'idle') { lastAt = null; show(''); return; }
+    if (message.mode === 'idle') { lastAt = null; guess = null; fix(null); unmark(); show(''); return; }
     if (message.mode === 'record') setAuto(false);
     const passed = lastAt !== null && message.at > lastAt ? Math.min(1, message.at - lastAt) : 0;
     lastAt = message.at;
     const next = follower.follow(message, place, pixelsASecond() * passed);
     if (next !== place) { place = next; page.scrollTo({ top: next }); }
+    if (message.mode === 'play' && follower.placeAt(message.at) === null) return placed(message);
+    fix(null);
+    unmark();
     if (message.mode === 'record') {
       reading = message.take;
       read[reading] = window.traced(read[reading] ?? [], message.at, atReading());
@@ -184,12 +269,28 @@
     keep('mirror', on ? 'on' : 'off');
   });
   $('close').addEventListener('click', () => api.close());
+  page.addEventListener('click', (e) => {
+    const found = e.target.closest('h2, p:not(.empty)');
+    if (found && !String(getSelection())) correct(blocks().indexOf(found));
+  });
+  $('nextNow').addEventListener('click', nextNow);
+  $('forget').addEventListener('click', () => {
+    turn = turn.then(async () => {
+      if (!guess) return;
+      await ask(guess.take, { forget: true });
+      fix(guess);
+      unmark();
+      if (lastAt !== null) bring(window.blockAt(guess.samples, lastAt));
+      show(t('prompter.estimated'));
+    }).catch(said);
+  });
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select')) return;
     if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setAuto(!auto); }
     else if (e.key === '+' || e.key === '=') resize(4);
     else if (e.key === '-') resize(-4);
     else if (e.key === 'm' || e.key === 'M') $('mirror').click();
+    else if (e.key === 'n' || e.key === 'N') nextNow();
     else if (e.key === 'Escape') api.close();
   });
 
