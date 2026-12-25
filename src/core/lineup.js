@@ -287,10 +287,11 @@ async function bySound(mine, theirs, talk, start) {
   for (const a of places) for (const b of places) if (b.t - a.t >= rate * 30) slopes.push((b.apart - a.apart) / (b.t - a.t));
   let k = slopes.length ? median(slopes) : 0;
   if (Math.abs(k) > DRIFT) return null;
-  // Under two parts in a million is under a hundredth of a second in an hour: not worth changing their sound for.
-  if (Math.abs(k) < 2e-6) k = 0;
+  // Sound takes a few thousandths of a second to cross a room, one way for each voice, so a difference that small
+  // over the whole file says nothing about their clock.
+  if (!slopes.length || Math.abs(k) * (places.at(-1).t - places[0].t) < rate * 0.012) k = 0;
   const c = median(places.map((p) => p.apart - k * p.t));
-  const good = places.filter((p) => Math.abs(p.apart - k * p.t - c) <= rate * 0.006);
+  const good = places.filter((p) => Math.abs(p.apart - k * p.t - c) <= rate * 0.012);
   if (good.length < 2 || good.length * 2 < places.length) return null;
   return { how: 'sound', at: Math.round(c / (1 - k)), rate: 1 - k, places: good.length };
 }
