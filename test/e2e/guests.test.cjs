@@ -59,7 +59,7 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
   await app.until(`!document.getElementById('guestsPanel').hidden`, 'the guests panel');
   await click('#addGuest');
   await app.until(`document.querySelectorAll('#guestList li').length === 1 && !document.getElementById('addGuest').disabled`, 'the guest');
-  assert.match(await run(`document.getElementById('guestList').textContent`), /sam/);
+  assert.strictEqual(await run(`document.getElementById('guest-name-0').value`), 'sam');
   // A steady tone says nothing about where it belongs: it is looked for, not found, and left at the start.
   await app.until(`document.getElementById('guestState').textContent.includes('couldn’t tell') && !document.body.dataset.editing`, 'the search');
   assert.strictEqual(saved()[0].guests[0].at, 0);
