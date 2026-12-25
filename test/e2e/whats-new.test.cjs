@@ -64,7 +64,7 @@ test('What’s new: once after an update, never on a first run, and from About i
     await app.press('Enter');
     await app.until(`document.getElementById('whatsNewNotes').dataset.view === 'all'`, 'every change');
     assert.strictEqual(await app.evaluate(`document.getElementById('whatsNewMore').getAttribute('aria-expanded')`), 'true');
-    assert.ok(await app.evaluate(`document.querySelectorAll('#whatsNewNotes .wn-full li').length > 10 && [...document.querySelectorAll('#whatsNewNotes .wn-full:not(.wn-always)')].every((e) => getComputedStyle(e).display !== 'none')`), 'the full notes show');
+    assert.ok(await app.evaluate(`[...document.querySelectorAll('#whatsNewNotes .wn-version')].every((v) => v.querySelector('.wn-full li')) && [...document.querySelectorAll('#whatsNewNotes .wn-full:not(.wn-always)')].every((e) => getComputedStyle(e).display !== 'none')`), 'the full notes show');
     await app.namesAll('What’s new, every change');
   });
 

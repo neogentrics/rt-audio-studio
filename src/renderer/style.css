@@ -158,7 +158,9 @@ code { font-family: var(--font-mono); background: var(--inline-code-bg); color: 
 #todo li.done button { text-decoration: line-through; }
 #guestList { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
 #guestList li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-#guestList li strong { flex: 1 0 100%; overflow-wrap: anywhere; }
+#guestList li > :first-child { flex: 1 0 100%; }
+#guestList input[type="text"] { width: min(16em, 70vw); }
+#guestList li + li { border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding-top: 8px; }
 #guestList input[type="number"] { width: 7em; }
 
 #fxList { display: grid; gap: 6px; }

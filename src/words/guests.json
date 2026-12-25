@@ -20,5 +20,18 @@
  "bySound": ["{name} was lined up by the sound you share.","{name} se alineó por el sonido que compartís.","{name} a été calé sur le son que vous avez en commun.","{name} wurde nach dem gemeinsamen Ton ausgerichtet."],
  "bySoundDrift": ["{name} was lined up by the sound you share. Their recorder ran at a slightly different speed, and that’s allowed for.","{name} se alineó por el sonido que compartís. Su grabadora iba a una velocidad algo distinta, y se ha tenido en cuenta.","{name} a été calé sur le son que vous avez en commun. Son enregistreur allait à une vitesse un peu différente, et c’est corrigé.","{name} wurde nach dem gemeinsamen Ton ausgerichtet. Das andere Aufnahmegerät lief etwas anders schnell; das ist ausgeglichen."],
  "byTurns": ["{name} was lined up by who speaks when. That’s close, not exact: listen, and change where they start if needed.","{name} se alineó por quién habla y cuándo. Es aproximado, no exacto: escucha y cambia dónde empieza si hace falta.","{name} a été calé selon qui parle quand. C’est approchant, pas exact : écoutez et changez le départ si besoin.","{name} wurde danach ausgerichtet, wer wann spricht. Das ist ungefähr, nicht genau: Hör rein und ändere bei Bedarf den Beginn."],
- "unsure": ["The app couldn’t tell where {name} belongs, so they’re left where they are.","La aplicación no ha podido saber dónde va {name}, así que se queda donde está.","L’application n’a pas pu trouver la place de {name}, qui reste donc où il est.","Die App konnte nicht erkennen, wohin {name} gehört, und lässt alles, wie es ist."]
+ "unsure": ["The app couldn’t tell where {name} belongs, so they’re left where they are.","La aplicación no ha podido saber dónde va {name}, así que se queda donde está.","L’application n’a pas pu trouver la place de {name}, qui reste donc où il est.","Die App konnte nicht erkennen, wohin {name} gehört, und lässt alles, wie es ist."],
+ "name": ["Name","Nombre","Nom","Name"],
+ "nameOf": ["Name of {name}","Nombre de {name}","Nom de {name}","Name von {name}"],
+ "match": ["Match my level","Igualar a mi nivel","Caler sur mon niveau","An meinen Pegel anpassen"],
+ "matchOf": ["Make {name} as loud as me","Poner {name} tan alto como yo","Mettre {name} à mon niveau","{name} so laut wie mich machen"],
+ "noise": ["Reduce noise","Reducir ruido","Réduire le bruit","Rauschen mindern"],
+ "noiseOf": ["Reduce the noise on {name}","Reducir el ruido de {name}","Réduire le bruit de {name}","Rauschen bei {name} mindern"],
+ "even": ["Even out","Igualar volumen","Niveler","Ausgleichen"],
+ "evenOf": ["Even out the voice of {name}","Igualar la voz de {name}","Niveler la voix de {name}","Die Stimme von {name} ausgleichen"],
+ "hum": ["Remove hum","Quitar zumbido","Retirer le ronflement","Brummen entfernen"],
+ "humOf": ["Remove mains hum from {name}","Quitar el zumbido de red de {name}","Retirer le ronflement secteur de {name}","Netzbrummen bei {name} entfernen"],
+ "humOff": ["Off","No","Non","Aus"],
+ "matched": ["{name} is now about as loud as you.","{name} suena ahora más o menos igual de alto que tú.","{name} est maintenant à peu près à votre niveau.","{name} ist jetzt etwa so laut wie du."],
+ "noMatch": ["The app couldn’t pick the talking out of the quiet, so the level is left as it is.","La aplicación no ha podido distinguir la voz del silencio, así que el nivel no cambia.","L’application n’a pas pu distinguer la parole du silence : le niveau ne change pas.","Die App konnte Sprache nicht von Stille unterscheiden und lässt den Pegel, wie er ist."]
 }

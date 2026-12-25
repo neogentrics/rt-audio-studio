@@ -23,7 +23,7 @@ const { MARKER_NAME } = require('./core/book-folder/marker');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
 const guests = require('../core/guests');
-const { lineUp } = require('../core/lineup');
+const { lineUp, speechDb, quietest } = require('../core/lineup');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
 const { tagFile, MAX_CHAPTERS: MAX_MP3_CHAPTERS } = require('../core/tags');
 const { readCover } = require('../core/cover');
@@ -468,7 +468,29 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   /** Who is on the recording that's open, for the window. */
   function guestList() {
     const take = project.take(playing.takeId);
-    return (take.guests ?? []).map((g) => ({ id: g.take, name: g.name, seconds: g.at / take.sampleRate, gainDb: g.gainDb, mute: g.mute }));
+    return (take.guests ?? []).map((g) => ({
+      id: g.take, name: g.name, seconds: g.at / take.sampleRate, gainDb: g.gainDb, mute: g.mute,
+      noise: g.clean?.noise !== undefined, hum: g.clean?.hum ?? 0, even: !!g.clean?.even,
+    }));
+  }
+
+  /** Listen to your recording and a guest's, each by itself, as they were recorded. */
+  async function withGuest(p, take, guestId, work) {
+    const open = project;
+    if (!take.guests?.some((g) => g.take === guestId)) throw new Error('No such guest');
+    const mine = new TakeReader(disk, project.partPaths(take));
+    let theirs = null;
+    let result;
+    try {
+      theirs = new TakeReader(disk, project.partPaths(project.take(guestId)));
+      result = await work(mine, theirs);
+    } finally {
+      mine.close();
+      theirs?.close();
+    }
+    // It takes a while, and the recording may have been closed or changed for another meanwhile.
+    if (playing !== p || project !== open) throw new Error('No such take');
+    return result;
   }
 
   /** A guest changed: what's open is read again, with the waveform drawn again. */
@@ -853,7 +875,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     },
 
     /** Where a guest starts, their level or mute. `here` is a place on the timeline for them to start at. */
-    async guestSet(id, guestId, { seconds, here, gainDb, mute } = {}) {
+    async guestSet(id, guestId, { seconds, here, gainDb, mute, name, noise, hum, even } = {}) {
       idle();
       const p = current(id);
       const take = project.take(p.takeId);
@@ -863,30 +885,29 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         if (place.src !== take.id) throw new Error('Choose a place in this recording, not in a retake or added room tone');
         at = place.frame;
       }
-      guests.set(project, take, guestId, { at, gainDb, mute });
+      let quiet = noise === undefined ? undefined : null;
+      if (noise) quiet = await withGuest(p, take, guestId, (mine, theirs) => quietest(theirs, guests.ROOM_SECONDS));
+      guests.set(project, take, guestId, { at, gainDb, mute, name, noise: quiet, hum, even });
       return reopen(id);
+    },
+
+    /** Set a guest's level so they're as loud as you are while each of you talks. */
+    async guestMatch(id, guestId) {
+      idle();
+      const p = current(id);
+      const take = project.take(p.takeId);
+      const levels = await withGuest(p, take, guestId, async (mine, theirs) => [await speechDb(mine), await speechDb(theirs)]);
+      if (levels.some((v) => v === null)) return { matched: false, ...takeInfo() };
+      guests.set(project, take, guestId, { gainDb: Math.round((levels[0] - levels[1]) * 2) / 2 });
+      return { matched: true, ...(await reopen(id)) };
     },
 
     /** Find where a guest belongs and put them there. When that isn't clear they stay where they are. */
     async guestLineUp(id, guestId) {
       idle();
       const p = current(id);
-      const project_ = project;
       const take = project.take(p.takeId);
-      const guest = take.guests?.find((g) => g.take === guestId);
-      if (!guest) throw new Error('No such guest');
-      const mine = new TakeReader(disk, project.partPaths(take));
-      let theirs = null;
-      let found;
-      try {
-        theirs = new TakeReader(disk, project.partPaths(project.take(guestId)));
-        found = await lineUp(mine, theirs);
-      } finally {
-        mine.close();
-        theirs?.close();
-      }
-      // The search takes a while, and the recording may have been closed or changed for another meanwhile.
-      if (playing !== p || project !== project_) throw new Error('No such take');
+      const found = await withGuest(p, take, guestId, lineUp);
       if (!found.how) return { lined: null, ...takeInfo() };
       guests.set(project, take, guestId, { rate: found.rate, at: found.at });
       return { lined: found.how, drifted: found.rate !== 1, ...(await reopen(id)) };

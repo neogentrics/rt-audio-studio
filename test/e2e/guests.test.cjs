@@ -59,7 +59,7 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
   await app.until(`!document.getElementById('guestsPanel').hidden`, 'the guests panel');
   await click('#addGuest');
   await app.until(`document.querySelectorAll('#guestList li').length === 1 && !document.getElementById('addGuest').disabled`, 'the guest');
-  assert.match(await run(`document.getElementById('guestList').textContent`), /sam/);
+  assert.strictEqual(await run(`document.getElementById('guest-name-0').value`), 'sam');
   // A steady tone says nothing about where it belongs: it is looked for, not found, and left at the start.
   await app.until(`document.getElementById('guestState').textContent.includes('couldn’t tell') && !document.body.dataset.editing`, 'the search');
   assert.strictEqual(saved()[0].guests[0].at, 0);
@@ -98,6 +98,31 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
   await idle();
   assert.ok(await loudest(2.7) > alone + 0.05, 'heard again');
 
+  await click('#tab-edit');
+  await enter('guest-name-0', 'The captain');
+  await idle();
+  await click('#guest-noise-0');
+  await idle();
+  await click('#guest-even-0');
+  await idle();
+  await enter('guest-hum-0', '60');
+  await idle();
+  const own = saved()[0].guests[0];
+  assert.deepStrictEqual([own.name, typeof own.clean.noise, own.clean.even, own.clean.hum], ['The captain', 'number', true, 60]);
+  await app.namesAll('a guest with their own clean-up');
+  await click('#guest-match-0');
+  await idle();
+  await app.until(`document.getElementById('guestState').textContent.includes('The captain') || document.getElementById('guestState').textContent.includes('couldn’t pick')`, 'what matching found');
+  await enter('guest-level-0', '-6');
+  await idle();
+  await enter('guest-hum-0', '0');
+  await idle();
+  await click('#guest-noise-0');
+  await idle();
+  await click('#guest-even-0');
+  await idle();
+  assert.strictEqual(saved()[0].guests[0].clean, undefined);
+
   // A cut takes the same moment out of both, and what is exported holds the two together.
   const cut = await run(`(async () => { const s = await window.rt.state(); const id = s.project.takes[0].id; const info = await window.rt.takeOpen(id);
     const after = await window.rt.takeEdit(id, { type: 'delete', at: 0, length: Math.round(info.sampleRate / 2) });
@@ -115,10 +140,10 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
 
   await click('#tab-edit');
   await click('#guest-remove-0');
-  await app.until(`document.querySelectorAll('#guestList li').length === 0 && document.getElementById('guestState').textContent.includes('sam')`, 'taken off');
+  await app.until(`document.querySelectorAll('#guestList li').length === 0 && document.getElementById('guestState').textContent.includes('The captain')`, 'taken off');
   assert.ok(Math.abs(await loudest(2.7) - alone) < 0.01);
   await click('#tab-recordings');
-  await app.until(`document.getElementById('removedList')?.textContent.includes('sam') || document.body.textContent.includes('sam')`, 'among the deleted');
+  await app.until(`document.getElementById('removedList')?.textContent.includes('sam') || document.body.textContent.includes('The captain')`, 'among the deleted');
   await run(`window.rt.takeRestore({ id: ${JSON.stringify(guest.id)} }).then(() => true)`);
   assert.strictEqual(saved()[0].guests[0].gainDb, -6, 'back as they were');
   assert.ok(await takeId());

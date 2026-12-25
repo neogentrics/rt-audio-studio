@@ -6,8 +6,35 @@
 // reads your recording reads the two together, so a cut takes the same moment out of both.
 const { TakeReader } = require('./take-reader');
 const { Resampler } = require('./resample');
+const { ProcessedReader } = require('./effects');
 
 const LIMITS = { gainDb: [-24, 24], guests: 8 };
+const ROOM_SECONDS = 1.5;                  // of their own quiet, for noise reduction to learn from
+
+/** A guest's own clean-up as the effects that do it. */
+function effectsOf({ noise, hum, even } = {}) {
+  return {
+    ...(hum ? { hum: { mains: hum, harmonics: 8 } } : {}),
+    ...(noise !== undefined ? { noise: { amountDb: 12, src: 'quiet' } } : {}),
+    ...(even ? { compressor: { thresholdDb: -24, ratio: 3, attackMs: 10, releaseMs: 150, makeupDb: 3 } } : {}),
+  };
+}
+
+/** A guest's recording as it's mixed in: in your frames, with their clean-up. */
+function theirSound(reader, { rate = 1, clean }) {
+  const { channels, sampleRate } = reader;
+  let out = rate === 1 ? reader : {
+    channels, sampleRate, frames: Math.floor(reader.frames / rate),
+    read(start, count) { return stretched(reader, start * rate, Math.max(0, Math.min(count, this.frames - start)), rate); },
+    close: () => reader.close(),
+  };
+  if (!clean) return out;
+  if (clean.noise !== undefined) {
+    const frames = Math.min(Math.round(ROOM_SECONDS * sampleRate), reader.frames - clean.noise);
+    out.sources = new Map([['quiet', { channels, sampleRate, frames, read: (start, count) => reader.read(clean.noise + start, Math.min(count, frames - start)) }]]);
+  }
+  return new ProcessedReader(out, effectsOf(clean));
+}
 
 /** Those on a take who can be heard: muted ones and ones that have been removed aren't. */
 function heard(project, take) {
@@ -17,7 +44,7 @@ function heard(project, take) {
 /** What changes how a take sounds, as text: for anything that was worked out from its sound. '' with nobody on it. */
 const stamp = (project, take) => {
   const on = heard(project, take);
-  return on.length ? JSON.stringify(on.map((g) => [g.take, g.at, g.gainDb, ...(g.rate ? [g.rate] : [])])) : '';
+  return on.length ? JSON.stringify(on.map((g) => [g.take, g.at, g.gainDb, ...(g.rate ? [g.rate] : []), ...(g.clean ? [g.clean] : [])])) : '';
 };
 
 /**
@@ -47,7 +74,7 @@ function stretched(reader, from, count, rate) {
 class GuestMix {
   constructor(own, others) {
     this.own = own;
-    this.others = others;                    // { reader, at, gain, rate }: their frames to one of yours
+    this.others = others;                    // { reader, at, gain }, each read in your frames
     this.channels = own.channels;
     this.sampleRate = own.sampleRate;
     this.frames = own.frames;
@@ -57,11 +84,11 @@ class GuestMix {
     const out = this.own.read(start, count);
     const from = Math.max(0, Math.min(start, this.frames));
     const to = from + out.length / this.channels;
-    for (const { reader, at, gain, rate } of this.others) {
+    for (const { reader, at, gain } of this.others) {
       const a = Math.max(from, at);
-      const b = Math.min(to, at + Math.floor(reader.frames / rate));
+      const b = Math.min(to, at + reader.frames);
       if (b <= a) continue;
-      const theirs = rate === 1 ? reader.read(a - at, b - a) : stretched(reader, (a - at) * rate, b - a, rate);
+      const theirs = reader.read(a - at, b - a);
       for (let i = 0, k = (a - from) * this.channels; i < theirs.length; i++, k++) {
         out[k] = Math.max(-1, Math.min(1, out[k] + theirs[i] * gain));
       }
@@ -86,7 +113,7 @@ function sourceReader(disk, project, take) {
         reader.close();
         throw new Error('A guest’s recording doesn’t match this take');
       }
-      others.push({ reader, at: g.at, gain: 10 ** (g.gainDb / 20), rate: g.rate ?? 1 });
+      others.push({ reader: theirSound(reader, g), at: g.at, gain: 10 ** (g.gainDb / 20) });
     }
   } catch (err) {
     own.close();
@@ -109,13 +136,29 @@ function add(project, take, guest, name) {
 }
 
 /**
- * Change where a guest starts (in frames of your recording), their level or their mute. `rate` is set when lining up
- * finds their clock ran differently.
+ * Change where a guest starts (in frames of your recording), their level, mute, name or clean-up. `rate` is set when
+ * lining up finds their clock ran differently. `noise` is where their own quiet begins (frames of theirs), or null to
+ * stop reducing it; `hum` is 50, 60 or 0; `even` turns evening out on or off.
  */
-function set(project, take, guestId, { at, gainDb, mute, rate }) {
+function set(project, take, guestId, { at, gainDb, mute, rate, name, noise, hum, even }) {
   const guest = take.guests?.find((g) => g.take === guestId);
   if (!guest) throw new Error('No such guest');
   const before = { ...guest };
+  if (name !== undefined) {
+    const named = String(name).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 60);
+    if (named) guest.name = named;
+  }
+  if (noise !== undefined || hum !== undefined || even !== undefined) {
+    const clean = { ...guest.clean };
+    if (noise === null) delete clean.noise;
+    else if (noise !== undefined) clean.noise = Math.max(0, Math.round(noise));
+    if (hum === 50 || hum === 60) clean.hum = hum;
+    else if (hum !== undefined) delete clean.hum;
+    if (even) clean.even = true;
+    else if (even !== undefined) delete clean.even;
+    if (Object.keys(clean).length) guest.clean = clean;
+    else delete guest.clean;
+  }
   if (rate !== undefined) {
     if (!(Math.abs(rate - 1) <= 0.001)) throw new Error('A start is a number of seconds');
     if (rate === 1) delete guest.rate;
@@ -132,10 +175,13 @@ function set(project, take, guestId, { at, gainDb, mute, rate }) {
     guest.gainDb = Math.max(LIMITS.gainDb[0], Math.min(LIMITS.gainDb[1], gainDb));
   }
   if (mute !== undefined) guest.mute = !!mute;
+  const theirs = project.data.takes.find((t) => t.id === guestId);
+  if (theirs) theirs.name = guest.name;
   try {
     project.save();
   } catch (err) {
     delete guest.rate;
+    delete guest.clean;
     Object.assign(guest, before);
     throw err;
   }
@@ -189,4 +235,4 @@ class Converter {
   flush() { return this.resampler ? this.resampler.flush() : new Float32Array(0); }
 }
 
-module.exports = { LIMITS, heard, stamp, GuestMix, sourceReader, room, add, set, remove, restore, Converter };
+module.exports = { LIMITS, heard, stamp, GuestMix, sourceReader, ROOM_SECONDS, effectsOf, room, add, set, remove, restore, Converter };
