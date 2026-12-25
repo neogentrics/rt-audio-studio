@@ -880,6 +880,31 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     assert.deepStrictEqual([read.common.title, read.common.album, read.common.genres?.[0]], ['Episode', 'Show', 'Podcast']);
     assert.strictEqual(frames.find((f) => f.id === 'COMM').value.text, 'Two tones.');
     assert.ok(!read.common.picture?.length, 'this show has no cover to carry');
+    // Two versions (#65): a copyright-free intro in its own place, then one press for both files.
+    await app.evaluate(`window.Tabs.reveal(document.getElementById('safeIntroChoose')); true`);
+    pick('tone.flac');
+    await app.tabTo('safeIntroChoose');
+    await app.press('Enter');
+    await app.until(`document.getElementById('safeIntroState').textContent.startsWith('Copyright-free: Intro copyright-free') && !document.getElementById('safeIntroChoose').disabled`, 'the copyright-free intro');
+    assert.match(await app.evaluate(`document.getElementById('introState').textContent`), /^Intro: Intro/, 'the usual intro is still there');
+    await app.namesAll('the music with a copyright-free pick');
+    await app.evaluate(`window.Tabs.reveal(document.getElementById('episodeMusic')); document.getElementById('episodeResult').textContent = ''; document.getElementById('episodeResult').dataset.state = ''; true`);
+    fs.rmSync(path.join(dialogs, 'export.mp3'));
+    await app.tabTo('episodeMusic');
+    await app.type('b');
+    await app.until(`document.getElementById('episodeMusic').value === 'both'`, 'both versions');
+    await app.tabTo('exportEpisode');
+    await app.press('Enter');
+    await app.until(`['done', 'failed'].includes(document.getElementById('episodeResult').dataset.state) && !document.getElementById('exportEpisode').disabled`, 'both files', 120);
+    const said = await app.evaluate(`document.getElementById('episodeResult').textContent`);
+    assert.strictEqual(await app.evaluate(`document.getElementById('episodeResult').dataset.state`), 'done', said);
+    const safeFile = path.join(dialogs, 'export - copyright-free music.mp3');
+    assert.ok(fs.existsSync(path.join(dialogs, 'export.mp3')) && fs.existsSync(safeFile), said);
+    assert.ok(fs.existsSync(path.join(dialogs, 'export - copyright-free music - Show notes.txt')), 'its own show notes');
+    assert.match(said, /The copyright-free version has no music at: Outro\.$/);
+    const other = await (await import('music-metadata')).parseFile(safeFile, { duration: true });
+    assert.deepStrictEqual(other.native['ID3v2.3'].filter((f) => f.id === 'CHAP').length, 3, 'no outro chapter without outro music');
+
     // FFmpeg's ffprobe is a different reader again: the same times, with the titles.
     const probe = spawnSync('ffprobe', ['-v', 'error', '-show_chapters', '-of', 'json', mp3], { encoding: 'utf8' });
     if (probe.status === 0) {

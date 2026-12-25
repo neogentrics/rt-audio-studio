@@ -69,6 +69,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   let exporting = null;
   let importing = null;
   let audiobook = null;          // an .m4b being made
+  let lastEpisode = null;        // the episode file just chosen, for a copyright-free one to go beside it
   let batch = null;              // a book's files being exported: { folder, options, items, details }
   let checking = null;           // a folder being checked against a store: { folder, files, results, file }
   const outside = [];            // project files changed outside the app, and kept, that the window hasn't said yet
@@ -159,6 +160,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         credits: { opening: shown.get('opening') ?? null, closing: shown.get('closing') ?? null },
         breaks: shown.get('break') ?? null,
         backing: shown.get('bed') ?? null,
+        // The copyright-free pick for each music spot (#65).
+        safe: Object.fromEntries(Object.entries(episodes.SAFE).map(([spot, id]) => [spot, shown.get(id) ?? null])),
         details: book?.details ?? null,
         cover: book?.data.cover ?? null,
         audiobooks,
@@ -547,7 +550,9 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   function nameCredit(take, which) {
-    const label = { opening: 'Intro', closing: 'Outro', break: 'Break', bed: 'Background' }[which];
+    const usual = { opening: 'Intro', closing: 'Outro', break: 'Break', bed: 'Background' };
+    const spot = Object.keys(episodes.SAFE).find((id) => episodes.SAFE[id] === which);
+    const label = spot ? `${usual[spot]} copyright-free` : usual[which];
     let name = label;
     for (let n = 2; project.data.takes.some((t) => t !== take && t.name === name); n++) name = `${label} (${n})`;
     take.name = name;
@@ -555,11 +560,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   /** The show notes and chapter times for the open episode, as they will be in the finished file. */
-  function notesFor(words) {
+  function notesFor(words, heard = null) {
     const p = needProject();
     const { kind, data } = shows.kindOf(disk, p.dir);
     if (kind !== 'episode') throw new Error('Only an episode has show notes');
-    const book = Book.load(disk, p);
+    const book = heard ?? Book.load(disk, p);
     const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, data.music, data.lengths, data.bed);
     return { text: episodes.showNotes({ title: book.details.title, show: data.show, notes: data.notes, times, total, heading: String(words.chapters) }), times: episodes.chapterTimes(times, total), total };
   }
@@ -1068,34 +1073,51 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     /**
      * The whole episode as one file: intro, chapters and outro, brought to a level as a whole. The show notes are saved
      * beside it, named for it. Returns the same as exportStart, and the window carries on the same way.
+     * `version` 'safe' is the copyright-free one (#65); with `beside`, it goes next to the usual file just exported.
      */
-    async episodeExportStart({ format, sampleRate, bits, kbps, level, words }) {
+    async episodeExportStart({ format, sampleRate, bits, kbps, level, words, version, beside }) {
       idle();
       const p = needProject();
       if (shows.kindOf(disk, p.dir).kind !== 'episode') throw new Error('Only an episode is exported as one file');
       const book = Book.load(disk, p);
+      const safe = version === 'safe';
+      const heard = safe ? episodes.safeBook(book) : book;
       episodes.loudnessFor(level);
       const first = [...book.chapters, book.credits('opening'), book.credits('closing')].flatMap((c) => c.clips)[0];
       if (!first) throw new Error('The episode has no chapters yet');
       const rate = checkFormat({ format, bits, kbps }, sampleRate || book.takeOf(first.id).sampleRate);
       const details = book.details;
-      if (format === 'mp3' && episodes.sectionsOf(book).filter((s) => s.kind !== 'break' && s.kind !== 'gap').length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
-      const file = await choose('export', { name: safeName(details.title), extensions: [format], folder: p.exportsDir });
-      if (!file) return null;
-      idle();
-      checkDestination(p, file);
-      if (outsideBook(p, file) && !(await choose('outside'))) return null;
+      if (format === 'mp3' && episodes.sectionsOf(heard).filter((s) => s.kind !== 'break' && s.kind !== 'gap').length > MAX_MP3_CHAPTERS) throw new Error('An MP3 file holds from 1 to 255 chapters');
+      const title = safeName(details.title);
+      const mine = safe ? safeName(String(words.safeName)) : '';
+      let file;
+      if (safe && beside) {
+        // The second file of "both": next to the first, under a name that takes nothing's place.
+        if (lastEpisode?.dir !== p.dir) throw new Error('Export your own version first');
+        const ext = path.extname(lastEpisode.file);
+        const stem = `${lastEpisode.file.slice(0, lastEpisode.file.length - ext.length)} - ${mine}`;
+        file = `${stem}${ext}`;
+        for (let n = 2; disk.exists(file); n++) file = `${stem} (${n})${ext}`;
+        checkDestination(p, file);
+      } else {
+        file = await choose('export', { name: safe ? `${title} - ${mine}` : title, extensions: [format], folder: p.exportsDir });
+        if (!file) return null;
+        idle();
+        checkDestination(p, file);
+        if (outsideBook(p, file) && !(await choose('outside'))) return null;
+      }
+      lastEpisode = safe ? null : { dir: p.dir, file };
       const show = shows.kindOf(disk, p.dir).data;
-      const { reader } = await episodes.leveledEpisode(disk, p, book, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music, cuts: show.lengths, bed: show.bed });
+      const { reader } = await episodes.leveledEpisode(disk, p, heard, level, { gainFor: loudnessGain, onProgress: (f) => send('rt:progress', f), under: show.music, cuts: show.lengths, bed: show.bed });
       const mark = episodes.signature(disk, p, book, show);
       const after = () => {
         shows.setExported(disk, p, mark);
-        const notes = notesFor(words);
+        const notes = notesFor(words, heard);
         const stem = path.join(path.dirname(file), `${path.basename(file, path.extname(file))} - ${safeName(String(words.notesFile))}.txt`);
         disk.writeFileAtomic(stem, notes.text);
       };
       // MP3 carries the chapters, the cover and the notes inside it. A chapter ends where the next one starts, and the last at the end.
-      const { times, total } = episodes.timeline(book, { opening: String(words.intro), closing: String(words.outro) }, show.music, show.lengths, show.bed);
+      const { times, total } = episodes.timeline(heard, { opening: String(words.intro), closing: String(words.outro) }, show.music, show.lengths, show.bed);
       const chapters = times.map((c, i) => ({ title: c.name, start: c.start, end: times[i + 1]?.start ?? total }));
             return startFile(reader, file, { format, rate, bits }, { ...details, album: show.show || details.title, title: details.title, genre: 'Podcast', notes: show.notes, chapters }, after);
     },
@@ -1468,9 +1490,11 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         else for (const part of result.parts) disk.remove(part);
         project.finishTake(job.take, whole ? result : { parts: [], frames: 0 });
         // The first piece of music put in an empty place plays for a set length, which can be changed.
-        const behind = whole && chapter === 'bed';
+        const behind = whole && (chapter === 'bed' || chapter === episodes.SAFE.bed);
         const bumper = whole && chapter ? bumpers.KEY[chapter] : null;
-        const fresh = bumper && !Book.load(disk, project).section(chapter).clips.length;
+        // A length belongs to the spot, so a copyright-free pick going into a spot that has music leaves it alone.
+        const spot = bumper ? Object.entries(episodes.SAFE).find((pair) => pair.includes(chapter)) : null;
+        const fresh = spot && spot.every((id) => !Book.load(disk, project).section(id).clips.length);
         if (whole && chapter) intoChapter(chapter, job.take.id);
         if (fresh) {
           const { kind, data } = shows.markOf(disk, project);

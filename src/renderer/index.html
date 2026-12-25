@@ -412,17 +412,28 @@
     <section id="musicPanel" data-tab="edit" aria-labelledby="bumpersTitle" hidden>
       <h2 id="bumpersTitle" data-explain="bumpersTitle" data-t="show.bumpersTitle"></h2>
       <p class="small" data-t="show.bumpersSay"></p>
+      <p class="small"><span data-t="show.safeSay" data-explain="safeTitle" data-explain-name="show.safeTitle"></span></p>
       <div class="row">
         <span id="introState" aria-live="polite"></span>
         <button id="introChoose" data-explain="introChoose" data-t="show.introChoose"></button>
         <button id="introRemove" data-explain="introRemove" data-t="show.introRemove"></button>
         <label><span data-t="show.introSeconds"></span> <input type="number" id="introSeconds" data-explain="bumperSeconds" data-explain-name="show.introSeconds" min="10" max="30" step="1"></label>
       </div>
+      <div class="row safe-pick" data-explained-by="safeTitle">
+        <span id="safeIntroState" aria-live="polite"></span>
+        <button id="safeIntroChoose" data-t="show.safeIntroChoose"></button>
+        <button id="safeIntroRemove" data-t="show.safeIntroRemove"></button>
+      </div>
       <div class="row">
         <span id="outroState" aria-live="polite"></span>
         <button id="outroChoose" data-explain="outroChoose" data-t="show.outroChoose"></button>
         <button id="outroRemove" data-explain="outroRemove" data-t="show.outroRemove"></button>
         <label><span data-t="show.outroSeconds"></span> <input type="number" id="outroSeconds" data-explain="bumperSeconds" data-explain-name="show.outroSeconds" min="10" max="30" step="1"></label>
+      </div>
+      <div class="row safe-pick" data-explained-by="safeTitle">
+        <span id="safeOutroState" aria-live="polite"></span>
+        <button id="safeOutroChoose" data-t="show.safeOutroChoose"></button>
+        <button id="safeOutroRemove" data-t="show.safeOutroRemove"></button>
       </div>
       <h3 data-t="show.breaksTitle" data-explain="breaksTitle"></h3>
       <p id="breakNone" class="small" data-t="show.breakNone"></p>
@@ -431,6 +442,9 @@
         <button id="breakAdd" data-explain="breakAdd" data-t="show.breakAdd"></button>
         <label><span data-t="show.breakSeconds"></span> <input type="number" id="breakSeconds" data-explain="breakSeconds" min="2" max="30" step="1"></label>
       </div>
+      <p id="safeBreakNone" class="small" data-t="show.safeBreakNone"></p>
+      <ul id="safeBreakList" class="plain" data-explained-by="safeTitle"></ul>
+      <div class="row safe-pick" data-explained-by="safeTitle"><button id="safeBreakAdd" data-t="show.safeBreakAdd"></button></div>
       <div id="joins" data-explained-by="breaksTitle"></div>
       <p id="lengthState" class="small" aria-live="polite"></p>
       <h3 data-t="show.musicTitle" data-explain="musicTitle"></h3>
@@ -452,6 +466,11 @@
         <label><input type="checkbox" id="bedBetween" data-explain="bedBetween" checked> <span data-t="show.bedBetween"></span></label>
         <span id="bedMessage" class="small" aria-live="polite"></span>
       </div>
+      <div class="row safe-pick" data-explained-by="safeTitle">
+        <span id="safeBedState" aria-live="polite"></span>
+        <button id="safeBedChoose" data-t="show.safeBedChoose"></button>
+        <button id="safeBedRemove" data-t="show.safeBedRemove"></button>
+      </div>
       <h3 data-t="show.soundsTitle" data-explain="soundsTitle"></h3>
       <p class="small" data-t="show.soundsSay"></p>
       <div class="row">
@@ -462,6 +481,10 @@
           <option value="closing" data-t="show.outro"></option>
           <option value="break" data-t="show.asBreak"></option>
           <option value="bed" data-t="show.asBed"></option>
+          <option value="safeOpening" data-t="show.asSafeIntro"></option>
+          <option value="safeClosing" data-t="show.asSafeOutro"></option>
+          <option value="safeBreak" data-t="show.asSafeBreak"></option>
+          <option value="safeBed" data-t="show.asSafeBed"></option>
         </select></label>
         <button id="soundUse" data-explain="soundUse" data-t="show.soundUse"></button>
       </div>
@@ -501,9 +524,11 @@
         <label><span data-t="export.format"></span> <select id="episodeFormat" data-explain="episodeFormat"><option value="mp3" data-t="export.mp3"></option><option value="flac">FLAC</option><option value="wav">WAV</option></select></label>
         <label id="episodeKbpsLabel"><span data-t="export.kbps"></span> <select id="episodeKbps" data-explain="episodeKbps"><option>96</option><option selected>128</option><option>160</option><option>192</option><option>256</option><option>320</option></select></label>
         <label><span data-t="export.rate"></span> <select id="episodeRate" data-explain="episodeRate"><option value="44100">44100 Hz</option><option value="48000">48000 Hz</option></select></label>
+        <label><span data-t="episode.music"></span> <select id="episodeMusic" data-explain="episodeMusic"><option value="usual" data-t="episode.musicUsual"></option><option value="safe" data-t="episode.musicSafe"></option><option value="both" data-t="episode.musicBoth"></option></select></label>
         <button id="exportEpisode" data-explain="exportEpisode" class="big-btn" data-t="episode.export"></button>
       </div>
       <p class="small" data-t="episode.levelNote"></p>
+      <p class="small" data-t="episode.safeNote"></p>
       <p id="episodeChanged" class="small" data-t="episode.changed" hidden></p>
       <p id="episodeResult" aria-live="polite"></p>
       <h3 data-t="episode.notesTitle"></h3>

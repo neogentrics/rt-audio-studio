@@ -1904,7 +1904,7 @@
 
   let notesTimes = '';
   let notesFull = '';
-  const podcastWords = () => ({ intro: t('episode.intro'), outro: t('episode.outro'), chapters: t('episode.chapters'), notesFile: t('episode.notesFile') });
+  const podcastWords = () => ({ intro: t('episode.intro'), outro: t('episode.outro'), chapters: t('episode.chapters'), notesFile: t('episode.notesFile'), safeName: t('episode.safeName') });
   const creditWords = (which) => t(`show.${which === 'opening' ? 'intro' : 'outro'}`);
 
   /** What each panel shows, for a show or an episode. Everything else in the window is as it is for any project. */
@@ -1953,6 +1953,19 @@
       $(`${id}Choose`).disabled = busy || recording;
       $(`${id}Remove`).disabled = !clip || busy || recording;
     }
+    // The copyright-free pick of each spot that holds one recording (#65). Break sounds are a list, below.
+    for (const which of ['safeOpening', 'safeClosing', 'safeBed']) {
+      const id = SAFE_IDS[which];
+      const section = sectionFor(which);
+      const clip = section?.clips[0];
+      $(`${id}State`).textContent = clip ? t('show.safeIs', { name: clip.name, time: clock(section.seconds) }) : t('show.safeNone');
+      $(`${id}Choose`).disabled = busy || recording;
+      $(`${id}Remove`).disabled = !clip || busy || recording;
+    }
+    $('safeBreakAdd').disabled = busy || recording;
+    const safeBreaks = sectionFor('safeBreak')?.clips ?? [];
+    $('safeBreakNone').hidden = safeBreaks.length > 0;
+    $('safeBreakList').replaceChildren(...safeBreaks.map((clip) => breakItem(clip, 'safeBreakIs', 'safeBreakAdd')));
     $('breakAdd').disabled = busy || recording;
     for (const id of ['intro', 'outro', 'break']) {
       const box = $(`${id}Seconds`);
@@ -1961,16 +1974,7 @@
     }
     const breaks = project.breaks?.clips ?? [];
     $('breakNone').hidden = breaks.length > 0;
-    $('breakList').replaceChildren(...breaks.map((clip) => {
-      const li = document.createElement('li');
-      li.className = 'row';
-      const out = Object.assign(document.createElement('button'), { type: 'button', textContent: t('show.breakTakeOut'), disabled: busy || recording });
-      out.dataset.clip = clip.id;
-      out.setAttribute('aria-label', t('show.breakTakeOutName', { name: clip.name }));
-      out.addEventListener('click', () => removeBreak(clip.id, clip.name));
-      li.append(Object.assign(document.createElement('span'), { textContent: t('show.breakIs', { name: clip.name, time: clock(clip.seconds) }) }), out);
-      return li;
-    }));
+    $('breakList').replaceChildren(...breaks.map((clip) => breakItem(clip, 'breakIs', 'breakAdd')));
     // One choice for each place two segments meet.
     const held = document.activeElement?.closest?.('#joins') ? document.activeElement.dataset.chapter : null;
     $('joins').replaceChildren(...(breaks.length ? project.chapters.slice(1) : []).map((chapter) => {
@@ -1988,6 +1992,30 @@
     showMusic();
   }
 
+  /** A break sound in its list, with the button that takes it out. */
+  function breakItem(clip, words, back) {
+    const li = document.createElement('li');
+    li.className = 'row';
+    const out = Object.assign(document.createElement('button'), { type: 'button', textContent: t('show.breakTakeOut'), disabled: busy || recording });
+    out.dataset.clip = clip.id;
+    out.setAttribute('aria-label', t('show.breakTakeOutName', { name: clip.name }));
+    out.addEventListener('click', () => removeBreak(clip.id, clip.name, back));
+    li.append(Object.assign(document.createElement('span'), { textContent: t(`show.${words}`, { name: clip.name, time: clock(clip.seconds) }) }), out);
+    return li;
+  }
+
+  /** The id each copyright-free spot's controls start with. */
+  const SAFE_IDS = { safeOpening: 'safeIntro', safeClosing: 'safeOutro', safeBreak: 'safeBreak', safeBed: 'safeBed' };
+  const SAFE_WORDS = { opening: 'safeOpening', closing: 'safeClosing', break: 'safeBreak', bed: 'safeBed' };
+  const SAFE_SPOTS = { safeOpening: 'opening', safeClosing: 'closing', safeBreak: 'break', safeBed: 'bed' };
+
+  /** What's in a music spot now: a usual one, or its copyright-free pick. */
+  function sectionFor(which) {
+    if (SAFE_SPOTS[which]) return project.safe?.[SAFE_SPOTS[which]] ?? null;
+    if (which === 'bed') return project.backing;
+    return which === 'break' ? project.breaks : project.credits[which];
+  }
+
   function showBacking() {
     const clip = project.backing?.clips[0];
     $('bedState').textContent = clip ? t('show.bedIs', { name: clip.name, time: clock(project.backing.seconds) }) : t('show.bedNone');
@@ -1996,7 +2024,7 @@
     const set = project.bed ?? { level: 20, between: true };
     if (document.activeElement !== $('bedLevel')) $('bedLevel').value = String(set.level);
     $('bedBetween').checked = set.between;
-    $('bedLevel').disabled = $('bedBetween').disabled = !clip || busy || recording;
+    $('bedLevel').disabled = $('bedBetween').disabled = (!clip && !sectionFor('safeBed')?.clips.length) || busy || recording;
   }
 
   async function saveBacking() {
@@ -2268,19 +2296,20 @@
     $('copyState').textContent = t('episode.copied');
   }
 
-  async function removeBreak(clip, name) {
+  async function removeBreak(clip, name, back = 'breakAdd') {
     if (busy || recording) return;
     try {
       showProject(await rt.chapters('takeOut', { clip }));
       say(t('show.breakOut', { name }));
     } catch (err) { fail(err); }
-    $('breakAdd').focus();
+    $(back).focus();
   }
 
   async function chooseCredit(which, sound) {
     if (busy || recording || !['show', 'episode'].includes(project?.kind)) return;
     // An intro or outro is replaced; break sounds are added to.
-    const old = which === 'break' ? [] : (which === 'bed' ? project.backing : project.credits[which])?.clips.map((c) => c.id) ?? [];
+    const many = which === 'break' || which === 'safeBreak';
+    const old = many ? [] : sectionFor(which)?.clips.map((c) => c.id) ?? [];
     stopSound();
     setBusy(true);
     try {
@@ -2291,7 +2320,8 @@
         // The one there was goes out, and stays in the list of takes, since nothing is ever deleted.
         for (const clip of old) latest = await rt.chapters('takeOut', { clip });
         showProject(latest);
-        if (which === 'bed') say(t('show.bedChosen', { name: project.backing.clips[0]?.name ?? name }));
+        if (SAFE_SPOTS[which]) say(t('show.safeSet', { name: sectionFor(which).clips.at(-1)?.name ?? name }));
+        else if (which === 'bed') say(t('show.bedChosen', { name: project.backing.clips[0]?.name ?? name }));
         else say(which === 'break' ? t('show.breakAdded', { name: project.breaks.clips.at(-1)?.name ?? name }) : t('show.creditSet', { what: creditWords(which), name: project.credits[which].clips[0]?.name ?? name }));
         if (project.kind === 'episode') refreshNotes().catch(fail);
       }
@@ -2299,7 +2329,7 @@
       say(t('project.importFailed', { why: reason(err) }));
     } finally {
       setBusy(false);
-      $(sound ? 'soundUse' : { opening: 'introChoose', closing: 'outroChoose', break: 'breakAdd', bed: 'bedChoose' }[which]).focus();
+      $(sound ? 'soundUse' : { opening: 'introChoose', closing: 'outroChoose', break: 'breakAdd', bed: 'bedChoose', safeOpening: 'safeIntroChoose', safeClosing: 'safeOutroChoose', safeBreak: 'safeBreakAdd', safeBed: 'safeBedChoose' }[which]).focus();
     }
   }
 
@@ -2307,14 +2337,14 @@
     if (busy || recording || !['show', 'episode'].includes(project?.kind)) return;
     let latest = null;
     try {
-      for (const clip of (which === 'bed' ? project.backing : project.credits[which])?.clips ?? []) latest = await rt.chapters('takeOut', { clip: clip.id });
+      for (const clip of sectionFor(which)?.clips ?? []) latest = await rt.chapters('takeOut', { clip: clip.id });
       if (latest) {
         showProject(latest);
-        say(which === 'bed' ? t('show.bedOut') : t('show.creditOut', { what: creditWords(which) }));
+        say(SAFE_SPOTS[which] ? t('show.safeOut') : which === 'bed' ? t('show.bedOut') : t('show.creditOut', { what: creditWords(which) }));
         if (project.kind === 'episode') refreshNotes().catch(fail);
       }
     } catch (err) { fail(err); }
-    $({ opening: 'introChoose', closing: 'outroChoose', bed: 'bedChoose' }[which]).focus();
+    $({ opening: 'introChoose', closing: 'outroChoose', bed: 'bedChoose', safeOpening: 'safeIntroChoose', safeClosing: 'safeOutroChoose', safeBed: 'safeBedChoose' }[which]).focus();
   }
 
   async function exportEpisode() {
@@ -2326,9 +2356,24 @@
       const format = $('episodeFormat').value;
       const options = { format, kbps: Number($('episodeKbps').value), sampleRate: Number($('episodeRate').value), bits: 24, level: $('episodeLevel').value, words: podcastWords() };
       $('episodeResult').textContent = t('export.measuring');
-      const r = await window.media.exportEpisode(options, (stage) => { $('episodeResult').textContent = t(`export.${stage}`); });
+      const version = $('episodeMusic').value;
+      const onStage = (stage) => { $('episodeResult').textContent = t(`export.${stage}`); };
+      const r = await window.media.exportEpisode({ ...options, version: version === 'safe' ? 'safe' : 'usual' }, onStage);
       if (!r) { $('episodeResult').textContent = ''; $('episodeResult').dataset.state = ''; return; }
-      $('episodeResult').textContent = t('episode.saved', { file: r.file });
+      let said = t('episode.saved', { file: r.file });
+      if (version === 'both') {
+        try {
+          const other = await window.media.exportEpisode({ ...options, version: 'safe', beside: true }, onStage);
+          said = t('episode.savedBoth', { file: r.file, other: other.file });
+        } catch (err) { throw new Error(`${said} ${t('episode.safeFailed', { why: reason(err) })}`); }
+      }
+      // Where your version has music and the copyright-free one has none, say so.
+      if (version !== 'usual') {
+        const spots = [['opening', 'show.intro'], ['closing', 'show.outro'], ['break', 'episode.spotBreaks'], ['bed', 'episode.spotBed']]
+          .filter(([spot]) => sectionFor(spot)?.clips.length && !sectionFor(SAFE_WORDS[spot])?.clips.length).map(([, key]) => t(key));
+        if (spots.length) said += ` ${t('episode.safeWithout', { spots: spots.join(', ') })}`;
+      }
+      $('episodeResult').textContent = said;
       $('episodeChanged').hidden = true;
       $('episodeResult').dataset.state = 'done';
     } catch (err) {
@@ -2521,6 +2566,11 @@
   $('breakAdd').addEventListener('click', () => chooseCredit('break'));
   $('bedChoose').addEventListener('click', () => chooseCredit('bed'));
   $('bedRemove').addEventListener('click', () => removeCredit('bed'));
+  for (const which of ['safeOpening', 'safeClosing', 'safeBed']) {
+    $(`${SAFE_IDS[which]}Choose`).addEventListener('click', () => chooseCredit(which));
+    $(`${SAFE_IDS[which]}Remove`).addEventListener('click', () => removeCredit(which));
+  }
+  $('safeBreakAdd').addEventListener('click', () => chooseCredit('safeBreak'));
   for (const id of ['bedLevel', 'bedBetween']) $(id).addEventListener('change', saveBacking);
   $('soundPick').addEventListener('change', () => { stopSound(); showSounds(); });
   $('soundPlay').addEventListener('click', () => playSound());

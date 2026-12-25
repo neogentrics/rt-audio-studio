@@ -24,6 +24,27 @@ const loudnessFor = (level) => {
   return { loudness: { measure: 'lufs', target: found.lufs, ceilingDb: found.ceilingDb } };
 };
 
+/** The section that holds the copyright-free pick for each music spot (#65). */
+const SAFE = { opening: 'safeOpening', closing: 'safeClosing', break: 'safeBreak', bed: 'safeBed' };
+
+/**
+ * The episode as its copyright-free version hears it: each music spot plays its copyright-free pick, and one with no
+ * pick has no music. The usual music never stands in, since keeping it out is what the version is for. Breaks fall where
+ * they do in the usual version, and are taken from the copyright-free ones in the same turn.
+ */
+function safeBook(book) {
+  const view = Object.create(book);
+  view.section = (id) => book.section(SAFE[id] ?? id);
+  view.breakBefore = (i) => {
+    const chapter = book.chapters[i];
+    if (!i || !chapter || chapter.breakBefore === 'none') return null;
+    const { clips } = book.section(SAFE.break);
+    const at = book.section('break').clips.findIndex((k) => k.id === chapter.breakBefore);
+    return clips[Math.max(0, at) % clips.length] ?? null;
+  };
+  return view;
+}
+
 /** The background music chosen, or null. */
 const backing = (book) => book.section('bed').clips[0] ?? null;
 
@@ -204,10 +225,12 @@ function signature(disk, project, book, { music: under = null, lengths = null, b
     }
     return [id, take.id, edits];
   };
-  const heard = sectionsOf(book).filter((s) => s.kind !== 'gap').flatMap((s) => (s.clip ? [s.clip] : book.section(s.id).clips.map((k) => k.id))).map(mark);
-  // Only an episode with background music has it in its mark, so the marks of the others stay as they were.
-  const behindIt = backing(book) ? [mark(backing(book).id), bed.settings(behind)] : [];
-  return crypto.createHash('sha256').update(JSON.stringify([heard, music.settings(under), lengths, ...behindIt])).digest('hex');
+  const heard = (b) => sectionsOf(b).filter((s) => s.kind !== 'gap').flatMap((s) => (s.clip ? [s.clip] : b.section(s.id).clips.map((k) => k.id))).map(mark);
+  // Only an episode with background music has it in its mark, so the marks of the others stay as they were. The same
+  // goes for copyright-free picks: with any, a change to either version counts as a change since the export.
+  const behindIt = (b) => (backing(b) ? [mark(backing(b).id), bed.settings(behind)] : []);
+  const safe = Object.values(SAFE).some((id) => book.section(id).clips.length) ? [[heard(safeBook(book)), ...behindIt(safeBook(book))]] : [];
+  return crypto.createHash('sha256').update(JSON.stringify([heard(book), music.settings(under), lengths, ...behindIt(book), ...safe])).digest('hex');
 }
 
-module.exports = { signature, LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, lengths, timeline, clock, chapterTimes, showNotes };
+module.exports = { signature, safeBook, SAFE, LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, lengths, timeline, clock, chapterTimes, showNotes };

@@ -75,6 +75,7 @@
  "noAac": ["This computer’s AAC encoder isn’t available","El codificador AAC de este equipo no está disponible","L’encodeur AAC de cet ordinateur n’est pas disponible","Der AAC-Encoder dieses Computers ist nicht verfügbar"],
  "practiceOther": ["The practice folder has something else in it, so it was left alone.","La carpeta de práctica contiene otra cosa, así que no se ha tocado.","Le dossier d’essai contient autre chose, il n’a donc pas été touché.","Im Übungsordner liegt etwas anderes, deshalb blieb er unberührt."],
  "episodeNotesOnly": ["Only an episode has show notes","Solo un episodio tiene notas del episodio","Seul un épisode a des notes d’épisode","Nur eine Folge hat Shownotes"],
+ "usualFirst": ["Export your own version first","Exporta primero tu propia versión","Exportez d’abord votre propre version","Exportiere zuerst deine eigene Fassung"],
  "episodeFileOnly": ["Only an episode is exported as one file","Solo un episodio se exporta como un solo archivo","Seul un épisode s’exporte en un seul fichier","Nur eine Folge wird als eine Datei exportiert"],
  "episodeNoChapters": ["The episode has no chapters yet","El episodio todavía no tiene capítulos","L’épisode n’a pas encore de chapitres","Die Folge hat noch keine Kapitel"],
  "episodeLevels": ["Choose one of the episode levels","Elige uno de los niveles del episodio","Choisissez l’un des niveaux d’épisode","Wähle einen der Pegel für die Folge"],

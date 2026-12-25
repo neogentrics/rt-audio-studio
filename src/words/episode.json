@@ -21,5 +21,16 @@
  "outro": ["Outro","Cierre","Outro","Outro"],
  "chapters": ["Chapters","Capítulos","Chapitres","Kapitel"],
  "notesFile": ["Show notes","Notas del episodio","Notes d’épisode","Shownotes"],
- "changed": ["This episode has changed since you last exported it. Export it again for a new file.","Este episodio ha cambiado desde la última exportación. Expórtalo otra vez para tener un archivo nuevo.","Cet épisode a changé depuis son dernier export. Exportez-le à nouveau pour obtenir un nouveau fichier.","Diese Folge wurde seit dem letzten Export geändert. Exportiere sie erneut, um eine neue Datei zu erhalten."]
+ "changed": ["This episode has changed since you last exported it. Export it again for a new file.","Este episodio ha cambiado desde la última exportación. Expórtalo otra vez para tener un archivo nuevo.","Cet épisode a changé depuis son dernier export. Exportez-le à nouveau pour obtenir un nouveau fichier.","Diese Folge wurde seit dem letzten Export geändert. Exportiere sie erneut, um eine neue Datei zu erhalten."],
+ "music": ["Music","Música","Musique","Musik"],
+ "musicUsual": ["Your music","Tu música","Votre musique","Deine Musik"],
+ "musicSafe": ["Copyright-free picks","Opciones libres de derechos","Choix libres de droits","Lizenzfreie Wahl"],
+ "musicBoth": ["Both, as two files","Las dos, en dos archivos","Les deux, en deux fichiers","Beide, als zwei Dateien"],
+ "safeName": ["copyright-free music","música libre de derechos","musique libre de droits","lizenzfreie Musik"],
+ "safeNote": ["The app can’t check who owns a piece of music, and no platform promises never to claim one. Put only music you know you may use in the copyright-free spots.","La app no puede comprobar de quién es una música, y ninguna plataforma promete no reclamarla nunca. Pon en los lugares libres de derechos solo música que sepas que puedes usar.","L’application ne peut pas vérifier à qui appartient une musique, et aucune plateforme ne promet de ne jamais la revendiquer. Ne mettez aux emplacements libres de droits que de la musique que vous savez pouvoir utiliser.","Die App kann nicht prüfen, wem ein Musikstück gehört, und keine Plattform verspricht, es nie zu beanspruchen. Lege an die lizenzfreien Stellen nur Musik, die du sicher verwenden darfst."],
+ "savedBoth": ["Saved {file} and {other}.","Guardados {file} y {other}.","Enregistrés : {file} et {other}.","Gespeichert: {file} und {other}."],
+ "safeFailed": ["The copyright-free version was not made: {why}","No se creó la versión libre de derechos: {why}","La version libre de droits n’a pas été créée : {why}","Die lizenzfreie Fassung wurde nicht erstellt: {why}"],
+ "safeWithout": ["The copyright-free version has no music at: {spots}.","La versión libre de derechos no tiene música en: {spots}.","La version libre de droits n’a pas de musique à : {spots}.","Die lizenzfreie Fassung hat keine Musik bei: {spots}."],
+ "spotBreaks": ["the breaks","las pausas","les pauses","den Pausen"],
+ "spotBed": ["behind the talking","detrás de la voz","derrière la voix","hinter der Stimme"]
 }
