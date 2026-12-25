@@ -68,6 +68,7 @@ In version 1.5.0 (what is new in it is marked *1.5.0*):
 | **One level for the whole episode** | The intro, the chapters and the outro are set to Apple Podcasts' −16 LUFS (or −19 for mono, the usual custom) with peaks under −1 dB, and written as one file. |
 | **Show notes** | A plain page with every chapter and the time it starts in the finished file, saved beside the episode and ready to copy. |
 | **Music under speech** | Your intro's music carries on under your first words and the outro's starts under your last, turned down by itself, with how long, how quiet and how fast yours to set. |
+| **Two versions of an episode** | Each music spot can also hold a copyright-free pick. Export your music, the picks, or both, as two files. |
 | **Chapters inside the MP3** | An episode exported as MP3 carries its chapters, cover, show name and notes inside it, for podcast apps that show them. |
 | **Smart noise removal** | An optional download for rooms that need more: RNNoise, BSD-3-Clause, about 153 KB. The app says what it is first, downloads only when you say, and checks the file. |
 | **Help on every control** | A small i button beside most controls says in plain words what it does, in all four languages. |

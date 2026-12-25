@@ -5,7 +5,7 @@
 // chapters of its own yet and an episode.json that says which show it came from. The show itself is never changed.
 const path = require('node:path');
 const { Project } = require('./project');
-const { Book } = require('./book');
+const { Book, CREDITS } = require('./book');
 const { EditList } = require('./edits');
 const music = require('./music');
 const bumpers = require('./bumpers');
@@ -99,7 +99,7 @@ async function newEpisode(disk, showDir, episodeDir) {
   const found = kindOf(disk, show.dir);
   if (found.kind !== 'show') throw new Error('That folder isn’t a show. Make one with New show first.');
   const book = Book.load(disk, show);
-  const clips = ['opening', 'closing', 'break', 'bed'].flatMap((id) => book.credits(id).clips.map((k) => ({ section: id, clip: k })));
+  const clips = CREDITS.flatMap((id) => book.credits(id).clips.map((k) => ({ section: id, clip: k })));
   // Every recording these clips read from, and the room tone, so their edits and effects work as they did.
   const ids = new Set(show.data.roomTone ? [show.data.roomTone] : []);
   for (const { clip } of clips) for (const id of EditList.load(disk, show, show.take(clip.take), clip.id).sources()) ids.add(id);
@@ -128,7 +128,7 @@ async function newEpisode(disk, showDir, episodeDir) {
     const made = Book.load(disk, episode);
     made.change((data) => {
       data.next = book.data.next;
-      data.credits = Object.fromEntries(['opening', 'closing', 'break', 'bed'].map((id) => [id, structuredClone(book.credits(id).clips)]));
+      data.credits = Object.fromEntries(CREDITS.map((id) => [id, structuredClone(book.credits(id).clips)]));
       data.details = { ...book.details, title: episode.data.name };
       if (cover && disk.exists(path.join(episode.dir, cover.file))) data.cover = { ...cover };
     });

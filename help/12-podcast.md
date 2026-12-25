@@ -42,6 +42,17 @@ Choose a music file under **Music behind the talking**, or take one of the sound
 
 It's mixed when the episode is exported. Your recordings aren't changed.
 
+## Two versions: your music, and copyright-free music
+A platform such as YouTube may claim music you use, even wrongly. So each music spot can also hold a **copyright-free** pick: under the intro, the outro, the break sounds and the music behind the talking, on the **Edit** tab. **Use it** in *Sounds* can put a sound straight into one of those places.
+
+- Under **The episode**, **Music** chooses what goes in the file: **Your music**, **Copyright-free picks**, or **Both, as two files**.
+- With **Both**, you choose a name for your version, and the other is saved beside it, ending *- copyright-free music*. Each has its own show notes, since its chapter times can differ.
+- A spot with no copyright-free pick has **no music** in that version. Your usual music never stands in. The app names the spots that are silent.
+- The pick uses the same lengths, fades and levels as your usual music.
+- A new episode starts with the show’s picks.
+
+The app can’t check who owns a piece of music, and no platform promises never to claim one. Put only music you know you may use in those places. The app’s own sounds are made by the app.
+
 ## Sounds
 
 The app makes a few sounds itself: chords for an intro or outro, two quiet backgrounds, chimes and a bell. You can use them anywhere. **Listen** plays one, and **Use it** puts a copy in the project.

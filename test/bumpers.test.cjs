@@ -101,6 +101,31 @@ test('each join can have the break, another, or none, and a split segment has no
   assert.strictEqual(again.breakBefore(again.chapters.findIndex((c) => c.id === made)), null);
 });
 
+test('the copyright-free version plays its own picks, has no music where there is none, and is timed by them', async () => {
+  const { ep, book } = await makeEpisode();
+  const cuts = show.kindOf(disk, ep.dir).data.lengths;
+  const signed = () => episode.signature(disk, ep, Book.load(disk, ep), show.kindOf(disk, ep.dir).data);
+  const before = signed();
+  book.addTake('safeOpening', record(ep, 25, 660).id);
+  assert.notStrictEqual(signed(), before, 'a copyright-free pick counts as a change since the export');
+  const safe = episode.safeBook(book);
+  assert.deepStrictEqual(episode.sectionsOf(safe).map((s) => s.kind), ['opening', 'chapter', 'chapter', 'chapter'], 'no outro and no breaks, never the usual music');
+  const reader = await episode.episodeReader(disk, ep, safe, { cuts });
+  const sound = reader.read(0, reader.frames);
+  assert.ok(Math.abs(reader.frames / RATE - (12 + 5 * 3)) < 0.01, `${reader.frames / RATE} s`);
+  reader.close();
+  assert.ok(level(sound, 2, 660) > 0.18 && level(sound, 2, 440) < 0.01, 'the copyright-free intro, and not the usual one');
+  book.addTake('safeBreak', record(ep, 4, 770).id);
+  book.addTake('safeClosing', record(ep, 8, 880).id);
+  assert.deepStrictEqual(episode.sectionsOf(episode.safeBook(book)).map((s) => s.kind), ['opening', 'chapter', 'break', 'chapter', 'break', 'chapter', 'closing']);
+  assert.deepStrictEqual(episode.timeline(episode.safeBook(book), names, undefined, cuts).times.map((t) => [t.name, t.start]), [['Intro', 0], ['One', 12], ['Two', 21], ['Three', 30], ['Outro', 35]]);
+  // The usual version is as it was.
+  const usual = await episode.episodeReader(disk, ep, book, { cuts });
+  assert.ok(Math.abs(usual.frames / RATE - 45) < 0.01, `${usual.frames / RATE} s`);
+  assert.ok(level(usual.read(0, usual.frames), 2, 440) > 0.18);
+  usual.close();
+});
+
 test('lengths are from 10 to 30 seconds, or all of it, and a break from 2', () => {
   assert.deepStrictEqual(bumpers.lengths({ intro: 5, outro: 90, break: 'x' }), { intro: 10, outro: 30, break: 0 });
   assert.deepStrictEqual(bumpers.checked({ intro: 0, outro: 30, break: 2 }), { intro: 0, outro: 30, break: 2 });

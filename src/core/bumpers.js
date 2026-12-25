@@ -8,7 +8,7 @@ const { Resampler } = require('./resample');
 const RANGE = { intro: [10, 30], outro: [10, 30], break: [2, 30] };
 /** What a clip chosen into an empty place starts with. */
 const FIRST = { intro: 20, outro: 20, break: 10 };
-const KEY = { opening: 'intro', closing: 'outro', break: 'break' };
+const KEY = { opening: 'intro', closing: 'outro', break: 'break', safeOpening: 'intro', safeClosing: 'outro', safeBreak: 'break' };
 
 /** The lengths as they're kept: anything missing or out of range is brought back to something that works. */
 function lengths(raw) {

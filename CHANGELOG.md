@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.6] - 2026-12-24
+
+### In short
+
+- **Two versions of an episode:** your music, and copyright-free music, for places that might claim yours.
+- Each music spot can hold a copyright-free pick, and one press of **Export** can make both files.
+
+### Added
+
+- A **copyright-free pick** for the intro, the outro, the break sounds and the music behind the talking, in a show and in each episode. A new episode starts with the show's picks.
+- **Music**, beside the episode's export: your music, the copyright-free picks, or both, as two files. A spot with no pick has no music in that version, and the app says which.
+
 ## [1.8.5] - 2026-12-24
 
 ### In short
