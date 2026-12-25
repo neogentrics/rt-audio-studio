@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { madeUpBook } = require('../make-book.cjs');
 const { makeMarker } = require('../../src/main/core/book-folder/marker');
+const wav = require('../../src/core/wav');
 const { wait, micSound, pretendAudio, start, DEVTOOLS, connect, drive } = require('./driver.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -156,6 +157,86 @@ test('the teleprompter opens an encrypted book from its book folder, and copies 
 
   const kept = fs.readFileSync(path.join(dialogs, 'Test.rtaudio', 'script.json'), 'utf8');
   assert.ok(!/lamp was lit|made-up password/i.test(kept), 'neither the words nor the password are in the project');
+  assert.deepStrictEqual(problems, []);
+  assert.deepStrictEqual(app.problems, []);
+});
+
+/** A made-up narration: a tone for each paragraph, with a second of quiet between. */
+function narration(file, seconds) {
+  const rate = 16000;
+  const parts = [];
+  for (const s of seconds) {
+    parts.push(Float32Array.from({ length: s * rate }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 220 * i) / rate)), new Float32Array(rate));
+  }
+  const frames = parts.reduce((n, one) => n + one.length, 0);
+  fs.writeFileSync(file, Buffer.concat([wav.header({ sampleRate: rate, channels: 1, frames }), ...parts.map((one) => Buffer.from(one.buffer))]));
+}
+
+test('a recording brought in is followed on the page by estimate, and can be corrected', { timeout: 180000 }, async (t) => {
+  const dialogs = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-match-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-profile-'));
+  const words = path.join(dialogs, 'Story.md');
+  fs.writeFileSync(words, Array.from({ length: 8 }, (_, i) => `Made-up paragraph number ${i + 1}, all of the same length.`).join('\n\n'));
+  const pick = (file) => fs.writeFileSync(path.join(dialogs, 'pick.txt'), file);
+  const spoken = path.join(dialogs, 'narration.wav');
+  narration(spoken, [3, 3, 3, 3, 3, 3, 3, 3]);
+  const env = { ...process.env, RTAS_TEST_DIALOGS: dialogs, RTAS_LINK_DIR: path.join(dialogs, 'app-link') };
+  const { child, found: [port] } = await start(require('electron'), [ROOT, '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...pretendAudio(micSound(path.join(dialogs, 'mic.wav'), -9))], env, [DEVTOOLS]);
+  const app = await drive(child, port);
+  t.after(() => app.kill());
+  const run = (code) => app.evaluate(code);
+
+  pick(words);
+  await app.newProjectAs('recording');
+  await app.until(`!document.getElementById('workspace').hidden`, 'the project');
+  await run(`document.getElementById('openPrompter').click(); true`);
+  let target;
+  for (let i = 0; i < 100 && !target; i++) {
+    target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((one) => one.url === 'app://rtas/prompter.html');
+    if (!target) await wait(100);
+  }
+  const problems = [];
+  const { send, close } = await connect(target.webSocketDebuggerUrl, (msg) => { if (msg.method === 'Runtime.exceptionThrown') problems.push(msg.params.exceptionDetails.text); });
+  t.after(close);
+  await send('Runtime.enable');
+  const there = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
+  const until = async (expression, what) => {
+    for (let i = 0; i < 400; i++) {
+      if (await there(expression)) return;
+      await wait(50);
+    }
+    assert.fail(`Waited for ${what}: ${await there('document.body.innerText.slice(0, 400)')}`);
+  };
+  await until(`/No words yet/.test(document.getElementById('page').textContent)`, 'the empty page');
+  await there(`document.getElementById('open').click(); true`);
+  await until(`document.querySelectorAll('#page p').length === 8`, 'the words');
+
+  pick(spoken);
+  await run(`document.getElementById('importAudio').click(); true`);
+  await app.until(`Number(document.getElementById('position').dataset.at) === 0 && !document.getElementById('listen').hidden && !document.getElementById('play').disabled`, 'the take brought in', 60);
+  const lit = () => there(`[...document.querySelectorAll('#page p')].findIndex((p) => p.classList.contains('now'))`);
+  await run(`document.getElementById('play').click(); true`);
+  // The first paragraph is lit, and it moves on as the sound does (each is 3 s, then 1 s of quiet).
+  await until(`document.querySelectorAll('#page .now').length === 1`, 'a paragraph lit');
+  assert.strictEqual(await lit(), 0);
+  assert.match(await there(`document.getElementById('state').textContent`), /Estimated place/);
+  await until(`document.querySelectorAll('#page p')[1].classList.contains('now')`, 'the second paragraph');
+  assert.strictEqual(await there(`document.getElementById('forget').hidden`), true);
+
+  // Told the fourth paragraph is beginning, the page takes it and keeps it, as a place in the recording.
+  await there(`document.querySelectorAll('#page p')[3].click(); true`);
+  await until(`!document.getElementById('forget').hidden && document.querySelectorAll('#page p')[3].classList.contains('now')`, 'the correction');
+  const kept = () => JSON.parse(fs.readFileSync(path.join(dialogs, 'Test.rtaudio', 'script.json'), 'utf8')).pins ?? {};
+  assert.deepStrictEqual(Object.values(kept()).map((list) => list.map((one) => one.block)), [[3]]);
+  await there(`document.getElementById('nextNow').click(); true`);
+  await until(`document.querySelectorAll('#page p')[4].classList.contains('now')`, 'the next paragraph');
+  if (process.env.RTAS_SHOTS) {
+    const shot = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'prompter-estimate.png'), Buffer.from(shot.result?.data ?? shot.data, 'base64'));
+  }
+  await there(`document.getElementById('forget').click(); true`);
+  await until(`document.getElementById('forget').hidden`, 'estimated again');
+  assert.deepStrictEqual(kept(), {});
   assert.deepStrictEqual(problems, []);
   assert.deepStrictEqual(app.problems, []);
 });

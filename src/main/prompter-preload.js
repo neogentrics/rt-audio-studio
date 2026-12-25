@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('prompter', {
   get: () => ipcRenderer.invoke('rt:scriptGet'),
   pick: () => ipcRenderer.invoke('rt:scriptPick'),
   trace: (take, samples) => ipcRenderer.invoke('rt:scriptTrace', { take, samples }),
+  guess: (request) => ipcRenderer.invoke('rt:scriptGuess', request),
   unlock: (password, keep) => ipcRenderer.invoke('rt:scriptUnlock', { password, keep }),
   addChapters: () => ipcRenderer.send('rt:prompterAsk', 'chapters'),
   inReader: () => ipcRenderer.invoke('rt:scriptInReader'),

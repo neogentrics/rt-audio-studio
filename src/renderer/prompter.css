@@ -10,6 +10,11 @@ button:focus-visible, main:focus-visible { outline: 3px solid #ffd54a; outline-o
 /* Room above the first words and below the last, so any line can be brought to the reading height. */
 #page::before { content: ''; display: block; height: 30vh; }
 #page::after { content: ''; display: block; height: 65vh; }
+/* The paragraph being read back, and, while it is only estimated, each one as something to press. */
+#page .now { background: rgba(255, 213, 74, 0.18); box-shadow: 0 0 0 8px rgba(255, 213, 74, 0.18); border-radius: 2px; }
+#page.fixable p:not(.empty), #page.fixable h2 { cursor: pointer; }
+#page.fixable p:not(.empty):hover, #page.fixable h2:hover { text-decoration: underline; text-decoration-color: #ffd54a; text-underline-offset: 0.2em; }
+#bar button:hover { border-color: #ffd54a; }
 #page .marked { border-left: 6px solid #ff8a65; margin-left: -20px; padding-left: 14px; }
 [hidden] { display: none !important; }
 #unlock { margin: 8vh auto; padding: 0 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; max-width: 460px; font-size: 18px; line-height: 1.4; }

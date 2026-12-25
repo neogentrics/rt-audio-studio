@@ -10,6 +10,7 @@ const { TakeWriter } = require('../core/take-writer');
 const { TakeReader, buildPeaks } = require('../core/take-reader');
 const { EditList, EditedReader, EditedPeaks, slice, cuts, retakeRun, toTimeline, toSource } = require('../core/edits');
 const { findPauses, sentenceStart, pauseOps, QUIET_DB } = require('../core/pauses');
+const { section, estimate, pinTime, settle } = require('../core/match');
 const { ProcessedReader, solveGain, readings } = require('../core/effects');
 const recipes = require('../core/recipes');
 const presets = require('../core/presets');
@@ -68,6 +69,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   let held = null;               // audio cut and not yet pasted: { take, segments }
   let exporting = null;
   let importing = null;
+  let quiet = null;             // the pauses of the last take placed on the page, so a correction doesn't read it all again
   let audiobook = null;          // an .m4b being made
   let lastEpisode = null;        // the episode file just chosen, for a copyright-free one to go beside it
   let batch = null;              // a book's files being exported: { folder, options, items, details }
@@ -1388,6 +1390,52 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     /** Where the teleprompter was through a take. Nothing of the take is changed. */
     scriptTrace({ take, samples } = {}) {
       if (!sent && project && project.data.takes.some((one) => one.id === take)) script.keepTrace(disk, project, take, samples);
+    },
+    /**
+     * Where a take that was never followed most likely is on the page (v1.9). `blocks`: the words on the teleprompter,
+     * { type, text }; `pin`: [seconds, paragraph], a correction; `forget`: the corrections are dropped. Returns the
+     * estimate as [seconds, paragraph], and how many corrections it was made with. The sound is only read.
+     */
+    async scriptGuess({ take, chapter = null, blocks, pin, forget } = {}) {
+      const p = needProject();
+      if (!p.data.takes.some((one) => one.id === take) || !Array.isArray(blocks) || blocks.length > 20000) throw new Error('That edit doesn’t fit this take');
+      const words = blocks.map((b) => ({ type: b?.type === 'h' ? 'h' : 'p', text: String(b?.text ?? '') }));
+      const open = playing?.takeId === take ? null : editedFor(take);
+      try {
+        const { reader } = open ?? playing;
+        const rate = reader.sampleRate;
+        const { segments } = reader.state;
+        const key = JSON.stringify([p.dir, take, segments]);
+        if (quiet?.key !== key) {
+          const found = await findPauses(reader, { minSeconds: 0.35 });
+          quiet = { key, duration: reader.frames / rate, pauses: found.map((one) => ({ from: one.at / rate, to: (one.at + one.length) / rate })) };
+        }
+        const { duration, pauses } = quiet;
+        // Words a linked app sent are never written down, so neither are corrections made against them.
+        const all = sent ? null : script.load(disk, p);
+        const stored = sent ? sent.pins?.[take] ?? [] : all?.pins?.[take] ?? [];
+        // A correction is kept as a place in the recording, so it stays with its words when the take is cut.
+        let pins = stored.map((one) => ({ one, frame: toTimeline(segments, one.src, one.frame), index: one.block }))
+          .filter((x) => x.frame !== null && x.index < words.length).map((x) => ({ at: x.frame / rate, index: x.index }));
+        let changedPins = false;
+        if (forget) { pins = []; changedPins = true; }
+        if (Array.isArray(pin) && Number.isFinite(pin[0]) && Number.isInteger(pin[1]) && words[pin[1]]) {
+          const at = Math.min(Math.max(0, pin[0]), duration);
+          pins = settle(pins, { at: pinTime(at, pauses), index: pin[1] });
+          changedPins = true;
+        }
+        if (changedPins) {
+          const list = pins.map((one) => ({ ...toSource(segments, Math.round(one.at * rate)), block: one.index })).filter((one) => one.src !== 'room');
+          if (sent) (sent.pins ??= {})[take] = list;
+          else if (all) script.keepPins(disk, p, take, list);
+        }
+        const range = section(words, chapter, pins[0]?.index ?? null);
+        if (!range) return { samples: [], pinned: pins.length };
+        const parts = words.slice(range[0], range[1] + 1).map((b, i) => ({ index: range[0] + i, weight: b.text.length + 1 }));
+        return { samples: estimate({ duration, pauses, parts, pins }), pinned: pins.length };
+      } finally {
+        for (const r of open?.sources.values() ?? []) r.close();
+      }
     },
     /** What a linked app sent: { from, name, text } or { from, path }. Refused while recording or exporting. */
     scriptReceive({ from, name = '', text, path: file } = {}) {
