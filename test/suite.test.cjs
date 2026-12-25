@@ -116,7 +116,7 @@ test('the shared update card here is the copy core.lock describes, and a copy th
   const { verify } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'core-sync.mjs')));
   assert.deepStrictEqual(verify(ROOT), []);
   const lock = JSON.parse(read('core.lock'));
-  assert.deepStrictEqual([lock.source, lock.tag, Object.keys(lock.pieces)], ['neogentrics/recon-core', 'v0.10.0', ['update-notice', 'whats-new']]);
+  assert.deepStrictEqual([lock.source, lock.tag, Object.keys(lock.pieces)], ['neogentrics/recon-core', 'v0.11.1', ['update-notice', 'whats-new']]);
   // Edited in place, it is no longer what was taken in: the copy is changed in recon-core and taken in again.
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-core-'));
   fs.cpSync(path.join(ROOT, 'src', 'renderer', 'core'), path.join(copy, 'src', 'renderer', 'core'), { recursive: true });
@@ -305,6 +305,23 @@ test('check for updates: no release, up to date, newer, and no answer', async ()
   assert.deepStrictEqual(await checkForUpdate('1.0.0', answer(200, 'v1.2.0')), { state: 'found', version: '1.2.0' });
   assert.strictEqual((await checkForUpdate('1.0.0', answer(500))).state, 'failed');
   assert.strictEqual((await checkForUpdate('1.0.0', async () => { throw new Error('offline'); })).state, 'failed');
+});
+
+test('check for updates: when GitHub refuses the question, its release pages are asked and only a version is taken', async () => {
+  const asked = [];
+  const busy = (status, page) => async (url) => {
+    asked.push(url);
+    return url.startsWith('https://api.') ? { status, ok: false } : { status: page === null ? 500 : 200, ok: page !== null, text: async () => page };
+  };
+  const meta = (tag) => `<meta property="og:url" content="https://github.com/neogentrics/rt-audio-studio/releases/tag/${tag}" />`;
+  assert.deepStrictEqual(await checkForUpdate('1.0.0', busy(403, meta('v1.2.0'))), { state: 'found', version: '1.2.0' });
+  assert.strictEqual(asked.at(-1), 'https://github.com/neogentrics/rt-audio-studio/releases/latest');
+  assert.strictEqual((await checkForUpdate('1.2.0', busy(429, meta('v1.2.0')))).state, 'current');
+  assert.strictEqual((await checkForUpdate('1.0.0', busy(403, null))).state, 'failed');
+  assert.strictEqual((await checkForUpdate('1.0.0', busy(403, meta('not-a-version')))).state, 'failed');
+  const feed = '<link rel="alternate" href="https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0-alpha.3"/><link rel="alternate" href="https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0-alpha.4"/>';
+  assert.deepStrictEqual(await checkForUpdate('1.0.0-alpha.3', busy(403, feed)), { state: 'found', version: '1.0.0-alpha.4' });
+  assert.strictEqual(asked.at(-1), 'https://github.com/neogentrics/rt-audio-studio/releases.atom');
 });
 
 test('an early version is told about newer early ones, and a finished one isn’t', async () => {

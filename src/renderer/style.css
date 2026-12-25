@@ -115,11 +115,12 @@ progress { width: 100%; accent-color: var(--accent); }
 
 /* The Theme button and where its pop-up goes are the theme's own (theme-button.js). */
 .theme-moved { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin: 0; padding: 6px 12px; background: var(--page); color: var(--text); border-bottom: 1px solid var(--rule); }
-.popover { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; }
+/* Not a dialog: the What's new window has this class for the theme's looks, and a shut dialog must stay shut. */
+.popover:not(dialog) { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); padding: 10px 12px; display: grid; gap: 8px; }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
 .seg button.active { border: 2px solid var(--accent); font-weight: 700; }
 /* The picker (recon-theme's picker.js and picker.css) draws everything inside these two; this only sets how much room it has.
-   Nothing inside scrolls: the pop-up does, as a whole, when the window is too small for it. */
+   The pop-up is the size of Preferences, and what is under its title scrolls when it has to. */
 #themePop, #prefsPicker { min-width: 0; }
 dialog { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--page-shadow); width: min(640px, 94vw); max-height: 86vh; }
 dialog::backdrop { background: rgb(0 0 0 / .4); }

@@ -219,6 +219,7 @@ These come before the numbered versions below, smallest number first. Each is an
 | 1.8.4 | The shared theme at v0.12.0: colour families with Light, Dark or Auto, the looks drawn again, the shared Theme button; a Patreon button in About | #69 |
 | 1.8.5 | Preferences, Help and About at one window size (shared theme v0.13.0); the colour boxes show the colour in use | #71 |
 | 1.8.6 | Two versions of an episode: your music, and copyright-free music | #65 |
+| 1.8.7 | A full-size Theme window, and a surer update check | |
 | With v1.10 | A full-cast audiobook: several people, each on their own track | #66 |
 
 Only sounds we have the right to share go in the library: our own, or CC0, or CC BY with its notice.

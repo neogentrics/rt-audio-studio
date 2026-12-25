@@ -297,8 +297,8 @@ test('the app: keyboard only, every control named, record, listen, export, bring
       await app.until(`document.documentElement.dataset.font === '${font}'`, `the typeface ${font}`);
       assert.deepStrictEqual(await app.evaluate(`[document.documentElement.dataset.theme, document.documentElement.dataset.surface]`), ['forest', 'solid'], `${font} leaves the colours and the look alone`);
     }
-    // The pop-up scrolls as a whole when the window is too small, and everything is reachable by scrolling it; the last button is reached.
-    assert.strictEqual(await app.evaluate(`(() => { const p = document.getElementById('themePop'); p.scrollTop = p.scrollHeight; const b = document.getElementById('customize').getBoundingClientRect(); const r = p.getBoundingClientRect(); p.scrollTop = 0; return b.bottom <= r.bottom + 1 && r.bottom <= innerHeight; })()`), true, 'the last button is reached by scrolling the pop-up, and the pop-up fits the window');
+    // Under its title the pop-up scrolls when the window is too small, and everything is reachable by scrolling it; the last button is reached.
+    assert.strictEqual(await app.evaluate(`(() => { const p = document.getElementById('themePop'); const s = p.querySelector('.rt-themepop-body'); s.scrollTop = s.scrollHeight; const b = document.getElementById('customize').getBoundingClientRect(); const r = p.getBoundingClientRect(); s.scrollTop = 0; return b.bottom <= r.bottom + 1 && r.bottom <= innerHeight; })()`), true, 'the last button is reached by scrolling the pop-up, and the pop-up fits the window');
     // Preferences has the same picker, drawn from the same lists.
     assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#prefsPicker [data-sec]')].map((s) => s.dataset.sec)`), ['mode', 'colours', 'looks', 'fonts']);
     await app.press('Escape');
