@@ -23,6 +23,9 @@ const { unreadable } = require('./looks.cjs');
 const { wait, micSound, pretendAudio, start, DEVTOOLS, drive, mp3Frames } = require('./driver.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
+// The Theme pop-up is up once its own focus has landed. It moves the keyboard to the chosen setting a moment after it
+// opens (the browser's toggle event), and a test that acts before then has the keyboard taken off it again.
+const themeUp = `document.getElementById('themePop').matches(':popover-open') && !!document.activeElement.closest('#themePop') && document.activeElement.getAttribute('aria-checked') === 'true'`;
 const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'audio');
 
 /** Where this test serves smart noise removal's download from, so that no copy of the app, however often it is restarted, goes to the internet. */
@@ -252,7 +255,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.until(`document.documentElement.dataset.theme === 'forest'`, 'Forest, dark');
     await app.tabTo('themeButton');
     await app.press('Enter');
-    await app.until(`document.getElementById('themePop').matches(':popover-open')`, 'the theme pop-up');
+    await app.until(themeUp, 'the theme pop-up');
     await app.namesAll('the theme pop-up');
     // The pop-up is the theme's own picker (recon-theme's picker.js), drawn from its three lists: every colour, in its group; every look;
     // every typeface. A colour is chosen in it from each of the list's groups after the first: it is set with the list's own tone,
@@ -524,7 +527,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`import('./ui.js').then((m) => m.change({ surface: 'solid' })).then(() => true)`);
     await app.tabTo('themeButton');
     await app.press('Enter');
-    await app.until(`document.getElementById('themePop').matches(':popover-open')`, 'the theme pop-up');
+    await app.until(themeUp, 'the theme pop-up');
     // The picker's look section: its eye, and next to it the one tab stop of the looks, which is the one chosen (Solid, the first).
     const lookEye = `document.querySelector('#themePop [data-sec="looks"] .eye')`;
     await app.focus(`${lookEye}`);
@@ -592,7 +595,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // The theme pop-up goes the same way.
     await app.tabTo('themeButton');
     await app.press('Enter');
-    await app.until(`document.getElementById('themePop').matches(':popover-open')`, 'the theme pop-up');
+    await app.until(themeUp, 'the theme pop-up');
     await app.focus(`document.querySelector('#themePop [data-sec="colours"] .eye')`);
     await opens('theme');
     await app.press('Escape');
@@ -601,7 +604,9 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.press('Escape');
     await app.until(`!document.getElementById('themePop').matches(':popover-open')`, 'the pop-up to close');
     // Closing the pop-up takes its box with it, so that it isn't there when the pop-up opens again.
-    await app.evaluate(`document.getElementById('themeButton').click(); document.querySelector('#themePop [data-sec="colours"] .eye').focus(); true`);
+    await app.evaluate(`document.getElementById('themeButton').click(); true`);
+    await app.until(themeUp, 'the theme pop-up');
+    await app.focus(`document.querySelector('#themePop [data-sec="colours"] .eye')`);
     await opens('theme');
     await app.evaluate(`document.getElementById('themeButton').click(); true`);
     await app.until(`!document.getElementById('explainBox').matches(':popover-open')`, 'the box to go with its pop-up', 3);
