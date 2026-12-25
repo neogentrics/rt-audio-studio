@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.5] - 2026-12-24
+
+### In short
+
+- **Preferences, Help and About are one size**, taken from the app's window, the same in every Recon Towers app.
+- **Your colours** shows the colour in use in each box, not a fixed blue.
+
+### Changed
+
+- Preferences, the Help Center and About open at one size that grows with the app's window (recon-theme v0.13.0).
+
+### Fixed
+
+- In **Preferences, Your colours**, a colour box you have not set shows the colour the theme is using, not a fixed blue.
+
 ## [1.8.4] - 2026-12-24
 
 ### In short

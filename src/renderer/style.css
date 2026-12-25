@@ -136,7 +136,6 @@ fieldset { border: 1px solid var(--rule); border-radius: 7px; margin: 0; }
 
 #tutorial { margin: 8px 16px 0; padding: 10px 14px; background: var(--page); border: 2px solid var(--accent); border-radius: var(--radius); display: grid; gap: 8px; }
 /* The Help Center takes the window's room: the topics and the page each scroll on their own. */
-#help { width: min(1200px, 94vw); height: 88vh; max-height: 88vh; }
 #help[open] { display: flex; flex-direction: column; align-items: stretch; overflow: hidden; }
 #help > form { align-self: start; }
 .helpColumns { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(180px, 300px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
@@ -146,6 +145,10 @@ fieldset { border: 1px solid var(--rule); border-radius: 7px; margin: 0; }
 #helpPage { display: grid; gap: 8px; align-content: start; }
 #helpPage div { display: grid; gap: 6px; justify-items: start; } #helpPage ul, #helpPage ol { margin: 0; padding-inline-start: 20px; }
 code { font-family: var(--font-mono); background: var(--inline-code-bg); color: var(--text); border-radius: 4px; padding: 0 3px; }
+/* Preferences, About and Help are the suite's one window size (class rt-window, shared/theme/shell.css). In a box that large,
+   About keeps to a column a line of text can be read in, and in a small window it scrolls: no row (the licence's
+   box above all) is squeezed to fit. */
+#about[open] { grid-template-columns: minmax(0, 70ch); grid-auto-rows: max-content; justify-content: center; }
 #aboutLinks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 #aboutText { max-height: 30vh; overflow: auto; white-space: pre-wrap; font: 12px/1.5 var(--font-mono); margin: 0; }
 
@@ -209,7 +212,7 @@ code { font-family: var(--font-mono); background: var(--inline-code-bg); color: 
 #appLinkApps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 /* Preferences in sections: a list of tabs down the left and one section at a time beside it. The window takes what it needs
    up to a size, and in a small window it takes the window, with the section scrolling by itself. */
-dialog.prefs-window { padding: 0; width: min(46rem, calc(100vw - 2rem)); max-width: none; height: min(34rem, calc(100vh - 2rem)); max-height: none; overflow: hidden; }
+dialog.prefs-window { padding: 0; overflow: hidden; }
 dialog.prefs-window[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; align-content: stretch; }
 .prefs-head, .prefs-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; }
 .prefs-head { border-bottom: 1px solid var(--rule-strong); }

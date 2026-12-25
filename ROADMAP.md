@@ -216,7 +216,8 @@ These come before the numbered versions below, smallest number first. Each is an
 | 1.8.1 | Tabs that look like tabs; intro, outro and break sounds with a length; old entries can be removed from Recent projects | #57, #58, #59 |
 | 1.8.2 | A segment re-recorded in place and put in another order, with takes to compare; changes are saved as you make them, and the app says when an episode has changed since its export | #62, #63 |
 | 1.8.3 | Background music that follows the voice and can carry a break; a small library of sounds, with your own | #61, #64 |
-| 1.8.4 | The shared theme at v0.12.0: colour families with Light, Dark or Auto, the looks drawn again, the shared Theme button | — |
+| 1.8.4 | The shared theme at v0.12.0: colour families with Light, Dark or Auto, the looks drawn again, the shared Theme button; a Patreon button in About | #69 |
+| 1.8.5 | Preferences, Help and About at one window size (shared theme v0.13.0); the colour boxes show the colour in use | #71 |
 | Then | Two versions of an episode: your music, and copyright-free music | #65 |
 | With v1.10 | A full-cast audiobook: several people, each on their own track | #66 |
 
