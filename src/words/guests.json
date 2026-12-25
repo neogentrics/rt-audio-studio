@@ -1,0 +1,18 @@
+{
+ "title": ["Guests","Invitados","Invités","Gäste"],
+ "about": ["Add the file a guest recorded on their side. It plays and exports with yours, and a cut takes the same moment out of both.","Añade el archivo que grabó un invitado en su equipo. Suena y se exporta con la tuya, y un corte quita el mismo momento de las dos.","Ajoutez le fichier enregistré par un invité de son côté. Il est lu et exporté avec le vôtre, et une coupe retire le même moment des deux.","Füge die Datei hinzu, die ein Gast bei sich aufgenommen hat. Sie wird mit deiner abgespielt und exportiert, und ein Schnitt nimmt aus beiden dieselbe Stelle heraus."],
+ "add": ["Add a guest’s file…","Añadir el archivo de un invitado…","Ajouter le fichier d’un invité…","Datei eines Gasts hinzufügen…"],
+ "start": ["Starts at (seconds)","Empieza en (segundos)","Commence à (secondes)","Beginnt bei (Sekunden)"],
+ "here": ["Start at the playhead","Empezar en el cursor","Commencer à la tête de lecture","An der Abspielposition beginnen"],
+ "level": ["Level (dB)","Nivel (dB)","Niveau (dB)","Pegel (dB)"],
+ "mute": ["Mute","Silenciar","Couper le son","Stumm"],
+ "remove": ["Take off","Quitar","Retirer","Entfernen"],
+ "startOf": ["Where {name} starts, in seconds","Dónde empieza {name}, en segundos","Début de {name}, en secondes","Beginn von {name}, in Sekunden"],
+ "hereOf": ["Start {name} at the playhead","Empezar {name} en el cursor","Commencer {name} à la tête de lecture","{name} an der Abspielposition beginnen"],
+ "levelOf": ["Level of {name}, in decibels","Nivel de {name}, en decibelios","Niveau de {name}, en décibels","Pegel von {name}, in Dezibel"],
+ "muteOf": ["Mute {name}","Silenciar {name}","Couper le son de {name}","{name} stumm"],
+ "removeOf": ["Take {name} off this recording","Quitar {name} de esta grabación","Retirer {name} de cet enregistrement","{name} von dieser Aufnahme entfernen"],
+ "bringing": ["Bringing in {name}…","Importando {name}…","Importation de {name}…","{name} wird eingelesen…"],
+ "added": ["{name} now plays with this recording, from its start. If it doesn’t line up, change where it starts.","{name} suena ahora con esta grabación, desde el principio. Si no encaja, cambia dónde empieza.","{name} est maintenant lu avec cet enregistrement, depuis le début. S’il est décalé, changez son point de départ.","{name} läuft jetzt mit dieser Aufnahme, von Anfang an. Passt es nicht zusammen, ändere den Beginn."],
+ "removed": ["{name} is off this recording. The file is with your deleted recordings.","{name} ya no está en esta grabación. El archivo está con tus grabaciones eliminadas.","{name} n’est plus sur cet enregistrement. Le fichier est avec vos enregistrements supprimés.","{name} ist nicht mehr auf dieser Aufnahme. Die Datei liegt bei deinen gelöschten Aufnahmen."]
+}

@@ -3,6 +3,8 @@
 // be put back from, and its files stay in the project. Recording something again makes a second take beside the first;
 // which one a chapter uses is the person's choice.
 
+const guests = require('./guests');
+
 /** The takes that are the same words read again share one group: the id of the first of them. */
 const groupOf = (take) => take.again ?? take.id;
 
@@ -43,6 +45,7 @@ function restore(project, book, id) {
   const take = project.take(id);
   const was = take.removed;
   if (!was) return;
+  if (was.guest) { guests.restore(project, take); return; }
   delete take.removed;
   project.save();
   const section = was.section && book.sections.find((c) => c.id === was.section);

@@ -22,6 +22,7 @@ const { ensureFolder } = require('./core/book-folder/safe-write');
 const { MARKER_NAME } = require('./core/book-folder/marker');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
+const guests = require('../core/guests');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
 const { tagFile, MAX_CHAPTERS: MAX_MP3_CHAPTERS } = require('../core/tags');
 const { readCover } = require('../core/cover');
@@ -171,7 +172,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         bookProblem,
         // Room tone, and a retake its take can still reach (in place, or by undo and redo), aren't listed by themselves.
         // A retake that nothing can reach any more is listed again, so no recording is ever out of sight.
-        takes: project.data.takes.filter((t) => !t.removed && t.state === 'done' && t.source !== 'roomtone' && !(t.source === 'retake' && reachable(t))).map((t) => ({
+        takes: project.data.takes.filter((t) => !t.removed && t.state === 'done' && t.source !== 'roomtone' && t.source !== 'guest' && !(t.source === 'retake' && reachable(t))).map((t) => ({
           filed: filed.has(t.id),
           kept: !!t.kept, againOf: t.again ? nameOf(t.again) : null, swapFor: swapFor(t), group: takes.groupOf(t),
           id: t.id, name: t.name, created: t.created, source: t.source, sampleRate: t.sampleRate, channels: t.channels,
@@ -179,7 +180,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         })),
         // Deleted ones, the last deleted first. Their files are still in the project.
         removed: project.data.takes.filter((t) => t.removed).sort((a, b) => b.removed.at.localeCompare(a.removed.at))
-          .map((t) => ({ id: t.id, name: t.name, created: t.created, seconds: t.frames / t.sampleRate })),
+          .map((t) => ({ id: t.id, name: t.name, created: t.created, seconds: t.frames / t.sampleRate, ...(t.removed.guest ? { guestOf: t.parent } : {}) })),
       },
     };
   }
@@ -397,7 +398,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     const list = EditList.load(disk, p, take, id);
     const sources = new Map();
     try {
-      for (const source of list.sources()) sources.set(source, new TakeReader(disk, p.partPaths(p.take(source))));
+      for (const source of list.sources()) sources.set(source, guests.sourceReader(disk, p, p.take(source)));
       const frames = new Map([...sources].map(([source, r]) => [source, r.frames]));
       return { list, sources, frames, takeId: take.id, reader: new EditedReader({ state: list.state(frames), source: take.id, sources }) };
     } catch (err) {
@@ -407,9 +408,14 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   async function peaksFor(source, reader) {
+    const take = project.take(source);
+    const stamp = guests.stamp(project, take);
     let built = finishedPeaks.get(source);
+    // With a guest on it the waveform is of the two together, and is drawn again when they change.
+    if (built && (built.stamp ?? '') !== stamp) { built.cache.close(); finishedPeaks.delete(source); built = null; }
     if (!built) {
-      built = await buildPeaks(disk, reader, path.join(project.cacheDir, `${project.take(source).base}.peaks`));
+      built = await buildPeaks(disk, reader, path.join(project.cacheDir, `${take.base}${stamp ? '-together' : ''}.peaks`));
+      built.stamp = stamp;
       finishedPeaks.set(source, built);
     }
     return built.peaks;
@@ -420,7 +426,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     if (playing.sources.has(source)) return;
     const take = project.take(source);
     if (take.sampleRate !== playing.reader.sampleRate || take.channels !== playing.reader.channels) throw new Error(mismatch);
-    const reader = new TakeReader(disk, project.partPaths(take));
+    const reader = guests.sourceReader(disk, project, take);
     try {
       playing.peaks.set(source, await peaksFor(source, reader));
     } catch (err) {
@@ -452,9 +458,22 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   async function loudnessGain(reader) {
     const effects = reader.state.effects;
     if (!effects?.loudness) return { gainDb: 0 };
-    const key = JSON.stringify([reader.state.segments, reader.state.fadeMs, reader.state.room, effects]);
+    const together = project.data.takes.map((take) => guests.stamp(project, take)).join('');
+    const key = JSON.stringify([reader.state.segments, reader.state.fadeMs, reader.state.room, effects, together]);
     if (!gains.has(key)) gains.set(key, await solveGain(reader, effects, { onProgress: (f) => send('rt:progress', f) }));
     return gains.get(key);
+  }
+
+  /** Who is on the recording that's open, for the window. */
+  function guestList() {
+    const take = project.take(playing.takeId);
+    return (take.guests ?? []).map((g) => ({ id: g.take, name: g.name, seconds: g.at / take.sampleRate, gainDb: g.gainDb, mute: g.mute }));
+  }
+
+  /** A guest changed: what's open is read again, with the waveform drawn again. */
+  async function reopen(id) {
+    closePlaying();
+    return calls.takeOpen(id);
   }
 
   /** What the window needs to know about the open take as it now stands. */
@@ -462,7 +481,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     const { id, reader, list, frames } = playing;
     return {
       effects: reader.state.effects ?? {}, loudnessMissed: !!playing.missed,
-      id, takeId: playing.takeId, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels, recordedFrames: frames.get(playing.takeId),
+      guests: guestList(), id, takeId: playing.takeId, frames: reader.frames, sampleRate: reader.sampleRate, channels: reader.channels, recordedFrames: frames.get(playing.takeId),
       starts: Book.load(disk, project).startsIn(reader.state),
       undo: list.undoable, redo: list.history.length - list.applied, fadeMs: reader.state.fadeMs,
       cuts: cuts(reader.state.segments).map((c) => c.at), held: held?.take === id, marks: marksNow(), room: !!reader.state.room,
@@ -583,7 +602,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   function recordedFor(id) {
     const p = needProject();
     const take = takeOf(id);
-    const reader = new TakeReader(disk, p.partPaths(take));
+    const reader = guests.sourceReader(disk, p, take);
     const sources = new Map([[take.id, reader]]);
     const list = new EditList({ disk, file: EditList.fileFor(p, take), source: take.id, history: [], applied: 0 });
     return { sources, reader: new EditedReader({ state: list.state(new Map([[take.id, reader.frames]])), source: take.id, sources }) };
@@ -830,6 +849,28 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       playing = { id, ...opened, peaks, missed, processed: new ProcessedReader(opened.reader, opened.reader.state.effects, gainDb) };
       playing.view = new EditedPeaks(playing.reader, peaks);
       return takeInfo();
+    },
+
+    /** Where a guest starts, their level or mute. `here` is a place on the timeline for them to start at. */
+    async guestSet(id, guestId, { seconds, here, gainDb, mute } = {}) {
+      idle();
+      const p = current(id);
+      const take = project.take(p.takeId);
+      let at = seconds === undefined ? undefined : seconds * take.sampleRate;
+      if (here !== undefined) {
+        const place = toSource(p.reader.state.segments, Math.max(0, Math.min(p.reader.frames - 1, Math.round(here))));
+        if (place.src !== take.id) throw new Error('Choose a place in this recording, not in a retake or added room tone');
+        at = place.frame;
+      }
+      guests.set(project, take, guestId, { at, gainDb, mute });
+      return reopen(id);
+    },
+
+    async guestRemove(id, guestId) {
+      idle();
+      const p = current(id);
+      guests.remove(project, project.take(p.takeId), guestId);
+      return reopen(id);
     },
 
     /** One change to the open take. Cut keeps what it takes out, and paste puts it back somewhere else. */
@@ -1500,9 +1541,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     },
 
     /** A file the person chooses, or with `sound` one from the library, copied into the project to be brought in. */
-    async importPick({ sound } = {}) {
+    async importPick({ sound, guestOf } = {}) {
       idle();
       const p = needProject();
+      // Said before the file is chosen, not after.
+      const host = guestOf ? p.take(takeOf(guestOf).id) : null;
+      if (host) guests.room(host);
       const held = sound ? library.find(sound) : null;
       const file = held ? held.from ?? held.file : await choose('import', { extensions: AUDIO });
       if (!file) return null;
@@ -1514,18 +1558,25 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       for (let n = 2; disk.exists(copy); n++) copy = path.join(p.dir, 'imported', `${stem} (${n})${ext}`);
       if (held?.bytes) { disk.mkdir(path.dirname(copy)); disk.writeFileAtomic(copy, held.bytes); }
       else await disk.copyNew(file, copy);
-      importing = { copy, handle: disk.open(copy), take: null, writer: null };
+      importing = { copy, handle: disk.open(copy), take: null, writer: null, host, converter: null };
       return { name: path.basename(file), size: importing.handle.size };
     },
     importRead: (start, end) => new Uint8Array(importing.handle.readAt(start, end - start)),
     importBegin({ sampleRate, channels }) {
       checkSound({ sampleRate, channels });
-      const take = project.addTake({ sampleRate, channels, source: 'imported', original: path.basename(importing.copy) });
+      const { host } = importing;
+      // A guest's file is written in your recording's sample rate and channels.
+      const form = host ? { sampleRate: host.sampleRate, channels: host.channels } : { sampleRate, channels };
+      if (host) importing.converter = new guests.Converter({ from: { sampleRate, channels }, to: form });
+      importing.from = { sampleRate, channels };
+      const take = project.addTake({ ...form, source: host ? 'guest' : 'imported', original: path.basename(importing.copy), parent: host?.id });
       importing.take = take;
-      importing.writer = new TakeWriter({ disk, dir: project.takesDir, name: take.base, sampleRate, channels });
+      importing.writer = new TakeWriter({ disk, dir: project.takesDir, name: take.base, ...form });
     },
     importChunk(samples) {
-      if (!importing.writer.write(floats(samples, importing.take.channels))) throw new Error(importing.writer.stopped.message);
+      const piece = floats(samples, importing.from.channels);
+      const made = importing.converter ? importing.converter.process(piece) : piece;
+      if (made.length && !importing.writer.write(made)) throw new Error(importing.writer.stopped.message);
     },
     importEnd(ok, chapter = null) {
       const job = importing;
@@ -1534,6 +1585,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       job.handle.close();
       let takeId = null;
       if (job.writer) {
+        const last = ok ? job.converter?.flush() : null;
+        if (last?.length) job.writer.write(last);
         const result = job.writer.close();
         const whole = ok && !result.stopped && result.frames > 0;
         if (whole) takeId = job.take.id;
@@ -1551,9 +1604,10 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
           const { kind, data } = shows.markOf(disk, project);
           if (kind && !data.lengths[bumper]) shows.setLengths(disk, project, { [bumper]: bumpers.FIRST[bumper] });
         }
+        if (whole && job.host) guests.add(project, job.host, job.take, path.basename(job.take.original, path.extname(job.take.original)));
         // The intro and outro of a show are named so, and the show's recipe isn't put on them.
         if (bumper || behind) nameCredit(job.take, chapter);
-        else if (whole) applyShowRecipe(job.take);
+        else if (whole && !job.host) applyShowRecipe(job.take);
         if (result.stopped) throw new Error(result.stopped.message);
       }
       return { takeId, ...state() };

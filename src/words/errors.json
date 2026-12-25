@@ -126,5 +126,11 @@
  "folderHalf": ["The book’s audio folder has recordings but no project yet. It may still be syncing.","La carpeta audio del libro tiene grabaciones pero aún no un proyecto. Puede que se esté sincronizando.","Le dossier audio du livre contient des enregistrements mais pas encore de projet. Il est peut-être en cours de synchronisation.","Der Audio-Ordner des Buchs hat Aufnahmen, aber noch kein Projekt. Vielleicht wird er noch synchronisiert."],
  "nameTaken": ["A file of that name is there already","Ya hay un archivo con ese nombre","Un fichier de ce nom existe déjà","Eine Datei mit diesem Namen ist schon da"],
  "soundGone": ["That sound isn’t there any more","Ese sonido ya no está","Ce son n’est plus là","Diesen Klang gibt es nicht mehr"],
- "soundNoPlace": ["That sound can’t be saved here","Ese sonido no se puede guardar aquí","Ce son ne peut pas être gardé ici","Dieser Klang kann hier nicht gespeichert werden"]
+ "soundNoPlace": ["That sound can’t be saved here","Ese sonido no se puede guardar aquí","Ce son ne peut pas être gardé ici","Dieser Klang kann hier nicht gespeichert werden"],
+ "tooManyGuests": ["A recording can have {n} guests at most","Una grabación admite {n} invitados como máximo","Un enregistrement peut avoir {n} invités au maximum","Eine Aufnahme kann höchstens {n} Gäste haben"],
+ "noGuest": ["No such guest","No existe ese invitado","Invité introuvable","Diesen Gast gibt es nicht"],
+ "guestStart": ["A start is a number of seconds","El inicio es un número de segundos","Le début est un nombre de secondes","Der Beginn ist eine Zahl in Sekunden"],
+ "guestLevel": ["A level is a number of decibels","El nivel es un número de decibelios","Le niveau est un nombre de décibels","Der Pegel ist eine Zahl in Dezibel"],
+ "guestMatch": ["A guest’s recording doesn’t match this take","La grabación de un invitado no coincide con esta toma","L’enregistrement d’un invité ne correspond pas à cette prise","Die Aufnahme eines Gasts passt nicht zu dieser Aufnahme"],
+ "guestPlace": ["Choose a place in this recording, not in a retake or added room tone","Elige un punto de esta grabación, no de una repetición ni del tono de sala añadido","Choisissez un endroit de cet enregistrement, pas d’une reprise ni d’un ton de salle ajouté","Wähle eine Stelle in dieser Aufnahme, nicht in einer Nachaufnahme oder eingefügtem Raumton"]
 }
