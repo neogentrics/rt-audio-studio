@@ -1380,7 +1380,8 @@
     player.pause();
     setBusy(true);
     try {
-      const r = await window.media.importAudio((picked) => { name = picked; $('guestState').textContent = t('guests.bringing', { name }); }, null, null, host);
+      // The guest goes by the file's name without its ending, here as in the list.
+      const r = await window.media.importAudio((picked) => { name = picked.replace(/\.[^.]+$/, ''); $('guestState').textContent = t('guests.bringing', { name }); }, null, null, host);
       if (r) {
         showProject(r);
         await selectTake(host);

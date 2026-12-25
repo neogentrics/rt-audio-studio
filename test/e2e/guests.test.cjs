@@ -95,6 +95,18 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
   await idle();
   assert.ok(await loudest(2.7) > alone + 0.05, 'heard again');
 
+  // A cut takes the same moment out of both, and what is exported holds the two together.
+  const cut = await run(`(async () => { const s = await window.rt.state(); const id = s.project.takes[0].id; const info = await window.rt.takeOpen(id);
+    const after = await window.rt.takeEdit(id, { type: 'delete', at: 0, length: Math.round(info.sampleRate / 2) });
+    await window.media.exportTake(id, { format: 'wav', bits: 16, sampleRate: info.sampleRate, kbps: 128 }, () => {});
+    return { before: info.frames, after: after.frames, rate: info.sampleRate, channels: info.channels, guests: after.guests.length }; })()`);
+  assert.deepStrictEqual([cut.before - cut.after, cut.guests], [Math.round(cut.rate / 2), 1]);
+  const out = fs.readFileSync(path.join(dialogs, 'export.wav'));
+  const peakAt = (seconds) => { let peak = 0; const from = 44 + Math.round(seconds * cut.rate) * cut.channels * 2; for (let i = from; i < from + 4000; i += 2) peak = Math.max(peak, Math.abs(out.readInt16LE(i)) / 32768); return peak; };
+  assert.ok((out.length - 44) / (cut.channels * 2) <= cut.after + 1, 'the cut is in the file');
+  assert.ok(peakAt(2.2) > alone + 0.05, `the guest is in the file, a half second earlier: ${peakAt(2.2)} over ${alone}`);
+  assert.ok(Math.abs(peakAt(1) - alone) < 0.02, 'and only where they are');
+
   await click('#tab-edit');
   await click('#guest-remove-0');
   await app.until(`document.querySelectorAll('#guestList li').length === 0 && document.getElementById('guestState').textContent.includes('sam')`, 'taken off');
