@@ -5,6 +5,7 @@
 
 const PIN_BACK_S = 4;      // a correction is made a moment after the paragraph began: a pause this far back was its start
 const PIN_AHEAD_S = 0.5;
+const PAUSE_WORTH = 1.5;   // what a second more of pause is worth against a paragraph missing its share of the sound
 
 const plainName = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
@@ -41,9 +42,54 @@ function settle(pins, pin) {
 }
 
 /**
+ * Where each of `span` begins between two fixed points. Every start is tried at the pauses near where its length would put
+ * it, and the set is chosen together: each paragraph as close to its share of the sound as can be, its start at as long a
+ * pause as can be. Choosing them one at a time takes a pause between two sentences for the end of a paragraph, and the
+ * error runs on into the ones after.
+ */
+function between({ span, from, to, quiet, sounded, moment }) {
+  if (span.length < 2) return [from];
+  const all = span.reduce((n, p) => n + p.weight, 0) || 1;
+  const first = sounded(from);
+  const length = sounded(to) - first;
+  const share = span.map((p) => (length * p.weight) / all);       // the sound each paragraph should hold
+  const guess = [];                                              // and, by that alone, where each begins
+  for (let i = 0, t = first; i < span.length; t += share[i], i++) guess.push(t);
+  const reach = 30 + length / 20;                                // how far from there a start is looked for
+  // The places a paragraph can begin: where sound comes back after a pause, and where the shares alone would put it.
+  const places = [
+    ...quiet.filter((p) => p.to > from + 0.3 && p.to < to).map((p) => ({ at: p.to, heard: sounded(p.to), pause: Math.min(3, p.to - p.from) })),
+    ...guess.slice(1).map((heard) => ({ at: Math.min(to, Math.max(from, moment(heard))), heard, pause: 0 })),
+  ].sort((a, b) => a.at - b.at);
+  const miss = (i, held) => (held - share[i]) ** 2 / (share[i] + 1);
+
+  let row = [{ place: { at: from, heard: first }, cost: 0, back: null }];
+  for (let i = 1; i < span.length; i++) {
+    const next = [];
+    for (const place of places) {
+      if (Math.abs(place.heard - guess[i]) > reach) continue;
+      let best = null;
+      for (const one of row) {
+        if (one.place.at >= place.at) continue;
+        const cost = one.cost + miss(i - 1, place.heard - one.place.heard);
+        if (!best || cost < best.cost) best = { cost, back: one };
+      }
+      if (best) next.push({ place, cost: best.cost - PAUSE_WORTH * place.pause, back: best.back });
+    }
+    if (!next.length) return guess.map(moment);                  // too little time between the fixed points to choose
+    row = next;
+  }
+  const end = first + length;
+  const last = row.reduce((a, b) => (b.cost + miss(span.length - 1, end - b.place.heard) < a.cost + miss(span.length - 1, end - a.place.heard) ? b : a));
+  const out = [];
+  for (let one = last; one; one = one.back) out.unshift(one.place.at);
+  return out;
+}
+
+/**
  * Where each paragraph begins, as [seconds, paragraph]. `parts`: the paragraphs read, in order, as { index, weight };
  * `pauses`: { from, to } in seconds, in order; `pins`: { at, index } corrections. Time is shared between paragraphs by
- * their length, counting only the time with sound in it, and each start is moved to a nearby pause.
+ * their length, counting only the time with sound in it, and their starts are chosen among the pauses.
  */
 function estimate({ duration, pauses, parts, pins = [] }) {
   if (!parts.length || !(duration > 0)) return [];
@@ -73,26 +119,8 @@ function estimate({ duration, pauses, parts, pins = [] }) {
   for (let a = 0; a + 1 < anchors.length; a++) {
     const [from, to] = [anchors[a], anchors[a + 1]];
     const span = parts.slice(from.k, to.k);
-    const all = span.reduce((n, p) => n + p.weight, 0) || 1;
-    const start = sounded(from.at);
-    const length = sounded(to.at) - start;
-    let before = 0;
-    let previous = from.at;
-    out.push([from.at, span[0].index]);
-    for (let i = 1; i < span.length; i++) {
-      before += span[i - 1].weight;
-      const guess = moment(start + (length * before) / all);
-      const reach = Math.min(8, Math.max(1.5, (length * Math.min(span[i - 1].weight, span[i].weight)) / all / 2));
-      let best = null;
-      for (const p of quiet) {
-        const away = Math.abs(p.to - guess);
-        if (away > reach || p.to <= previous + 0.3 || p.to >= to.at) continue;
-        const score = p.to - p.from - 0.15 * away;       // a longer pause is likelier to end a paragraph
-        if (!best || score > best.score) best = { at: p.to, score };
-      }
-      previous = Math.max(previous, best ? best.at : Math.min(guess, to.at));
-      out.push([previous, span[i].index]);
-    }
+    const starts = between({ span, from: from.at, to: to.at, quiet, sounded, moment });
+    out.push(...span.map((p, i) => [starts[i], p.index]));
   }
   return out.map(([at, index]) => [Math.round(at * 100) / 100, index]);
 }

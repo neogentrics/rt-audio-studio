@@ -15,7 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- **A narration made elsewhere follows on the page.** For a take with no record of where its reading was, the paragraphs of its chapter are shared over the sound by their length and moved to nearby pauses. It doesn't listen for words and uses no AI, so it is an estimate and says so.
+- **A narration made elsewhere follows on the page.** For a take with no record of where its reading was, the paragraphs of its chapter are shared over the sound by their length, and their starts are chosen among the pauses. It doesn't listen for words and uses no AI, so it is an estimate and says so.
 - **Corrections.** Click the paragraph you hear beginning, or press **Next paragraph now** (N). Corrections are kept with the project and stay with their words when the take is cut. **Estimate again** forgets them.
 
 ### Fixed

@@ -1407,7 +1407,9 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         const { segments } = reader.state;
         const key = JSON.stringify([p.dir, take, segments]);
         if (quiet?.key !== key) {
-          const found = await findPauses(reader, { minSeconds: 0.35 });
+          let found = await findPauses(reader, { minSeconds: 0.35 });
+          // Hardly any in a whole take means a noisy room, where quiet is louder than usual: listen again for that.
+          if (found.length < reader.frames / rate / 30) found = await findPauses(reader, { minSeconds: 0.35, belowDb: QUIET_DB + 10 });
           quiet = { key, duration: reader.frames / rate, pauses: found.map((one) => ({ from: one.at / rate, to: (one.at + one.length) / rate })) };
         }
         const { duration, pauses } = quiet;
