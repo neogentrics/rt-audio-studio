@@ -366,16 +366,16 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`document.getElementById('customize').click(); true`);
     await app.until(`document.getElementById('prefs').open`, 'Preferences');
     assert.deepStrictEqual([await shown(), await app.evaluate(`document.activeElement.dataset.brand`)], [['colours'], 'accent']);
-    // A colour box left to the theme shows the colour in use (#71): the desk box matches the theme's desk, and follows it.
+    // A colour box left to the theme shows the colour in use (#71): the boxes match the theme's own colours, and follow it.
     const boxes = () => app.evaluate(`[...document.querySelectorAll('[data-brand]')].map((i) => i.value)`);
-    const desk = () => app.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--desk').trim().toLowerCase()`);
+    const token = (name) => app.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('${name}').trim().toLowerCase()`);
     const wear = (theme) => app.evaluate(`import('./ui.js').then((m) => m.change({ theme: ${JSON.stringify(theme)} })).then(() => true)`);
     const before = await app.evaluate(`document.documentElement.dataset.theme`);
     const seen = [];
     for (const theme of ['light', 'forest']) {
       await wear(theme);
       seen.push(await boxes());
-      assert.strictEqual(seen.at(-1)[2], await desk(), `${theme}: the background box`);
+      assert.deepStrictEqual([seen.at(-1)[0], seen.at(-1)[2]], [await token('--accent'), await token('--desk')], `${theme}: the button and background boxes`);
     }
     assert.ok(seen[0].every((value, i) => value !== seen[1][i]), `every box follows the theme: ${seen.join(' / ')}`);
     await wear(before);

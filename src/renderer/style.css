@@ -146,8 +146,9 @@ fieldset { border: 1px solid var(--rule); border-radius: 7px; margin: 0; }
 #helpPage div { display: grid; gap: 6px; justify-items: start; } #helpPage ul, #helpPage ol { margin: 0; padding-inline-start: 20px; }
 code { font-family: var(--font-mono); background: var(--inline-code-bg); color: var(--text); border-radius: 4px; padding: 0 3px; }
 /* Preferences, About and Help are the suite's one window size (class rt-window, shared/theme/shell.css). In a box that large,
-   About keeps to a column a line of text can be read in. */
-#about[open] { grid-template-columns: minmax(0, 70ch); justify-content: center; }
+   About keeps to a column a line of text can be read in, and in a small window it scrolls: no row (the licence's
+   box above all) is squeezed to fit. */
+#about[open] { grid-template-columns: minmax(0, 70ch); grid-auto-rows: max-content; justify-content: center; }
 #aboutLinks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 #aboutText { max-height: 30vh; overflow: auto; white-space: pre-wrap; font: 12px/1.5 var(--font-mono); margin: 0; }
 

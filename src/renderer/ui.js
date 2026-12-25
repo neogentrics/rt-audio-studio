@@ -129,7 +129,8 @@ async function syncFonts() {
 
 // A colour box left to the theme shows the colour in use, not a stand-in (#71). The themes write their colours in several
 // ways (hex, oklch, see-through) and a box takes only #rrggbb, so a probe takes the colour and a one-pixel canvas reads it.
-const THEME_TOKEN = { accent: '--accent-fill', panel: '--chrome', background: '--desk' };
+// (--accent-fill is set only once a button colour has been chosen: until then the main buttons wear --accent.)
+const THEME_TOKEN = { accent: '--accent', panel: '--chrome', background: '--desk' };
 function inUse(token) {
   const probe = document.body.appendChild(document.createElement('span'));
   probe.style.color = `var(${token})`;
