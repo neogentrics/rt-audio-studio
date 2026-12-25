@@ -1351,13 +1351,27 @@
       };
       const mute = Object.assign(document.createElement('input'), { type: 'checkbox', checked: g.mute });
       mute.addEventListener('change', () => set({ mute: mute.checked }));
+      const name = Object.assign(document.createElement('input'), { type: 'text', value: g.name, maxLength: 60 });
+      name.addEventListener('change', () => { if (name.value.trim()) set({ name: name.value }); else name.value = g.name; });
+      const tick = (kind, on) => {
+        const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: on });
+        box.addEventListener('change', () => set({ [kind]: box.checked }));
+        return box;
+      };
+      const hum = document.createElement('select');
+      for (const [value, words] of [[0, t('guests.humOff')], [50, '50 Hz'], [60, '60 Hz']]) hum.append(new Option(words, value, false, value === g.hum));
+      hum.addEventListener('change', () => set({ hum: Number(hum.value) }));
       li.append(
-        Object.assign(document.createElement('strong'), { textContent: g.name }),
+        field('name', t('guests.name'), name),
         field('start', t('guests.start'), number(Number(g.seconds.toFixed(2)), '0.05', (seconds) => set({ seconds }))),
         button('here', t('guests.here'), () => set({ here: player.at })),
         button('line', t('guests.line'), () => lineGuest(g)),
         field('level', t('guests.level'), number(g.gainDb, '1', (gainDb) => set({ gainDb }))),
+        button('match', t('guests.match'), () => matchGuest(g)),
         field('mute', t('guests.mute'), mute),
+        field('noise', t('guests.noise'), tick('noise', g.noise)),
+        field('even', t('guests.even'), tick('even', g.even)),
+        field('hum', t('guests.hum'), hum),
         button('remove', t('guests.remove'), () => removeGuest(g)),
       );
       return li;
@@ -1374,6 +1388,13 @@
     if (!found) { $('guestState').textContent = ''; return; }
     const key = found.lined === 'sound' ? (found.drifted ? 'guests.bySoundDrift' : 'guests.bySound') : found.lined === 'turns' ? 'guests.byTurns' : 'guests.unsure';
     $('guestState').textContent = t(key, { name: g.name });
+  }
+
+  /** Set their level to yours, as each sounds while talking. */
+  async function matchGuest(g) {
+    let found;
+    await change(async () => (found = await rt.guestMatch(take.id, g.id)), () => player?.at);
+    if (found) $('guestState').textContent = t(found.matched ? 'guests.matched' : 'guests.noMatch', { name: g.name });
   }
 
   async function removeGuest(g) {

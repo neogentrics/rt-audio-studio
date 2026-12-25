@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-25
+
+### In short
+
+- **Each guest's own clean-up:** noise, hum and evening out, without touching your voice.
+- **Match my level:** one press makes a quiet guest as loud as you.
+
+### Added
+
+- **Noise reduction, hum removal and evening out for one guest at a time.** Noise is learned from a quiet moment of their own file. Their file isn't changed.
+- **Match my level** sets a guest's level by how loud each of you is while talking.
+- **A guest's name can be changed**, to the person or the part they read.
+
 ## [1.10.1] - 2026-12-25
 
 ### In short

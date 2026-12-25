@@ -335,4 +335,30 @@ async function lineUp(mine, theirs) {
   return turns === null ? { how: null } : { how: 'turns', at: Math.round(turns * step), rate: 1 };
 }
 
-module.exports = { lineUp, loudness, talking, fft };
+/** How loud someone is while they talk, in decibels. null when talk can't be told from quiet. */
+async function speechDb(reader) {
+  const db = await loudness(reader);
+  const talk = talking(db);
+  if (!talk) return null;
+  let power = 0;
+  let n = 0;
+  for (let i = 0; i < db.length; i++) if (talk.on[i]) { power += 10 ** (db[i] / 10); n++; }
+  return n ? 10 * Math.log10(power / n) : null;
+}
+
+/** Where the quietest `seconds` of a recording begin, in frames: what its room sounds like with nobody talking. */
+async function quietest(reader, seconds) {
+  const db = await loudness(reader);
+  const width = Math.min(db.length, Math.round(seconds / STEP));
+  const sums = running(Float64Array.from(db, (v) => 10 ** (v / 10)));
+  let best = 0;
+  let least = Infinity;
+  for (let i = 0; i + width <= db.length; i++) {
+    const power = sums[i + width] - sums[i];
+    // Digital silence is a gap in the file, not the room: it teaches nothing.
+    if (power < least && power > width * 1e-9) { least = power; best = i; }
+  }
+  return best * Math.round(reader.sampleRate * STEP);
+}
+
+module.exports = { lineUp, loudness, talking, speechDb, quietest, fft };

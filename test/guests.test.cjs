@@ -91,6 +91,36 @@ test('a guest whose clock ran differently is read at their speed', (t) => {
   assert.strictEqual(own.guests[0].rate, undefined);
 });
 
+test('a guest can be cleaned up and renamed without touching your sound', async (t) => {
+  const { disk, project } = fresh(t);
+  const own = takeOf(disk, project, 0, 8);
+  const theirs = project.addTake({ sampleRate: RATE, channels: 1, source: 'guest', parent: own.id });
+  const writer = new TakeWriter({ disk, dir: project.takesDir, name: theirs.base, sampleRate: RATE, channels: 1 });
+  // Two seconds of their room alone (a 50 Hz hum and hiss), then a tone over it.
+  let seed = 1;
+  const hiss = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return (seed / 2 ** 32 - 0.5) * 0.02; };
+  writer.write(Float32Array.from({ length: 8 * RATE }, (_, i) => 0.05 * Math.sin((2 * Math.PI * 50 * i) / RATE) + hiss() + (i >= 2 * RATE ? 0.3 * Math.sin((2 * Math.PI * 440 * i) / RATE) : 0)));
+  project.finishTake(theirs, writer.close());
+  guests.add(project, own, theirs, 'Sam');
+  const level = (from, seconds) => {
+    const reader = guests.sourceReader(disk, project, own);
+    const x = reader.read(Math.round(from * RATE), Math.round(seconds * RATE));
+    reader.close();
+    return Math.sqrt(x.reduce((sum, v) => sum + v * v, 0) / x.length);
+  };
+  const [hissing, speaking] = [level(0.5, 1), level(4, 2)];
+  const quiet = await require('../src/core/lineup').quietest(new TakeReader(disk, project.partPaths(theirs)), guests.ROOM_SECONDS);
+  assert.ok(quiet <= 0.5 * RATE, `their room is where nothing is said: ${quiet}`);
+  guests.set(project, own, theirs.id, { noise: quiet, hum: 50, name: '  The captain ' });
+  assert.deepStrictEqual([own.guests[0].name, theirs.name, own.guests[0].clean], ['The captain', 'The captain', { noise: quiet, hum: 50 }]);
+  assert.ok(level(0.5, 1) < hissing / 3, `the room is quieter: ${level(0.5, 1)} from ${hissing}`);
+  assert.ok(level(4, 2) > speaking * 0.8, 'and the voice is still there');
+  assert.ok(guests.stamp(project, own).includes('"hum":50'));
+  guests.set(project, own, theirs.id, { noise: null, hum: 0, even: false, name: ' ' });
+  assert.deepStrictEqual([own.guests[0].clean, own.guests[0].name], [undefined, 'The captain']);
+  assert.ok(Math.abs(level(0.5, 1) - hissing) < 1e-6, 'off again, their sound is as it was');
+});
+
 test('a guest’s file is turned into the recording’s channels and sample rate', () => {
   const down = new guests.Converter({ from: { sampleRate: RATE, channels: 2 }, to: { sampleRate: RATE, channels: 1 } });
   assert.deepStrictEqual([...down.process(Float32Array.from([0.2, 0.6, -0.5, 0.5]))].map((v) => Math.round(v * 100) / 100), [0.4, 0]);
