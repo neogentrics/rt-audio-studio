@@ -116,7 +116,7 @@ test('the shared update card here is the copy core.lock describes, and a copy th
   const { verify } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'core-sync.mjs')));
   assert.deepStrictEqual(verify(ROOT), []);
   const lock = JSON.parse(read('core.lock'));
-  assert.deepStrictEqual([lock.source, lock.tag, Object.keys(lock.pieces)], ['neogentrics/recon-core', 'v0.10.0', ['update-notice', 'whats-new']]);
+  assert.deepStrictEqual([lock.source, lock.tag, Object.keys(lock.pieces)], ['neogentrics/recon-core', 'v0.11.1', ['update-notice', 'whats-new']]);
   // Edited in place, it is no longer what was taken in: the copy is changed in recon-core and taken in again.
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-core-'));
   fs.cpSync(path.join(ROOT, 'src', 'renderer', 'core'), path.join(copy, 'src', 'renderer', 'core'), { recursive: true });
