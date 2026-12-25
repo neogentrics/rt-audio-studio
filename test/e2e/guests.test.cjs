@@ -102,8 +102,11 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
     return { before: info.frames, after: after.frames, rate: info.sampleRate, channels: info.channels, guests: after.guests.length }; })()`);
   assert.deepStrictEqual([cut.before - cut.after, cut.guests], [Math.round(cut.rate / 2), 1]);
   const out = fs.readFileSync(path.join(dialogs, 'export.wav'));
-  const peakAt = (seconds) => { let peak = 0; const from = 44 + Math.round(seconds * cut.rate) * cut.channels * 2; for (let i = from; i < from + 4000; i += 2) peak = Math.max(peak, Math.abs(out.readInt16LE(i)) / 32768); return peak; };
-  assert.ok((out.length - 44) / (cut.channels * 2) <= cut.after + 1, 'the cut is in the file');
+  // The sound is its own chunk: the title and the rest of the tags are in others.
+  const data = out.indexOf('data', 12, 'latin1') + 8;
+  const size = out.readUInt32LE(data - 4);
+  const peakAt = (seconds) => { let peak = 0; const from = data + Math.round(seconds * cut.rate) * cut.channels * 2; for (let i = from; i < from + 4000; i += 2) peak = Math.max(peak, Math.abs(out.readInt16LE(i)) / 32768); return peak; };
+  assert.strictEqual(size / (cut.channels * 2), cut.after, 'the cut is in the file');
   assert.ok(peakAt(2.2) > alone + 0.05, `the guest is in the file, a half second earlier: ${peakAt(2.2)} over ${alone}`);
   assert.ok(Math.abs(peakAt(1) - alone) < 0.02, 'and only where they are');
 
