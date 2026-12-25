@@ -10,8 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### In short
 
-- **Theme window:** as big as Preferences, with a close button.
-- **Check for Updates** still answers when GitHub is too busy to be asked the usual way.
+- **A bigger Theme window:** it is the size of Preferences, and has a close button.
+- **A surer update check:** it still answers when GitHub is too busy to be asked the usual way.
 
 ### Changed
 
