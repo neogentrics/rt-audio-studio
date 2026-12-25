@@ -53,7 +53,10 @@ test('the stylesheets load in the order recon-theme asks for: theme, fonts, the 
 test('full-window screens carry class screen, and the picker is the shared one', () => {
   const html = read('src/renderer/index.html');
   assert.match(html, /<section id="startCard" class="start screen"/);
-  assert.match(html, /<dialog id="prefs" class="shortcuts prefs-window screen"/);
+  assert.match(html, /<dialog id="prefs" class="shortcuts prefs-window screen rt-window"/);
+  // Preferences, About and Help are the suite's one window size (recon-theme v0.13.0), and set none of their own.
+  for (const id of ['help', 'about']) assert.match(html, new RegExp(`<dialog id="${id}" class="shortcuts rt-window"`), id);
+  assert.doesNotMatch(read('src/renderer/style.css'), /(#help|#about|dialog\.prefs-window) \{[^}]*\b(max-)?(width|height):/);
   const ui = read('src/renderer/ui.js');
   assert.match(ui, /import \{ mountPicker, applyChoice, followSystem, systemTone \} from '\.\/shared\/theme\/picker\.js'/);
   assert.match(ui, /createUserFonts\(\{ storage: window\.reconFonts \}\)/);
