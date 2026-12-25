@@ -13,6 +13,7 @@ const FORMAT = 1;
 // four are the copyright-free pick for each of those music spots (#65), heard only in that version of an episode.
 const CREDITS = ['opening', 'closing', 'break', 'bed', 'safeOpening', 'safeClosing', 'safeBreak', 'safeBed'];
 const DETAILS = ['title', 'author', 'narrator', 'series'];
+const PARTS = 40;                                   // as many parts as a cast list holds
 const cannotRead = () => new Error('This project’s chapter list can’t be read. The file is left as it is.');
 const tidy = (name) => String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120);
 const SAFE = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/;       // a clip names a file in edits/, and nowhere else
@@ -94,6 +95,19 @@ class Book {
   setDetails(given) {
     this.change((data) => {
       data.details = Object.fromEntries(DETAILS.map((k) => [k, tidy(given[k] ?? this.details[k])]));
+    });
+  }
+
+  /** A full-cast book's parts, and who reads each. */
+  get cast() { return (this.data.cast ?? []).map((c) => ({ part: tidy(c?.part), reader: tidy(c?.reader) })); }
+
+  /** Rows with nothing in them aren't kept. */
+  setCast(rows) {
+    const cast = (Array.isArray(rows) ? rows : []).map((c) => ({ part: tidy(c?.part), reader: tidy(c?.reader) })).filter((c) => c.part || c.reader);
+    if (cast.length > PARTS) throw new Error('A cast list holds 40 parts at most');
+    this.change((data) => {
+      if (cast.length) data.cast = cast;
+      else delete data.cast;
     });
   }
 

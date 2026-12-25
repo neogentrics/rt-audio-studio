@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.10.3] - 2026-12-25
+
+### In short
+
+- **A cast list for full-cast books:** each part and who reads it.
+- **Name a guest's track from it** instead of typing it again.
+
+### Added
+
+- **Cast**, under the book's details: parts and readers, up to 40. It's added to the words shown for the opening and closing credits.
+- **Part**, on a guest's track, names the track from the cast list.
+
 ## [1.10.2] - 2026-12-25
 
 ### In short

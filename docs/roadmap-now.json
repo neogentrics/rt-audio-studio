@@ -1,7 +1,7 @@
 {
   "now": {
-    "title": "1.10.2 is out (25 December): each guest has their own clean-up and level. Next, a cast list for full-cast books.",
-    "note": "1.10.2 is released for Windows, Mac and Linux (25 December 2026). Tested by the automated tests and on computer speech: not tried with a real guest’s recording, or by hand on a real Windows or Mac screen. The builds are unsigned, so your computer warns you the first time.",
+    "title": "1.10.3 is out (25 December): a full-cast book can list its parts and who reads each. Recording several microphones at once comes when it can be tried on real gear.",
+    "note": "1.10.3 is released for Windows, Mac and Linux (25 December 2026). Tested by the automated tests and on computer speech: not tried with a real guest’s recording, or by hand on a real Windows or Mac screen. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {
         "title": "Waiting for you: editing like Audacity",

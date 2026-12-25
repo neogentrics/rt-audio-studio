@@ -33,5 +33,8 @@
  "humOf": ["Remove mains hum from {name}","Quitar el zumbido de red de {name}","Retirer le ronflement secteur de {name}","Netzbrummen bei {name} entfernen"],
  "humOff": ["Off","No","Non","Aus"],
  "matched": ["{name} is now about as loud as you.","{name} suena ahora más o menos igual de alto que tú.","{name} est maintenant à peu près à votre niveau.","{name} ist jetzt etwa so laut wie du."],
- "noMatch": ["The app couldn’t pick the talking out of the quiet, so the level is left as it is.","La aplicación no ha podido distinguir la voz del silencio, así que el nivel no cambia.","L’application n’a pas pu distinguer la parole du silence : le niveau ne change pas.","Die App konnte Sprache nicht von Stille unterscheiden und lässt den Pegel, wie er ist."]
+ "noMatch": ["The app couldn’t pick the talking out of the quiet, so the level is left as it is.","La aplicación no ha podido distinguir la voz del silencio, así que el nivel no cambia.","L’application n’a pas pu distinguer la parole du silence : le niveau ne change pas.","Die App konnte Sprache nicht von Stille unterscheiden und lässt den Pegel, wie er ist."],
+ "part": ["Part","Personaje","Rôle","Rolle"],
+ "partOf": ["Part played by {name}","Personaje de {name}","Rôle de {name}","Rolle von {name}"],
+ "noPart": ["Not set","Sin elegir","Non défini","Nicht festgelegt"]
 }

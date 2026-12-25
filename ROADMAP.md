@@ -46,7 +46,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.7](#v17--tabs-a-quiet-room-and-a-calmer-record-screen) | Tabs, a quiet room and a calmer record screen | Released, 1.7.0 |
 | [v1.8](#v18--the-page) | The page | Released, 1.8.0 |
 | [v1.9](#v19--more-on-the-page) | More on the page | Released |
-| [v1.10](#v110--more-than-one-voice) | More than one voice | 🚧 Under way: 1.10.2 (each guest by themselves) released |
+| [v1.10](#v110--more-than-one-voice) | More than one voice | 🚧 Under way: 1.10.3 (cast list) released |
 | [v1.11](#v111--local-transcripts) | Local transcripts | Planned |
 | [v1.12](#v112--check-it-against-the-book) | Check it against the book | Planned |
 | [v1.13](#v113--edit-by-the-words) | Edit by the words | Planned |
@@ -236,7 +236,7 @@ Only sounds we have the right to share go in the library: our own, or CC0, or CC
 
 ## v1.10 — More than one voice
 
-🙋 Guests, in the room or sent in by file. Released in small steps: **1.10.0** brings in guests' files. **1.10.1** lines them up by itself and **1.10.2** cleans up each person on their own. Next, a cast list for full-cast books (#66). Several microphones needs real gear to try, so it comes when it can be tried.
+🙋 Guests, in the room or sent in by file. Released in small steps: **1.10.0** brings in guests' files. **1.10.1** lines them up by itself and **1.10.2** cleans up each person on their own. **1.10.3** adds a cast list for full-cast books (#66). Several microphones needs real gear to try, so it comes when it can be tried.
 
 | Feature | Size | Details |
 |---|:-:|---|

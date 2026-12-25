@@ -132,5 +132,6 @@
  "guestStart": ["A start is a number of seconds","El inicio es un número de segundos","Le début est un nombre de secondes","Der Beginn ist eine Zahl in Sekunden"],
  "guestLevel": ["A level is a number of decibels","El nivel es un número de decibelios","Le niveau est un nombre de décibels","Der Pegel ist eine Zahl in Dezibel"],
  "guestMatch": ["A guest’s recording doesn’t match this take","La grabación de un invitado no coincide con esta toma","L’enregistrement d’un invité ne correspond pas à cette prise","Die Aufnahme eines Gasts passt nicht zu dieser Aufnahme"],
- "guestPlace": ["Choose a place in this recording, not in a retake or added room tone","Elige un punto de esta grabación, no de una repetición ni del tono de sala añadido","Choisissez un endroit de cet enregistrement, pas d’une reprise ni d’un ton de salle ajouté","Wähle eine Stelle in dieser Aufnahme, nicht in einer Nachaufnahme oder eingefügtem Raumton"]
+ "guestPlace": ["Choose a place in this recording, not in a retake or added room tone","Elige un punto de esta grabación, no de una repetición ni del tono de sala añadido","Choisissez un endroit de cet enregistrement, pas d’une reprise ni d’un ton de salle ajouté","Wähle eine Stelle in dieser Aufnahme, nicht in einer Nachaufnahme oder eingefügtem Raumton"],
+ "bigCast": ["A cast list holds 40 parts at most","El reparto admite 40 personajes como máximo","La distribution contient 40 rôles au maximum","Die Besetzung fasst höchstens 40 Rollen"]
 }
