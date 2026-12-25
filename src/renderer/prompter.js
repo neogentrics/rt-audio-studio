@@ -124,7 +124,13 @@
       show(t('prompter.playing'));
       return;
     }
-    if (guess?.take !== take || guess.chapter !== chapter) await ask(take);
+    // A locked book, or no words yet: there is no page to place it on.
+    if (page.hidden || !blocks().length) { fix(null); show(''); return; }
+    if (guess?.take !== take || guess.chapter !== chapter) {
+      // Kept even when it fails, so that a take that can't be read isn't tried again at every report.
+      const name = chapter;
+      try { await ask(take); } catch (err) { guess = { take, chapter: name, samples: [], pinned: 0 }; said(err); return; }
+    }
     fix(guess);
     if (!guess.samples.length) { show(t('prompter.noEstimate')); return; }
     bring(window.blockAt(guess.samples, at));
@@ -194,7 +200,7 @@
       marks = message.marks;
       // Sent after each change to the take, so an estimate made before it is out of date.
       guess = null;
-      if (marks.length && !followed(shownTake) && blocks().length) await ask(shownTake);
+      if (marks.length && !followed(shownTake) && !page.hidden && blocks().length) await ask(shownTake).catch((err) => console.error(err.message));
       showMarks();
     }
     if (message.mode === 'marks') return;

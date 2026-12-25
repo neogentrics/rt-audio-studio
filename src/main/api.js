@@ -1400,9 +1400,10 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const p = needProject();
       if (!p.data.takes.some((one) => one.id === take) || !Array.isArray(blocks) || blocks.length > 20000) throw new Error('That edit doesn’t fit this take');
       const words = blocks.map((b) => ({ type: b?.type === 'h' ? 'h' : 'p', text: String(b?.text ?? '') }));
-      const open = playing?.takeId === take ? null : editedFor(take);
+      // Read through handles of its own: the take open for listening can be shut while this is still reading.
+      const open = editedFor(take);
       try {
-        const { reader } = open ?? playing;
+        const { reader } = open;
         const rate = reader.sampleRate;
         const { segments } = reader.state;
         const key = JSON.stringify([p.dir, take, segments]);
@@ -1436,7 +1437,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         const parts = words.slice(range[0], range[1] + 1).map((b, i) => ({ index: range[0] + i, weight: b.text.length + 1 }));
         return { samples: estimate({ duration, pauses, parts, pins }), pinned: pins.length };
       } finally {
-        for (const r of open?.sources.values() ?? []) r.close();
+        for (const r of open.sources.values()) r.close();
       }
     },
     /** What a linked app sent: { from, name, text } or { from, path }. Refused while recording or exporting. */
