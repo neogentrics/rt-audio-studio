@@ -127,6 +127,19 @@ async function syncFonts() {
   await Promise.all(pickers.map((p) => p.refreshFonts()));
 }
 
+// A colour box left to the theme shows the colour in use, not a stand-in (#71). The themes write their colours in several
+// ways (hex, oklch, see-through) and a box takes only #rrggbb, so a probe takes the colour and a one-pixel canvas reads it.
+const THEME_TOKEN = { accent: '--accent-fill', panel: '--chrome', background: '--desk' };
+function inUse(token) {
+  const probe = document.body.appendChild(document.createElement('span'));
+  probe.style.color = `var(${token})`;
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = getComputedStyle(probe).color;
+  probe.remove();
+  ctx.fillRect(0, 0, 1, 1);
+  return `#${[...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+}
+
 function fillChoices(rebuild) {
   if (rebuild) mountPickers();
   else { for (const p of pickers) p.update(pickerChoice()); syncFonts(); }
@@ -136,7 +149,7 @@ function fillChoices(rebuild) {
   $('explainOn').checked = ui.settings.explain;
   $('prefChannels').value = String(ui.settings.channels);
   showMics();
-  for (const input of document.querySelectorAll('[data-brand]')) input.value = ui.settings.brand[input.dataset.brand] || '#3b5bdb';
+  for (const input of document.querySelectorAll('[data-brand]')) input.value = ui.settings.brand[input.dataset.brand] || inUse(THEME_TOKEN[input.dataset.brand]);
   $('bodyFont').replaceChildren(option('', t('prefs.themeOwn')), ...FONT_CHOICES.body.map((f) => option(f, f)));
   $('bodyFont').value = ui.settings.brand.bodyFont || '';
   $('language').replaceChildren(option('system', t('prefs.systemLanguage')), ...ui.languages.map((l) => { const o = option(l.code, l.name); o.lang = l.code; o.translate = false; return o; }));

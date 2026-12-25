@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- In **Preferences, Your colours**, a colour box you have not set shows the colour the theme is using, not a fixed blue.
+
 ## [1.8.4] - 2026-12-24
 
 ### In short

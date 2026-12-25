@@ -366,6 +366,19 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`document.getElementById('customize').click(); true`);
     await app.until(`document.getElementById('prefs').open`, 'Preferences');
     assert.deepStrictEqual([await shown(), await app.evaluate(`document.activeElement.dataset.brand`)], [['colours'], 'accent']);
+    // A colour box left to the theme shows the colour in use (#71): the desk box matches the theme's desk, and follows it.
+    const boxes = () => app.evaluate(`[...document.querySelectorAll('[data-brand]')].map((i) => i.value)`);
+    const desk = () => app.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--desk').trim().toLowerCase()`);
+    const wear = (theme) => app.evaluate(`import('./ui.js').then((m) => m.change({ theme: ${JSON.stringify(theme)} })).then(() => true)`);
+    const before = await app.evaluate(`document.documentElement.dataset.theme`);
+    const seen = [];
+    for (const theme of ['light', 'forest']) {
+      await wear(theme);
+      seen.push(await boxes());
+      assert.strictEqual(seen.at(-1)[2], await desk(), `${theme}: the background box`);
+    }
+    assert.ok(seen[0].every((value, i) => value !== seen[1][i]), `every box follows the theme: ${seen.join(' / ')}`);
+    await wear(before);
 
     // Pointer: a tab opens its section; a click inside the window leaves it open.
     const [tx, ty] = await app.evaluate(`(() => { const r = document.getElementById('prefsTab-general').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
