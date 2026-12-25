@@ -23,6 +23,9 @@ const { unreadable } = require('./looks.cjs');
 const { wait, micSound, pretendAudio, start, DEVTOOLS, drive, mp3Frames } = require('./driver.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
+// The Theme pop-up is up once its own focus has landed. It moves the keyboard to the chosen setting a moment after it
+// opens (the browser's toggle event), and a test that acts before then has the keyboard taken off it again.
+const themeUp = `document.getElementById('themePop').matches(':popover-open') && !!document.activeElement.closest('#themePop') && document.activeElement.getAttribute('aria-checked') === 'true'`;
 const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'audio');
 
 /** Where this test serves smart noise removal's download from, so that no copy of the app, however often it is restarted, goes to the internet. */
@@ -247,10 +250,12 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.namesAll('the palette');
     await app.type('forest');
     await app.press('Enter');
-    await app.until(`document.documentElement.dataset.theme === 'forest' && !document.getElementById('palette').open`, 'the theme by name');
+    await app.until(`document.documentElement.dataset.theme.startsWith('forest') && !document.getElementById('palette').open`, 'the colours by name, light or dark as the computer is set');
+    await app.evaluate(`import('./ui.js').then((m) => m.change({ mode: 'dark' })).then(() => true)`);
+    await app.until(`document.documentElement.dataset.theme === 'forest'`, 'Forest, dark');
     await app.tabTo('themeButton');
     await app.press('Enter');
-    await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
+    await app.until(themeUp, 'the theme pop-up');
     await app.namesAll('the theme pop-up');
     // The pop-up is the theme's own picker (recon-theme's picker.js), drawn from its three lists: every colour, in its group; every look;
     // every typeface. A colour is chosen in it from each of the list's groups after the first: it is set with the list's own tone,
@@ -259,38 +264,45 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const looks = require('../../src/renderer/shared/theme/looks.json');
     const fonts = require('../../src/renderer/shared/theme/fonts.json');
     for (const group of themes.groups.slice(1)) {
-      const theme = themes.themes.find((x) => x.group === group.id);
-      await app.focus(`document.querySelector('#themeChoices [data-value="${theme.id}"]')`);
+      // The colours keep light or dark: forest, chosen just before, is dark.
+      const theme = themes.themes.find((x) => x.group === group.id && x.tone === 'dark');
+      await app.focus(`document.querySelector('#themePop [data-value="${theme.family}"]')`);
       await app.press('Enter');
-      await app.until(`document.documentElement.dataset.theme === '${theme.id}' && document.activeElement.dataset.value === '${theme.id}'`, `the theme ${theme.id}`);
+      await app.until(`document.documentElement.dataset.theme === '${theme.id}' && document.activeElement.dataset.value === '${theme.family}'`, `the theme ${theme.id}`);
       assert.strictEqual(await app.evaluate(`document.documentElement.dataset.tone`), theme.tone, theme.id);
     }
     // Everything the lists have is there, not the first few: 26 colours under their groups' names, all nine looks, and every typeface.
-    const offered = (section) => app.evaluate(`[...document.querySelectorAll('#themeChoices [data-sec="${section}"] [role=radio]')].map((b) => b.dataset.value)`);
-    assert.deepStrictEqual(await offered('colours'), ['system', ...themes.groups.flatMap((g) => themes.themes.filter((x) => x.group === g.id).map((x) => x.id))]);
+    const offered = (section) => app.evaluate(`[...document.querySelectorAll('#themePop [data-sec="${section}"] [role=radio]')].map((b) => b.dataset.value)`);
+    assert.deepStrictEqual(await offered('mode'), ['light', 'dark', 'auto']);
+    assert.deepStrictEqual(await offered('colours'), themes.groups.flatMap((g) => themes.families.filter((x) => x.group === g.id).map((x) => x.id)));
     assert.deepStrictEqual(await offered('looks'), looks.looks.map((l) => l.id));
     assert.deepStrictEqual(await offered('fonts'), [...fonts.defaults, { id: 'theme' }, ...fonts.families].map((f) => f.id));
-    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themeChoices [data-sec="colours"] h4')].map((h) => h.textContent)`), themes.groups.filter((g) => themes.themes.some((x) => x.group === g.id)).map((g) => g.label));
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themePop [data-sec="colours"] h4')].map((h) => h.textContent)`), themes.groups.map((g) => g.label));
+    // Light and Dark keep the colours.
+    for (const [mode, shown] of [['light', 'forest-light'], ['dark', 'forest']]) {
+      await app.evaluate(`document.querySelector('#themePop [data-value="forest"]').click(); document.querySelector('#themePop [data-sec="mode"] [data-value="${mode}"]').click(); true`);
+      await app.until(`document.documentElement.dataset.theme === '${shown}'`, `forest, ${mode}`);
+    }
     // The three choices are separate: a look changes no colour, a typeface neither.
-    await app.evaluate(`document.querySelector('#themeChoices [data-value="forest"]').click(); true`);
+    await app.evaluate(`document.querySelector('#themePop [data-value="forest"]').click(); true`);
     await app.until(`document.documentElement.dataset.theme === 'forest'`, 'the theme back');
     for (const look of looks.looks) {
-      await app.evaluate(`document.querySelector('#themeChoices [data-sec="looks"] [data-value="${look.id}"]').click(); true`);
+      await app.evaluate(`document.querySelector('#themePop [data-sec="looks"] [data-value="${look.id}"]').click(); true`);
       await app.until(`document.documentElement.dataset.surface === '${look.id}'`, `the look ${look.id}`);
       assert.strictEqual(await app.evaluate(`document.documentElement.dataset.theme`), 'forest', `${look.id} leaves the colours alone`);
     }
-    await app.evaluate(`document.querySelector('#themeChoices [data-sec="looks"] [data-value="solid"]').click(); true`);
+    await app.evaluate(`document.querySelector('#themePop [data-sec="looks"] [data-value="solid"]').click(); true`);
     for (const font of ['lexend', 'serif', 'sans']) {
-      await app.evaluate(`document.querySelector('#themeChoices [data-sec="fonts"] [data-value="${font}"]').click(); true`);
+      await app.evaluate(`document.querySelector('#themePop [data-sec="fonts"] [data-value="${font}"]').click(); true`);
       await app.until(`document.documentElement.dataset.font === '${font}'`, `the typeface ${font}`);
       assert.deepStrictEqual(await app.evaluate(`[document.documentElement.dataset.theme, document.documentElement.dataset.surface]`), ['forest', 'solid'], `${font} leaves the colours and the look alone`);
     }
     // The pop-up scrolls as a whole when the window is too small, and everything is reachable by scrolling it; the last button is reached.
     assert.strictEqual(await app.evaluate(`(() => { const p = document.getElementById('themePop'); p.scrollTop = p.scrollHeight; const b = document.getElementById('customize').getBoundingClientRect(); const r = p.getBoundingClientRect(); p.scrollTop = 0; return b.bottom <= r.bottom + 1 && r.bottom <= innerHeight; })()`), true, 'the last button is reached by scrolling the pop-up, and the pop-up fits the window');
     // Preferences has the same picker, drawn from the same lists.
-    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#prefsPicker [data-sec]')].map((s) => s.dataset.sec)`), ['colours', 'looks', 'fonts']);
+    assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#prefsPicker [data-sec]')].map((s) => s.dataset.sec)`), ['mode', 'colours', 'looks', 'fonts']);
     await app.press('Escape');
-    await app.until(`document.getElementById('themePop').hidden && document.activeElement.id === 'themeButton'`, 'the pop-up to close');
+    await app.until(`!document.getElementById('themePop').matches(':popover-open') && document.activeElement.id === 'themeButton'`, 'the pop-up to close');
     await app.press(',', { ctrl: true });
     await app.until(`document.getElementById('prefs').open`, 'Preferences');
     await app.namesAll('Preferences');
@@ -419,6 +431,13 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await byName('about');
     await app.until(`document.getElementById('about').open && /Electron [0-9]+/.test(document.getElementById('aboutDetails').textContent)`, 'About');
     assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#aboutLinks button')].map((b) => b.textContent)`), ['Website', 'What’s new in this version', 'Report a problem or suggest a feature', 'Source code']);
+    // Support us on Patreon, by keyboard: the address is written down under test, not opened.
+    assert.strictEqual(await app.evaluate(`document.getElementById('patreon').textContent`), 'Support us on Patreon');
+    await app.tabTo('patreon');
+    await app.press('Enter');
+    const opened = path.join(dialogs, 'opened.txt');
+    for (let i = 0; i < 100 && !(fs.existsSync(opened) && fs.readFileSync(opened, 'utf8')); i++) await new Promise((done) => setTimeout(done, 50));
+    assert.strictEqual(fs.readFileSync(opened, 'utf8'), 'https://www.patreon.com/ReconTowersSoftware');
     await app.tabTo('notices');
     await app.press('Enter');
     await app.until(`/LAME/.test(document.getElementById('aboutText').textContent)`, 'the notices');
@@ -508,7 +527,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.evaluate(`import('./ui.js').then((m) => m.change({ surface: 'solid' })).then(() => true)`);
     await app.tabTo('themeButton');
     await app.press('Enter');
-    await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
+    await app.until(themeUp, 'the theme pop-up');
     // The picker's look section: its eye, and next to it the one tab stop of the looks, which is the one chosen (Solid, the first).
     const lookEye = `document.querySelector('#themePop [data-sec="looks"] .eye')`;
     await app.focus(`${lookEye}`);
@@ -524,7 +543,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     await app.focus(`document.getElementById('themeButton')`);
     assert.ok(await stillThere(), 'it stays after the keyboard has gone on to a control it doesn’t cover');
     await app.press('Escape');
-    await app.until(`document.getElementById('themePop').hidden`, 'the one Esc to close the pop-up');
+    await app.until(`!document.getElementById('themePop').matches(':popover-open')`, 'the one Esc to close the pop-up');
     assert.strictEqual(await stillThere(), false);
 
     // Esc closes the box and nothing else: the selection behind it stays until Esc is pressed again.
@@ -576,16 +595,18 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // The theme pop-up goes the same way.
     await app.tabTo('themeButton');
     await app.press('Enter');
-    await app.until(`!document.getElementById('themePop').hidden`, 'the theme pop-up');
-    await app.focus(`document.querySelector('#themePop .eye')`);
+    await app.until(themeUp, 'the theme pop-up');
+    await app.focus(`document.querySelector('#themePop [data-sec="colours"] .eye')`);
     await opens('theme');
     await app.press('Escape');
     assert.strictEqual(await box(), null);
-    assert.strictEqual(await app.evaluate(`document.getElementById('themePop').hidden`), false);
+    assert.strictEqual(await app.evaluate(`document.getElementById('themePop').matches(':popover-open')`), true);
     await app.press('Escape');
-    await app.until(`document.getElementById('themePop').hidden`, 'the pop-up to close');
+    await app.until(`!document.getElementById('themePop').matches(':popover-open')`, 'the pop-up to close');
     // Closing the pop-up takes its box with it, so that it isn't there when the pop-up opens again.
-    await app.evaluate(`document.getElementById('themeButton').click(); document.querySelector('#themePop .eye').focus(); true`);
+    await app.evaluate(`document.getElementById('themeButton').click(); true`);
+    await app.until(themeUp, 'the theme pop-up');
+    await app.focus(`document.querySelector('#themePop [data-sec="colours"] .eye')`);
     await opens('theme');
     await app.evaluate(`document.getElementById('themeButton').click(); true`);
     await app.until(`!document.getElementById('explainBox').matches(':popover-open')`, 'the box to go with its pop-up', 3);
@@ -874,7 +895,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     const PARTS = { card: `document.querySelector('.panels > section')`, dialog: `document.getElementById('prefs')`, row: `document.getElementById('probeRow')`, button: `document.getElementById('newChapter')` };
     const missed = [];
     const held = [];
-    for (const theme of ['dusk', 'light', 'forest', 'blue']) {
+    for (const theme of ['plum', 'light', 'forest', 'blue']) {
       const solid = {};
       for (const look of ['solid', 'metallic', 'glass', 'crystal']) {
         await app.evaluate(`import('./ui.js').then((m) => m.change({ theme: ${JSON.stringify(theme)}, surface: ${JSON.stringify(look)}, brand: {} })).then(() => new Promise((r) => setTimeout(r, 80))).then(() => true)`);
@@ -935,7 +956,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
     // measure every look on every theme.
     const pairs = [];
     const AFTER_THE_FIRST_FOUR = ['light', 'dark', 'forest', 'blue'];
-    for (const [name, brand] of [...THEMES.slice(1).map((id) => [id, {}]), ['light', custom[1]], ['dark', custom[2]]]) {
+    for (const [name, brand] of [...THEMES.map((id) => [id, {}]), ['light', custom[1]], ['dark', custom[2]]]) {
       theme = name;
       for (const surface of LOOKS) {
         if (LOOKS.indexOf(surface) > 3 && !brand.panel && !AFTER_THE_FIRST_FOUR.includes(theme)) continue;
@@ -947,7 +968,7 @@ test('the app: keyboard only, every control named, record, listen, export, bring
         await look(`${what}, an explanation`, '#explainBox');
         await app.evaluate(`window.explain.hide(); true`);
         await app.evaluate(`document.getElementById('themeButton').click(); true`);
-        assert.strictEqual(await app.evaluate(`(() => { const list = document.getElementById('themeChoices'); return list.scrollHeight - list.clientHeight; })()`), 0, `${what}: the whole list of themes is on show`);
+        assert.strictEqual(await app.evaluate(`(() => { const list = document.querySelector('#themePop .rt-picker'); return list.scrollHeight - list.clientHeight; })()`), 0, `${what}: the whole list of themes is on show`);
         await look(`${what}, theme pop-up`, '#themePop');
         await app.evaluate(`document.getElementById('customize').click(); true`);
         // Every section of it, as only one shows at a time. The first is measured in every theme; the others, which hold the
@@ -1669,7 +1690,7 @@ test('the shared update card and App Link’s switch, in the app run from its so
       const main = card.querySelector('.rt-update-primary');
       const later = card.querySelector('.rt-update-later');
       let worst = { ratio: 99, what: '' };
-      for (const theme of ${JSON.stringify(THEMES.slice(1))}) for (const surface of ${JSON.stringify(LOOKS)}) {
+      for (const theme of ${JSON.stringify(THEMES)}) for (const surface of ${JSON.stringify(LOOKS)}) {
         await ui.change({ theme, surface });
         const s = getComputedStyle(card), m = getComputedStyle(main), l = getComputedStyle(later);
         for (const [what, a, b] of [['text', s.color, s.backgroundColor], ['main button', m.color, m.backgroundColor], ['Later', l.color, s.backgroundColor], ['why', getComputedStyle(card.querySelector('.rt-update-why')).color, s.backgroundColor]]) {
@@ -1678,7 +1699,7 @@ test('the shared update card and App Link’s switch, in the app run from its so
         }
         if (getComputedStyle(card).opacity !== '1' || /rgba\\(.*, 0\\.\\d+\\)$/.test(s.backgroundColor)) return { ratio: 0, what: theme + ' ' + surface + ' is see-through' };
       }
-      await ui.change({ theme: 'system', surface: 'solid' });
+      await ui.change({ mode: 'auto', surface: 'solid' });
       return worst;
     })()`);
     t.diagnostic(`the update card's worst contrast: ${worst.ratio.toFixed(2)} (${worst.what})`);

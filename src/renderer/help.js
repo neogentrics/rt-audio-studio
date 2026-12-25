@@ -284,6 +284,7 @@ async function restartUpdate() {
 }
 
 $('download').addEventListener('click', () => rt.openLink('download'));
+$('patreon').addEventListener('click', () => rt.openLink('patreon'));
 $('updateRestart').addEventListener('click', restartUpdate);
 rt.onUpdate((status) => {
   const changed = (status.state === 'ready') !== (waiting.state === 'ready');

@@ -31,7 +31,7 @@ writing his own books.
 <td width="50%"><img src="docs/screenshots/explain-it.png" alt="A small i button beside the Level control, with a box saying in plain words what the control does"><br><b>Explain it.</b> A small i beside the controls says in plain words what each one does.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/themes.png" alt="The theme list open in the Plum theme, with the suite's themes in groups, three looks and three typefaces"><br><b>Themes.</b> 26 themes shared with the other Recon Towers apps, with four looks.</td>
+<td width="50%"><img src="docs/screenshots/themes.png" alt="The theme list open in the Plum theme, with the suite's themes in groups, three looks and three typefaces"><br><b>Themes.</b> The colours and looks shared with the other Recon Towers apps.</td>
 <td width="50%"></td>
 </tr>
 </table>
@@ -73,7 +73,7 @@ In version 1.5.0 (what is new in it is marked *1.5.0*):
 | **Help on every control** | A small i button beside most controls says in plain words what it does, in all four languages. |
 | **A fuller tutorial** | Fourteen steps on a practice book, from listening through editing, cleaning up and chapters to the finished files. |
 | **Updates itself** | The installed Windows app and the Linux AppImage download new versions and offer *Restart to update*. |
-| **Your themes** | The suite's 26 themes and four looks, shared with the other Recon Towers apps. *In 1.5.0:* Crystal as the fourth look, and buttons that stand apart from their bars in every one. |
+| **Your themes** | 14 colour families, each light and dark, with Auto to follow your computer, and nine looks. Shared with the other Recon Towers apps. |
 | **App Link** *(1.5.0)* | Off until you turn it on in Preferences. Then the other Recon Towers apps on your computer can find this one and ask to link, and you answer each time. A linked app can send a chapter to the teleprompter *(1.8.0)*, where it is shown and not saved. Its `hello` says it takes `markdown` and `text` documents, with the kind `chapter`. |
 | **One update card** *(1.5.0)* | The card every Recon Towers app shows when an update is ready, with *Restart to update* and *Later*. |
 
@@ -143,7 +143,7 @@ Electron, on 64-bit Windows 10 version 22H2 or later (no server editions), macOS
 | [Audio libraries and their licences](docs/design/audio-libraries.md) | Every library checked, what's allowed, and what's refused |
 | [Store and podcast rules](docs/design/store-rules.md) | The published numbers, where they came from, and what's still unconfirmed |
 | [Projects and recording safety](docs/design/projects-and-recording.md) | How a project is stored, and why a recording can't be lost |
-| [Themes and looks](docs/design/theming.md) | The suite's themes and four looks, and how this app follows them |
+| [Themes and looks](docs/design/theming.md) | The suite's colours and looks, and how this app follows them |
 | [Working with the suite](docs/design/working-with-the-suite.md) | What this app owns, and what it asks the other apps for |
 
 ## Building from source

@@ -3,7 +3,7 @@
 // command added here can be run by name.
 const { list: looks } = require('./looks');
 const { list: fonts, THEME_OWN } = require('./fonts');
-const { list, AUTO } = require('./themes');
+const { list, MODES, familyOf } = require('./themes');
 const { ORDER } = require('./effects');
 
 // [id, menu, words key, keys shown beside it]. null ends a group.
@@ -101,12 +101,13 @@ const COMMANDS = [
 ];
 
 /**
- * The settings that can also be chosen from View and by name: { id, group, words key, change }. A theme also carries
+ * The settings that can also be chosen from View and by name: { id, group, words key, change }. A colour family also carries
  * the name the shared list gives it, for one the word tables don't have yet, and the group it's listed in.
  */
 const CHOICES = [
-  { id: `theme:${AUTO}`, group: 'theme', key: 'prefs.auto', change: { theme: AUTO } },
-  ...list.themes.map((theme) => ({ id: `theme:${theme.id}`, group: 'theme', key: `prefs.theme.${theme.id}`, name: theme.label, themeGroup: theme.group, change: { theme: theme.id } })),
+  // Light, dark or auto, and then the colours: one entry for each family, which has a light and a dark theme.
+  ...MODES.map((mode) => ({ id: `mode:${mode}`, group: 'theme', key: `prefs.mode.${mode}`, change: { mode } })),
+  ...list.families.map((family) => ({ id: `theme:${family.id}`, group: 'theme', key: `prefs.family.${family.id}`, name: family.label, themeGroup: family.group, change: { family: family.id } })),
   ...looks.looks.map((look) => ({ id: `surface:${look.id}`, group: 'look', key: `prefs.${look.id}`, name: look.label, change: { surface: look.id } })),
   ...fonts.defaults.map((font) => ({ id: `font:${font.id}`, group: 'typeface', key: `prefs.${font.id}`, name: font.label, change: { font: font.id } })),
   { id: `font:${THEME_OWN}`, group: 'typeface', key: 'prefs.themeOwn', name: 'The theme’s own', change: { font: THEME_OWN } },
@@ -169,15 +170,16 @@ function menuTemplate({ t, run, settings, version, update = null, mac = false, o
   };
   const choice = (c, type = 'radio') => {
     const [name, value] = Object.entries(c.change)[0];
-    return { id: c.id, label: named(t, c.key, c.name), type, checked: settings[name] === value, click: () => run(c.id) };
+    const now = name === 'family' ? familyOf(settings.theme).id : settings[name];
+    return { id: c.id, label: named(t, c.key, c.name), type, checked: now === value, click: () => run(c.id) };
   };
   const choices = (group) => ({ label: t(`menu.${group}`), submenu: CHOICES.filter((c) => c.group === group).map((c) => choice(c)) });
-  // Auto, then a menu for each group. Ticks, not radio buttons: Electron ticks the first of any run of radio buttons that
+  // Light, dark and auto, then a menu for each group of colours. Ticks, not radio buttons: Electron ticks the first of any run of radio buttons that
   // has none, which would show a theme chosen in every group.
   const themes = () => ({
     label: t('menu.theme'),
     submenu: [
-      choice(CHOICES.find((c) => c.group === 'theme' && !c.themeGroup), 'checkbox'),
+      ...CHOICES.filter((c) => c.group === 'theme' && !c.themeGroup).map((c) => choice(c, 'checkbox')),
       { type: 'separator' },
       ...themeGroups(t).map((g) => ({ label: g.label, submenu: CHOICES.filter((c) => c.themeGroup === g.id).map((c) => choice(c, 'checkbox')) })).filter((g) => g.submenu.length),
     ],

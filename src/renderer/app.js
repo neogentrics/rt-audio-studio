@@ -2575,6 +2575,8 @@
     const tag = e.target.tagName;
     const box = e.target.type === 'checkbox';
     if ((tag === 'INPUT' && !box) || tag === 'SELECT' || tag === 'TEXTAREA') return;     // these use the keys themselves
+    // Esc is an open pop-up's before it is the take's, wherever the keyboard is: taken here, the pop-up would stay open.
+    if (e.key === 'Escape' && document.querySelector('[popover="auto"]:popover-open')) return;
     const key = e.key.toLowerCase();
     if (key === 'r') {
       e.preventDefault();

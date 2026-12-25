@@ -46,8 +46,8 @@ function unexplained(html) {
     .map((el) => el.attrs.id || el.attrs['data-t'] || el.tag);
 }
 
-/** The picker's three sections (colours, look, typeface) are built by the theme's picker.js; the app gives each one an eye, in ui.js. */
-const pickerKeys = ['theme', 'look', 'typeface'];
+/** The picker's sections (light or dark, colours, look, typeface) are built by the theme's picker.js; the app gives each one an eye, in ui.js. */
+const pickerKeys = ['lightDark', 'theme', 'look', 'typeface'];
 
 /** The explanations the shared What's new window (from recon-core) asks for: it builds itself, so the page doesn't show them. */
 function partKeys() {
@@ -102,7 +102,7 @@ test('the app builds its effect controls with their explanations asked for', () 
 
 test('the app gives each section of the theme picker its eye, and the eye covers what is in it', () => {
   const source = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'ui.js'), 'utf8');
-  assert.match(source, /\[\['colours', 'theme'\], \['looks', 'look'\], \['fonts', 'typeface'\]\]/);
+  assert.match(source, /\[\['mode', 'lightDark'\], \['colours', 'theme'\], \['looks', 'look'\], \['fonts', 'typeface'\]\]/);
   assert.match(source, /box\.dataset\.explainedBy = key;/);
   assert.match(source, /box\.querySelector\('h3'\)\.dataset\.explain = key;/);
   assert.match(source, /window\.explain\.attach\(host\);/);

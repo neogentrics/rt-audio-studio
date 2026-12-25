@@ -6,6 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.4] - 2026-12-24
+
+### In short
+
+- **New colours and looks**, the same in every Recon Towers app. 14 colour families, each with a light and a dark version.
+- **Light, Dark or Auto** is its own choice now.
+- **The looks are drawn again**, so that each one looks like what it is called.
+- **Support us on Patreon**: a button in About.
+
+### Added
+
+- A **Support us on Patreon** button in About. It opens the page in your web browser; nothing in the app depends on it.
+
+### Changed
+
+- The shared theme is now recon-theme v0.12.0. Bars, panels, pop-ups and buttons have round corners (Crystal's are cut), and
+  Metallic, Neon Glow, Retro CRT, Holographic and Carbon look quite different.
+- The **Theme** button and its pop-up are the suite's shared ones.
+- **View → Theme** and the command palette list Light, Dark and Auto, then the colours.
+- Nine colours that were hard to tell from another are gone. If yours was one, the app switches to the closest one and says
+  so once.
+- Buttons that could not be read in some colours and looks are fixed.
+
 ## [1.8.3] - 2026-12-24
 
 ### In short

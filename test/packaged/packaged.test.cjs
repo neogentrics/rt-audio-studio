@@ -75,7 +75,10 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   // person's own fonts runs from inside the archive (it is loaded by import there).
   assert.ok(await app.evaluate(`document.fonts.load('16px "Lexend"').then((faces) => faces.length)`) > 0, 'a typeface that comes with the app loads');
   assert.deepStrictEqual(await app.evaluate(`window.reconFonts.list()`), []);
-  assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themeChoices [data-sec="looks"] [role=radio]')].length`), 9, 'every look is in the picker');
+  await app.evaluate(`document.getElementById('themeButton').click(); true`);
+  await app.until(`document.getElementById('themePop').matches(':popover-open')`, 'the theme pop-up');
+  assert.deepStrictEqual(await app.evaluate(`[...document.querySelectorAll('#themePop [data-sec="looks"] [role=radio]')].length`), 9, 'every look is in the picker');
+  await app.evaluate(`document.getElementById('themePop').hidePopover(); true`);
 
   await app.newProjectAs('audiobook');
   // The level is said in words until the figures are asked for.

@@ -38,17 +38,16 @@ test('a saved typeface, look and blue Crystal are kept when they are real, and p
   for (const bad of ['yes', 1, null]) assert.strictEqual(clean({ crystal: bad }).crystal, false);
 });
 
-test('the stylesheets load in the order recon-theme asks for: theme, fonts, the app’s own, the looks, backdrop, picker, buttons last', () => {
+test('the stylesheets load in the order recon-theme asks for: theme, fonts, the app’s own, and then the one that brings every look', () => {
   const links = [...read('src/renderer/index.html').matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
   const at = (name) => links.findIndex((l) => l.endsWith(name));
+  const all = read(`${THEME}/looks.css`);
   const looks = JSON.parse(read(`${THEME}/looks.json`)).looks.filter((l) => l.file).map((l) => l.file);
   assert.strictEqual(at('theme.css'), 0);
   assert.strictEqual(at('fonts.css'), 1);
   assert.ok(at('style.css') > at('fonts.css'));
-  for (const file of looks) assert.ok(at(file) > at('style.css'), `${file} after the app's own styles`);
-  assert.ok(at('backdrop.css') > Math.max(...looks.map(at)), 'backdrop.css after the looks');
-  assert.ok(at('picker.css') > at('backdrop.css'));
-  assert.strictEqual(at('buttons.css'), links.length - 1, 'buttons.css last of all');
+  assert.strictEqual(at('looks.css'), links.length - 1, 'looks.css last of all');
+  for (const file of looks) assert.ok(all.includes(`@import url("${file}")`), `looks.css brings ${file}`);
 });
 
 test('full-window screens carry class screen, and the picker is the shared one', () => {
@@ -56,9 +55,11 @@ test('full-window screens carry class screen, and the picker is the shared one',
   assert.match(html, /<section id="startCard" class="start screen"/);
   assert.match(html, /<dialog id="prefs" class="shortcuts prefs-window screen"/);
   const ui = read('src/renderer/ui.js');
-  assert.match(ui, /import \{ mountPicker, applyChoice \} from '\.\/shared\/theme\/picker\.js'/);
+  assert.match(ui, /import \{ mountPicker, applyChoice, followSystem, systemTone \} from '\.\/shared\/theme\/picker\.js'/);
   assert.match(ui, /createUserFonts\(\{ storage: window\.reconFonts \}\)/);
   assert.match(ui, /await userFonts\.loadAll\(\)/);
+  assert.match(ui, /mountThemeButton\(button, /, 'the Theme button is the shared one');
+  assert.match(ui, /followSystem\(\(\) =>/, 'Auto follows the computer while the app is open');
   const preload = read('src/main/preload.js');
   for (const call of ['list', 'read', 'write', 'remove']) assert.match(preload, new RegExp(`${call}: .*ipcRenderer\\.invoke\\('fonts:${call}'`));
   const main = read('src/main/main.js');

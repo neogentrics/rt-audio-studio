@@ -8,17 +8,7 @@
 <link rel="stylesheet" href="core/update-notice/update-notice.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="core/whats-new/whats-new.css">
-<link rel="stylesheet" href="shared/theme/glass.css">
-<link rel="stylesheet" href="shared/theme/metallic.css">
-<link rel="stylesheet" href="shared/theme/crystal.css">
-<link rel="stylesheet" href="shared/theme/neon.css">
-<link rel="stylesheet" href="shared/theme/matte.css">
-<link rel="stylesheet" href="shared/theme/retro.css">
-<link rel="stylesheet" href="shared/theme/holographic.css">
-<link rel="stylesheet" href="shared/theme/carbon.css">
-<link rel="stylesheet" href="shared/theme/backdrop.css">
-<link rel="stylesheet" href="shared/theme/picker.css">
-<link rel="stylesheet" href="shared/theme/buttons.css">
+<link rel="stylesheet" href="shared/theme/looks.css">
 </head>
 <body data-project="none">
 <header class="toolbar">
@@ -35,7 +25,8 @@
   <h1 id="projectName"></h1>
   <div class="toolbar-end">
   <button id="exportTool" class="tb-btn" data-explained-by="toolbar" data-tool="export" data-when="project" data-t-label="menu.export" data-t-title="menu.export"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M4 17v4h16v-4"/></svg><span data-t="menu.export"></span></button>
-  <button id="themeButton" data-explain="themeButton" class="tb-btn" data-t-label="prefs.themeButton" data-t-title="prefs.themeButton" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span data-t="prefs.themeWord">Theme</span></button>
+  <!-- Filled in by the theme's theme-button.js: the same Theme button as every Recon Towers app. -->
+  <button id="themeButton" type="button" data-explain="themeButton" data-t-title="prefs.themeButton">Theme</button>
   <button id="appsButton" data-explain="appsButton" class="tb-btn" aria-label="Recon Towers apps" data-t-title="prefs.appsTitle" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><i id="appsDot" data-dot="grey" aria-hidden="true"></i></button>
   </div>
 </header>
@@ -47,10 +38,9 @@
   <p id="appsNote" class="small" role="status" aria-live="polite"></p>
   <div class="row"><button type="button" id="appsRefresh" data-explain="appsRefresh" data-t="prefs.appsRefresh"></button> <form method="dialog"><button data-t="prefs.close"></button></form></div>
 </dialog>
-<div id="themePop" class="popover" role="dialog" data-t-label="prefs.themeButton" hidden>
-  <div id="themeChoices"></div>
-  <button id="customize" data-explain="customize" data-t="prefs.customize"></button>
-</div>
+<!-- Kept here until the Theme pop-up is first opened, which takes it in under the picker. -->
+<div id="themeExtraHome" hidden><div id="themeExtra"><button type="button" id="customize" data-explain="customize" data-t="prefs.customize"></button></div></div>
+<p id="themeMoved" class="theme-moved" role="status" hidden><span></span> <button type="button" id="themeMovedClose" data-explain="themeMovedClose" data-t="prefs.close"></button></p>
 <section id="startCard" class="start screen" aria-labelledby="startTitle">
   <h2 id="startTitle" data-explain="startTitle" data-t="start.title"></h2>
   <p data-t="start.lead"></p>
@@ -613,6 +603,7 @@
   <img src="icon.svg" alt="" width="56" height="56">
   <h2 id="aboutTitle" data-explain="aboutLinks" data-explain-name="about.links"></h2>
   <ul id="aboutLinks" data-explained-by="aboutLinks"></ul>
+  <div class="row"><button id="patreon" data-explain="patreon" data-t="about.patreon"></button></div>
   <p id="aboutDetails" class="small"></p>
   <div class="row"><button id="copyDetails" data-explain="copyDetails" data-t="about.copy"></button> <span id="aboutCopied" role="status"></span></div>
   <p id="aboutRights" class="small"></p>

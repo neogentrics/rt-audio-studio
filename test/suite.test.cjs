@@ -11,7 +11,7 @@ const { Disk } = require('../src/core/disk');
 const words = require('../src/core/words');
 const { clean, Settings, THEMES, recentList, remembered } = require('../src/core/settings');
 const { COMMANDS, CHOICES, menuTemplate, named } = require('../src/core/commands');
-const { list: themeList, resolveTheme } = require('../src/core/themes');
+const { list: themeList, resolveChoice, replaced } = require('../src/core/themes');
 const installed = require('../src/core/installed');
 const { parse, readGuides } = require('../src/core/guides');
 const { checkForUpdate, newer } = require('../src/core/update');
@@ -97,7 +97,7 @@ test('menus: short, Help in the suite’s order, and every command can be run by
 
 test('settings keep only values the app knows, and survive a restart', () => {
   const bad = clean({ theme: 'x', surface: 7, brand: { accent: 'red', bodyFont: 'A"; } body { x' }, tools: ['record', 'nope', 'record'], tutorial: { step: -1 } });
-  assert.deepStrictEqual([bad.theme, bad.surface, bad.brand, bad.tools, bad.tutorial.step], ['system', 'solid', { bodyFont: 'A  body  x' }, ['record'], 0]);
+  assert.deepStrictEqual([bad.theme, bad.mode, bad.surface, bad.brand, bad.tools, bad.tutorial.step], ['light', 'auto', 'solid', { bodyFont: 'A  body  x' }, ['record'], 0]);
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-')), 'settings.json');
   new Settings(new Disk(), file).set({ theme: 'forest', language: 'de' });
   assert.deepStrictEqual([new Settings(new Disk(), file).value.theme, new Settings(new Disk(), file).value.language], ['forest', 'de']);
@@ -109,7 +109,7 @@ test('the shared theme here is the copy theme.lock describes, with every theme i
   const { verify } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'theme-sync.mjs')));
   assert.deepStrictEqual(verify(ROOT), []);
   const css = read('src/renderer/shared/theme/theme.css');
-  for (const theme of THEMES.slice(1)) assert.ok(css.includes(`:root[data-theme="${theme}"]`), theme);
+  for (const theme of THEMES) assert.ok(css.includes(`:root[data-theme="${theme}"]`), theme);
 });
 
 test('the shared update card here is the copy core.lock describes, and a copy that was changed is found', async () => {
@@ -140,48 +140,60 @@ test('the system check is the copy core-main.lock describes, and the installer a
   assert.deepStrictEqual([refused, ended], [true, [EXIT_CODE]]);
 });
 
-test('a saved theme name is carried over, and one nobody knows becomes Auto', () => {
-  // The ten this app has saved since 1.0.0 stay as they are, and so does Auto.
-  for (const saved of ['system', 'light', 'sepia', 'dark', 'mist', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.strictEqual(resolveTheme(saved), saved);
-  assert.strictEqual(resolveTheme('auto'), 'system');
+test('a saved theme and mode are carried over, and a name nobody knows becomes Auto', () => {
+  // Saved before there were modes: the version it was stays, and the old Auto stays Auto.
+  for (const [saved, mode] of [['light', 'light'], ['sepia', 'light'], ['dark', 'dark'], ['mist', 'light'], ['forest', 'dark'], ['blue', 'light'], ['red', 'light'], ['yellow', 'light'], ['contrast', 'dark']]) assert.deepStrictEqual(resolveChoice(saved), { theme: saved, mode }, saved);
+  for (const auto of ['system', 'auto']) assert.deepStrictEqual(resolveChoice(auto), { theme: 'light', mode: 'auto' });
   // Every older name the list knows.
-  for (const theme of themeList.themes) for (const older of theme.aliases) assert.strictEqual(resolveTheme(older), theme.id, older);
-  assert.strictEqual(resolveTheme('blueOrange'), 'blue-orange');
-  for (const unknown of ['nothing', '', undefined, null, 7, 'constructor']) assert.strictEqual(resolveTheme(unknown), 'system', String(unknown));
-  // An app's own rename comes before the list.
-  assert.strictEqual(resolveTheme('night', themeList, { night: 'dark' }), 'dark');
-  // What's carried over is saved, once, and a file that needs nothing is left alone.
+  for (const theme of themeList.themes) for (const older of theme.aliases) assert.strictEqual(resolveChoice(older).theme, theme.id, older);
+  assert.deepStrictEqual(resolveChoice('blueOrange'), { theme: 'blue-orange', mode: 'dark' });
+  for (const unknown of ['nothing', '', undefined, null, 7, 'constructor']) assert.deepStrictEqual(resolveChoice(unknown), { theme: 'light', mode: 'auto' }, String(unknown));
+  // Light or Dark shows that version of the family; Auto keeps the theme for the window to choose from.
+  assert.deepStrictEqual(resolveChoice('forest', 'light'), { theme: 'forest-light', mode: 'light' });
+  assert.deepStrictEqual(resolveChoice('forest', 'auto'), { theme: 'forest', mode: 'auto' });
+  assert.deepStrictEqual(resolveChoice('forest', 'sideways'), { theme: 'forest', mode: 'dark' });
+  // A theme chosen by name brings its own light or dark; a mode chosen alone keeps the colours.
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-')), 'settings.json');
-  fs.writeFileSync(file, JSON.stringify({ theme: 'blueOrange', language: 'fr' }));
-  assert.strictEqual(new Settings(new Disk(), file).value.theme, 'blue-orange');
+  const settings = new Settings(new Disk(), file);
+  assert.deepStrictEqual([settings.set({ theme: 'forest' }).mode, settings.set({ mode: 'light' }).theme], ['dark', 'forest-light']);
+  // Colours that were taken out are told of once, and what is saved is the name they have now.
+  assert.deepStrictEqual(replaced('dusk'), { from: 'dusk', family: 'plum' });
+  assert.strictEqual(replaced('forest'), null);
+  fs.writeFileSync(file, JSON.stringify({ theme: 'dusk', language: 'fr' }));
+  const opened = new Settings(new Disk(), file);
+  assert.deepStrictEqual([opened.value.theme, opened.value.mode, opened.moved], ['plum', 'dark', { from: 'dusk', family: 'plum' }]);
   const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.deepStrictEqual([saved.theme, saved.language], ['blue-orange', 'fr']);
+  assert.deepStrictEqual([saved.theme, saved.mode, saved.language], ['plum', 'dark', 'fr']);
   const before = fs.statSync(file).ino;
-  new Settings(new Disk(), file);
+  assert.strictEqual(new Settings(new Disk(), file).moved, null, 'told once');
   assert.strictEqual(fs.statSync(file).ino, before, 'left alone');
 });
 
-test('every theme in the list is offered, in its group, by name and in the View menu', () => {
-  const menu = menuTemplate({ t: (k) => english[k] ?? k, run: () => {}, settings: clean({ theme: themeList.themes.at(-1).id }), version: '1' });
+test('every colour is offered, in its group, by name and in the View menu, under Light, Dark and Auto', () => {
+  const last = themeList.themes.at(-1);
+  const menu = menuTemplate({ t: (k) => english[k] ?? k, run: () => {}, settings: clean({ theme: last.id }), version: '1' });
   const themes = menu.find((m) => m.id === 'view').submenu.find((i) => i.label === 'Theme').submenu;
   const items = themes.flatMap((i) => i.submenu ?? [i]).filter((i) => i.id);
   assert.deepStrictEqual(items.map((i) => i.id), CHOICES.filter((c) => c.group === 'theme').map((c) => c.id));
-  assert.deepStrictEqual(items.map((i) => i.id).slice(1).sort(), themeList.themes.map((x) => `theme:${x.id}`).sort());
+  assert.deepStrictEqual(items.map((i) => i.id).slice(0, 3), ['mode:auto', 'mode:light', 'mode:dark']);
+  assert.deepStrictEqual(items.map((i) => i.id).slice(3).sort(), themeList.families.map((x) => `theme:${x.id}`).sort());
   assert.deepStrictEqual(themes.filter((i) => i.submenu).map((i) => i.label), themeList.groups.map((g) => g.label));
-  // One tick, on the theme that's chosen, wherever it is.
-  assert.deepStrictEqual(items.filter((i) => i.checked).map((i) => i.id), [`theme:${themeList.themes.at(-1).id}`]);
+  // One tick for light or dark, and one on the colours chosen, wherever they are.
+  assert.deepStrictEqual(items.filter((i) => i.checked).map((i) => i.id), [`mode:${last.tone}`, `theme:${last.family}`]);
   assert.ok(items.every((i) => i.type === 'checkbox'));
-  // A theme a later release adds, which the word tables don't have, shows the list's own name.
-  assert.strictEqual(named((k) => k, 'prefs.theme.newer', 'Newer'), 'Newer');
-  assert.strictEqual(named(() => 'Nuevo', 'prefs.theme.newer', 'Newer'), 'Nuevo');
+  // Colours a later release adds, which the word tables don't have, show the list's own name.
+  assert.strictEqual(named((k) => k, 'prefs.family.newer', 'Newer'), 'Newer');
+  assert.strictEqual(named(() => 'Nuevo', 'prefs.family.newer', 'Newer'), 'Nuevo');
 });
 
-test('the themes there were at 0.4.0 have names in all four languages, and no name is for a theme that isn’t there', () => {
+test('every colour family and group has its name in all four languages, and no name is for one that isn’t there', () => {
   const rows = Object.keys(tables.prefs);
-  const [themes, groups] = [themeList.themes, themeList.groups];
-  for (const theme of themes.filter((x) => ['0.1.0', '0.4.0'].includes(x.since))) assert.strictEqual(english[`prefs.theme.${theme.id}`], theme.label, theme.id);
-  for (const key of rows.filter((k) => k.startsWith('theme.'))) assert.ok(themes.some((x) => `theme.${x.id}` === key), key);
+  const [families, groups] = [themeList.families, themeList.groups];
+  for (const family of families) assert.strictEqual(english[`prefs.family.${family.id}`], family.label, family.id);
+  for (const key of rows.filter((k) => k.startsWith('family.'))) assert.ok(families.some((x) => `family.${x.id}` === key), key);
   for (const key of rows.filter((k) => k.startsWith('group.'))) assert.ok(groups.some((x) => `group.${x.id}` === key), key);
+  // Every name that was taken out has words for the line that says what stands in for it.
+  for (const theme of themeList.themes) for (const gone of theme.replaces ?? []) assert.ok(english[`prefs.was.${gone}`], gone);
 });
 
 test('every theme: text and the waveform’s colours pass contrast on the page', () => {
@@ -202,7 +214,7 @@ test('every theme: text and the waveform’s colours pass contrast on the page',
   // Each theme's tone, as the list gives it and the app sets it: the dark ones take the dark colours for changes.
   const dark = new Set(themeList.themes.filter((x) => x.tone === 'dark').map((x) => x.id));
   const failures = [];
-  for (const theme of THEMES.slice(1)) {
+  for (const theme of THEMES) {
     for (const safe of [false, true]) {
       const c = { ...block(':root'), ...(dark.has(theme) ? block(':root[data-tone="dark"]') : {}), ...block(`:root[data-theme="${theme}"]`),
         ...(safe ? block(':root[data-colors="safe"]') : {}), ...(safe && dark.has(theme) ? block(':root[data-colors="safe"][data-tone="dark"]') : {}) };

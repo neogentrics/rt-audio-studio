@@ -1,12 +1,12 @@
 // The suite's side of the window: themes and looks, the theme button, Preferences, the command palette and the toolbar.
 import { appCss, FONT_CHOICES } from './shared/theme/brand.js';
-import { mountPicker, applyChoice } from './shared/theme/picker.js';
+import { mountPicker, applyChoice, followSystem, systemTone } from './shared/theme/picker.js';
+import { mountThemeButton } from './shared/theme/theme-button.js';
 import { createUserFonts } from './shared/theme/fonts-user.js';
 
 const $ = (id) => document.getElementById(id);
 const rt = window.rt;
 const t = window.t;
-const systemDark = matchMedia('(prefers-color-scheme: dark)');
 // Customize Theme's colours go in as a constructed stylesheet: the security policy allows no inline styles.
 const custom = new CSSStyleSheet();
 document.adoptedStyleSheets = [custom];
@@ -24,7 +24,7 @@ function listsOf() {
   const fontNames = labelled('font');
   const { themes, looks, fonts } = ui.shared;
   return {
-    themes: { ...themes, groups: ui.themes.groups, themes: themes.themes.map((x) => ({ ...x, label: themeNames.get(x.id) ?? x.label })) },
+    themes: { ...themes, groups: ui.themes.groups, families: themes.families.map((x) => ({ ...x, label: themeNames.get(x.id) ?? x.label })) },
     looks: { ...looks, looks: looks.looks.map((x) => ({ ...x, label: lookNames.get(x.id) ?? x.label })) },
     fonts: { ...fonts, defaults: fonts.defaults.map((x) => ({ ...x, label: fontNames.get(x.id) ?? x.label })) },
   };
@@ -36,10 +36,9 @@ await userFonts.loadAll();
 
 function applyTheme() {
   const s = ui.settings;
-  // Auto is the suite's Night or Paper, as the computer is set. Every other theme, and each one's tone, is the list's.
-  const theme = s.theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : s.theme;
   const { themes, looks } = listsOf();
-  applyChoice(document.documentElement, { theme, look: s.surface, crystal: s.crystal, font: s.font }, { themes, looks }, userFonts);
+  // In Auto this shows the light or the dark version, as the computer is set.
+  applyChoice(document.documentElement, pickerChoice(), { themes, looks }, userFonts);
   document.documentElement.dataset.colors = s.colorSafe ? 'safe' : 'normal';
   const font = s.brand.bodyFont ? `:root body { font-family: "${s.brand.bodyFont}", var(--font-sans); }` : '';
   custom.replaceSync(`${appCss(s.brand)}\n${font}`);
@@ -52,35 +51,72 @@ const valuesFor = (setting) => ui.commands.filter((c) => c.id.startsWith(`${sett
 
 // ---- The picker: colours, look and typeface, each chosen on its own (recon-theme's picker.js) ----
 
-const pickers = [];        // one in the theme pop-up, one in Preferences
+const pickers = [];        // the Theme button's pop-up, and one in Preferences
 let fontsSeen = '';
-const pickerChoice = () => ({ theme: ui.settings.theme, look: ui.settings.surface, crystal: ui.settings.crystal, font: ui.settings.font });
+const pickerChoice = () => ({ theme: ui.settings.theme, mode: ui.settings.mode, look: ui.settings.surface, crystal: ui.settings.crystal, font: ui.settings.font });
 
 /** The picker's own words, in the person's language. How an added font is licensed, and which formats it takes, are the theme's own words. */
 const pickerWords = () => ({
+  mode: t('prefs.pickerMode'), modeHint: t('prefs.pickerModeHint'), light: t('prefs.mode.light'), dark: t('prefs.mode.dark'), auto: t('prefs.mode.auto'),
   colours: t('prefs.pickerColours'), coloursHint: t('prefs.pickerColoursHint'), looks: t('prefs.pickerLooks'), looksHint: t('prefs.pickerLooksHint'),
   flatHint: t('prefs.pickerFlatHint'), fonts: t('prefs.pickerFonts'), fontsHint: t('prefs.pickerFontsHint'), themeOwn: t('prefs.themeOwn'), themeOwnNote: t('prefs.pickerThemeOwnNote'),
   easier: t('prefs.pickerEasier'), yourFonts: t('prefs.pickerYourFonts'), addFont: t('prefs.pickerAddFont'), remove: t('prefs.pickerRemove'), selected: t('prefs.pickerSelected'),
 });
 
-function mountPickers() {
-  const lists = listsOf();
-  pickers.length = 0;
-  for (const host of [$('themeChoices'), $('prefsPicker')]) {
-    pickers.push(mountPicker(host, {
-      ...lists, userFonts, choice: pickerChoice(), auto: { id: 'system', label: t('prefs.auto') }, text: pickerWords(),
-      onChange: (c) => change({ theme: c.theme, surface: c.look, crystal: c.crystal, font: c.font }),
-    }));
-    // Each of its three sections has one eye, and covers the controls in it.
-    for (const [section, key] of [['colours', 'theme'], ['looks', 'look'], ['fonts', 'typeface']]) {
-      const box = host.querySelector(`[data-sec="${section}"]`);
-      box.dataset.explainedBy = key;
-      box.querySelector('h3').dataset.explain = key;
-    }
-    // The picker's file chooser is hidden, and "Add a font…" is the button that opens it; the chooser is named all the same.
-    host.querySelector('.rt-file')?.setAttribute('aria-label', t('prefs.pickerAddFont'));
-    window.explain.attach(host);
+const pickerOptions = () => ({
+  ...listsOf(), userFonts, choice: pickerChoice(),
+  onChange: (c) => change({ theme: c.theme, mode: c.mode, surface: c.look, crystal: c.crystal, font: c.font }),
+});
+
+/** What this app adds to a picker once it is drawn: its eyes, and a name for the hidden file chooser. */
+function dressPicker(host) {
+  // Each of its sections has one eye, and covers the controls in it.
+  for (const [section, key] of [['mode', 'lightDark'], ['colours', 'theme'], ['looks', 'look'], ['fonts', 'typeface']]) {
+    const box = host.querySelector(`[data-sec="${section}"]`);
+    box.dataset.explainedBy = key;
+    box.querySelector('h3').dataset.explain = key;
   }
+  // The picker's file chooser is hidden, and "Add a font…" is the button that opens it; the chooser is named all the same.
+  host.querySelector('.rt-file')?.setAttribute('aria-label', t('prefs.pickerAddFont'));
+  window.explain.attach(host);
+  // The pop-up is drawn when first opened, after every other eye has its name: these get theirs now.
+  window.explain.refresh();
+}
+
+// The Theme button, the same in every app (the theme's theme-button.js). It draws its picker when first opened.
+let themeButton = null;
+function mountTheme() {
+  if (themeButton) {
+    $('themeExtraHome').append($('themeExtra'));
+    themeButton.destroy();
+  }
+  const button = $('themeButton');
+  delete button.dataset.tip;
+  themeButton = mountThemeButton(button, { ...pickerOptions(), text: { ...pickerWords(), button: t('prefs.themeWord'), tip: t('prefs.themeButton') } });
+  const { popup } = themeButton;
+  popup.id = 'themePop';
+  popup.setAttribute('aria-label', t('prefs.themeButton'));
+  // Runs after the theme's own listener, which draws the picker the first time.
+  let dressed = false;
+  popup.addEventListener('beforetoggle', (e) => {
+    if (e.newState !== 'open' || dressed) return;
+    dressed = true;
+    popup.append($('themeExtra'));
+    dressPicker(popup);
+  });
+  // Single keys belong to the pop-up while it's open, as to a dialog. Esc among them: the take behind it would take Esc for
+  // "clear the selection", and the pop-up would stay open.
+  popup.addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && e.key !== 'F1') e.stopPropagation(); });
+  // The button's own name on hovering, unless the tips are turned off.
+  if (ui.settings.explain) button.title = t('prefs.themeButton');
+}
+
+function mountPickers() {
+  mountTheme();
+  const host = $('prefsPicker');
+  pickers.length = 0;
+  pickers.push(themeButton, mountPicker(host, { ...pickerOptions(), text: pickerWords() }));
+  dressPicker(host);
 }
 
 /** A font added in one picker shows in the other. The list is redrawn only when it has changed, so the keyboard keeps its place. */
@@ -183,9 +219,20 @@ function toolbar() {
   }));
 }
 
+let moved = null;
+function showMoved() {
+  $('themeMoved').hidden = !moved;
+  if (!moved) return;
+  const now = valuesFor('theme').find(([id]) => id === moved.family)?.[1] ?? moved.family;
+  $('themeMoved').querySelector('span').textContent = t('prefs.themeMoved', { old: t(`prefs.was.${moved.from}`), new: now });
+}
+$('themeMovedClose').addEventListener('click', () => { moved = null; showMoved(); $('themeButton').focus(); });
+
 function render(next, first = false) {
   // A podcast has words of its own, so moving to or from one redraws them as a change of language does.
   const languageChanged = ui && (ui.pack.lang !== next.pack.lang || ui.pack.podcast !== next.pack.podcast);
+  // Colours a release took out are told of once, at the first screen.
+  if (first && next.moved) moved = next.moved;
   ui = next;
   if (first || languageChanged) t.use(ui.pack);
   // The one switch turns off every tip: the i buttons, and the names shown on hovering.
@@ -194,6 +241,7 @@ function render(next, first = false) {
   }
   applyTheme();
   fillChoices(first || languageChanged);
+  showMoved();
   toolbar();
   window.studio.setEffectList(ui.effects);
   window.studio.prefer(ui.settings.channels);
@@ -241,12 +289,6 @@ async function showMics() {
 document.addEventListener('rt:kind', async () => render(await rt.ui()));
 
 // ---- The theme button ----
-
-function showThemePop(show) {
-  $('themePop').hidden = !show;
-  $('themeButton').setAttribute('aria-expanded', String(show));
-  if (show) $('themePop').querySelector('.rt-opt[aria-checked="true"]').focus();
-}
 
 // ---- The command palette ----
 
@@ -332,7 +374,7 @@ $('prefs').addEventListener('pointerdown', (e) => { pressedOutside = e.target ==
 $('prefs').addEventListener('click', (e) => { if (e.target === $('prefs') && pressedOutside && outside(e)) $('prefs').close(); pressedOutside = false; });
 
 function openPrefs(focus) {
-  showThemePop(false);
+  themeButton.close();
   const was = $('prefs').open;
   if (!was) { showPane('appearance'); $('prefs').showModal(); }
   showLink();
@@ -350,11 +392,21 @@ const own = {
 
 const TEXT_BOX = 'input:not([type=checkbox]):not([type=color]), textarea';
 
+/** A colour family keeps light, dark or auto, and light, dark or auto keeps the family. */
+function chooseColours(what, value) {
+  const { themes } = listsOf();
+  const now = themes.themes.find((x) => x.id === ui.settings.theme);
+  const family = themes.families.find((f) => f.id === (what === 'theme' ? value : now.family));
+  const mode = what === 'mode' ? value : ui.settings.mode;
+  if (family) change({ theme: family[mode === 'auto' ? systemTone() : mode], mode });
+}
+
 export function run(id) {
   if (id === 'tutorial' && document.querySelector('dialog[open]')) return;
-  const choice = /^(theme|surface|font):(.+)$/.exec(id);
+  const choice = /^(theme|mode|surface|font):(.+)$/.exec(id);
   // In a text box, undo and redo are for what's typed. (A Mac's menu sends them here.)
   if ((id === 'undoEdit' || id === 'redoEdit') && document.activeElement?.matches(TEXT_BOX)) document.execCommand(id === 'undoEdit' ? 'undo' : 'redo');
+  else if (choice?.[1] === 'theme' || choice?.[1] === 'mode') chooseColours(choice[1], choice[2]);
   else if (choice) change({ [choice[1]]: choice[2] });
   else if (own[id]) own[id]();
   else if (!document.querySelector('dialog[open]')) {
@@ -379,17 +431,11 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'F1') {
     e.preventDefault();
     run('helpCenter');
-  } else if (e.key === 'Escape' && !$('themePop').hidden) {
-    showThemePop(false);
-    $('themeButton').focus();
   }
 });
-document.addEventListener('pointerdown', (e) => { if (!$('themePop').hidden && !e.target.closest('#themePop, #themeButton')) showThemePop(false); });
 // While a dialog is open, single keys such as R and Space belong to it, not to the take behind it.
 for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && e.key !== 'F1') e.stopPropagation(); });
-$('themePop').addEventListener('keydown', (e) => { if (e.key !== 'Escape' && e.key !== 'F1') e.stopPropagation(); });
 
-$('themeButton').addEventListener('click', () => showThemePop($('themePop').hidden));
 $('customize').addEventListener('click', () => openPrefs('[data-brand="accent"]'));
 for (const b of [...$('tools').children, $('exportTool')]) b.addEventListener('click', () => run(b.dataset.tool));
 $('colorSafe').addEventListener('change', () => change({ colorSafe: $('colorSafe').checked }));
@@ -405,7 +451,7 @@ $('appLinkOn').addEventListener('change', async () => {
   drawLink(await rt.linkSet($('appLinkOn').checked));
 });
 document.addEventListener('rt:words', () => drawLink());
-systemDark.addEventListener('change', () => { applyTheme(); window.studio.redraw(); });
+followSystem(() => { applyTheme(); fillChoices(false); window.studio.redraw(); });
 rt.onCommand(run);
 
 render(await rt.ui(), true);
