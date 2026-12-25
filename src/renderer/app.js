@@ -1355,6 +1355,7 @@
         Object.assign(document.createElement('strong'), { textContent: g.name }),
         field('start', t('guests.start'), number(Number(g.seconds.toFixed(2)), '0.05', (seconds) => set({ seconds }))),
         button('here', t('guests.here'), () => set({ here: player.at })),
+        button('line', t('guests.line'), () => lineGuest(g)),
         field('level', t('guests.level'), number(g.gainDb, '1', (gainDb) => set({ gainDb }))),
         field('mute', t('guests.mute'), mute),
         button('remove', t('guests.remove'), () => removeGuest(g)),
@@ -1362,6 +1363,17 @@
       return li;
     }));
     if (had) $(had)?.focus();
+  }
+
+  /** Find where a guest belongs, and say how sure that is. */
+  async function lineGuest(g) {
+    if (busy) return;
+    $('guestState').textContent = t('guests.lining', { name: g.name });
+    let found;
+    await change(async () => (found = await rt.guestLineUp(take.id, g.id)), () => player?.at);
+    if (!found) { $('guestState').textContent = ''; return; }
+    const key = found.lined === 'sound' ? (found.drifted ? 'guests.bySoundDrift' : 'guests.bySound') : found.lined === 'turns' ? 'guests.byTurns' : 'guests.unsure';
+    $('guestState').textContent = t(key, { name: g.name });
   }
 
   async function removeGuest(g) {
@@ -1385,7 +1397,10 @@
       if (r) {
         showProject(r);
         await selectTake(host);
-        $('guestState').textContent = t('guests.added', { name });
+        setBusy(false);
+        // Where they belong is looked for at once.
+        const g = take?.guests.at(-1);
+        if (g) await lineGuest(g);
       }
     } catch (err) {
       $('guestState').textContent = t('project.importFailed', { why: reason(err) });
