@@ -17,14 +17,37 @@ function heard(project, take) {
 /** What changes how a take sounds, as text: for anything that was worked out from its sound. '' with nobody on it. */
 const stamp = (project, take) => {
   const on = heard(project, take);
-  return on.length ? JSON.stringify(on.map((g) => [g.take, g.at, g.gainDb])) : '';
+  return on.length ? JSON.stringify(on.map((g) => [g.take, g.at, g.gainDb, ...(g.rate ? [g.rate] : [])])) : '';
 };
+
+/**
+ * `count` frames of a recording whose clock ran differently: from frame `from`, `rate` of theirs to each one, read
+ * between their samples with a four-point curve.
+ */
+function stretched(reader, from, count, rate) {
+  const ch = reader.channels;
+  const first = Math.max(0, Math.floor(from) - 1);
+  const x = reader.read(first, Math.ceil(count * rate) + 4);
+  const last = x.length / ch - 1;
+  const out = new Float32Array(count * ch);
+  for (let i = 0; i < count; i++) {
+    const at = from + i * rate - first;
+    const n = Math.floor(at);
+    const t = at - n;
+    for (let c = 0; c < ch; c++) {
+      const v = (k) => x[Math.max(0, Math.min(last, k)) * ch + c];
+      const [p, q, r, s] = [v(n - 1), v(n), v(n + 1), v(n + 2)];
+      out[i * ch + c] = q + 0.5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p)));
+    }
+  }
+  return out;
+}
 
 /** Your recording and the guests' as one, as long as yours. */
 class GuestMix {
   constructor(own, others) {
     this.own = own;
-    this.others = others;                    // { reader, at, gain }
+    this.others = others;                    // { reader, at, gain, rate }: their frames to one of yours
     this.channels = own.channels;
     this.sampleRate = own.sampleRate;
     this.frames = own.frames;
@@ -34,11 +57,11 @@ class GuestMix {
     const out = this.own.read(start, count);
     const from = Math.max(0, Math.min(start, this.frames));
     const to = from + out.length / this.channels;
-    for (const { reader, at, gain } of this.others) {
+    for (const { reader, at, gain, rate } of this.others) {
       const a = Math.max(from, at);
-      const b = Math.min(to, at + reader.frames);
+      const b = Math.min(to, at + Math.floor(reader.frames / rate));
       if (b <= a) continue;
-      const theirs = reader.read(a - at, b - a);
+      const theirs = rate === 1 ? reader.read(a - at, b - a) : stretched(reader, (a - at) * rate, b - a, rate);
       for (let i = 0, k = (a - from) * this.channels; i < theirs.length; i++, k++) {
         out[k] = Math.max(-1, Math.min(1, out[k] + theirs[i] * gain));
       }
@@ -63,7 +86,7 @@ function sourceReader(disk, project, take) {
         reader.close();
         throw new Error('A guest’s recording doesn’t match this take');
       }
-      others.push({ reader, at: g.at, gain: 10 ** (g.gainDb / 20) });
+      others.push({ reader, at: g.at, gain: 10 ** (g.gainDb / 20), rate: g.rate ?? 1 });
     }
   } catch (err) {
     own.close();
@@ -85,13 +108,21 @@ function add(project, take, guest, name) {
   project.save();
 }
 
-/** Change where a guest starts (in frames of your recording), their level or their mute. */
-function set(project, take, guestId, { at, gainDb, mute }) {
+/**
+ * Change where a guest starts (in frames of your recording), their level or their mute. `rate` is set when lining up
+ * finds their clock ran differently.
+ */
+function set(project, take, guestId, { at, gainDb, mute, rate }) {
   const guest = take.guests?.find((g) => g.take === guestId);
   if (!guest) throw new Error('No such guest');
   const before = { ...guest };
+  if (rate !== undefined) {
+    if (!(Math.abs(rate - 1) <= 0.001)) throw new Error('A start is a number of seconds');
+    if (rate === 1) delete guest.rate;
+    else guest.rate = rate;
+  }
   if (at !== undefined) {
-    const theirs = project.take(guestId).frames;
+    const theirs = Math.floor(project.take(guestId).frames / (guest.rate ?? 1));
     if (!Number.isFinite(at)) throw new Error('A start is a number of seconds');
     // Some of it has to fall on your recording, or there'd be nothing to hear.
     guest.at = Math.round(Math.max(1 - theirs, Math.min(take.frames - 1, at)));
@@ -104,6 +135,7 @@ function set(project, take, guestId, { at, gainDb, mute }) {
   try {
     project.save();
   } catch (err) {
+    delete guest.rate;
     Object.assign(guest, before);
     throw err;
   }

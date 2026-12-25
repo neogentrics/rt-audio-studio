@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-25
+
+### In short
+
+- **Guests line up by themselves** when the app can tell where they belong. When it can’t, it says so and leaves them.
+
+### Added
+
+- **Lining a guest up**, when their file is added and from **Line up**. Where either microphone heard the other person, the files are matched sample for sample, and a recorder that ran slightly fast or slow is allowed for. With headphones on both sides, the start is where the two talk over each other least, which is close rather than exact and needs a few minutes of conversation. It uses no AI and doesn’t listen for words.
+
 ## [1.10.0] - 2026-12-25
 
 ### In short

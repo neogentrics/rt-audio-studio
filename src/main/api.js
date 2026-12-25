@@ -23,6 +23,7 @@ const { MARKER_NAME } = require('./core/book-folder/marker');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
 const guests = require('../core/guests');
+const { lineUp } = require('../core/lineup');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
 const { tagFile, MAX_CHAPTERS: MAX_MP3_CHAPTERS } = require('../core/tags');
 const { readCover } = require('../core/cover');
@@ -864,6 +865,31 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       }
       guests.set(project, take, guestId, { at, gainDb, mute });
       return reopen(id);
+    },
+
+    /** Find where a guest belongs and put them there. When that isn't clear they stay where they are. */
+    async guestLineUp(id, guestId) {
+      idle();
+      const p = current(id);
+      const project_ = project;
+      const take = project.take(p.takeId);
+      const guest = take.guests?.find((g) => g.take === guestId);
+      if (!guest) throw new Error('No such guest');
+      const mine = new TakeReader(disk, project.partPaths(take));
+      let theirs = null;
+      let found;
+      try {
+        theirs = new TakeReader(disk, project.partPaths(project.take(guestId)));
+        found = await lineUp(mine, theirs);
+      } finally {
+        mine.close();
+        theirs?.close();
+      }
+      // The search takes a while, and the recording may have been closed or changed for another meanwhile.
+      if (playing !== p || project !== project_) throw new Error('No such take');
+      if (!found.how) return { lined: null, ...takeInfo() };
+      guests.set(project, take, guestId, { rate: found.rate, at: found.at });
+      return { lined: found.how, drifted: found.rate !== 1, ...(await reopen(id)) };
     },
 
     async guestRemove(id, guestId) {

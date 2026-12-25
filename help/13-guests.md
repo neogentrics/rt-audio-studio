@@ -5,8 +5,14 @@ Someone on a call can record their own side, on their own computer or phone, and
 ## Put their file with yours
 Open your recording and go to **Edit**. Under **Guests**, choose **Add a guest’s file** and pick their WAV, FLAC, MP3 or M4A file. A copy is kept in the project, in your recording’s sample rate and channels, and it starts where yours starts.
 
-## Line it up
-The app doesn’t line the two up by itself yet. Play, and if theirs comes early or late, change **Starts at**: the number of seconds into your recording where their file begins, below zero if they started first. Or put the playhead where their file should begin and press **Start at the playhead**.
+## Lining them up
+When you add a file, the app looks for where it belongs, and says what it found. **Line up** looks again.
+
+- **By sound you share.** If either microphone picked up some of the other person (the same room, open speakers), the two are matched to a few thousandths of a second. On a long recording it also allows for one recorder running slightly fast.
+- **By who speaks when.** With headphones on both sides the files share no sound, so it finds the start where you talk over each other least. That is close, not exact, and it needs a fair stretch of back and forth: a few minutes.
+- **Not sure.** Then nothing is moved.
+
+It doesn’t listen for words and uses no AI. To set it yourself, play, and if theirs comes early or late, change **Starts at**: the number of seconds into your recording where their file begins, below zero if they started first. Or put the playhead where their file should begin and press **Start at the playhead**.
 
 ## What it does
 **Level** makes them louder or quieter and **Mute** leaves them out. A cut takes the same moment out of both of you, and clean-up and loudness work on the two together. Neither file is ever changed. **Take off** removes them; their file goes with your deleted recordings and can be put back.
@@ -18,5 +24,4 @@ A guest is only as long as your recording: anything of theirs from before you st
 > 1. Wear headphones, so your microphone hears only you.
 > 2. Sit somewhere quiet, a hand’s width or two from the microphone.
 > 3. Start any recorder (your phone’s voice memos will do) before we begin, and leave it running to the end.
-> 4. At the start, after I count to three, clap once. It helps line us up.
-> 5. When we’re done, send me the whole file as it is: don’t trim or edit it. WAV, FLAC, MP3 or M4A are all fine.
+> 4. When we’re done, send me the whole file as it is: don’t trim or edit it. WAV, FLAC, MP3 or M4A are all fine.

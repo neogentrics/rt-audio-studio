@@ -73,6 +73,24 @@ test('a guest taken off can be put back as they were, and a sum past full scale 
   assert.throws(() => guests.set(project, own, theirs.id, { at: NaN }), /number of seconds/);
 });
 
+test('a guest whose clock ran differently is read at their speed', (t) => {
+  const { disk, project } = fresh(t);
+  const own = takeOf(disk, project, 0, 20);
+  const theirs = project.addTake({ sampleRate: RATE, channels: 1, source: 'guest', parent: own.id });
+  const writer = new TakeWriter({ disk, dir: project.takesDir, name: theirs.base, sampleRate: RATE, channels: 1 });
+  writer.write(Float32Array.from({ length: 10 * RATE }, (_, i) => i / (20 * RATE)));     // a slow ramp: the value says which frame
+  project.finishTake(theirs, writer.close());
+  guests.add(project, own, theirs, 'Sam');
+  guests.set(project, own, theirs.id, { rate: 1.0005, at: RATE });
+  const reader = guests.sourceReader(disk, project, own);
+  const x = reader.read(9 * RATE, 4);
+  reader.close();
+  assert.ok(Math.abs(x[0] * 20 * RATE - 8 * RATE * 1.0005) < 0.5, `frame ${x[0] * 20 * RATE}`);
+  assert.ok(guests.stamp(project, own).includes('1.0005'));
+  guests.set(project, own, theirs.id, { rate: 1 });
+  assert.strictEqual(own.guests[0].rate, undefined);
+});
+
 test('a guest’s file is turned into the recording’s channels and sample rate', () => {
   const down = new guests.Converter({ from: { sampleRate: RATE, channels: 2 }, to: { sampleRate: RATE, channels: 1 } });
   assert.deepStrictEqual([...down.process(Float32Array.from([0.2, 0.6, -0.5, 0.5]))].map((v) => Math.round(v * 100) / 100), [0.4, 0]);
