@@ -1035,7 +1035,34 @@
   function yourDetails() {
     const d = project?.details ?? {};
     const say = (v) => v || t('book.blank');
-    return t('book.yours', { title: say(d.title), author: say(d.author), narrator: say(d.narrator) });
+    const yours = t('book.yours', { title: say(d.title), author: say(d.author), narrator: say(d.narrator) });
+    const cast = (project?.cast ?? []).filter((c) => c.part && c.reader);
+    return cast.length ? `${yours} ${t('book.castCredit', { list: cast.map((c) => t('book.castAs', c)).join('; ') })}` : yours;
+  }
+
+  /** A part with who reads it, as a track is named. */
+  const partName = (c) => (c.part && c.reader ? `${c.part} (${c.reader})` : c.part || c.reader);
+
+  /** The cast list: one row for each part. */
+  function showCast() {
+    const cast = project.cast ?? [];
+    const rows = () => cast.map((c) => ({ ...c }));
+    const save = (next, focus) => chapterChange('cast', { cast: next }, { focus });
+    $('castList').replaceChildren(...cast.map((c, i) => {
+      const li = document.createElement('li');
+      const box = (key, words) => {
+        const label = document.createElement('label');
+        const input = Object.assign(document.createElement('input'), { id: `cast-${key}-${i}`, value: c[key], maxLength: 120 });
+        input.addEventListener('change', () => { const next = rows(); next[i][key] = input.value; save(next); });
+        label.append(Object.assign(document.createElement('span'), { textContent: t(words) }), ' ', input);
+        return label;
+      };
+      const remove = Object.assign(document.createElement('button'), { id: `cast-remove-${i}`, textContent: t('book.takePart') });
+      remove.setAttribute('aria-label', t('book.takePartOf', { part: partName(c) }));
+      remove.addEventListener('click', () => save(rows().filter((_, n) => n !== i), 'addPart'));
+      li.append(box('part', 'book.part'), box('reader', 'book.readBy'), remove);
+      return li;
+    }));
   }
 
   /** The details and the cover: under The book, or for a podcast in the show's or episode's own panel. */
@@ -1050,6 +1077,7 @@
     // A narrator and a series belong to a book.
     for (const id of ['detail-narrator', 'detail-series']) $(id).closest('.explain-unit').hidden = podcast;
     for (const input of document.querySelectorAll('[data-detail]')) fill(input, project.details?.[input.dataset.detail] ?? '');
+    showCast();
     $('coverState').textContent = project.cover ? t('book.coverIs', { width: project.cover.width, height: project.cover.height }) : t('book.coverNone');
     $('coverRemove').disabled = !project.cover;
   }
@@ -1114,6 +1142,15 @@
   }
 
   function bookChoices() { $('bookKbpsLabel').hidden = $('bookFormat').value !== 'mp3'; }
+
+  function addPart() {
+    if (!project) return;
+    const at = (project.cast ?? []).length;
+    if ($(`cast-part-${at}`)) { $(`cast-part-${at}`).focus(); return; }
+    project.cast = [...(project.cast ?? []), { part: '', reader: '' }];
+    showCast();
+    $(`cast-part-${at}`).focus();
+  }
 
   async function saveDetails() {
     if (!(await saveTyped())) return;
@@ -1351,6 +1388,11 @@
       };
       const mute = Object.assign(document.createElement('input'), { type: 'checkbox', checked: g.mute });
       mute.addEventListener('change', () => set({ mute: mute.checked }));
+      // With a cast list, a track can be named for its part.
+      const parts = (project.cast ?? []).map(partName).filter(Boolean).map((s) => s.slice(0, 60));
+      const plays = document.createElement('select');
+      plays.append(new Option(t('guests.noPart'), ''), ...parts.map((p) => new Option(p, p, false, p === g.name)));
+      plays.addEventListener('change', () => { if (plays.value) set({ name: plays.value }); });
       const name = Object.assign(document.createElement('input'), { type: 'text', value: g.name, maxLength: 60 });
       name.addEventListener('change', () => { if (name.value.trim()) set({ name: name.value }); else name.value = g.name; });
       const tick = (kind, on) => {
@@ -1363,6 +1405,7 @@
       hum.addEventListener('change', () => set({ hum: Number(hum.value) }));
       li.append(
         field('name', t('guests.name'), name),
+        ...(parts.length ? [field('part', t('guests.part'), plays)] : []),
         field('start', t('guests.start'), number(Number(g.seconds.toFixed(2)), '0.05', (seconds) => set({ seconds }))),
         button('here', t('guests.here'), () => set({ here: player.at })),
         button('line', t('guests.line'), () => lineGuest(g)),
@@ -2670,6 +2713,7 @@
   $('splitHere').addEventListener('click', () => split('split', { at: player.position() }));
   $('splitAtMarks').addEventListener('click', () => split('splitAtStarts', {}));
   $('saveDetails').addEventListener('click', saveDetails);
+  $('addPart').addEventListener('click', addPart);
   for (const input of document.querySelectorAll('[data-detail]')) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveDetails(); });
   for (const id of ['sampleChapter', 'sampleStart', 'sampleLength']) $(id).addEventListener('change', saveSample);
   $('bookFormat').addEventListener('change', bookChoices);

@@ -15,7 +15,7 @@ When you add a file, the app looks for where it belongs, and says what it found.
 It doesn’t listen for words and uses no AI. To set it yourself, play, and if theirs comes early or late, change **Starts at**: the number of seconds into your recording where their file begins, below zero if they started first. Or put the playhead where their file should begin and press **Start at the playhead**.
 
 ## Each person by themselves
-- **Name** is who they are, or the part they read.
+- **Name** is who they are, or the part they read. A book with a cast list also has **Part**, which names the track from the list.
 - **Level** makes them louder or quieter. **Match my level** sets it so they're as loud as you while each of you talks.
 - **Reduce noise** learns the noise from a quiet moment of their own file. **Remove hum** takes out mains hum: 50 Hz or 60 Hz, depending on the country they're in. **Even out** brings their loud and soft words closer.
 - **Mute** leaves them out.

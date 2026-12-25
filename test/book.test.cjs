@@ -26,6 +26,17 @@ function setup(seconds = [10]) {
   return { project, takes, book: Book.load(new Disk(), project) };
 }
 
+test('a cast list is kept with the book, without its empty rows', () => {
+  const { project, book } = setup([1]);
+  assert.deepStrictEqual(book.cast, []);
+  book.setCast([{ part: ' The captain ', reader: 'Sam' }, { part: '', reader: '  ' }, { part: 'Narrator' }]);
+  assert.deepStrictEqual(Book.load(new Disk(), project).cast, [{ part: 'The captain', reader: 'Sam' }, { part: 'Narrator', reader: '' }]);
+  assert.throws(() => book.setCast(Array.from({ length: 41 }, (_, i) => ({ part: `Part ${i}` }))), /40 parts/);
+  assert.strictEqual(book.cast.length, 2, 'a list too long changes nothing');
+  book.setCast([]);
+  assert.strictEqual(Book.load(new Disk(), project).data.cast, undefined);
+});
+
 /** A clip's sound, and a chapter's: its clips one after another. */
 function sound(book, clipId) {
   const { take, list, state } = book.clip(clipId);

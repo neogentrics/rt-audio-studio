@@ -39,5 +39,13 @@
  "audiobookExport": ["Export the audiobook file","Exportar el archivo de audiolibro","Exporter le fichier de livre audio","Hörbuchdatei exportieren"],
  "audiobookLinux": ["The audiobook file (.m4b) is made on Windows and Mac only. Linux has no licensed AAC encoder built in, and the AAC patent pool is still active, so it isn’t offered here. MP3 and FLAC work on Linux.","El archivo de audiolibro (.m4b) solo se crea en Windows y Mac. Linux no incluye un codificador AAC con licencia y el consorcio de patentes AAC sigue activo, así que aquí no se ofrece. En Linux funcionan MP3 y FLAC.","Le fichier de livre audio (.m4b) n’est créé que sous Windows et Mac. Linux n’intègre pas d’encodeur AAC sous licence et le consortium de brevets AAC est toujours actif : il n’est donc pas proposé ici. MP3 et FLAC fonctionnent sous Linux.","Die Hörbuchdatei (.m4b) wird nur unter Windows und Mac erstellt. Linux hat keinen lizenzierten AAC-Encoder, und der AAC-Patentpool ist noch aktiv. Deshalb wird sie hier nicht angeboten. MP3 und FLAC funktionieren unter Linux."],
  "audiobookNoEncoder": ["This computer’s AAC encoder isn’t available, so the audiobook file can’t be made here.","El codificador AAC de este equipo no está disponible, así que aquí no se puede crear el archivo de audiolibro.","L’encodeur AAC de cet ordinateur n’est pas disponible : le fichier de livre audio ne peut pas être créé ici.","Der AAC-Encoder dieses Computers ist nicht verfügbar. Die Hörbuchdatei kann hier nicht erstellt werden."],
- "audiobookDone": ["Saved {file}: {n} chapters, {length}.","Guardado {file}: {n} capítulos, {length}.","{file} enregistré : {n} chapitres, {length}.","{file} gespeichert: {n} Kapitel, {length}."]
+ "audiobookDone": ["Saved {file}: {n} chapters, {length}.","Guardado {file}: {n} capítulos, {length}.","{file} enregistré : {n} chapitres, {length}.","{file} gespeichert: {n} Kapitel, {length}."],
+ "cast": ["Cast","Reparto","Distribution","Besetzung"],
+ "part": ["Part","Personaje","Rôle","Rolle"],
+ "readBy": ["Read by","Lo lee","Lu par","Gesprochen von"],
+ "addPart": ["Add a part","Añadir un personaje","Ajouter un rôle","Rolle hinzufügen"],
+ "takePart": ["Take off","Quitar","Retirer","Entfernen"],
+ "takePartOf": ["Take {part} off the cast list","Quitar {part} del reparto","Retirer {part} de la distribution","{part} aus der Besetzung entfernen"],
+ "castCredit": ["Cast: {list}.","Reparto: {list}.","Distribution : {list}.","Besetzung: {list}."],
+ "castAs": ["{part}, read by {reader}","{part}, por {reader}","{part}, lu par {reader}","{part}, gesprochen von {reader}"]
 }

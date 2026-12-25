@@ -11,6 +11,9 @@ Fill in the title, author, narrator and series. They're written into finished fi
 - **Opening:** title, author and narrator.
 - **Closing:** “You have been listening to…”, the credits again, then “The End”.
 
+## Full cast
+For a book read by several people, list each **Part** and who it is **Read by**, under **Cast**. **Add a part** adds a row. The list is added to the words shown for the credits, so you can read it aloud, and a guest's track can be named from it with **Part**, under Guests.
+
 ## Retail sample
 Five minutes or less. ACX recommends the first five minutes. Choose the chapter and second it starts at, and its length.
 

@@ -167,6 +167,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         // The copyright-free pick for each music spot (#65).
         safe: Object.fromEntries(Object.entries(episodes.SAFE).map(([spot, id]) => [spot, shown.get(id) ?? null])),
         details: book?.details ?? null,
+        cast: book?.cast ?? [],
         cover: book?.data.cover ?? null,
         audiobooks,
         sample: book?.sample ?? null,
@@ -1088,6 +1089,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       } else if (action === 'markStart') book.markStart(clip, at);
       else if (action === 'unmark') book.unmark(src, frame);
       else if (action === 'details') book.setDetails(arguments[1].details);
+      else if (action === 'cast') book.setCast(arguments[1].cast);
       else if (action === 'sample') book.setSample(arguments[1].sample);
       else throw new Error('No such chapter');
       return { made, info: playing && (action === 'markStart' || action === 'unmark') ? takeInfo() : null, ...state() };
