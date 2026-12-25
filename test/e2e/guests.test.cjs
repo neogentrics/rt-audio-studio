@@ -65,6 +65,16 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
   assert.ok(Math.abs(guest.frames - 2 * guest.sampleRate) < 100, `two seconds still: ${guest.frames}`);
   assert.strictEqual((await run(`window.rt.state().then((s) => s.project.takes.length)`)), 1, 'not listed as a recording of its own');
   await app.namesAll('a recording with a guest');
+  if (process.env.RTAS_SHOTS) {
+    for (const [width, height] of [[480, 320], [900, 600], [1920, 1080]]) {
+      await app.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await run(`document.getElementById('guestsPanel').scrollIntoView(); true`);
+      await wait(400);
+      const { data } = await app.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(process.env.RTAS_SHOTS, `guests-${width}.png`), Buffer.from(data, 'base64'));
+    }
+    await app.send('Emulation.clearDeviceMetricsOverride');
+  }
   assert.ok(await loudest(1) > alone + 0.1, 'both are heard');
   await click('#tab-edit');
 

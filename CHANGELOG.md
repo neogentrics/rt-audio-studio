@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-25
+
+### In short
+
+- **Guests:** add the file a guest recorded on their side, and it plays and exports with your recording.
+- **Theirs, apart from yours:** set where it starts and how loud it is, or mute it. Neither file is changed.
+
+### Added
+
+- **A guest's file on your recording** (Edit, under Guests). It is turned into your recording's sample rate and channels, and heard wherever your recording is: playing, editing, chapters, episodes, exports and checks. A cut takes the same moment out of both.
+- **Where each guest starts, their level and mute**, up to eight guests on a recording. **Take off** puts their file with your deleted recordings, from where it can be put back.
+- **A short guide to send your guest**, in the help under Guests.
+
+Lining the files up by itself isn't in this version: you set where each starts. Several microphones at once isn't either.
+
 ## [1.9.0] - 2026-12-25
 
 ### In short
