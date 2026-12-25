@@ -203,6 +203,19 @@ function mono(reader, start, count) {
   return out;
 }
 
+/** The same, at `every`th the rate: all that the match looks at is speech, and it is several times quicker. */
+function lower(reader, start, count, every) {
+  const x = mono(reader, start, count * every);
+  if (every === 1) return x;
+  const out = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    let sum = 0;
+    for (let k = 0; k < every; k++) sum += x[i * every + k];
+    out[i] = sum / every;
+  }
+  return out;
+}
+
 /**
  * Where `x` is found in `y`, which is longer by twice `search`: the place, 0 to 2 × search samples, or null when no one
  * place stands out. Only the shape in the speech band counts, not how loud each frequency is, so that a voice heard
@@ -259,7 +272,8 @@ async function bySound(mine, theirs, talk, start) {
   const to = Math.min(mine.frames, start + theirs.frames);
   const width = Math.min(rate * 5, Math.floor((to - from) / 3));
   if (width < rate) return null;
-  const search = Math.round(rate * 0.3);
+  const every = Math.max(1, Math.floor(rate / 16000));
+  const search = Math.round((rate * 0.3) / every) * every;
   const lag = Math.round(start / step);
   const busy = (t) => {
     let n = 0;
@@ -278,8 +292,11 @@ async function bySound(mine, theirs, talk, start) {
       if (n > most) { most = n; t = c; }
     }
     if (most <= 0) continue;
-    const found = match(mono(mine, t, width), mono(theirs, t - start - search, width + 2 * search), search, rate);
-    if (found !== null) places.push({ t, apart: start + search - found });
+    // Nothing in the first four places: this isn't where they belong.
+    if (p >= 4 && !places.length) break;
+    const short = Math.floor(width / every);
+    const found = match(lower(mine, t, short, every), lower(theirs, t - start - search, short + (2 * search) / every, every), search / every, rate / every);
+    if (found !== null) places.push({ t, apart: start + search - found * every });
     await pause();
   }
   if (places.length < 2) return null;
@@ -310,7 +327,7 @@ async function lineUp(mine, theirs) {
   await pause();
   const turns = byTurns(talk.mine, talk.theirs);
   // Every likely start is tried by sound: a match sample for sample can't come about by chance.
-  const tries = [...(fine ? peaks(fine, 6).map((p) => p.lag) : []), ...(turns === null ? [] : [turns])];
+  const tries = [...(fine ? peaks(fine, 4).map((p) => p.lag) : []), ...(turns === null ? [] : [turns])];
   for (const lag of tries) {
     const found = await bySound(mine, theirs, talk, Math.round(lag * step));
     if (found) return found;
