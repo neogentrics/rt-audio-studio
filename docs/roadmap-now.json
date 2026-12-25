@@ -1,6 +1,6 @@
 {
   "now": {
-    "title": "1.9.0 is out: recordings you already have follow on the page.",
+    "title": "1.9.0 is out (25 December): recordings you already have follow on the page. Next is 1.10, more than one voice.",
     "note": "1.9.0 is released for Windows, Mac and Linux (25 December 2026). Tested by the automated tests and on computer speech: not tried by hand on a real Windows or Mac screen, or with a person’s narration. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {

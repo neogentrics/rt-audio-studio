@@ -63,7 +63,8 @@ function parseRelease(block) {
 const releases = roadmap
   .split(/\n(?=## )/)
   .filter((block) => block.startsWith('## ') && !block.startsWith('## Open decisions'))
-  .map(parseRelease);
+  .map(parseRelease)
+  .filter((release) => release.id);    // a section that isn't a version or a list of ideas has no "— name"
 const isVersion = (release) => /^(v\d|Step zero)/.test(release.id);
 const versions = releases.filter(isVersion);
 const others = releases.filter((release) => !isVersion(release));
