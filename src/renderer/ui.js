@@ -92,7 +92,7 @@ function mountTheme() {
   }
   const button = $('themeButton');
   delete button.dataset.tip;
-  themeButton = mountThemeButton(button, { ...pickerOptions(), text: { ...pickerWords(), button: t('prefs.themeWord'), tip: t('prefs.themeButton') } });
+  themeButton = mountThemeButton(button, { ...pickerOptions(), text: { ...pickerWords(), button: t('prefs.themeWord'), tip: t('prefs.themeButton'), close: t('prefs.close') } });
   const { popup } = themeButton;
   popup.id = 'themePop';
   popup.setAttribute('aria-label', t('prefs.themeButton'));
@@ -101,7 +101,7 @@ function mountTheme() {
   popup.addEventListener('beforetoggle', (e) => {
     if (e.newState !== 'open' || dressed) return;
     dressed = true;
-    popup.append($('themeExtra'));
+    popup.querySelector('.rt-themepop-body').append($('themeExtra'));
     dressPicker(popup);
   });
   // Single keys belong to the pop-up while it's open, as to a dialog. Esc among them: the take behind it would take Esc for

@@ -39,21 +39,38 @@ const early = (version) => !!parse(version)?.early;
 /** May a copy at `current` be updated to `next`? Only to a later one, and a finished version never to an early one. */
 const offered = (current, next) => newer(next, current) && (early(current) || !early(next));
 
+// GitHub answers only so many questions an hour from one address, and 403 or 429 after that. Its own release pages don't
+// count against that, so they're asked then, and only versions are taken from them.
+const HEADERS = { 'user-agent': 'rt-audio-studio' };
+const isBusy = (status) => status === 403 || status === 429;
+
+async function fromWebsite(list, fetch) {
+  const res = await fetch(`${RELEASES_PAGE}${list ? '.atom' : '/latest'}`, { headers: HEADERS, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) return [];
+  const page = await res.text();
+  const named = list ? /<link\b[^>]*\bhref="[^"]*\/releases\/tag\/([^"/]+)"/g : /<meta property="og:url" content="[^"]*\/releases\/tag\/([^"/]+)"/g;
+  return [...page.matchAll(named)].map((m) => m[1]).filter(parse);
+}
+
 /** { state: 'none' (no release yet) | 'current' | 'found' | 'failed', version } */
 async function checkForUpdate(version, fetch) {
   const list = early(version);
   try {
     const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases${list ? '?per_page=30' : '/latest'}`, {
-      headers: { accept: 'application/vnd.github+json', 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(15000),
+      headers: { ...HEADERS, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(15000),
     });
     if (res.status === 404) return { state: 'none', version };
-    if (!res.ok) return { state: 'failed', version };
-    const body = await res.json();
-    if (list) {
-      if (!Array.isArray(body)) return { state: 'failed', version };
-      if (!body.length) return { state: 'none', version };
+    let tags;
+    if (isBusy(res.status)) tags = await fromWebsite(list, fetch);
+    else {
+      if (!res.ok) return { state: 'failed', version };
+      const body = await res.json();
+      if (list) {
+        if (!Array.isArray(body)) return { state: 'failed', version };
+        if (!body.length) return { state: 'none', version };
+      }
+      tags = (list ? body.filter((r) => !r.draft) : [body]).map((r) => String(r.tag_name || '')).filter(parse);
     }
-    const tags = (list ? body.filter((r) => !r.draft) : [body]).map((r) => String(r.tag_name || '')).filter(parse);
     if (!tags.length) return { state: 'failed', version };
     const latest = tags.reduce((best, tag) => (newer(tag, best) ? tag : best));
     return newer(latest, version) ? { state: 'found', version: latest.replace(/^v/, '') } : { state: 'current', version };

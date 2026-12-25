@@ -35,6 +35,9 @@ test('What’s new: once after an update, never on a first run, and from About i
   const shown = () => app.evaluate(`document.getElementById('whatsNew').open`);
   const earlier = { seenVersion: '1.4.0', tutorial: { done: true, offered: true, step: 0 } };
 
+  // A shut window takes no room: the app's own .popover style once showed it over everything (recon-core 0.11.1 gave it the class).
+  const away = () => app.evaluate(`getComputedStyle(document.getElementById('whatsNew')).display`);
+
   await t.test('after an update it opens, with the notes since the version last shown', async () => {
     const saved = await open('updated', earlier);
     await app.until(`document.getElementById('whatsNew').open && document.activeElement.id === 'whatsNewNotes'`, 'What’s new');
@@ -92,22 +95,26 @@ test('What’s new: once after an update, never on a first run, and from About i
     await app.tabTo('whatsNewClose');
     await app.press('Enter');
     await app.until(`!document.getElementById('whatsNew').open`, 'it to close');
+    assert.strictEqual(await away(), 'none', 'and it is gone from the screen');
   });
 
   await t.test('it is shown once for a version', async () => {
     await open('updated');
     assert.strictEqual(await shown(), false);
+    assert.strictEqual(await away(), 'none', 'and it is nowhere to be seen');
   });
 
   await t.test('a first run shows nothing, and notes the version', async () => {
     const saved = await open('first');
     assert.strictEqual(await shown(), false);
+    assert.strictEqual(await away(), 'none', 'and it is nowhere to be seen');
     assert.strictEqual(saved().seenVersion, VERSION);
   });
 
   await t.test('an older copy than the one last run shows nothing and forgets nothing', async () => {
     const saved = await open('older', { ...earlier, seenVersion: '99.0.0' });
     assert.strictEqual(await shown(), false);
+    assert.strictEqual(await away(), 'none', 'and it is nowhere to be seen');
     assert.strictEqual(saved().seenVersion, '99.0.0');
   });
 

@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.7] - 2026-12-25
+
+### In short
+
+- **Theme window:** as big as Preferences, with a close button.
+- **Check for Updates** still answers when GitHub is too busy to be asked the usual way.
+
+### Changed
+
+- The **Theme** window is the same size as Preferences, About and Help, and has a close button.
+- **What’s new** takes on the look you chose, as the other windows do.
+- In the Metallic look, buttons on light colours have a darker edge, so they stand out from the bar.
+
+### Fixed
+
+- **Check for Updates** could say it couldn’t check when GitHub had been asked too often from your internet address. It now asks GitHub’s release page as well.
+
 ## [1.8.6] - 2026-12-24
 
 ### In short

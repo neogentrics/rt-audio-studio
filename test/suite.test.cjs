@@ -307,6 +307,23 @@ test('check for updates: no release, up to date, newer, and no answer', async ()
   assert.strictEqual((await checkForUpdate('1.0.0', async () => { throw new Error('offline'); })).state, 'failed');
 });
 
+test('check for updates: when GitHub refuses the question, its release pages are asked and only a version is taken', async () => {
+  const asked = [];
+  const busy = (status, page) => async (url) => {
+    asked.push(url);
+    return url.startsWith('https://api.') ? { status, ok: false } : { status: page === null ? 500 : 200, ok: page !== null, text: async () => page };
+  };
+  const meta = (tag) => `<meta property="og:url" content="https://github.com/neogentrics/rt-audio-studio/releases/tag/${tag}" />`;
+  assert.deepStrictEqual(await checkForUpdate('1.0.0', busy(403, meta('v1.2.0'))), { state: 'found', version: '1.2.0' });
+  assert.strictEqual(asked.at(-1), 'https://github.com/neogentrics/rt-audio-studio/releases/latest');
+  assert.strictEqual((await checkForUpdate('1.2.0', busy(429, meta('v1.2.0')))).state, 'current');
+  assert.strictEqual((await checkForUpdate('1.0.0', busy(403, null))).state, 'failed');
+  assert.strictEqual((await checkForUpdate('1.0.0', busy(403, meta('not-a-version')))).state, 'failed');
+  const feed = '<link rel="alternate" href="https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0-alpha.3"/><link rel="alternate" href="https://github.com/neogentrics/rt-audio-studio/releases/tag/v1.0.0-alpha.4"/>';
+  assert.deepStrictEqual(await checkForUpdate('1.0.0-alpha.3', busy(403, feed)), { state: 'found', version: '1.0.0-alpha.4' });
+  assert.strictEqual(asked.at(-1), 'https://github.com/neogentrics/rt-audio-studio/releases.atom');
+});
+
 test('an early version is told about newer early ones, and a finished one isn’t', async () => {
   const asked = [];
   const list = (...releases) => async (url) => { asked.push(url); return { status: 200, ok: true, json: async () => releases }; };
