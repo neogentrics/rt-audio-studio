@@ -11,13 +11,13 @@ const { micSound, pretendAudio, start, DEVTOOLS, drive } = require('./driver.cjs
 
 const ROOT = path.join(__dirname, '..', '..');
 
-/** A guest's file: two seconds of a tone, 44.1 kHz stereo. */
+/** A guest's file: two seconds of a tone, 32 kHz stereo. */
 function guestSound(file) {
-  const sound = Float32Array.from({ length: 44100 * 2 * 2 }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 660 * Math.floor(i / 2)) / 44100));
+  const sound = Float32Array.from({ length: 32000 * 2 * 2 }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 660 * Math.floor(i / 2)) / 32000));
   const data = toBytes(sound, 16);
   const head = Buffer.alloc(44);
   head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16);
-  head.writeUInt16LE(1, 20); head.writeUInt16LE(2, 22); head.writeUInt32LE(44100, 24); head.writeUInt32LE(176400, 28);
+  head.writeUInt16LE(1, 20); head.writeUInt16LE(2, 22); head.writeUInt32LE(32000, 24); head.writeUInt32LE(128000, 28);
   head.writeUInt16LE(4, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(data.length, 40);
   fs.writeFileSync(file, Buffer.concat([head, data]));
 }
@@ -61,8 +61,8 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
   await app.until(`document.querySelectorAll('#guestList li').length === 1 && !document.getElementById('addGuest').disabled`, 'the guest');
   assert.match(await run(`document.getElementById('guestList').textContent`), /sam/);
   const guest = saved().find((x) => x.source === 'guest');
-  assert.deepStrictEqual([guest.sampleRate, guest.channels, guest.parent], [48000, saved()[0].channels, saved()[0].id], 'written like the recording');
-  assert.ok(Math.abs(guest.frames - 96000) < 100, `two seconds still: ${guest.frames}`);
+  assert.deepStrictEqual([guest.sampleRate, guest.channels, guest.parent], [saved()[0].sampleRate, saved()[0].channels, saved()[0].id], 'written like the recording');
+  assert.ok(Math.abs(guest.frames - 2 * guest.sampleRate) < 100, `two seconds still: ${guest.frames}`);
   assert.strictEqual((await run(`window.rt.state().then((s) => s.project.takes.length)`)), 1, 'not listed as a recording of its own');
   await app.namesAll('a recording with a guest');
   assert.ok(await loudest(1) > alone + 0.1, 'both are heard');
@@ -70,7 +70,7 @@ test('a guest’s file plays with the recording, is moved, muted, cut with it, t
 
   await enter('guest-start-0', '2.5');
   await idle();
-  assert.strictEqual(saved()[0].guests[0].at, 120000);
+  assert.strictEqual(saved()[0].guests[0].at, 2.5 * saved()[0].sampleRate);
   assert.ok(Math.abs(await loudest(1) - alone) < 0.01, 'they no longer start at the beginning');
   await click('#tab-edit');
   await enter('guest-level-0', '-6');
