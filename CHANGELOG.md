@@ -10,7 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### In short
 
-- **Guests line up by themselves** when the app can tell where they belong. When it can’t, it says so and leaves them.
+- **Guests line up by themselves** when the app can tell where they belong.
+- **Never a wild guess:** when it can’t tell, it says so and leaves them where they are.
 
 ### Added
 
