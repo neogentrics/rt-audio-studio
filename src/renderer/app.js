@@ -1615,6 +1615,12 @@
   function showSpeech() {
     if (!speech) return;
     const size = megabytes(speech.bytes);
+    const pick = $('transcriptModel');
+    pick.replaceChildren(...speech.models.map((m) => new Option(t('transcript.choice', { name: m.name, size: megabytes(m.bytes) }), m.id)));
+    pick.value = speech.chosen;
+    pick.disabled = speech.busy;
+    // What to expect of it, for choosing before anything is downloaded.
+    $('speechSpeed').textContent = t(speech.chosen === speech.models[0].id ? 'transcript.speedStandard' : 'transcript.speedLarger');
     $('speechAbout').textContent = t('transcript.modelAbout', { name: speech.name, size, licence: speech.licence, host: speech.host });
     $('speechYes').textContent = t('transcript.yes', { size });
     if (!speech.busy) $('speechState').textContent = t(speech.installed ? 'transcript.here' : speech.asking ? 'transcript.asking' : 'transcript.notHere');
@@ -1636,7 +1642,17 @@
 
   async function loadSpeech() {
     showLanguages();
-    speech = { ...(await rt.transcriptStatus()).model, asking: false, busy: false };
+    takeSpeech(await rt.transcriptStatus(), { asking: false, busy: false });
+    showSpeech();
+  }
+
+  /** What the app says about the models, with what is chosen at hand. */
+  function takeSpeech({ models, chosen }, more = {}) {
+    speech = { ...speech, ...models.find((m) => m.id === chosen), models, chosen, ...more };
+  }
+
+  async function chooseSpeech() {
+    takeSpeech(await rt.transcriptModelChoose($('transcriptModel').value), { asking: false });
     showSpeech();
   }
 
@@ -1651,7 +1667,7 @@
     showSpeech();
     $('speechState').textContent = t('transcript.downloading', { done: megabytes(0), total: megabytes(speech.bytes) });
     try {
-      Object.assign(speech, await rt.transcriptModelGet(), { asking: false });
+      takeSpeech(await rt.transcriptModelGet(), { asking: false });
     } catch (err) {
       fail(err);
       speech.asking = false;
@@ -1663,7 +1679,7 @@
 
   async function removeSpeech() {
     try {
-      Object.assign(speech, await rt.transcriptModelRemove(), { asking: false });
+      takeSpeech(await rt.transcriptModelRemove(), { asking: false });
       say(t('transcript.removed'));
     } catch (err) { fail(err); }
     showSpeech();
@@ -1689,7 +1705,7 @@
     const job = written?.job ?? null;
     const found = written?.transcript ?? null;
     const mine = !!job && job.id === take?.id;
-    $('transcriptMake').textContent = t(found && !found.done && !found.changed ? 'transcript.carryOn' : found ? 'transcript.again' : 'transcript.make');
+    $('transcriptMake').textContent = t(found && !found.done && !found.changed && found.model === speech?.chosen ? 'transcript.carryOn' : found ? 'transcript.again' : 'transcript.make');
     $('transcriptMake').disabled = !speech?.installed || !!job;
     $('transcriptStop').hidden = !job;
     $('transcriptProgress').hidden = !job;
@@ -1798,7 +1814,7 @@
       return;
     }
     replacing = null;
-    written = await rt.transcriptStart(take.id, { lang: $('transcriptLang').value, again: !!found && (found.done || found.changed) });
+    written = await rt.transcriptStart(take.id, { lang: $('transcriptLang').value, again: !!found && (found.done || found.changed || found.model !== speech.chosen) });
     drawTranscript();
   }
 
@@ -3141,6 +3157,7 @@
   $('speechYes').addEventListener('click', getSpeech);
   $('speechNo').addEventListener('click', () => askSpeech(false));
   $('speechRemove').addEventListener('click', removeSpeech);
+  $('transcriptModel').addEventListener('change', () => chooseSpeech().catch(fail));
   $('transcriptMake').addEventListener('click', () => makeTranscript().catch(fail));
   $('transcriptStop').addEventListener('click', () => rt.transcriptStop().catch(fail));
   $('transcriptLines').addEventListener('click', (e) => playLine(e).catch(fail));

@@ -49,6 +49,17 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   await app.until(`!document.getElementById('speechGet').hidden`, 'the offer of the download');
   assert.match(await text('speechAbout'), /Whisper \(base\): 78 MB, licence Apache-2\.0, downloaded once from huggingface\.co/);
   assert.strictEqual(await run(`document.getElementById('transcriptMake').disabled`), true, 'nothing to write with yet');
+  // The larger model can be chosen, and says its size and pace before anything is fetched.
+  const choose = async (id) => {
+    await run(`(() => { const s = document.getElementById('transcriptModel'); s.value = '${id}'; s.dispatchEvent(new Event('change')); })()`);
+    await app.until(`document.getElementById('speechSpeed').textContent.startsWith('${id === 'whisper-small' ? 'Larger' : 'The quicker'}')`, `the ${id} model`);
+  };
+  await choose('whisper-small');
+  assert.match(await text('speechAbout'), /Whisper \(small\): 250 MB, licence Apache-2\.0/);
+  await click('#speechGet');
+  assert.strictEqual(await text('speechYes'), 'Download 250 MB');
+  await choose('whisper-base');
+  assert.strictEqual(await run(`document.getElementById('speechYes').hidden`), true, 'choosing again takes back the question');
   await click('#speechGet');
   assert.strictEqual(await text('speechYes'), 'Download 78 MB');
   await click('#speechYes');
@@ -175,6 +186,11 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   await app.until(`!document.getElementById('record').disabled && /Saved|is open/.test(document.getElementById('notice').textContent)`, 'the recording saved', 40);
 
   await click('#tab-transcript');
+  // The other model is still to be downloaded; the one already here stays.
+  await choose('whisper-small');
+  await app.until(`!document.getElementById('speechGet').hidden && document.getElementById('transcriptMake').disabled`, 'the other model, not here');
+  await choose('whisper-base');
+  await app.until(`!document.getElementById('speechRemove').hidden`, 'the first one, still here');
   await click('#speechRemove');
   await app.until(`!document.getElementById('speechGet').hidden`, 'the model removed');
   assert.deepStrictEqual(app.problems, []);

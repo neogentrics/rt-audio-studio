@@ -1,6 +1,6 @@
 'use strict';
-// The speech model (v1.11): OpenAI's Whisper, its "base" size, as the ONNX copy its publisher marks Apache-2.0. It is
-// the same pinned copy RT Markdown Reader uses for dictation. An optional download: the app says what it is, how big,
+// The speech models (v1.11): OpenAI's Whisper, as ONNX copies whose publishers mark them Apache-2.0. The "base" size is
+// the one used unless another is chosen; it is the same pinned copy RT Markdown Reader uses for dictation. A model is an optional download: the app says what it is, how big,
 // its licence and where it comes from before it fetches anything, keeps a file only if its size and SHA-256 are the
 // ones written here, and checks them again before the model is first used. The sound never leaves this computer.
 const crypto = require('node:crypto');
@@ -22,6 +22,8 @@ const MODEL = {
     { path: 'vocab.json', size: 1036584, sha256: '50d6a919f0a0601d56a04eb583c780d18553aa388254ba3158eb6a00f13e2c1a' },
   ],
 };
+/** Every model there is to choose from, the default first. A file's `from` is its name where it comes from. */
+const MODELS = [MODEL];
 const BYTES = MODEL.files.reduce((n, f) => n + f.size, 0);
 
 const disk = new Disk();
@@ -47,7 +49,7 @@ function speechModel(engines, model = MODEL) {
       try { have = disk.readFile(at(file)); } catch { /* to be fetched */ }
       if (!have || !genuine(file, have)) {
         let bytes;
-        try { bytes = Buffer.from(await fetchFile(`${model.base}/${file.path}`, { timeout: 3600000, onBytes: (n) => onBytes(done + n, total) })); }
+        try { bytes = Buffer.from(await fetchFile(`${model.base}/${file.from ?? file.path}`, { timeout: 3600000, onBytes: (n) => onBytes(done + n, total) })); }
         catch { throw new Error('The download didn’t finish. Check the internet connection and try again.'); }
         if (!genuine(file, bytes)) throw new Error('The download wasn’t the file it should be, so it was not kept.');
         disk.mkdir(path.dirname(at(file)));
@@ -91,4 +93,16 @@ function speechModel(engines, model = MODEL) {
   return { status, install, uninstall, ready };
 }
 
-module.exports = { MODEL, BYTES, speechModel };
+/** All the models, each in its own folder. An id that isn't known means the default. */
+function speechModels(engines, models = MODELS) {
+  const stores = new Map(models.map((m) => [m.id, speechModel(engines, m)]));
+  const get = (id) => stores.get(id) ?? stores.get(models[0].id);
+  return {
+    status: () => models.map((m) => stores.get(m.id).status()),
+    install: (id, fetchFile, onBytes) => get(id).install(fetchFile, onBytes),
+    uninstall: (id) => get(id).uninstall(),
+    ready: (id) => get(id).ready(),
+  };
+}
+
+module.exports = { MODEL, MODELS, BYTES, speechModel, speechModels };
