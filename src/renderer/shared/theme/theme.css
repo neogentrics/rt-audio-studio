@@ -1601,3 +1601,7 @@
    strikethroughs, so they don't rest on colour alone. test/colors.test.mjs measures these. */
 :root[data-colors="safe"] { --add-fill: #0072b2; --del-fill: #d55e00; --add-text: #005a8e; --del-text: #a84a00; }
 :root[data-colors="safe"][data-tone="dark"] { --add-text: #6cb6ff; --del-text: #ffa45c; }
+
+/* Hint text ("Search…" in an empty box). A browser draws it in one grey for every theme, which no colour here was chosen for (issue 44).
+   It takes the theme's quiet words. An app that wants another colour sets it on its own box, as input::placeholder. */
+::placeholder { color: var(--muted); opacity: 1; }
