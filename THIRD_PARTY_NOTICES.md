@@ -7,6 +7,7 @@ RT Audio Studio includes the software below. Each part keeps its own licence. Th
 | LAME, as WebAssembly inside `@mediabunny/mp3-encoder` | 3.100 | GNU LGPL v2 or later (`licenses/lame/COPYING`) | [lame.sourceforge.io](https://lame.sourceforge.io/) |
 | libFLAC, as WebAssembly inside `@mediabunny/flac-encoder` | as built in 1.66.5 | Xiph.Org's BSD-style licence (`licenses/libflac/COPYING.Xiph`) | [xiph.org/flac](https://xiph.org/flac/) |
 | Mediabunny, `@mediabunny/mp3-encoder`, `@mediabunny/flac-encoder` | 1.66.5 | MPL-2.0, files unchanged | [github.com/Vanilagy/mediabunny](https://github.com/Vanilagy/mediabunny) |
+| ONNX Runtime (`onnxruntime-web` and `onnxruntime-common`), which runs the speech model; only its WebAssembly build for processors is included | 1.31.1 | MIT (below), Copyright (c) Microsoft Corporation | [github.com/microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) |
 | `@types/dom-webcodecs`, `@types/dom-mediacapture-transform` | | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped) |
 | `electron-updater` and `builder-util-runtime`, which update the app | 6.8.11, 9.7.0 | MIT | [electron-builder](https://github.com/electron-userland/electron-builder) |
 | Used by the updater: `debug`, `ms`, `fs-extra`, `jsonfile`, `universalify`, `js-yaml`, `lazy-val`, `lodash.escaperegexp`, `lodash.isequal`, `tiny-typed-emitter` | | MIT | [npmjs.com](https://www.npmjs.com/) |
@@ -72,6 +73,45 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 The Apache-2.0 licence of rnnoise-wasm is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0). The MIT licence of the npm package is in its own `LICENSE` file.
+
+ONNX Runtime's licence:
+
+```
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The parts other people wrote that are built into ONNX Runtime, and their licences, are listed in its [ThirdPartyNotices.txt](https://github.com/microsoft/onnxruntime/blob/v1.31.1/ThirdPartyNotices.txt).
+
+## Optional download: the speech model
+
+The app doesn't contain this. If you choose *Get the speech model* on the Transcript tab, it fetches the model once from huggingface.co, checks each file against a fixed size and SHA-256, and keeps it on your computer. No sound or name of yours is sent.
+
+| Part | Version | Licence | Source |
+|---|---|---|---|
+| Whisper, the "base" model, by OpenAI, Copyright (c) 2022 OpenAI | | MIT | [github.com/openai/whisper](https://github.com/openai/whisper) |
+| Its ONNX copy, the files that are downloaded | revision `27a07b4` | Apache-2.0, as its page states | [huggingface.co/onnx-community/whisper-base](https://huggingface.co/onnx-community/whisper-base) |
+
+The Apache-2.0 licence is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 ## The installers
 

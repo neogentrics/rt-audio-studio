@@ -34,6 +34,9 @@
   let hearBefore = false;        // listening to the take as it was before its effects
   let fx = null;                 // the effects there are: { order, schema }
   let smart = null;              // smart noise removal: { name, licence, bytes, host, installed }, and `asking` while the person is being asked
+  let speech = null;          // the speech model, and whether it's here
+  let written = null;         // the open recording's transcript and what is being listened to
+  let writtenRun = 0;
   let chapterId = null;          // the selected chapter: new recordings go into it
 
   const say = (text) => { $('notice').textContent = text; };
@@ -660,6 +663,7 @@
     $('editPanel').hidden = true;
     $('reviewPanel').hidden = true;
     $('guestsPanel').hidden = true;
+    $('transcriptPanel').hidden = true;
     $('fxPanel').hidden = true;
     clearReadings();
     $('exportPanel').hidden = true;
@@ -686,6 +690,9 @@
     $('reviewPanel').hidden = false;
     $('guestsPanel').hidden = false;
     $('guestState').textContent = '';
+    written = null;
+    drawTranscript();
+    $('transcriptPanel').hidden = false;
     $('fxPanel').hidden = false;
     $('recipeState').textContent = '';
     await loadRecipes();
@@ -1354,6 +1361,7 @@
     showGuests();
     showEffects();
     showStarts();
+    showTranscript().catch(fail);
   }
 
   // ---- Guests (v1.10) ----
@@ -1594,6 +1602,152 @@
     } catch (err) { fail(err); }
     showSmart();
     $(smart.installed ? 'smartRemove' : 'smartGet').focus();
+  }
+
+  // ---- Transcripts (v1.11) ----
+
+  const LANGUAGES = ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'pl', 'sv', 'da', 'no', 'fi', 'cs', 'el', 'hu', 'ro', 'uk', 'ru', 'tr', 'ar', 'he', 'fa', 'hi', 'id', 'vi', 'th', 'ja', 'ko', 'zh', 'sw'];
+  const megabytes = (bytes) => `${Math.round(bytes / 1e6)} MB`;
+
+  /** The speech model: what it is, whether it's here, and the buttons that fit. */
+  function showSpeech() {
+    if (!speech) return;
+    const size = megabytes(speech.bytes);
+    $('speechAbout').textContent = t('transcript.modelAbout', { name: speech.name, size, licence: speech.licence, host: speech.host });
+    $('speechYes').textContent = t('transcript.yes', { size });
+    if (!speech.busy) $('speechState').textContent = t(speech.installed ? 'transcript.here' : speech.asking ? 'transcript.asking' : 'transcript.notHere');
+    $('speechGet').hidden = speech.installed || speech.asking || speech.busy;
+    $('speechYes').hidden = !speech.asking || speech.busy;
+    $('speechNo').hidden = !speech.asking || speech.busy;
+    $('speechRemove').hidden = !speech.installed;
+    drawTranscript();
+  }
+
+  function showLanguages() {
+    const chosen = $('transcriptLang').value;
+    const names = new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' });
+    $('transcriptLang').replaceChildren(new Option(t('transcript.auto'), ''), ...LANGUAGES.map((code) => new Option(names.of(code), code)));
+    $('transcriptLang').value = chosen;
+  }
+
+  async function loadSpeech() {
+    showLanguages();
+    speech = { ...(await rt.transcriptStatus()).model, asking: false, busy: false };
+    showSpeech();
+  }
+
+  const askSpeech = (asking) => {
+    speech.asking = asking;
+    showSpeech();
+    $(asking ? 'speechYes' : 'speechGet').focus();
+  };
+
+  async function getSpeech() {
+    speech.busy = true;
+    showSpeech();
+    $('speechState').textContent = t('transcript.downloading', { done: megabytes(0), total: megabytes(speech.bytes) });
+    try {
+      Object.assign(speech, await rt.transcriptModelGet(), { asking: false });
+    } catch (err) {
+      fail(err);
+      speech.asking = false;
+    }
+    speech.busy = false;
+    showSpeech();
+    $(speech.installed ? 'transcriptMake' : 'speechGet').focus();
+  }
+
+  async function removeSpeech() {
+    try {
+      Object.assign(speech, await rt.transcriptModelRemove(), { asking: false });
+      say(t('transcript.removed'));
+    } catch (err) { fail(err); }
+    showSpeech();
+    $(speech.installed ? 'speechRemove' : 'speechGet').focus();
+  }
+
+  /** Ask for the open recording's transcript as it now stands, and show it. */
+  async function showTranscript() {
+    const run = ++writtenRun;
+    const id = take?.id;
+    if (!id) return;
+    let got;
+    try { got = await rt.transcriptGet(id); } catch (err) {
+      if (run === writtenRun && take?.id === id) throw err;
+      return;
+    }
+    if (run !== writtenRun || take?.id !== id) return;
+    written = got;
+    drawTranscript();
+  }
+
+  function drawTranscript() {
+    const job = written?.job ?? null;
+    const found = written?.transcript ?? null;
+    const mine = !!job && job.id === take?.id;
+    $('transcriptMake').textContent = t(found && !found.done && !found.changed ? 'transcript.carryOn' : found ? 'transcript.again' : 'transcript.make');
+    $('transcriptMake').disabled = !speech?.installed || !!job;
+    $('transcriptStop').hidden = !job;
+    $('transcriptProgress').hidden = !job;
+    if (job) $('transcriptProgress').value = job.fraction;
+    const lines = found?.lines ?? [];
+    const words = [];
+    if (mine) words.push(t('transcript.working', { percent: Math.floor(job.fraction * 100) }));
+    else if (job) words.push(t('transcript.workingOther'));
+    else if (found) words.push(found.done ? t(lines.length ? 'transcript.done' : 'transcript.nothing') : t('transcript.partial', { time: clock(found.upTo) }));
+    if (found?.changed && !mine) words.push(t('transcript.changed'));
+    $('transcriptState').textContent = words.join(' ');
+
+    // The lines are only made again when they differ, so the one the keyboard is on isn't lost while more are written.
+    const list = $('transcriptLines');
+    const key = lines.map((l) => `${l.at} ${l.partly} ${l.text}`).join('\n') + document.documentElement.lang;
+    if (list.dataset.key !== key) {
+      list.dataset.key = key;
+      const had = list.contains(document.activeElement) ? document.activeElement.id : null;
+      list.replaceChildren(...lines.map((l, i) => {
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = `line-${i}`;
+        button.dataset.at = String(l.at);
+        const time = Object.assign(document.createElement('span'), { className: 'line-time', textContent: clock(l.from) });
+        button.append(time, ' ', l.partly ? `${l.text} ${t('transcript.partly')}` : l.text);
+        li.append(button);
+        return li;
+      }));
+      if (had) $(had)?.focus();
+    }
+    $('transcriptNote').hidden = !lines.length;
+    $('transcriptFiles').hidden = !lines.length;
+    window.explain?.refresh();
+  }
+
+  async function makeTranscript() {
+    const found = written?.transcript;
+    written = await rt.transcriptStart(take.id, { lang: $('transcriptLang').value, again: !!found && (found.done || found.changed) });
+    drawTranscript();
+  }
+
+  async function playLine(e) {
+    const button = e.target.closest('button[data-at]');
+    if (!button || !player) return;
+    await seek(Number(button.dataset.at));
+    if (!player.playing) await togglePlay();
+  }
+
+  async function saveTranscript() {
+    const saved = await rt.transcriptSave(take.id, $('transcriptFormat').value);
+    if (saved) say(t('transcript.saved', { file: saved.file }));
+  }
+
+  function heardTranscript(what) {
+    if (what.download !== undefined) {
+      if (speech?.busy) $('speechState').textContent = t('transcript.downloading', { done: megabytes(what.download), total: megabytes(what.total) });
+      return;
+    }
+    if (what.state === 'failed') fail(new Error(what.error));
+    if (written?.job && what.state !== 'working') { written.job = null; drawTranscript(); }
+    showTranscript().catch(fail);
   }
 
   /** Readings belong to the take as it was measured: any change puts them away. */
@@ -2906,6 +3060,15 @@
   $('smartNo').addEventListener('click', () => askSmart(false));
   $('smartYes').addEventListener('click', getSmart);
   $('smartRemove').addEventListener('click', removeSmart);
+  $('speechGet').addEventListener('click', () => askSpeech(true));
+  $('speechYes').addEventListener('click', getSpeech);
+  $('speechNo').addEventListener('click', () => askSpeech(false));
+  $('speechRemove').addEventListener('click', removeSpeech);
+  $('transcriptMake').addEventListener('click', () => makeTranscript().catch(fail));
+  $('transcriptStop').addEventListener('click', () => rt.transcriptStop().catch(fail));
+  $('transcriptLines').addEventListener('click', (e) => playLine(e).catch(fail));
+  $('transcriptSave').addEventListener('click', () => saveTranscript().catch(fail));
+  rt.onTranscript(heardTranscript);
 
   window.Compare.init({
     rt, draw, clock, fail,
@@ -2941,6 +3104,7 @@
       for (const name of fx.order) commands[`fx_${name}`] = () => { if (take) setEffect(name, !take.effects[name]); };
       buildEffects();
       loadSmart().catch(fail);
+      loadSpeech().catch(fail);
     },
     // At start: the project on the screen, or the one left with words typed and unsaved (signing out of Linux).
     start: () => rt.state().then(showProject).then(() => switchProject(rt.recovery)).catch(fail),
@@ -2948,6 +3112,8 @@
     redraw() {
       if (fx) nameEffects();
       showSmart();
+      showLanguages();
+      showSpeech();
       showProject({ project });
       window.Compare.redraw();
       showReady();

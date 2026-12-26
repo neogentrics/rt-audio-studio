@@ -17,5 +17,7 @@
  "empty.details": ["Nothing to show here yet.","Aún no hay nada que mostrar aquí.","Rien à afficher ici pour le moment.","Hier gibt es noch nichts zu zeigen."],
  "empty.export": ["Choose a take on the {tab} tab, and saving it as a file is here.","Elige una toma en la pestaña {tab} y aquí podrás guardarla como archivo.","Choisissez une prise dans l’onglet {tab}, et son enregistrement en fichier sera ici.","Wählen Sie auf dem Reiter {tab} eine Aufnahme, dann können Sie sie hier als Datei speichern."],
  "compare": ["Compare","Comparar","Comparer","Vergleichen"],
- "empty.compare": ["Record something, then compare two takes here, or one before and after editing.","Graba algo y compara aquí dos tomas, o una antes y después de editarla.","Enregistrez quelque chose, puis comparez ici deux prises, ou une avant et après montage.","Nimm etwas auf und vergleiche dann hier zwei Aufnahmen oder eine vor und nach dem Bearbeiten."]
+ "empty.compare": ["Record something, then compare two takes here, or one before and after editing.","Graba algo y compara aquí dos tomas, o una antes y después de editarla.","Enregistrez quelque chose, puis comparez ici deux prises, ou une avant et après montage.","Nimm etwas auf und vergleiche dann hier zwei Aufnahmen oder eine vor und nach dem Bearbeiten."],
+ "transcript": ["Transcript","Transcripción","Transcription","Abschrift"],
+ "empty.transcript": ["Choose a take on the {tab} tab, and its words are here.","Elige una toma en la pestaña {tab} y sus palabras estarán aquí.","Choisissez une prise dans l’onglet {tab}, et son texte sera ici.","Wählen Sie auf dem Reiter {tab} eine Aufnahme, dann steht ihr Text hier."]
 }

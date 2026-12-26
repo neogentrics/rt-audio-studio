@@ -31,7 +31,7 @@ test('the icons are made from the app’s own icon', () => {
 });
 
 test('the LAME package stays out of the archive, so it can be replaced', () => {
-  assert.deepStrictEqual(build.asarUnpack, ['node_modules/@mediabunny/mp3-encoder/**']);
+  assert.deepStrictEqual(build.asarUnpack, ['node_modules/@mediabunny/mp3-encoder/**', 'node_modules/onnxruntime-web/dist/**']);
 });
 
 test('everything the app reads is packaged, with the licence and the notices', () => {

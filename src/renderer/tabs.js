@@ -8,7 +8,7 @@
 
 (() => {
   /** The tabs in order. `details` appears only when the project has details of its own. */
-  const TABS = ['record', 'recordings', 'edit', 'compare', 'cleanup', 'details', 'export'];
+  const TABS = ['record', 'recordings', 'edit', 'transcript', 'compare', 'cleanup', 'details', 'export'];
 
   /** The tabs to show, in the order in use, given whether the project has details of its own. */
   function tabsFor(hasDetails, order = TABS) {

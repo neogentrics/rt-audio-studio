@@ -133,5 +133,13 @@
  "guestLevel": ["A level is a number of decibels","El nivel es un número de decibelios","Le niveau est un nombre de décibels","Der Pegel ist eine Zahl in Dezibel"],
  "guestMatch": ["A guest’s recording doesn’t match this take","La grabación de un invitado no coincide con esta toma","L’enregistrement d’un invité ne correspond pas à cette prise","Die Aufnahme eines Gasts passt nicht zu dieser Aufnahme"],
  "guestPlace": ["Choose a place in this recording, not in a retake or added room tone","Elige un punto de esta grabación, no de una repetición ni del tono de sala añadido","Choisissez un endroit de cet enregistrement, pas d’une reprise ni d’un ton de salle ajouté","Wähle eine Stelle in dieser Aufnahme, nicht in einer Nachaufnahme oder eingefügtem Raumton"],
- "bigCast": ["A cast list holds 40 parts at most","El reparto admite 40 personajes como máximo","La distribution contient 40 rôles au maximum","Die Besetzung fasst höchstens 40 Rollen"]
+ "bigCast": ["A cast list holds 40 parts at most","El reparto admite 40 personajes como máximo","La distribution contient 40 rôles au maximum","Die Besetzung fasst höchstens 40 Rollen"],
+ "speechBusy": ["A transcript is already being made","Ya se está haciendo una transcripción","Une transcription est déjà en cours","Es wird schon eine Abschrift erstellt"],
+ "speechAway": ["Transcripts aren’t available here","Aquí no hay transcripciones","Les transcriptions ne sont pas disponibles ici","Abschriften sind hier nicht verfügbar"],
+ "speechNeeded": ["The speech model needs its download first","El modelo de voz necesita primero su descarga","Le modèle vocal doit d’abord être téléchargé","Das Sprachmodell muss erst heruntergeladen werden"],
+ "speechNothing": ["There is no transcript to save yet","Aún no hay transcripción que guardar","Il n’y a pas encore de transcription à enregistrer","Es gibt noch keine Abschrift zum Speichern"],
+ "speechLang": ["Not a language","No es un idioma","Ce n’est pas une langue","Das ist keine Sprache"],
+ "speechFormat": ["Not a kind of transcript file","No es un tipo de archivo de transcripción","Ce n’est pas un type de fichier de transcription","Das ist keine Art von Abschriftdatei"],
+ "speechNewer": ["This transcript was made by a newer version of the app","Esta transcripción la hizo una versión más nueva de la aplicación","Cette transcription vient d’une version plus récente de l’application","Diese Abschrift stammt aus einer neueren Version der App"],
+ "speechStopped": ["Listening stopped","La escucha se detuvo","L’écoute s’est arrêtée","Das Zuhören wurde abgebrochen"]
 }

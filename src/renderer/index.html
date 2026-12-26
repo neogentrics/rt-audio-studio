@@ -89,6 +89,7 @@
     <button role="tab" id="tab-record" data-go="record" data-t="tabs.record"></button>
     <button role="tab" id="tab-recordings" data-go="recordings" data-t="tabs.recordings"></button>
     <button role="tab" id="tab-edit" data-go="edit" data-t="tabs.edit"></button>
+    <button role="tab" id="tab-transcript" data-go="transcript" data-t="tabs.transcript"></button>
     <button role="tab" id="tab-compare" data-go="compare" data-t="tabs.compare"></button>
     <button role="tab" id="tab-cleanup" data-go="cleanup" data-t="tabs.cleanup"></button>
     <button role="tab" id="tab-details" data-go="details" data-t="tabs.details" hidden></button>
@@ -179,7 +180,7 @@
       <canvas id="liveWave" data-explain="liveWave" width="800" height="80" role="img" data-t-label="record.liveWave" hidden></canvas>
     </section>
 
-    <section id="listen" data-tab="edit record recordings cleanup" aria-labelledby="listenTitle" hidden>
+    <section id="listen" data-tab="edit record recordings transcript cleanup" aria-labelledby="listenTitle" hidden>
       <h2 id="listenTitle" data-explain="listenTitle" data-explain-name="listen.title"></h2>
       <p id="takeFacts"></p>
       <canvas id="wave" data-explain="wave" width="800" height="120" tabindex="0" role="slider" data-t-label="listen.positionLabel" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
@@ -266,6 +267,36 @@
         <button id="addGuest" data-explain="addGuest" data-t="guests.add"></button>
       </div>
       <p id="guestState" class="small" aria-live="polite"></p>
+    </section>
+
+    <section id="transcriptPanel" data-tab="transcript" aria-labelledby="transcriptTitle" hidden>
+      <h2 id="transcriptTitle" data-explain="transcript" data-t="transcript.title"></h2>
+      <p class="small" data-t="transcript.about"></p>
+      <p id="speechAbout" class="small"></p>
+      <p id="speechState" class="small" aria-live="polite"></p>
+      <div class="row">
+        <button id="speechGet" data-explain="speechGet" data-t="transcript.get"></button>
+        <button id="speechYes" data-explain="speechYes" hidden></button>
+        <button id="speechNo" data-explain="speechNo" data-t="transcript.no" hidden></button>
+        <button id="speechRemove" data-explain="speechRemove" data-t="transcript.remove" hidden></button>
+      </div>
+      <div class="row">
+        <label><span data-t="transcript.language"></span> <select id="transcriptLang" data-explain="transcriptLang"></select></label>
+        <button id="transcriptMake" data-explain="transcriptMake"></button>
+        <button id="transcriptStop" data-explain="transcriptStop" data-t="transcript.stop" hidden></button>
+      </div>
+      <progress id="transcriptProgress" data-explained-by="transcript" max="1" data-t-label="transcript.title" hidden></progress>
+      <p id="transcriptState" aria-live="polite"></p>
+      <ol id="transcriptLines" data-explained-by="transcript" data-t-label="transcript.lines"></ol>
+      <p id="transcriptNote" class="small" data-t="transcript.note" hidden></p>
+      <div class="row" id="transcriptFiles" hidden>
+        <label><span data-t="transcript.format"></span> <select id="transcriptFormat" data-explain="transcriptFormat">
+          <option value="txt" data-t="transcript.txt"></option>
+          <option value="srt" data-t="transcript.srt"></option>
+          <option value="vtt" data-t="transcript.vtt"></option>
+        </select></label>
+        <button id="transcriptSave" data-explain="transcriptSave" data-t="transcript.save"></button>
+      </div>
     </section>
 
     <section id="comparePanel" data-tab="compare" aria-labelledby="compareTitle" hidden>
