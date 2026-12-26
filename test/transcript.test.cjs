@@ -83,7 +83,7 @@ test('a whole recording is heard in parts of 30 seconds or less, and each phrase
     hear: async (samples, lang) => {
       lengths.push(samples.length / 16000);
       assert.strictEqual(lang, lengths.length === 1 ? '' : 'en');
-      return { lang: 'en', phrases: [{ from: 1, to: 2, text: `part ${lengths.length}` }] };
+      return { lang: 'en', phrases: [{ from: 1, to: samples.length / 16000, text: `part ${lengths.length}` }] };
     },
     onPart: (more, upTo) => { lines.push(...more); reached.push(upTo); },
   });
@@ -91,8 +91,28 @@ test('a whole recording is heard in parts of 30 seconds or less, and each phrase
   assert.ok(Math.abs(lengths.reduce((a, b) => a + b) - 70) < 0.01, lengths.join());
   assert.ok(lengths[0] > 25 && lengths[0] < 25.6, String(lengths[0]));
   assert.strictEqual(reached.at(-1), sound.frames);
-  assert.deepStrictEqual(lines[0], { pieces: [['one', 48000, 96000]], text: 'part 1' });
+  assert.deepStrictEqual(lines[0], { pieces: [['one', 48000, Math.round(lengths[0] * 48000)]], text: 'part 1' });
   assert.ok(Math.abs(lines[1].pieces[0][1] / 48000 - (lengths[0] + 1)) < 0.001);
+});
+
+test('where the model stops before the sound does, the rest is heard again from there', async () => {
+  const sound = reader(28, 16000);
+  const heard = [];
+  const lines = [];
+  await transcripts.listen({
+    reader: sound, segments: [{ src: 'one', from: 0, to: sound.frames }],
+    hear: async (samples) => {
+      heard.push(samples.length / 16000);
+      return { lang: 'en', phrases: [{ from: 0, to: Math.min(10, samples.length / 16000), text: `part ${heard.length}` }] };
+    },
+    onPart: (more) => lines.push(...more),
+  });
+  assert.deepStrictEqual(heard, [28, 18, 8]);
+  assert.deepStrictEqual(lines.map((l) => l.pieces[0][1] / 16000), [0, 10, 20]);
+  // A last phrase that ends at once, or one with only silence after it, is left as it is.
+  let asked = 0;
+  await transcripts.listen({ reader: reader(28, 16000, 1, (at) => at > 9), segments: [{ src: 'one', from: 0, to: 28 * 16000 }], hear: async () => { asked++; return { lang: 'en', phrases: [{ from: 0, to: 10, text: 'all' }] }; }, onPart: () => {} });
+  assert.strictEqual(asked, 1);
 });
 
 test('silence is never given to the model, and stopping leaves what was heard', async () => {

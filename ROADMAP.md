@@ -47,7 +47,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.8](#v18--the-page) | The page | Released, 1.8.0 |
 | [v1.9](#v19--more-on-the-page) | More on the page | Released |
 | [v1.10](#v110--more-than-one-voice) | More than one voice | 🚧 Under way: 1.10.3 (cast list) released |
-| [v1.11](#v111--local-transcripts) | Local transcripts | 🚧 Under way: 1.11.0 released |
+| [v1.11](#v111--local-transcripts) | Local transcripts | 🚧 Under way: 1.11.1 released |
 | [v1.12](#v112--check-it-against-the-book) | Check it against the book | Planned |
 | [v1.13](#v113--edit-by-the-words) | Edit by the words | Planned |
 | [v1.14](#v114--names-said-right) | Names said right | Planned |

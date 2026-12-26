@@ -116,7 +116,7 @@ test('the shared update card here is the copy core.lock describes, and a copy th
   const { verify } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'core-sync.mjs')));
   assert.deepStrictEqual(verify(ROOT), []);
   const lock = JSON.parse(read('core.lock'));
-  assert.deepStrictEqual([lock.source, lock.tag, Object.keys(lock.pieces)], ['neogentrics/recon-core', 'v0.11.1', ['update-notice', 'whats-new']]);
+  assert.deepStrictEqual([lock.source, lock.tag, Object.keys(lock.pieces)], ['neogentrics/recon-core', 'v0.11.2', ['update-notice', 'whats-new']]);
   // Edited in place, it is no longer what was taken in: the copy is changed in recon-core and taken in again.
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-core-'));
   fs.cpSync(path.join(ROOT, 'src', 'renderer', 'core'), path.join(copy, 'src', 'renderer', 'core'), { recursive: true });
@@ -291,6 +291,8 @@ test('a Mac’s passing copy of a downloaded app isn’t written down, so a good
 test('the guides are numbered, readable as data, and their buttons lead to real settings', () => {
   const guides = readGuides(new Disk(), path.join(ROOT, 'help'));
   assert.ok(guides.length >= 6 && guides[0].id === '00-questions');
+  // 1.11.0 went out without it: the page was never committed.
+  assert.ok(guides.some((g) => g.id === '14-transcripts'), 'the page about transcripts');
   const html = read('src/renderer/index.html');
   for (const b of guides.flatMap((g) => g.blocks).filter((b) => b.type === 'setting')) {
     assert.ok(html.includes(b.target.startsWith('#') ? `id="${b.target.slice(1)}"` : `data-setting="${b.target}"`), b.target);
