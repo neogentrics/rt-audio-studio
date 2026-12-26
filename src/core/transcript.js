@@ -159,6 +159,102 @@ function save(disk, projectDir, id, data) {
 
 const remove = (disk, projectDir, id) => disk.remove(fileFor(projectDir, id));
 
+// ---- Corrected by hand ----
+
+// Writing without spaces between words: there each character is taken as a word.
+const UNSPACED = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Myanmar}';
+const WORD = new RegExp(`\\s*(?:[${UNSPACED}]|[^\\s${UNSPACED}]+)`, 'gu');
+
+const stillThere = (segments, [src, a, b]) => !!onTimeline(segments, [[src, Math.floor((a + b) / 2), Math.floor((a + b) / 2) + 1]]);
+
+/** Which words of `old` and `now` are the same, in order: pairs of places, the longest such run there is. */
+function same(old, now) {
+  const table = Array.from({ length: old.length + 1 }, () => new Int32Array(now.length + 1));
+  for (let i = old.length - 1; i >= 0; i--) {
+    for (let j = now.length - 1; j >= 0; j--) table[i][j] = old[i] === now[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+  }
+  const pairs = [];
+  for (let i = 0, j = 0; i < old.length && j < now.length;) {
+    if (old[i] === now[j]) pairs.push([i++, j++]);
+    else if (table[i + 1][j] >= table[i][j + 1]) i++;
+    else j++;
+  }
+  return pairs;
+}
+
+/** The sound of some old words, shared out among new ones by their length. */
+function share(words, texts) {
+  const [src, from] = words[0];
+  const to = Math.max(...words.filter((w) => w[0] === src).map((w) => w[2]));
+  const total = texts.reduce((n, t) => n + t.trim().length, 0);
+  let had = 0;
+  return texts.map((text) => {
+    const a = from + Math.round(((to - from) * had) / total);
+    had += text.trim().length;
+    return [src, a, Math.max(a + 1, from + Math.round(((to - from) * had) / total)), text];
+  });
+}
+
+/**
+ * The times for a corrected line: a word left as it was keeps its own, and words changed or added take the time of the
+ * ones they replace (or share that of a neighbour).
+ */
+function retimed(words, text) {
+  const now = ` ${text}`.match(WORD) ?? [];
+  const pairs = [...same(words.map((w) => w[3].trim()), now.map((t) => t.trim())), [words.length, now.length]];
+  const out = [];
+  let i = 0;
+  let j = 0;
+  for (const [oi, nj] of pairs) {
+    let gone = words.slice(i, oi);
+    let added = now.slice(j, nj);
+    if (added.length && !gone.length) {
+      // Words put in: they share the sound of the word before, or of the one after at the start of a line.
+      if (out.length) {
+        const before = out.pop();
+        gone = [before];
+        added = [before[3], ...added];
+      } else if (oi < words.length) {
+        out.push(...share([words[oi]], [...added, now[nj]]));
+        i = oi + 1;
+        j = nj + 1;
+        continue;
+      }
+    }
+    if (added.length && gone.length) out.push(...share(gone, added));
+    if (oi < words.length) out.push([words[oi][0], words[oi][1], words[oi][2], now[nj]]);
+    i = oi + 1;
+    j = nj + 1;
+  }
+  return out;
+}
+
+/** What a line says now: the words still in the recording, or the line as written where its words have no times. */
+const saysNow = (segments, line) => (line.words?.length ? line.words.filter((w) => stillThere(segments, w)).map((w) => w[3]).join('').trim() : line.text);
+
+/**
+ * Put right what line `index` says. `was` is what it said on screen, so a line that has changed since isn't written
+ * over. Words cut out of the recording are kept as they were, for the day the cut is taken back. Emptied, a line goes.
+ */
+function correct(data, segments, index, was, text) {
+  const line = data.lines[index];
+  if (!line || saysNow(segments, line) !== was) throw new Error('That line has changed. Press it again.');
+  const clean = String(text).replace(/\s+/g, ' ').trim().slice(0, 2000);
+  data.fixed = true;
+  if (!line.words?.length) {
+    if (clean) line.text = clean;
+    else data.lines.splice(index, 1);
+    return;
+  }
+  const shown = line.words.filter((w) => stillThere(segments, w));
+  const first = line.words.indexOf(shown[0]);
+  const hidden = line.words.filter((w) => !stillThere(segments, w));
+  hidden.splice(first, 0, ...(clean ? retimed(shown, clean) : []));
+  line.words = hidden;
+  line.text = line.words.map((w) => w[3]).join('').trim();
+  if (!line.words.length) data.lines.splice(index, 1);
+}
+
 /** The words of a line that are still in the recording, where they are now: { at, end, text } in frames. */
 function wordsNow(segments, words) {
   return words.flatMap(([src, a, b, text]) => {
@@ -176,13 +272,14 @@ function wordsNow(segments, words) {
  */
 function view(data, segments, rate) {
   const lines = [];
-  for (const line of data.lines) {
+  for (const [index, line] of data.lines.entries()) {
     const now = onTimeline(segments, line.pieces);
     if (!now) continue;
     if (line.words?.length) {
       const words = wordsNow(segments, line.words);
       if (!words.length) continue;
       lines.push({
+        line: index,
         at: words[0].at,
         from: words[0].at / rate,
         to: Math.max(...words.map((w) => w.end)) / rate,
@@ -193,7 +290,7 @@ function view(data, segments, rate) {
       continue;
     }
     const whole = line.pieces.reduce((n, [, a, b]) => n + b - a, 0);
-    lines.push({ at: now.from, from: now.from / rate, to: now.to / rate, text: line.text, partly: now.kept < whole });
+    lines.push({ line: index, at: now.from, from: now.from / rate, to: now.to / rate, text: line.text, partly: now.kept < whole });
   }
   return lines.sort((a, b) => a.at - b.at);
 }
@@ -219,4 +316,4 @@ const FORMATS = {
   vtt: (lines) => `WEBVTT\n\n${timed(lines).map((l) => `${stamp(l.from, '.')} --> ${stamp(l.to, '.')}\n${l.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}\n`).join('\n')}`,
 };
 
-module.exports = { RATE, LONGEST, cutPoint, silent, signature, under, onTimeline, listen, fileFor, load, save, remove, view, FORMATS };
+module.exports = { RATE, LONGEST, cutPoint, silent, signature, under, onTimeline, listen, fileFor, load, save, remove, view, correct, retimed, FORMATS };

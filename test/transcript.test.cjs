@@ -115,6 +115,34 @@ test('where the model stops before the sound does, the rest is heard again from 
   assert.strictEqual(asked, 1);
 });
 
+test('a line can be put right: unchanged words keep their times, and changed ones take over theirs', () => {
+  const word = (a, b, t) => ['one', a, b, t];
+  const old = [word(0, 10, ' The'), word(10, 20, ' cat'), word(20, 30, ' sat'), word(30, 40, ' down.')];
+  const times = (text) => transcripts.retimed(old, text).map((w) => [w[3].trim(), w[1], w[2]]);
+  assert.deepStrictEqual(times('The hat sat down.'), [['The', 0, 10], ['hat', 10, 20], ['sat', 20, 30], ['down.', 30, 40]]);
+  assert.deepStrictEqual(times('The sat down.'), [['The', 0, 10], ['sat', 20, 30], ['down.', 30, 40]]);
+  assert.deepStrictEqual(times('The big cat sat down.').map((w) => w[0]), ['The', 'big', 'cat', 'sat', 'down.']);
+  assert.ok(times('Oh, The cat sat down.').every(([, a, b]) => b > a));
+
+  const rate = 1;
+  const whole = [{ src: 'one', from: 0, to: 40 }];
+  const cut = [{ src: 'one', from: 0, to: 20 }, { src: 'one', from: 30, to: 40 }];      // " sat" is cut out
+  const data = { lines: [{ pieces: [['one', 0, 40]], text: 'The cat sat down.', words: old.map((w) => [...w]) }] };
+  assert.throws(() => transcripts.correct(data, cut, 0, 'The cat sat down.', 'x'), /has changed/);
+  transcripts.correct(data, cut, 0, 'The cat down.', 'A dog  down.');
+  assert.strictEqual(data.fixed, true);
+  assert.strictEqual(transcripts.view(data, cut, rate)[0].text, 'A dog down.');
+  // Taking the cut back brings the word that was cut.
+  assert.match(transcripts.view(data, whole, rate)[0].text, /sat/);
+  transcripts.correct(data, whole, 0, transcripts.view(data, whole, rate)[0].text, '');
+  assert.deepStrictEqual(data.lines, []);
+  // A line from before words had times, and writing without spaces.
+  const plain = { lines: [{ pieces: [['one', 0, 40]], text: 'old words' }] };
+  transcripts.correct(plain, whole, 0, 'old words', 'new words');
+  assert.strictEqual(plain.lines[0].text, 'new words');
+  assert.deepStrictEqual(transcripts.retimed([word(0, 10, '你好')], '你们好').map((w) => w[3].trim()), ['你', '们', '好']);
+});
+
 test('silence is never given to the model, and stopping leaves what was heard', async () => {
   const sound = reader(90, 16000, 1, (at) => at >= 30 && at < 90);
   let asked = 0;

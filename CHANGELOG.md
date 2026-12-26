@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.3] - 2026-12-26
+
+### In short
+
+- **Correct a transcript:** press a word, type what was really said, press Enter.
+
+### Added
+
+- Press a word to hear it and correct it, or a line’s time to correct the whole line. Words you leave keep their times, and saved files have your corrections. Writing it out again asks twice before replacing them.
+
 ## [1.11.2] - 2026-12-26
 
 ### In short

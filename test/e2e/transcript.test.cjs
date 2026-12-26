@@ -93,6 +93,19 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   assert.ok(await run(`Number(document.getElementById('wave').getAttribute('aria-valuenow'))`) >= 11);
   await click('#play');
 
+  // Press a word, type what it should have been, and Enter.
+  await click('#line-1 .line-words [data-word="1"]');
+  assert.strictEqual(await run(`document.getElementById('transcriptText').value`), 'goes');
+  await app.namesAll('correcting');
+  await run(`(() => { const e = document.getElementById('transcriptText'); e.value = 'went'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+  await app.until(`document.querySelector('#line-1').textContent.includes('It went on')`, 'the corrected word');
+  assert.strictEqual(await run(`document.getElementById('transcriptFix').hidden`), true);
+  await click('#play');
+  // Writing it out again would lose that: the first press only says so.
+  await click('#transcriptMake');
+  assert.match(await run(`document.getElementById('transcriptState').textContent`), /replaces your corrections/);
+  assert.match(await run(`document.querySelector('#line-1').textContent`), /It went on/);
+
   await run(`(() => { const e = document.getElementById('transcriptFormat'); e.value = 'srt'; return true; })()`);
   await click('#transcriptSave');
   await app.until(`/^Saved: /.test(document.getElementById('notice').textContent)`, 'the file');

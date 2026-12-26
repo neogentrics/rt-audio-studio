@@ -137,6 +137,8 @@
  "speechBusy": ["A transcript is already being made","Ya se está haciendo una transcripción","Une transcription est déjà en cours","Es wird schon eine Abschrift erstellt"],
  "speechAway": ["Transcripts aren’t available here","Aquí no hay transcripciones","Les transcriptions ne sont pas disponibles ici","Abschriften sind hier nicht verfügbar"],
  "speechNeeded": ["The speech model needs its download first","El modelo de voz necesita primero su descarga","Le modèle vocal doit d’abord être téléchargé","Das Sprachmodell muss erst heruntergeladen werden"],
+ "lineChanged": ["That line has changed. Press it again.","Esa línea ha cambiado. Púlsala de nuevo.","Cette ligne a changé. Appuyez de nouveau dessus.","Diese Zeile hat sich geändert. Drücke sie noch einmal."],
+ "speechStill": ["Stop the transcript, or let it finish, before correcting it","Detén la transcripción, o deja que termine, antes de corregirla","Arrêtez la transcription, ou laissez-la finir, avant de la corriger","Halte die Abschrift an oder lass sie fertig werden, bevor du sie berichtigst"],
  "speechNothing": ["There is no transcript to save yet","Aún no hay transcripción que guardar","Il n’y a pas encore de transcription à enregistrer","Es gibt noch keine Abschrift zum Speichern"],
  "speechLang": ["Not a language","No es un idioma","Ce n’est pas une langue","Das ist keine Sprache"],
  "speechFormat": ["Not a kind of transcript file","No es un tipo de archivo de transcripción","Ce n’est pas un type de fichier de transcription","Das ist keine Art von Abschriftdatei"],
