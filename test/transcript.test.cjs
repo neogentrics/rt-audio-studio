@@ -83,7 +83,7 @@ test('a whole recording is heard in parts of 30 seconds or less, and each phrase
     hear: async (samples, lang) => {
       lengths.push(samples.length / 16000);
       assert.strictEqual(lang, lengths.length === 1 ? '' : 'en');
-      return { lang: 'en', phrases: [{ from: 1, to: 2, text: `part ${lengths.length}` }] };
+      return { lang: 'en', phrases: [{ from: 1, to: samples.length / 16000, text: `part ${lengths.length}` }] };
     },
     onPart: (more, upTo) => { lines.push(...more); reached.push(upTo); },
   });
@@ -91,7 +91,7 @@ test('a whole recording is heard in parts of 30 seconds or less, and each phrase
   assert.ok(Math.abs(lengths.reduce((a, b) => a + b) - 70) < 0.01, lengths.join());
   assert.ok(lengths[0] > 25 && lengths[0] < 25.6, String(lengths[0]));
   assert.strictEqual(reached.at(-1), sound.frames);
-  assert.deepStrictEqual(lines[0], { pieces: [['one', 48000, 96000]], text: 'part 1' });
+  assert.deepStrictEqual(lines[0], { pieces: [['one', 48000, Math.round(lengths[0] * 48000)]], text: 'part 1' });
   assert.ok(Math.abs(lines[1].pieces[0][1] / 48000 - (lengths[0] + 1)) < 0.001);
 });
 
