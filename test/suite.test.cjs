@@ -291,6 +291,8 @@ test('a Mac’s passing copy of a downloaded app isn’t written down, so a good
 test('the guides are numbered, readable as data, and their buttons lead to real settings', () => {
   const guides = readGuides(new Disk(), path.join(ROOT, 'help'));
   assert.ok(guides.length >= 6 && guides[0].id === '00-questions');
+  // 1.11.0 went out without it: the page was never committed.
+  assert.ok(guides.some((g) => g.id === '14-transcripts'), 'the page about transcripts');
   const html = read('src/renderer/index.html');
   for (const b of guides.flatMap((g) => g.blocks).filter((b) => b.type === 'setting')) {
     assert.ok(html.includes(b.target.startsWith('#') ? `id="${b.target.slice(1)}"` : `data-setting="${b.target}"`), b.target);

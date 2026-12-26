@@ -1,7 +1,7 @@
 {
   "source": "neogentrics/recon-core",
-  "tag": "v0.11.0",
-  "commit": "c0000bea71cfe39bec412a8ee13383320c71f8a2",
+  "tag": "v0.11.2",
+  "commit": "7d02fe26b56d7e70be7793f4f3c15bb780d6d87f",
   "into": "src/main/core",
   "pieces": {
     "system-check": {

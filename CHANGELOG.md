@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-26
+
+### In short
+
+- **Fixed: a transcript could lose words** near the end of a part of the recording.
+- **One colour on each theme’s bars,** and the dark Storm theme is a plain grey.
+
+### Fixed
+
+- The speech model sometimes stopped writing before the sound did, and those words were lost. What it leaves is now heard again. Write a transcript out again to get them.
+- The help page about transcripts was missing from 1.11.0.
+
+### Changed
+
+- The bars and side panel of the colour themes use one colour each. The dark Storm theme is a plain storm grey.
+
 ## [1.11.0] - 2026-12-26
 
 ### In short
