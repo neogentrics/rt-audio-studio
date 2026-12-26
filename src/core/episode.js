@@ -212,6 +212,17 @@ function showNotes({ title, show, notes, times, total, heading }) {
 }
 
 /**
+ * The chapters as the file podcast apps read (the Podcast Namespace's JSON chapters, version 1.2.0): where each starts in
+ * the finished file, in seconds, and its name. Goes on a podcast host beside the episode.
+ */
+function chaptersJson({ title, show, author, times }) {
+  return `${JSON.stringify({
+    version: '1.2.0', title, ...(author ? { author } : {}), ...(show && show !== title ? { podcastName: show } : {}),
+    chapters: times.map((c) => ({ startTime: Math.round(c.start * 1000) / 1000, title: c.name })),
+  }, null, 2)}\n`;
+}
+
+/**
  * A mark of what an episode sounds like: its recordings in order, the edits in force on each, the lengths and the music.
  * Kept at each export, so the app can say when the episode has changed since (#62).
  */
@@ -236,4 +247,4 @@ function signature(disk, project, book, { music: under = null, lengths = null, b
   return crypto.createHash('sha256').update(JSON.stringify([heard(book), music.settings(under), lengths, ...behindIt(book), ...safe])).digest('hex');
 }
 
-module.exports = { signature, safeBook, SAFE, LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, lengths, timeline, clock, chapterTimes, showNotes };
+module.exports = { signature, safeBook, SAFE, LEVELS, loudnessFor, sectionsOf, episodeReader, leveledEpisode, lengths, timeline, clock, chapterTimes, showNotes, chaptersJson };

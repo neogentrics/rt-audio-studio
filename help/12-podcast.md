@@ -72,6 +72,8 @@ An MP3 is encoded after its level is set, and the app checks it afterwards and e
 ## Show notes
 **The show notes page** is plain text: the title, the show, what you wrote, and each chapter with the time it starts in the finished file. The times are where the chapters really are in the exported file. **Copy the chapter times** copies just those lines, one to a line, for a podcast host. **Copy the show notes** copies the whole page. Exporting the episode also saves the page beside the file, named like it, ending *- Show notes.txt*.
 
+It saves a **chapters file** beside the episode too, ending *.chapters.json*. That is the form podcast apps read: upload it to your podcast host if the host asks for one. It holds each chapter’s name and where it starts in the finished file.
+
 ## Chapters, cover and notes inside the MP3
 An MP3 made with **Export the episode** carries more than the sound. Inside it are the chapters (each with its name and where it starts and ends), the cover, the show's name as the album, the title, the author, *Podcast* as the kind, and what you wrote about the episode as a comment. Podcast apps that read chapters show them. Chapters are the same ones as in the show notes, with the same times.
 

@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.5] - 2026-12-26
+
+### In short
+
+- **A chapters file with every episode,** in the form podcast apps read.
+- **It goes beside the episode,** ready to upload to your podcast host.
+
+### Added
+
+- Exporting an episode writes a JSON chapters file (Podcast Namespace, version 1.2.0) beside it: each chapter’s name and start time in the finished file.
+
 ## [1.11.4] - 2026-12-26
 
 ### In short
