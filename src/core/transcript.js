@@ -16,6 +16,7 @@ const EARLIEST = 20 * RATE;       // a part is cut somewhere between here and LO
 const QUIET_WINDOW = RATE / 5;    // the 0.2 s that is looked for
 const SILENT_DB = -55;            // a part with nothing louder than this has nothing said in it
 const PIECE_SECONDS = 5;          // read this much of the recording at a time
+const LEFT_UNSAID = 2 * RATE;     // this much sound after the model's last phrase is heard again
 const ROOM = 'room';
 
 /** Where to end a part that is too long: the middle of the quietest stretch near its end. */
@@ -85,12 +86,13 @@ async function listen({ reader, segments, from = 0, lang = '', hear, onPart, sto
   let waiting = new Float32Array(0);
   let done = 0;                       // 16 kHz samples already heard
   let language = lang;
-  const add = (more) => {
-    const joined = new Float32Array(waiting.length + more.length);
-    joined.set(waiting);
-    joined.set(more, waiting.length);
-    waiting = joined;
+  const joined = (first, then) => {
+    const out = new Float32Array(first.length + then.length);
+    out.set(first);
+    out.set(then, first.length);
+    return out;
   };
+  const add = (more) => { waiting = joined(waiting, more); };
   const place = (samples16) => Math.min(reader.frames, from + Math.round((samples16 * rate) / RATE));
 
   async function part(length) {
@@ -107,6 +109,13 @@ async function listen({ reader, segments, from = 0, lang = '', hear, onPart, sto
         pieces: under(segments, place(at + p.from * RATE), Math.max(place(at + p.from * RATE) + 1, place(at + p.to * RATE))),
         text: p.text,
       })).filter((line) => line.pieces.length);
+      // The model sometimes stops before the sound does. What it left is heard again, from where it stopped, which is
+      // always at least a second further on, so this ends.
+      const end = Math.round((heard.phrases.at(-1)?.to ?? 0) * RATE);
+      if (end >= RATE && length - end > LEFT_UNSAID && !silent(samples.subarray(end))) {
+        waiting = joined(samples.subarray(end), waiting);
+        done = at + end;
+      }
     }
     onPart(lines, place(done), language);
   }

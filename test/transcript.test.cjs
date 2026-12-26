@@ -95,6 +95,26 @@ test('a whole recording is heard in parts of 30 seconds or less, and each phrase
   assert.ok(Math.abs(lines[1].pieces[0][1] / 48000 - (lengths[0] + 1)) < 0.001);
 });
 
+test('where the model stops before the sound does, the rest is heard again from there', async () => {
+  const sound = reader(28, 16000);
+  const heard = [];
+  const lines = [];
+  await transcripts.listen({
+    reader: sound, segments: [{ src: 'one', from: 0, to: sound.frames }],
+    hear: async (samples) => {
+      heard.push(samples.length / 16000);
+      return { lang: 'en', phrases: [{ from: 0, to: Math.min(10, samples.length / 16000), text: `part ${heard.length}` }] };
+    },
+    onPart: (more) => lines.push(...more),
+  });
+  assert.deepStrictEqual(heard, [28, 18, 8]);
+  assert.deepStrictEqual(lines.map((l) => l.pieces[0][1] / 16000), [0, 10, 20]);
+  // A last phrase that ends at once, or one with only silence after it, is left as it is.
+  let asked = 0;
+  await transcripts.listen({ reader: reader(28, 16000, 1, (at) => at > 9), segments: [{ src: 'one', from: 0, to: 28 * 16000 }], hear: async () => { asked++; return { lang: 'en', phrases: [{ from: 0, to: 10, text: 'all' }] }; }, onPart: () => {} });
+  assert.strictEqual(asked, 1);
+});
+
 test('silence is never given to the model, and stopping leaves what was heard', async () => {
   const sound = reader(90, 16000, 1, (at) => at >= 30 && at < 90);
   let asked = 0;
