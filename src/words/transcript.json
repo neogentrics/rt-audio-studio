@@ -5,7 +5,7 @@
  "model": ["Speech model","Modelo de voz","Modèle vocal","Sprachmodell"],
  "choice": ["{name}, {size}","{name}, {size}","{name}, {size}","{name}, {size}"],
  "speedStandard": ["The quicker one, and the default.","El más rápido, y el predeterminado.","Le plus rapide, choisi par défaut.","Das schnellere und voreingestellte."],
- "speedLarger": ["Larger: takes about two and a half times as long to write out.","Más grande: tarda unas dos veces y media más en transcribir.","Plus grand : la transcription prend environ deux fois et demie plus de temps.","Größer: Das Aufschreiben dauert etwa zweieinhalbmal so lange."],
+ "speedLarger": ["Larger: somewhat fewer mistakes. It takes about two and a half times as long, and needs about 4 GB of free memory.","Más grande: algo menos de errores. Tarda unas dos veces y media más y necesita unos 4 GB de memoria libre.","Plus grand : un peu moins d’erreurs. Il prend environ deux fois et demie plus de temps et demande environ 4 Go de mémoire libre.","Größer: etwas weniger Fehler. Es dauert etwa zweieinhalbmal so lange und braucht rund 4 GB freien Arbeitsspeicher."],
  "get": ["Get the speech model…","Obtener el modelo de voz…","Obtenir le modèle vocal…","Sprachmodell holen…"],
  "yes": ["Download {size}","Descargar {size}","Télécharger {size}","{size} herunterladen"],
  "no": ["Not now","Ahora no","Pas maintenant","Jetzt nicht"],

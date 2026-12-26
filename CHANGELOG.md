@@ -6,9 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.6] - 2026-12-26
+
+### In short
+
+- **Choose the speech model:** the standard one, or a larger one that makes somewhat fewer mistakes.
+- **You see the cost first:** size, speed and memory are shown before anything is downloaded.
+
 ### Added
 
-- A choice of speech model for transcripts: the standard one (Whisper base, the default) or a larger one (Whisper small, about 250 MB, Apache-2.0). Each shows its size, licence and rough speed before anything is downloaded, and is downloaded and removed on its own.
+- A choice of speech model for transcripts: the standard one (Whisper base, the default) or a larger one (Whisper small, about 250 MB, Apache-2.0). Each shows its size, licence and rough speed before anything is downloaded, and is downloaded and removed on its own. The larger one takes about two and a half times as long and needs about 4 GB of free memory.
 
 ## [1.11.5] - 2026-12-26
 

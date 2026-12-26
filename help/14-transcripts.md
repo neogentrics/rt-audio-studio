@@ -6,7 +6,7 @@ The app can write out what is said in a recording, on your own computer. Nothing
 It needs one download first. There are two to choose from, both Whisper, made by OpenAI, under the Apache-2.0 licence, from huggingface.co:
 
 - **Whisper (base)**, about 78 MB. The quicker one, and the default.
-- **Whisper (small)**, about 250 MB. Larger, and slower: about two and a half times as long to write out.
+- **Whisper (small)**, about 250 MB. It makes somewhat fewer mistakes, but takes about two and a half times as long and needs about 4 GB of free memory while it writes. Close other large programs first on a computer with 8 GB or less. If it stops part way, use the standard one.
 
 Open a recording, go to **Transcript**, pick the **Speech model**, choose **Get the speech model** and then **Download**. Each is downloaded and removed on its own: **Remove the speech model** takes off the one that is picked. To write a finished transcript out with the other one, pick it and choose **Write it out again**.
 
