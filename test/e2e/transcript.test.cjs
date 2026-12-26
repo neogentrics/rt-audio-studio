@@ -156,6 +156,7 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
 
   // Recording needs the computer: it stops a transcript being made.
   await click('#transcriptMake');
+  await click('#transcriptMake');      // again, past the warning about the name just changed
   await app.until(`!document.getElementById('transcriptStop').hidden`, 'writing again');
   await click('#tab-record');
   await app.listen();
