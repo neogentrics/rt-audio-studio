@@ -236,7 +236,7 @@ class Whisper {
   attention(res) {
     return this.aligned?.map(([layer, head]) => {
       const { dims, data } = res[`cross.${layer}`];
-      const [, , asked, columns] = dims;
+      const [asked, columns] = dims.slice(-2);                // one sound at a time, so the first is the head
       return data.slice((head * asked + asked - 1) * columns, (head * asked + asked) * columns);
     });
   }
