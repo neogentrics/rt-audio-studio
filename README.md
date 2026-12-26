@@ -85,7 +85,7 @@ over two hours, haven't been tried yet.*
 
 ## What's next
 
-**1.11.3** is what is released (transcripts made on your own computer, a cast list for full-cast books, guests' own files lined up, cleaned up one person at a time, played and exported with your recording, recordings you already have followed on the page, a teleprompter, your book opened straight from its folder or book file, the Recon Towers apps panel, and everything before it). After it come
+**1.11.4** is what is released (transcripts made on your own computer, a cast list for full-cast books, guests' own files lined up, cleaned up one person at a time, played and exported with your recording, recordings you already have followed on the page, a teleprompter, your book opened straight from its folder or book file, the Recon Towers apps panel, and everything before it). After it come
 checks against each store's rules, more than one voice, transcripts made on your computer, editing by the words, names said right with RT Story Tracker's
 dictionary, natural voices from RT Markdown Reader, and a voice of your own made from one person's reading with their spoken
 consent. The order and the tests are in the [roadmap](ROADMAP.md).

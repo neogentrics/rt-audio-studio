@@ -282,6 +282,7 @@ function view(data, segments, rate) {
       if (!words.length) continue;
       lines.push({
         line: index,
+        ...(line.who ? { who: line.who } : {}),
         at: words[0].at,
         from: words[0].at / rate,
         to: Math.max(...words.map((w) => w.end)) / rate,
@@ -292,7 +293,7 @@ function view(data, segments, rate) {
       continue;
     }
     const whole = line.pieces.reduce((n, [, a, b]) => n + b - a, 0);
-    lines.push({ line: index, at: now.from, from: now.from / rate, to: now.to / rate, text: line.text, partly: now.kept < whole });
+    lines.push({ line: index, ...(line.who ? { who: line.who } : {}), at: now.from, from: now.from / rate, to: now.to / rate, text: line.text, partly: now.kept < whole });
   }
   return lines.sort((a, b) => a.at - b.at);
 }
@@ -311,11 +312,17 @@ const timed = (lines) => lines.map((l, i) => {
   return { ...l, to: Math.max(l.from + 0.1, Math.min(l.to, next)) };
 });
 
+const marked = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 const FORMATS = {
   /** The words alone, with a new paragraph where nothing was said for two seconds. */
-  txt: (lines) => lines.map((l, i) => `${i ? (l.from - lines[i - 1].to >= 2 ? '\n\n' : ' ') : ''}${l.text}`).join('') + '\n',
-  srt: (lines) => timed(lines).map((l, i) => `${i + 1}\n${stamp(l.from, ',')} --> ${stamp(l.to, ',')}\n${l.text}\n`).join('\n'),
-  vtt: (lines) => `WEBVTT\n\n${timed(lines).map((l) => `${stamp(l.from, '.')} --> ${stamp(l.to, '.')}\n${l.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}\n`).join('\n')}`,
+  // With names, a new speaker starts a new paragraph too.
+  txt: (lines) => lines.map((l, i) => {
+    const changed = !!l.name && l.name !== lines[i - 1]?.name;
+    return `${i ? (changed || l.from - lines[i - 1].to >= 2 ? '\n\n' : ' ') : ''}${changed ? `${l.name}: ` : ''}${l.text}`;
+  }).join('') + '\n',
+  srt: (lines) => timed(lines).map((l, i) => `${i + 1}\n${stamp(l.from, ',')} --> ${stamp(l.to, ',')}\n${l.name ? `${l.name}: ` : ''}${l.text}\n`).join('\n'),
+  vtt: (lines) => `WEBVTT\n\n${timed(lines).map((l) => `${stamp(l.from, '.')} --> ${stamp(l.to, '.')}\n${l.name ? `<v ${marked(l.name)}>` : ''}${marked(l.text)}\n`).join('\n')}`,
 };
 
 module.exports = { RATE, LONGEST, cutPoint, silent, signature, under, onTimeline, listen, fileFor, load, save, remove, view, correct, retimed, FORMATS };

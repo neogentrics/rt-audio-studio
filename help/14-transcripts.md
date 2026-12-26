@@ -15,6 +15,11 @@ Press a word to hear from that word, or a line to hear it from its start. With t
 
 A transcript written with version 1.11.1 or earlier has times for its lines only: choose **Write it out again** to get them for words. Sound added since, such as a retake, isn't written out until you choose **Write it out again**.
 
+## Who said what
+With a guest on the recording as a file of their own, each line starts with a name: the guest’s is the name of their track, and yours is what you type under **Your name in the transcript**. The app goes by whose file is louder at each word, so two voices at once, or one microphone picking up both people, can put a name wrong. Press the line and pick the right one under **Who said it**.
+
+Write a recording out after its guests are in place. A transcript made earlier, or before 1.11.4, needs **Write it out again** to get names.
+
 ## Correct it
 Press a word, type what was really said under the list, and press Enter or **Save the correction**. Press a line’s time to correct the whole line at once. Leave the box empty to take the word or line out. The recording isn’t changed.
 

@@ -23,6 +23,7 @@ const { MARKER_NAME } = require('./core/book-folder/marker');
 const { Book } = require('../core/book');
 const takes = require('../core/takes');
 const guests = require('../core/guests');
+const speakers = require('../core/speakers');
 const { lineUp, speechDb, quietest } = require('../core/lineup');
 const { sectionReader, sampleReader, chapterFiles, sampleFile, safeName } = require('../core/assemble');
 const { tagFile, MAX_CHAPTERS: MAX_MP3_CHAPTERS } = require('../core/tags');
@@ -357,17 +358,53 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   const listeningNow = () => (listening ? { id: listening.id, fraction: listening.frames ? listening.reached / listening.frames : 0 } : null);
   const sayListening = (more) => send('rt:transcript', more);
 
+  // ---- Who said what ----
+
+  /** The recordings these segments use that are a take of this project's. */
+  const sourcesOf = (p, segments) => [...new Set(segments.map((s) => s.src))].sort().map((src) => p.data.takes.find((t) => t.id === src)).filter(Boolean);
+
+  /** Who is on them and where, as text: a change means the names in a transcript may no longer be right. */
+  const onThem = (p, segments) => JSON.stringify(sourcesOf(p, segments).flatMap((take) => guests.heard(p, take).map((g) => [take.id, g.take, g.at, g.rate ?? 1])));
+
+  async function measureSpeakers(p, segments) {
+    const measured = new Map();
+    for (const take of sourcesOf(p, segments)) {
+      const tracks = guests.tracks(disk, p, take);
+      if (!tracks.length) continue;
+      try {
+        measured.set(take.id, await speakers.measure(tracks, tracks[0].reader.frames, tracks[0].reader.sampleRate));
+      } finally {
+        for (const track of tracks) track.reader.close();
+      }
+    }
+    return measured;
+  }
+
+  /** A speaker's name: a guest's own, or the one given for yourself ('' until there is one). */
+  function speakerName(p, id) {
+    const guest = p.data.takes.flatMap((t) => t.guests ?? []).find((g) => g.take === id);
+    if (guest) return guest.name;
+    const take = p.data.takes.find((t) => t.id === id);
+    return (take?.source === 'guest' ? take.name : p.data.speaker) || '';
+  }
+
   /** The open recording's transcript as it now stands, and what is being listened to. */
   function transcriptInfo(id) {
     const p = current(id);
     const data = transcripts.load(disk, needProject().dir, id);
     const rate = p.reader.sampleRate;
+    const project = needProject();
+    const lines = data && transcripts.view(data, p.reader.state.segments, rate).map((l) => (l.who ? { ...l, name: speakerName(project, l.who) } : l));
+    // Who can have said a line: those in the transcript, and anyone else on the open recording.
+    const named = lines?.some((l) => l.who) ? new Set([...lines.map((l) => l.who), id, ...guests.heard(project, takeOf(id)).map((g) => g.take)].filter(Boolean)) : [];
     return {
       job: listeningNow(),
       transcript: data && {
-        lines: transcripts.view(data, p.reader.state.segments, rate),
+        lines,
+        speakers: [...named].map((who) => ({ id: who, name: speakerName(project, who) })),
+        myName: project.data.speaker ?? '',
         done: data.done, upTo: data.upTo / rate, lang: data.lang, fixed: !!data.fixed,
-        changed: data.sig !== transcripts.signature(p.reader.state.segments),
+        changed: data.sig !== transcripts.signature(p.reader.state.segments) || (data.guests !== undefined && data.guests !== onThem(project, p.reader.state.segments)),
       },
     };
   }
@@ -390,8 +427,9 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     try {
       const old = transcripts.load(disk, p.dir, id);
       const sig = transcripts.signature(opened.reader.state.segments);
-      const carryOn = !again && old && !old.done && old.sig === sig && (!lang || lang === old.lang);
-      data = carryOn ? old : { model: 'whisper-base', sig, lang, upTo: 0, done: false, lines: [] };
+      const on = onThem(p, opened.reader.state.segments);
+      const carryOn = !again && old && !old.done && old.sig === sig && (old.guests ?? on) === on && (!lang || lang === old.lang);
+      data = carryOn ? old : { model: 'whisper-base', sig, guests: on, lang, upTo: 0, done: false, lines: [] };
       replacing = !carryOn && !!old?.done;
     } catch (err) {
       opened.reader.close();
@@ -400,7 +438,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     const job = { id, stopped: false, reached: data.upTo, frames: opened.reader.frames };
     listening = job;
     const release = keepAwake();
-    job.finished = transcripts.listen({
+    let measured = new Map();
+    job.finished = measureSpeakers(p, opened.reader.state.segments).then((found) => { measured = found; }).then(() => transcripts.listen({
       reader: opened.reader,
       segments: opened.reader.state.segments,
       from: data.upTo,
@@ -408,13 +447,13 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       hear: (samples, language) => hear(folder, samples, language),
       stopped: () => job.stopped || project !== p,
       onPart: (lines, upTo, language) => {
-        data.lines.push(...lines);
+        data.lines.push(...lines.flatMap((l) => speakers.split(l, measured)));
         Object.assign(data, { upTo, lang: language, done: upTo >= opened.reader.frames });
         job.reached = upTo;
         if (!replacing || data.done) transcripts.save(disk, p.dir, id, data);
         sayListening({ id, state: 'working' });
       },
-    })
+    }))
       .then(() => ({ state: job.stopped ? 'stopped' : 'done' }), (err) => (job.stopped ? { state: 'stopped' } : { state: 'failed', error: err.message }))
       .then((ended) => {
         opened.reader.close();
@@ -732,6 +771,29 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     transcriptGet: (id) => transcriptInfo(id),
     transcriptStart: (id, options) => startListening(id, options),
     transcriptStop: () => stopListening(),
+    /** Say that somebody else said a line. */
+    transcriptWho(id, line, who) {
+      idle();
+      if (listening?.id === id) throw new Error('Stop the transcript, or let it finish, before correcting it');
+      current(id);
+      const dir = needProject().dir;
+      const data = transcripts.load(disk, dir, id);
+      const known = transcriptInfo(id).transcript?.speakers.some((s) => s.id === who);
+      if (!known || !data.lines[line]) throw new Error('That line has changed. Press it again.');
+      data.lines[line].who = who;
+      data.fixed = true;
+      transcripts.save(disk, dir, id, data);
+      return transcriptInfo(id);
+    },
+    /** The name you go by in the project's transcripts. */
+    transcriptName(id, name) {
+      const p = needProject();
+      const clean = String(name).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 60);
+      if (clean) p.data.speaker = clean;
+      else delete p.data.speaker;
+      p.save();
+      return transcriptInfo(id);
+    },
     /** Put right one line of a transcript. */
     transcriptFix(id, line, was, text) {
       idle();
@@ -748,7 +810,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     /** Whether the engine that runs the model starts on this computer. It needs no model. */
     transcriptEngine: () => needSpeech().check(),
     /** The transcript as a file another program can read: plain text, SRT or WebVTT. */
-    async transcriptSave(id, format) {
+    async transcriptSave(id, format, me = '') {
       const p = needProject();
       if (!Object.hasOwn(transcripts.FORMATS, format)) throw new Error('Not a kind of transcript file');
       const { transcript } = transcriptInfo(id);
@@ -756,7 +818,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const take = takeOf(id);
       const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: p.exportsDir });
       if (!file) return null;
-      disk.writeFileAtomic(file, transcripts.FORMATS[format](transcript.lines));
+      // You go by the screen's own word for it until you give a name.
+      disk.writeFileAtomic(file, transcripts.FORMATS[format](transcript.lines.map((l) => (l.who ? { ...l, name: l.name || String(me).slice(0, 60) } : l))));
       return { file };
     },
     takeKeep: ({ id, kept }) => onTakes((p, book) => takes.keep(p, book, id, !!kept)),

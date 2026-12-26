@@ -1704,7 +1704,8 @@
 
     // The lines are only made again when they differ, so the one the keyboard is on isn't lost while more are written.
     const list = $('transcriptLines');
-    const key = lines.map((l) => `${l.at} ${l.partly} ${l.words ? l.words.map((w) => w.at).join(',') : ''} ${l.text}`).join('\n') + document.documentElement.lang;
+    const nameOf = (l) => (l.who ? l.name || t('transcript.me') : '');
+    const key = lines.map((l) => `${l.at} ${nameOf(l)} ${l.partly} ${l.words ? l.words.map((w) => w.at).join(',') : ''} ${l.text}`).join('\n') + document.documentElement.lang;
     if (list.dataset.key !== key) {
       list.dataset.key = key;
       const had = list.contains(document.activeElement) ? document.activeElement.id : null;
@@ -1721,13 +1722,16 @@
         if (l.words) said.append(...l.words.map((w, k) => { const word = Object.assign(document.createElement('span'), { textContent: w.text }); word.dataset.at = String(w.at); word.dataset.word = String(k); return word; }));
         else said.textContent = l.text;
         if (l.partly) said.append(` ${t('transcript.partly')}`);
-        button.append(time, ' ', said);
+        button.append(time, ' ', ...(l.who ? [Object.assign(document.createElement('span'), { className: 'line-who', textContent: `${nameOf(l)}:` }), ' '] : []), said);
         li.append(button);
         return li;
       }));
       if (had) $(had)?.focus();
     }
     drawFix();
+    const speakers = found?.speakers ?? [];
+    $('transcriptSpeakers').hidden = !speakers.length;
+    if (document.activeElement !== $('transcriptMe')) $('transcriptMe').value = found?.myName ?? '';
     $('transcriptNote').hidden = !lines.length;
     $('transcriptFiles').hidden = !lines.length;
     window.explain?.refresh();
@@ -1752,6 +1756,10 @@
       fixing.was = l.text;
       $('transcriptText').value = word ? word.text.trim() : l.text;
     }
+    const speakers = written.transcript.speakers;
+    $('transcriptWhoRow').hidden = !l.who;
+    $('transcriptWho').replaceChildren(...speakers.map((s) => new Option(s.name || t('transcript.me'), s.id)));
+    $('transcriptWho').value = l.who ?? '';
     for (const e of $('transcriptLines').querySelectorAll('.fixing')) e.classList.remove('fixing');
     if (word) $('transcriptLines').querySelector(`[data-line="${fixing.line}"] [data-word="${fixing.word}"]`)?.classList.add('fixing');
   }
@@ -1766,6 +1774,19 @@
     fixing = null;
     drawTranscript();
     say(t('transcript.fixed'));
+  }
+
+  async function saveWho() {
+    if (!fixing) return;
+    written = await rt.transcriptWho(take.id, fixing.line, $('transcriptWho').value);
+    drawTranscript();
+    say(t('transcript.fixed'));
+  }
+
+  async function saveMyName() {
+    written = await rt.transcriptName(take.id, $('transcriptMe').value);
+    $('transcriptMe').value = written.transcript?.myName ?? '';
+    drawTranscript();
   }
 
   async function makeTranscript() {
@@ -1792,7 +1813,7 @@
   }
 
   async function saveTranscript() {
-    const saved = await rt.transcriptSave(take.id, $('transcriptFormat').value);
+    const saved = await rt.transcriptSave(take.id, $('transcriptFormat').value, t('transcript.me'));
     if (saved) say(t('transcript.saved', { file: saved.file }));
   }
 
@@ -3124,6 +3145,8 @@
   $('transcriptStop').addEventListener('click', () => rt.transcriptStop().catch(fail));
   $('transcriptLines').addEventListener('click', (e) => playLine(e).catch(fail));
   $('transcriptFixSave').addEventListener('click', () => saveFix().catch(fail));
+  $('transcriptWho').addEventListener('change', () => saveWho().catch(fail));
+  $('transcriptMe').addEventListener('change', () => saveMyName().catch(fail));
   $('transcriptText').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); saveFix().catch(fail); }
     else if (e.key === 'Escape') { fixing = null; drawFix(); }
