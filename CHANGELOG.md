@@ -19,6 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Save as** plain text, SRT or WebVTT.
 - **The speech model, Whisper (base), is an optional download** of about 78 MB. The app says what it is and asks first, and nothing of yours is sent anywhere.
 
+### Changed
+
+- Uninstalling on Windows also removes what the app downloaded for itself (the speech model and smart noise removal). Projects, recordings and settings stay.
+
 ## [1.10.3] - 2026-12-25
 
 ### In short

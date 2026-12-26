@@ -101,8 +101,9 @@ test('uninstalling on Windows removes the installed file, and replacing the app 
   const un = script.slice(script.indexOf('!macro customUnInstall'), script.indexOf('!macroend'));
   assert.match(un, /\$\{IfNot\} \$\{isUpdated\}/);
   assert.match(un, /SetShellVarContext current\n\s+Delete "\$APPDATA\\Recon Towers\\app-link\\installed\\rt-audio-studio\.json"/);
-  // One file, and nothing else of anyone's.
-  assert.strictEqual(script.match(/^\s*(Delete|RMDir)\b/gm).length, 1);
+  // What the app downloaded goes too, from the folder it keeps it in. Nothing else of anyone's.
+  assert.match(un, /RMDir \/r "\$APPDATA\\RT Audio Studio\\engines"\n/);
+  assert.strictEqual(script.match(/^\s*(Delete|RMDir)\b/gm).length, 2);
 });
 
 test('the release workflow tests first, publishes an early version as a pre-release and a finished one as the latest release, and starts only when the owner starts it', () => {
