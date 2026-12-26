@@ -310,7 +310,10 @@ class Whisper {
   addWords(lines, found, rows, samples, lang) {
     const bytesOf = (id) => this.bytesFor([id]);
     const tokens = found.flatMap((p) => p.ids);
-    const words = timeWords({ tokens, rows, samples, lang, bytesOf });
+    // The words are looked for up to the model's own last time mark (and a little on): past it there may be sound it
+    // never wrote down, which would draw the last words out into it.
+    const upTo = Math.min(samples.length, Math.round((found[found.length - 1].to + 0.5) * SAMPLE_RATE));
+    const words = timeWords({ tokens, rows, samples: samples.subarray(0, upTo), lang, bytesOf });
     // A word belongs to the phrase that wrote its first token.
     let token = 0;
     let next = 0;
