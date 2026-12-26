@@ -286,9 +286,13 @@
       </div>
       <progress id="transcriptProgress" data-explained-by="transcript" max="1" data-t-label="transcript.title" hidden></progress>
       <p id="transcriptState" aria-live="polite"></p>
+      <div class="row" id="transcriptSpeakers" hidden>
+        <label><span data-t="transcript.myName"></span> <input type="text" id="transcriptMe" data-explain="transcriptMe" maxlength="60"></label>
+      </div>
       <ol id="transcriptLines" data-explained-by="transcript" data-t-label="transcript.lines"></ol>
       <div class="row" id="transcriptFix" hidden>
         <label class="grow"><span id="transcriptFixLabel" data-t="transcript.fixLine"></span> <input type="text" id="transcriptText" data-explain="transcriptText" maxlength="2000" spellcheck="true"></label>
+        <label id="transcriptWhoRow" hidden><span data-t="transcript.who"></span> <select id="transcriptWho" data-explain="transcriptWho"></select></label>
         <button id="transcriptFixSave" data-explain="transcriptFixSave" data-t="transcript.fixSave"></button>
       </div>
       <p id="transcriptNote" class="small" data-t="transcript.note" hidden></p>

@@ -36,5 +36,8 @@
  "fixLine": ["Correct this line","Corregir esta línea","Corriger cette ligne","Diese Zeile berichtigen"],
  "fixSave": ["Save the correction","Guardar la corrección","Enregistrer la correction","Berichtigung speichern"],
  "fixed": ["Corrected.","Corregido.","Corrigé.","Berichtigt."],
- "replaceFixed": ["Writing it out again replaces your corrections. Press once more to go on.","Volver a transcribir sustituye tus correcciones. Pulsa otra vez para seguir.","Une nouvelle transcription remplace vos corrections. Appuyez encore une fois pour continuer.","Neu aufschreiben ersetzt deine Berichtigungen. Zum Fortfahren noch einmal drücken."]
+ "replaceFixed": ["Writing it out again replaces your corrections. Press once more to go on.","Volver a transcribir sustituye tus correcciones. Pulsa otra vez para seguir.","Une nouvelle transcription remplace vos corrections. Appuyez encore une fois pour continuer.","Neu aufschreiben ersetzt deine Berichtigungen. Zum Fortfahren noch einmal drücken."],
+ "me": ["Me","Yo","Moi","Ich"],
+ "myName": ["Your name in the transcript","Tu nombre en la transcripción","Votre nom dans la transcription","Dein Name in der Abschrift"],
+ "who": ["Who said it","Quién lo dijo","Qui l’a dit","Wer es gesagt hat"]
 }

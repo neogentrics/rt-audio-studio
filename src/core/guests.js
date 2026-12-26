@@ -123,6 +123,14 @@ function sourceReader(disk, project, take) {
   return others.length ? new GuestMix(own, others) : own;
 }
 
+/** Your recording and each guest's by itself, with where each starts: for telling who is talking. None with nobody on it. */
+function tracks(disk, project, take) {
+  const on = heard(project, take);
+  if (!on.length) return [];
+  const open = (t) => new TakeReader(disk, project.partPaths(t));
+  return [{ id: take.id, at: 0, reader: open(take) }, ...on.map((g) => ({ id: g.take, at: g.at, reader: theirSound(open(project.take(g.take)), { rate: g.rate }) }))];
+}
+
 function room(take) {
   if ((take.guests?.length ?? 0) >= LIMITS.guests) throw new Error(`A recording can have ${LIMITS.guests} guests at most`);
 }
@@ -235,4 +243,4 @@ class Converter {
   flush() { return this.resampler ? this.resampler.flush() : new Float32Array(0); }
 }
 
-module.exports = { LIMITS, heard, stamp, GuestMix, sourceReader, ROOM_SECONDS, effectsOf, room, add, set, remove, restore, Converter };
+module.exports = { LIMITS, heard, stamp, tracks, GuestMix, sourceReader, ROOM_SECONDS, effectsOf, room, add, set, remove, restore, Converter };

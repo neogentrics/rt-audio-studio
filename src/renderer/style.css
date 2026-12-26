@@ -310,6 +310,7 @@ main[data-tab-now] .panels > section p { max-width: 90ch; }
 #transcriptLines button { display: flex; gap: 10px; width: 100%; text-align: start; border-color: transparent; background: none; box-shadow: none; color: var(--text); font-weight: 400; }
 #transcriptLines button:hover, #transcriptLines button:focus-visible { border-color: var(--rule-strong); color: var(--text); }
 .line-words [data-at]:hover { text-decoration: underline; text-underline-offset: 3px; }
+.line-who { font-weight: 600; }
 .line-words .fixing { text-decoration: underline 2px; text-underline-offset: 3px; }
 #transcriptFix label { display: flex; flex: 1 1 16rem; align-items: center; gap: 8px; }
 #transcriptText { flex: 1; min-width: 0; }

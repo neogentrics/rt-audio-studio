@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.4] - 2026-12-26
+
+### In short
+
+- **Who said what:** with a guest’s own file on a recording, each line of the transcript starts with a name.
+- **The app’s guess can be put right:** press the line and pick who said it.
+
+### Added
+
+- Names from separate tracks: a guest goes by their track’s name, and you by the name you type. A line splits where the speaker changes, saved files carry the names, and you can change who said a line.
+
 ## [1.11.3] - 2026-12-26
 
 ### In short

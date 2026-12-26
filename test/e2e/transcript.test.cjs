@@ -127,8 +127,44 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   assert.ok((await lines()).length < 6);
   assert.strictEqual(await text('transcriptMake'), 'Write it out again');
 
+  // A guest's file on the recording: written out again, each line says who spoke.
+  longSound(path.join(dialogs, 'other.wav'));
+  fs.writeFileSync(path.join(dialogs, 'pick.txt'), path.join(dialogs, 'other.wav'));
+  await click('#tab-edit');
+  await app.until(`!document.getElementById('addGuest').disabled`, 'ready for a guest', 60);
+  await click('#addGuest');
+  await app.until(`!!document.getElementById('guest-name-0') && !document.body.dataset.editing`, 'the guest', 60);
+  await click('#tab-transcript');
+  await click('#transcriptMake');
+  await app.until(`!document.getElementById('transcriptSpeakers').hidden && document.getElementById('transcriptState').textContent === 'All of it is written out.'`, 'names', 60);
+  assert.match((await lines())[0], /^0:00 (Me|other): /);
+  const set = (id, value) => run(`(() => { const e = document.getElementById('${id}'); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await set('transcriptMe', 'Ann');
+  await app.until(`/Ann: /.test(document.getElementById('transcriptLines').textContent)`, 'the name given');
+  await click('#line-0');
+  await app.until(`document.getElementById('play').dataset.playing === 'true'`, 'playing');
+  await click('#play');
+  assert.deepStrictEqual(await run(`[...document.getElementById('transcriptWho').options].map((o) => o.textContent)`), ['Ann', 'other']);
+  await app.namesAll('the names');
+  if (process.env.RTAS_SHOTS) {
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 900, height: 900, deviceScaleFactor: 1, mobile: false });
+    await run(`document.getElementById('transcriptPanel').scrollIntoView(); true`);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const { data } = await app.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'transcript-names.png'), Buffer.from(data, 'base64'));
+    await app.send('Emulation.clearDeviceMetricsOverride');
+  }
+  const other = await run(`document.getElementById('transcriptWho').options[1].value`);
+  await set('transcriptWho', other);
+  await app.until(`/^0:00 other: /.test(document.getElementById('line-0').textContent)`, 'the other name on the line');
+  await set('transcriptFormat', 'txt');
+  await click('#transcriptSave');
+  await app.until(`/^Saved: .*txt/.test(document.getElementById('notice').textContent)`, 'the text file');
+  assert.match(fs.readFileSync(path.join(dialogs, 'export.txt'), 'utf8'), /^other: /);
+
   // Recording needs the computer: it stops a transcript being made.
   await click('#transcriptMake');
+  await click('#transcriptMake');      // again, past the warning about the name just changed
   await app.until(`!document.getElementById('transcriptStop').hidden`, 'writing again');
   await click('#tab-record');
   await app.listen();

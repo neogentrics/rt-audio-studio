@@ -115,6 +115,30 @@ test('where the model stops before the sound does, the rest is heard again from 
   assert.strictEqual(asked, 1);
 });
 
+test('each word goes to whoever is louder against their own talking level, and a line splits where that changes', async () => {
+  const rate = 1000;
+  // Each talks for two seconds out of four; the second is recorded 20 dB quieter, and leaks of each reach the other.
+  const track = (loud, leak, first) => {
+    const data = Float32Array.from({ length: 4 * rate }, (_, i) => (i % 2 ? -1 : 1) * ((i < 2 * rate) === first ? loud : leak));
+    return { channels: 1, frames: data.length, read: (start, count) => data.subarray(start, start + count) };
+  };
+  const speakers = require('../src/core/speakers');
+  const measured = await speakers.measure([{ id: 'me', at: 0, reader: track(0.5, 0.02, true) }, { id: 'them', at: 0, reader: track(0.05, 0.002, false) }], 4 * rate, rate);
+  assert.strictEqual(speakers.whoSaid(measured, 500, 900), 'me');
+  assert.strictEqual(speakers.whoSaid(measured, 2500, 2900), 'them');
+  const word = (a, b, t) => ['me', a, b, t];
+  const line = { pieces: [['me', 0, 4000]], text: 'How are you? Very well.', words: [word(0, 500, ' How'), word(600, 1100, ' are'), word(1200, 1900, ' you?'), word(2100, 2800, ' Very'), word(2900, 3600, ' well.')] };
+  const parts = speakers.split(line, new Map([['me', measured]]));
+  assert.deepStrictEqual(parts.map((p) => [p.who, p.text, p.words.length]), [['me', 'How are you?', 3], ['them', 'Very well.', 2]]);
+  assert.deepStrictEqual(speakers.split(line, new Map()), [line]);
+
+  const data = { lines: parts };
+  const shown = transcripts.view(data, [{ src: 'me', from: 0, to: 4000 }], rate).map((l) => ({ ...l, name: l.who === 'me' ? 'Ann' : 'Bo <b>' }));
+  assert.strictEqual(transcripts.FORMATS.txt(shown), 'Ann: How are you?\n\nBo <b>: Very well.\n');
+  assert.match(transcripts.FORMATS.srt(shown), /\nBo <b>: Very well\./);
+  assert.match(transcripts.FORMATS.vtt(shown), /\n<v Bo &lt;b&gt;>Very well\./);
+});
+
 test('a line can be put right: unchanged words keep their times, and changed ones take over theirs', () => {
   const word = (a, b, t) => ['one', a, b, t];
   const old = [word(0, 10, ' The'), word(10, 20, ' cat'), word(20, 30, ' sat'), word(30, 40, ' down.')];
