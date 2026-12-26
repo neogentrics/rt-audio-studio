@@ -87,6 +87,11 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   await app.until(`document.getElementById('play').dataset.playing === 'true'`, 'playing');
   assert.ok(await run(`Number(document.getElementById('wave').getAttribute('aria-valuenow'))`) >= 40);
   await click('#play');
+  // Pressing one word plays from that word: the last of the second line is 11 seconds in.
+  await click('#line-1 .line-words [data-at]:last-child');
+  await app.until(`document.getElementById('play').dataset.playing === 'true'`, 'playing from the word');
+  assert.ok(await run(`Number(document.getElementById('wave').getAttribute('aria-valuenow'))`) >= 11);
+  await click('#play');
 
   await run(`(() => { const e = document.getElementById('transcriptFormat'); e.value = 'srt'; return true; })()`);
   await click('#transcriptSave');

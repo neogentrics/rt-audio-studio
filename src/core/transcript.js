@@ -105,10 +105,13 @@ async function listen({ reader, segments, from = 0, lang = '', hear, onPart, sto
       const heard = await hear(samples, language);
       if (stopped()) return;
       language ||= heard.lang;
-      lines = heard.phrases.map((p) => ({
-        pieces: under(segments, place(at + p.from * RATE), Math.max(place(at + p.from * RATE) + 1, place(at + p.to * RATE))),
-        text: p.text,
-      })).filter((line) => line.pieces.length);
+      const kept = ({ from: a, to: b }) => under(segments, place(at + a * RATE), Math.max(place(at + a * RATE) + 1, place(at + b * RATE)));
+      lines = heard.phrases.map((p) => {
+        const line = { pieces: kept(p), text: p.text };
+        // Each word against the recording's own sound too, so cutting a word takes it out of the line.
+        if (p.words) line.words = p.words.flatMap((w) => kept(w).slice(0, 1).map(([src, a, b]) => [src, a, b, w.text]));
+        return line;
+      }).filter((line) => line.pieces.length);
       // The model sometimes stops before the sound does. What it left is heard again, from where it stopped, which is
       // always at least a second further on, so this ends.
       const end = Math.round((heard.phrases.at(-1)?.to ?? 0) * RATE);
@@ -156,12 +159,39 @@ function save(disk, projectDir, id, data) {
 
 const remove = (disk, projectDir, id) => disk.remove(fileFor(projectDir, id));
 
-/** The lines as the recording now stands, in the order they are heard. */
+/** The words of a line that are still in the recording, where they are now: { at, end, text } in frames. */
+function wordsNow(segments, words) {
+  return words.flatMap(([src, a, b, text]) => {
+    const middle = Math.floor((a + b) / 2);
+    const now = onTimeline(segments, [[src, middle, middle + 1]]);
+    if (!now) return [];
+    const whole = onTimeline(segments, [[src, a, b]]);
+    return [{ at: whole.from, end: whole.to, text }];
+  }).sort((x, y) => x.at - y.at);
+}
+
+/**
+ * The lines as the recording now stands, in the order they are heard. A line with word times holds the words that are
+ * left, each with its place; one made before there were any (1.11.1 and earlier) is as it was written.
+ */
 function view(data, segments, rate) {
   const lines = [];
   for (const line of data.lines) {
     const now = onTimeline(segments, line.pieces);
     if (!now) continue;
+    if (line.words?.length) {
+      const words = wordsNow(segments, line.words);
+      if (!words.length) continue;
+      lines.push({
+        at: words[0].at,
+        from: words[0].at / rate,
+        to: Math.max(...words.map((w) => w.end)) / rate,
+        text: words.map((w) => w.text).join('').trim(),
+        words: words.map((w) => ({ at: w.at, text: w.text })),
+        partly: words.length < line.words.length,
+      });
+      continue;
+    }
     const whole = line.pieces.reduce((n, [, a, b]) => n + b - a, 0);
     lines.push({ at: now.from, from: now.from / rate, to: now.to / rate, text: line.text, partly: now.kept < whole });
   }

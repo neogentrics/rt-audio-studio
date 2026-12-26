@@ -1702,7 +1702,7 @@
 
     // The lines are only made again when they differ, so the one the keyboard is on isn't lost while more are written.
     const list = $('transcriptLines');
-    const key = lines.map((l) => `${l.at} ${l.partly} ${l.text}`).join('\n') + document.documentElement.lang;
+    const key = lines.map((l) => `${l.at} ${l.partly} ${l.words ? l.words.map((w) => w.at).join(',') : ''} ${l.text}`).join('\n') + document.documentElement.lang;
     if (list.dataset.key !== key) {
       list.dataset.key = key;
       const had = list.contains(document.activeElement) ? document.activeElement.id : null;
@@ -1713,7 +1713,12 @@
         button.id = `line-${i}`;
         button.dataset.at = String(l.at);
         const time = Object.assign(document.createElement('span'), { className: 'line-time', textContent: clock(l.from) });
-        button.append(time, ' ', l.partly ? `${l.text} ${t('transcript.partly')}` : l.text);
+        // Each word that has its own time can be pressed by itself. With the keyboard, the line plays from its start.
+        const said = Object.assign(document.createElement('span'), { className: 'line-words' });
+        if (l.words) said.append(...l.words.map((w) => { const word = Object.assign(document.createElement('span'), { textContent: w.text }); word.dataset.at = String(w.at); return word; }));
+        else said.textContent = l.text;
+        if (l.partly) said.append(` ${t('transcript.partly')}`);
+        button.append(time, ' ', said);
         li.append(button);
         return li;
       }));
@@ -1731,9 +1736,9 @@
   }
 
   async function playLine(e) {
-    const button = e.target.closest('button[data-at]');
-    if (!button || !player) return;
-    await seek(Number(button.dataset.at));
+    const pressed = e.target.closest('[data-at]');
+    if (!pressed || !player) return;
+    await seek(Number(pressed.dataset.at));
     if (!player.playing) await togglePlay();
   }
 

@@ -11,7 +11,9 @@ Choose the **Language**, or leave the app to find it, and press **Write it out**
 It takes a while. A desktop computer may need a third of the recording's length, and a small or old laptop much longer.
 
 ## Read along
-Press a line to hear it from there. If you cut the recording afterwards, the lines move with it, and ones you cut entirely go. Sound added since, such as a retake, isn't written out until you choose **Write it out again**.
+Press a word to hear from that word, or a line to hear it from its start. With the keyboard, Enter on a line does the same. If you cut the recording afterwards, the words you cut leave their lines, and the rest move with the sound.
+
+A transcript written with version 1.11.1 or earlier has times for its lines only: choose **Write it out again** to get them for words. Sound added since, such as a retake, isn't written out until you choose **Write it out again**.
 
 ## Save it
 Choose **Save as** and then **Save as a file**:

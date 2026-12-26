@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.2] - 2026-12-26
+
+### In short
+
+- **Press a word in a transcript** to hear the recording from that word.
+- **Cut words leave their lines,** so the text stays with what is left of the sound.
+
+### Added
+
+- A time for every word in a transcript. Press a word to hear from it. Transcripts written before this have times for their lines only: choose **Write it out again**.
+
+### Changed
+
+- Cutting part of a line now takes the cut words out of its text, and out of the files you save.
+- A line’s time begins with its first word and ends with its last, which makes subtitles fit the speech more closely.
+- Empty boxes show their hint in the theme’s colour (shared theme 0.14.1).
+
 ## [1.11.1] - 2026-12-26
 
 ### In short
