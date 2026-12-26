@@ -146,6 +146,14 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   await click('#play');
   assert.deepStrictEqual(await run(`[...document.getElementById('transcriptWho').options].map((o) => o.textContent)`), ['Ann', 'other']);
   await app.namesAll('the names');
+  if (process.env.RTAS_SHOTS) {
+    await app.send('Emulation.setDeviceMetricsOverride', { width: 900, height: 900, deviceScaleFactor: 1, mobile: false });
+    await run(`document.getElementById('transcriptPanel').scrollIntoView(); true`);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const { data } = await app.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(process.env.RTAS_SHOTS, 'transcript-names.png'), Buffer.from(data, 'base64'));
+    await app.send('Emulation.clearDeviceMetricsOverride');
+  }
   const other = await run(`document.getElementById('transcriptWho').options[1].value`);
   await set('transcriptWho', other);
   await app.until(`/^0:00 other: /.test(document.getElementById('line-0').textContent)`, 'the other name on the line');
