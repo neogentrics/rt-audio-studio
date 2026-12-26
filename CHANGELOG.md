@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### In short
 
 - **Correct a transcript:** press a word, type what was really said, press Enter.
+- **Your corrections are in the files you save,** and the word times stay.
 
 ### Added
 

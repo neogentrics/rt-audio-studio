@@ -162,8 +162,8 @@ test('lines follow a cut: moved up, marked when part of them went, and gone when
   const data = { lines: [{ pieces: [['one', 0, 100]], text: 'a' }, { pieces: [['one', 200, 300]], text: 'b' }, { pieces: [['one', 400, 500]], text: 'c' }] };
   const segments = [{ src: 'one', from: 0, to: 50 }, { src: 'one', from: 300, to: 600 }];
   assert.deepStrictEqual(transcripts.view(data, segments, 100), [
-    { at: 0, from: 0, to: 0.5, text: 'a', partly: true },
-    { at: 150, from: 1.5, to: 2.5, text: 'c', partly: false },
+    { line: 0, at: 0, from: 0, to: 0.5, text: 'a', partly: true },
+    { line: 2, at: 150, from: 1.5, to: 2.5, text: 'c', partly: false },
   ]);
   // Room tone is nobody's words.
   assert.deepStrictEqual(transcripts.under([{ src: 'room', from: 0, to: 50 }, { src: 'one', from: 0, to: 50 }], 0, 100), [['one', 0, 50]]);

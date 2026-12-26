@@ -229,8 +229,11 @@ function retimed(words, text) {
   return out;
 }
 
-/** What a line says now: the words still in the recording, or the line as written where its words have no times. */
-const saysNow = (segments, line) => (line.words?.length ? line.words.filter((w) => stillThere(segments, w)).map((w) => w[3]).join('').trim() : line.text);
+/** A line's words that are still in the recording, in the order they are now heard. */
+const heard = (segments, words) => words.filter((w) => stillThere(segments, w)).map((w) => ({ w, at: onTimeline(segments, [[w[0], w[1], w[2]]]).from })).sort((x, y) => x.at - y.at).map((x) => x.w);
+
+/** What a line says now, as view() shows it. */
+const saysNow = (segments, line) => (line.words?.length ? heard(segments, line.words).map((w) => w[3]).join('').trim() : line.text);
 
 /**
  * Put right what line `index` says. `was` is what it said on screen, so a line that has changed since isn't written
@@ -246,11 +249,10 @@ function correct(data, segments, index, was, text) {
     else data.lines.splice(index, 1);
     return;
   }
-  const shown = line.words.filter((w) => stillThere(segments, w));
-  const first = line.words.indexOf(shown[0]);
+  const shown = heard(segments, line.words);
   const hidden = line.words.filter((w) => !stillThere(segments, w));
-  hidden.splice(first, 0, ...(clean ? retimed(shown, clean) : []));
-  line.words = hidden;
+  // Kept in the order of the recording's own sound, so a cut taken back puts its words where they were said.
+  line.words = [...hidden, ...(clean ? retimed(shown, clean) : [])].sort((x, y) => (x[0] === y[0] ? x[1] - y[1] : 0));
   line.text = line.words.map((w) => w[3]).join('').trim();
   if (!line.words.length) data.lines.splice(index, 1);
 }
