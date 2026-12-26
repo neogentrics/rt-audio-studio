@@ -69,6 +69,16 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   const starts = await run(`[...document.querySelectorAll('#transcriptLines .line-time')].map((e) => e.textContent)`);
   assert.deepStrictEqual(starts, [...starts].sort(), 'in the order heard');
   await app.namesAll('the transcript');
+  if (process.env.RTAS_SHOTS) {
+    for (const [width, height] of [[480, 700], [900, 700], [1920, 1080]]) {
+      await app.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await run(`document.getElementById('transcriptPanel').scrollIntoView(); true`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const { data } = await app.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(process.env.RTAS_SHOTS, `transcript-${width}.png`), Buffer.from(data, 'base64'));
+    }
+    await app.send('Emulation.clearDeviceMetricsOverride');
+  }
 
   // Pressing a line plays from it.
   await click('#line-4');
