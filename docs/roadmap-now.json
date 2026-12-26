@@ -1,6 +1,6 @@
 {
   "now": {
-    "title": "1.11.2 is out (26 December): a recording’s words written out on your own computer, with times, saved as text or subtitles. Times on single words and correcting them come next.",
+    "title": "1.11.2 is out (26 December): a recording’s words written out on your own computer, with a time on every word, saved as text or subtitles. Correcting the text comes next.",
     "note": "1.11.2 is released for Windows, Mac and Linux (26 December 2026). Transcripts now have a time on every word. Transcripts were tried on read English (LibriSpeech), not yet on your own recordings, and nothing by hand on a real Windows or Mac screen. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {
