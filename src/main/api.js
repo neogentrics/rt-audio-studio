@@ -60,7 +60,7 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {}, remove() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform, soundsDir = null, speech = null }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {}, remove() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform, soundsDir = null, speech = null, speechChoice = { get: () => '', set() {} } }) {
   Project.scratchRoot = scratchDir;
   const drafts = draftsDir ? createDrafts({ disk, folder: draftsDir }) : null;
   const library = sounds.library(disk, soundsDir, AUDIO);
@@ -348,6 +348,12 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
 
   const needSpeech = () => { if (!speech) throw new Error('Transcripts aren’t available here'); return speech; };
 
+  /** The models there are, and the one chosen: the first is used when the choice isn't among them. */
+  function speechState() {
+    const models = needSpeech().model.status();
+    return { models, chosen: (models.find((m) => m.id === speechChoice.get()) ?? models[0]).id };
+  }
+
   /** Stop the transcript being made. What has been written so far stays. */
   function stopListening() {
     if (!listening) return;
@@ -403,7 +409,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
         lines,
         speakers: [...named].map((who) => ({ id: who, name: speakerName(project, who) })),
         myName: project.data.speaker ?? '',
-        done: data.done, upTo: data.upTo / rate, lang: data.lang, fixed: !!data.fixed,
+        done: data.done, upTo: data.upTo / rate, lang: data.lang, model: data.model, fixed: !!data.fixed,
         changed: data.sig !== transcripts.signature(p.reader.state.segments) || (data.guests !== undefined && data.guests !== onThem(project, p.reader.state.segments)),
       },
     };
@@ -420,7 +426,8 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     const { model, hear } = needSpeech();
     if (listening) throw new Error('A transcript is already being made');
     if (!/^[a-z]{0,3}$/.test(lang)) throw new Error('Not a language');
-    const folder = model.ready();
+    const chosen = speechState().chosen;
+    const folder = model.ready(chosen);
     const opened = editedFor(id);
     let data;
     let replacing;
@@ -428,14 +435,14 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const old = transcripts.load(disk, p.dir, id);
       const sig = transcripts.signature(opened.reader.state.segments);
       const on = onThem(p, opened.reader.state.segments);
-      const carryOn = !again && old && !old.done && old.sig === sig && (old.guests ?? on) === on && (!lang || lang === old.lang);
-      data = carryOn ? old : { model: 'whisper-base', sig, guests: on, lang, upTo: 0, done: false, lines: [] };
+      const carryOn = !again && old && !old.done && old.sig === sig && (old.guests ?? on) === on && (!lang || lang === old.lang) && old.model === chosen;
+      data = carryOn ? old : { model: chosen, sig, guests: on, lang, upTo: 0, done: false, lines: [] };
       replacing = !carryOn && !!old?.done;
     } catch (err) {
       opened.reader.close();
       throw err;
     }
-    const job = { id, stopped: false, reached: data.upTo, frames: opened.reader.frames };
+    const job = { id, model: chosen, stopped: false, reached: data.upTo, frames: opened.reader.frames };
     listening = job;
     const release = keepAwake();
     let measured = new Map();
@@ -759,14 +766,22 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
 
   const calls = {
     state,
-    transcriptStatus: () => ({ model: needSpeech().model.status(), job: listeningNow() }),
+    transcriptStatus: () => ({ ...speechState(), job: listeningNow() }),
+    /** Use this model from now on. Nothing is downloaded by choosing it. */
+    transcriptModelChoose(id) {
+      if (speechState().models.some((m) => m.id === id)) speechChoice.set(id);
+      return speechState();
+    },
     async transcriptModelGet() {
-      await needSpeech().model.install(fetchFile, (done, total) => sayListening({ download: done, total }));
-      return speech.model.status();
+      const { chosen } = speechState();
+      await speech.model.install(chosen, fetchFile, (done, total) => sayListening({ download: done, total }));
+      return speechState();
     },
     transcriptModelRemove() {
-      stopListening();
-      return needSpeech().model.uninstall();
+      const { chosen } = speechState();
+      if (listening?.model === chosen) stopListening();
+      speech.model.uninstall(chosen);
+      return speechState();
     },
     transcriptGet: (id) => transcriptInfo(id),
     transcriptStart: (id, options) => startListening(id, options),

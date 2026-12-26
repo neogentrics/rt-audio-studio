@@ -10,7 +10,8 @@ const path = require('node:path');
 const { Disk } = require('../src/core/disk');
 const transcripts = require('../src/core/transcript');
 const { choose, phrases, looping } = require('../src/core/whisper');
-const { speechModel, MODEL } = require('../src/core/speech-model');
+const { speechModel, speechModels, MODEL, MODELS } = require('../src/core/speech-model');
+const { clean } = require('../src/core/settings');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-'));
 
@@ -228,8 +229,28 @@ test('the speech model is only kept when each file is the right one', async () =
   assert.strictEqual(store.status().installed, false);
 });
 
-test('the model asked for is a pinned copy whose licence is stated', () => {
-  assert.strictEqual(MODEL.licence, 'Apache-2.0');
-  assert.match(MODEL.base, /\/resolve\/[0-9a-f]{40}$/);
-  for (const file of MODEL.files) assert.match(file.sha256, /^[0-9a-f]{64}$/);
+test('each model offered is a pinned copy whose licence is stated, and the first is the default', () => {
+  assert.strictEqual(MODELS[0], MODEL);
+  assert.strictEqual(clean({}).speechModel, MODEL.id);
+  for (const model of MODELS) {
+    assert.strictEqual(model.licence, 'Apache-2.0');
+    assert.match(model.base, /\/resolve\/[0-9a-f]{40}$/);
+    for (const file of model.files) assert.match(file.sha256, /^[0-9a-f]{64}$/);
+  }
+});
+
+test('each model is downloaded, kept and removed on its own', async () => {
+  const bytes = Buffer.from('a model');
+  const file = (more) => ({ path: 'a.bin', size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), ...more });
+  const one = (id, more) => ({ id, name: id, licence: 'MIT', host: 'h', base: `https://h/${id}`, files: [file(more)] });
+  const set = speechModels(tmp(), [one('whisper-one'), one('whisper-two', { from: 'other.bin' })]);
+  const asked = [];
+  await set.install('whisper-two', async (url) => { asked.push(url); return bytes; });
+  assert.deepStrictEqual(asked, ['https://h/whisper-two/other.bin']);        // its name there; kept here as a.bin
+  assert.deepStrictEqual(set.status().map((m) => m.installed), [false, true]);
+  assert.ok(fs.existsSync(path.join(set.ready('whisper-two'), 'a.bin')));
+  assert.throws(() => set.ready('whisper-one'), /needs its download/);
+  assert.throws(() => set.ready('never-heard-of'), /needs its download/);   // the default
+  set.uninstall('whisper-two');
+  assert.deepStrictEqual(set.status().map((m) => m.installed), [false, false]);
 });

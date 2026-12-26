@@ -26,7 +26,7 @@ const { list: fontList } = require('../core/fonts');
 const effects = require('../core/effects');
 const { ACX } = require('../core/store-check');
 const smartEngine = require('../core/denoise');
-const { speechModel } = require('../core/speech-model');
+const { speechModels } = require('../core/speech-model');
 const { listener } = require('./listener');
 const { checkSystem, refusePortable } = require('./core/system-check/system-check');
 
@@ -210,7 +210,7 @@ function open() {
   // Under test, and never in a built app, RTAS_SPEECH=fake stands in for the model and the listening.
   const speech = !app.isPackaged && process.env.RTAS_SPEECH === 'fake'
     ? require('../../test/fake-speech.cjs')()
-    : { model: speechModel(path.join(app.getPath('userData'), 'engines')), hear: ears.hear, stop: ears.stop, check: ears.check };
+    : { model: speechModels(path.join(app.getPath('userData'), 'engines')), hear: ears.hear, stop: ears.stop, check: ears.check };
   const service = api.create({
     choose: chooser(),
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
@@ -238,6 +238,7 @@ function open() {
       return Buffer.concat(parts);
     },
     speech,
+    speechChoice: { get: () => settings.value.speechModel, set: (id) => settings.set({ speechModel: id }) },
     // The projects opened last, kept in the settings file by the app only (the window can't set them).
     recent: { list: () => settings.value.recent, add: (entry) => settings.set({ recent: remembered(settings.value.recent, entry) }), remove: (dir) => settings.set({ recent: settings.value.recent.filter((r) => r.dir !== dir) }) },
     keepAwake: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); },
@@ -366,7 +367,7 @@ function open() {
   ipcMain.handle('rt:updateStatus', trusted(() => fakeUpdate ?? updater.status()));
   // The new version starts while this one is still closing, so this one stops claiming to be the only one running.
   ipcMain.handle('rt:installUpdate', trusted(() => updater.install({ before: () => app.releaseSingleInstanceLock(), failed: () => app.requestSingleInstanceLock() })));
-  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, recent: _recent, ...changes }) => {
+  ipcMain.handle('rt:setSettings', trusted(({ appLink: _never, seenVersion: _kept, recent: _recent, speechModel: _model, ...changes }) => {
     settings.set(changes);
     if (settings.value.followThemes && ['theme', 'mode', 'surface', 'crystal', 'colorSafe'].some((key) => key in changes)) {
       const { theme, mode, surface, crystal, colorSafe } = settings.value;
