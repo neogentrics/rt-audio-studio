@@ -60,7 +60,7 @@ test('words are kept against the recording’s own sound, so cutting one takes i
   });
   assert.deepStrictEqual(lines[0].words.map((w) => w[3]), [' take', ' this', ' out']);
   const data = { lines };
-  assert.deepStrictEqual(transcripts.view(data, whole, rate), [{ at: 8000, from: 0.5, to: 3.5, text: 'take this out', words: [{ at: 8000, text: ' take' }, { at: 24000, text: ' this' }, { at: 48000, text: ' out' }], partly: false }]);
+  assert.deepStrictEqual(transcripts.view(data, whole, rate), [{ line: 0, at: 8000, from: 0.5, to: 3.5, text: 'take this out', words: [{ at: 8000, text: ' take' }, { at: 24000, text: ' this' }, { at: 48000, text: ' out' }], partly: false }]);
   // " this" is cut out, with the sound around it.
   const cut = [{ src: 'one', from: 0, to: 1.2 * rate }, { src: 'one', from: 2.5 * rate, to: sound.length }];
   const [line] = transcripts.view(data, cut, rate);

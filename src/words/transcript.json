@@ -31,5 +31,10 @@
  "srt": ["Subtitles (.srt)","Subtítulos (.srt)","Sous-titres (.srt)","Untertitel (.srt)"],
  "vtt": ["Web subtitles (.vtt)","Subtítulos web (.vtt)","Sous-titres web (.vtt)","Web-Untertitel (.vtt)"],
  "save": ["Save as a file…","Guardar como archivo…","Enregistrer dans un fichier…","Als Datei speichern…"],
- "saved": ["Saved: {file}","Guardado: {file}","Enregistré : {file}","Gespeichert: {file}"]
+ "saved": ["Saved: {file}","Guardado: {file}","Enregistré : {file}","Gespeichert: {file}"],
+ "fixWord": ["Correct this word","Corregir esta palabra","Corriger ce mot","Dieses Wort berichtigen"],
+ "fixLine": ["Correct this line","Corregir esta línea","Corriger cette ligne","Diese Zeile berichtigen"],
+ "fixSave": ["Save the correction","Guardar la corrección","Enregistrer la correction","Berichtigung speichern"],
+ "fixed": ["Corrected.","Corregido.","Corrigé.","Berichtigt."],
+ "replaceFixed": ["Writing it out again replaces your corrections. Press once more to go on.","Volver a transcribir sustituye tus correcciones. Pulsa otra vez para seguir.","Une nouvelle transcription remplace vos corrections. Appuyez encore une fois pour continuer.","Neu aufschreiben ersetzt deine Berichtigungen. Zum Fortfahren noch einmal drücken."]
 }

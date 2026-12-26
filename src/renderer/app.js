@@ -37,6 +37,8 @@
   let speech = null;          // the speech model, and whether it's here
   let written = null;         // the open recording's transcript and what is being listened to
   let writtenRun = 0;
+  let fixing = null;          // the line of the transcript being put right
+  let replacing = null;       // the take whose corrections a second press replaces
   let chapterId = null;          // the selected chapter: new recordings go into it
 
   const say = (text) => { $('notice').textContent = text; };
@@ -1712,10 +1714,11 @@
         button.type = 'button';
         button.id = `line-${i}`;
         button.dataset.at = String(l.at);
+        button.dataset.line = String(l.line);
         const time = Object.assign(document.createElement('span'), { className: 'line-time', textContent: clock(l.from) });
         // Each word that has its own time can be pressed by itself. With the keyboard, the line plays from its start.
         const said = Object.assign(document.createElement('span'), { className: 'line-words' });
-        if (l.words) said.append(...l.words.map((w) => { const word = Object.assign(document.createElement('span'), { textContent: w.text }); word.dataset.at = String(w.at); return word; }));
+        if (l.words) said.append(...l.words.map((w, k) => { const word = Object.assign(document.createElement('span'), { textContent: w.text }); word.dataset.at = String(w.at); word.dataset.word = String(k); return word; }));
         else said.textContent = l.text;
         if (l.partly) said.append(` ${t('transcript.partly')}`);
         button.append(time, ' ', said);
@@ -1724,13 +1727,56 @@
       }));
       if (had) $(had)?.focus();
     }
+    drawFix();
     $('transcriptNote').hidden = !lines.length;
     $('transcriptFiles').hidden = !lines.length;
     window.explain?.refresh();
   }
 
+  // ---- Correcting a line ----
+
+  /** The line, or the one word of it, that was last pressed, shown ready to be put right. */
+  function drawFix() {
+    const l = written?.transcript?.lines.find((x) => x.line === fixing?.line);
+    const word = fixing && l?.words?.[fixing.word];
+    const busy = written?.job && written.job.id === take?.id;
+    if (!fixing || fixing.take !== take?.id || !l || busy || (fixing.word !== null && !word)) {
+      fixing = null;
+      $('transcriptFix').hidden = true;
+      return;
+    }
+    $('transcriptFix').hidden = false;
+    $('transcriptFixLabel').textContent = t(word ? 'transcript.fixWord' : 'transcript.fixLine');
+    // Filled once for each choice, so what is being typed isn't written over.
+    if (fixing.was === null) {
+      fixing.was = l.text;
+      $('transcriptText').value = word ? word.text.trim() : l.text;
+    }
+    for (const e of $('transcriptLines').querySelectorAll('.fixing')) e.classList.remove('fixing');
+    if (word) $('transcriptLines').querySelector(`[data-line="${fixing.line}"] [data-word="${fixing.word}"]`)?.classList.add('fixing');
+  }
+
+  async function saveFix() {
+    if (!fixing) return;
+    const l = written.transcript.lines.find((x) => x.line === fixing.line);
+    const typed = $('transcriptText').value.trim();
+    // One word: the rest of the line is as it was, and the word keeps the space that was before it.
+    const text = fixing.word === null ? typed : l.words.map((w, i) => (i !== fixing.word ? w.text : typed && `${/^\s*/.exec(w.text)[0]}${typed}`)).join('').trim();
+    written = await rt.transcriptFix(take.id, fixing.line, fixing.was, text);
+    fixing = null;
+    drawTranscript();
+    say(t('transcript.fixed'));
+  }
+
   async function makeTranscript() {
     const found = written?.transcript;
+    // Writing it out afresh loses what was put right by hand, so it takes a second press.
+    if (found?.fixed && (found.done || found.changed) && replacing !== take.id) {
+      replacing = take.id;
+      $('transcriptState').textContent = t('transcript.replaceFixed');
+      return;
+    }
+    replacing = null;
     written = await rt.transcriptStart(take.id, { lang: $('transcriptLang').value, again: !!found && (found.done || found.changed) });
     drawTranscript();
   }
@@ -1738,6 +1784,9 @@
   async function playLine(e) {
     const pressed = e.target.closest('[data-at]');
     if (!pressed || !player) return;
+    const word = pressed.dataset.word;
+    fixing = { take: take.id, line: Number(pressed.closest('[data-line]').dataset.line), word: word === undefined ? null : Number(word), was: null };
+    drawFix();
     await seek(Number(pressed.dataset.at));
     if (!player.playing) await togglePlay();
   }
@@ -3074,6 +3123,11 @@
   $('transcriptMake').addEventListener('click', () => makeTranscript().catch(fail));
   $('transcriptStop').addEventListener('click', () => rt.transcriptStop().catch(fail));
   $('transcriptLines').addEventListener('click', (e) => playLine(e).catch(fail));
+  $('transcriptFixSave').addEventListener('click', () => saveFix().catch(fail));
+  $('transcriptText').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveFix().catch(fail); }
+    else if (e.key === 'Escape') { fixing = null; drawFix(); }
+  });
   $('transcriptSave').addEventListener('click', () => saveTranscript().catch(fail));
   rt.onTranscript(heardTranscript);
 

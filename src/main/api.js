@@ -366,7 +366,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       job: listeningNow(),
       transcript: data && {
         lines: transcripts.view(data, p.reader.state.segments, rate),
-        done: data.done, upTo: data.upTo / rate, lang: data.lang,
+        done: data.done, upTo: data.upTo / rate, lang: data.lang, fixed: !!data.fixed,
         changed: data.sig !== transcripts.signature(p.reader.state.segments),
       },
     };
@@ -732,6 +732,19 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     transcriptGet: (id) => transcriptInfo(id),
     transcriptStart: (id, options) => startListening(id, options),
     transcriptStop: () => stopListening(),
+    /** Put right one line of a transcript. */
+    transcriptFix(id, line, was, text) {
+      idle();
+      // What is being written out is saved over the file part by part.
+      if (listening?.id === id) throw new Error('Stop the transcript, or let it finish, before correcting it');
+      const p = current(id);
+      const dir = needProject().dir;
+      const data = transcripts.load(disk, dir, id);
+      if (!data || !Number.isInteger(line)) throw new Error('That line has changed. Press it again.');
+      transcripts.correct(data, p.reader.state.segments, line, was, text);
+      transcripts.save(disk, dir, id, data);
+      return transcriptInfo(id);
+    },
     /** Whether the engine that runs the model starts on this computer. It needs no model. */
     transcriptEngine: () => needSpeech().check(),
     /** The transcript as a file another program can read: plain text, SRT or WebVTT. */

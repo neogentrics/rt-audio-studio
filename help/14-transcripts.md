@@ -15,6 +15,11 @@ Press a word to hear from that word, or a line to hear it from its start. With t
 
 A transcript written with version 1.11.1 or earlier has times for its lines only: choose **Write it out again** to get them for words. Sound added since, such as a retake, isn't written out until you choose **Write it out again**.
 
+## Correct it
+Press a word, type what was really said under the list, and press Enter or **Save the correction**. Press a line’s time to correct the whole line at once. Leave the box empty to take the word or line out. The recording isn’t changed.
+
+**Write it out again** replaces your corrections, so it asks you to press twice.
+
 ## Save it
 Choose **Save as** and then **Save as a file**:
 
@@ -24,4 +29,4 @@ Choose **Save as** and then **Save as a file**:
 The times are those of the recording itself. An exported episode with intro music in front starts its words later than that.
 
 ## Check it
-A computer wrote it, and it makes mistakes, with names and unusual words most of all. Clean speech near the microphone does best. You can't correct the lines in the app yet: correct the saved file.
+A computer wrote it, and it makes mistakes, with names and unusual words most of all. Clean speech near the microphone does best. 
