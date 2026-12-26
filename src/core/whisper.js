@@ -139,7 +139,7 @@ function choose(scores, written, { first, end, suppress, beginSuppress }) {
   }
   let word = -1;
   let wordScore = -Infinity;
-  if (words || (!marks && written.length)) {
+  if (words) {
     for (let id = 0; id < end; id++) {
       if (scores[id] <= wordScore || suppress.has(id)) continue;
       if (written.length <= 1 && beginSuppress.has(id)) continue;
@@ -162,7 +162,7 @@ function choose(scores, written, { first, end, suppress, beginSuppress }) {
       for (let id = from; id < to; id++) markSum += Math.exp(scores[id] - top);
     }
   }
-  if (mark >= 0 && (!words || top + Math.log(markSum) > Math.max(wordScore, endScore))) return mark;
+  if (mark >= 0 && top + Math.log(markSum) > Math.max(wordScore, endScore)) return mark;
   if (endScore >= wordScore && endScore > -Infinity) return end;
   return word >= 0 ? word : end;
 }

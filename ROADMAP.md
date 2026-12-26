@@ -47,7 +47,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.8](#v18--the-page) | The page | Released, 1.8.0 |
 | [v1.9](#v19--more-on-the-page) | More on the page | Released |
 | [v1.10](#v110--more-than-one-voice) | More than one voice | 🚧 Under way: 1.10.3 (cast list) released |
-| [v1.11](#v111--local-transcripts) | Local transcripts | Planned |
+| [v1.11](#v111--local-transcripts) | Local transcripts | 🚧 Under way: 1.11.0 released |
 | [v1.12](#v112--check-it-against-the-book) | Check it against the book | Planned |
 | [v1.13](#v113--edit-by-the-words) | Edit by the words | Planned |
 | [v1.14](#v114--names-said-right) | Names said right | Planned |
@@ -254,11 +254,11 @@ Only sounds we have the right to share go in the library: our own, or CC0, or CC
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🛡️ 🙋 Hours of speech | L | Builds on Reader's Whisper work, which stops at 30 seconds and gives no times. This handles whole chapters and episodes, in the background, with a time on every word. Nothing is sent anywhere. **Plan:** the word times are written here, clean-room from the published method, because the usual tool for them is AGPL (decision 6 stands). |
+| 🛡️ 🙋 Hours of speech | L | **Started, in 1.11.0:** whole recordings, in the background, with a time on each line; times on single words come next. Builds on Reader's Whisper work, which stops at 30 seconds and gives no times. This handles whole chapters and episodes, in the background, with a time on every word. Nothing is sent anywhere. **Plan:** the word times are written here, clean-room from the published method, because the usual tool for them is AGPL (decision 6 stands). |
 | Choose the model | S | Small and quick, or larger and more accurate. The app shows each size first. |
 | Who said what | M | With separate tracks, each speaker is named from their track. |
 | Correct the transcript | M | Click a word to hear it, and fix it. |
-| 🙋 Transcript files | S | Plain text, WebVTT and SRT, plus the JSON chapters file podcast apps read. |
+| 🙋 Transcript files | S | Plain text, WebVTT and SRT, plus the JSON chapters file podcast apps read. **Built, in 1.11.0:** all but the chapters file. |
 
 **Test:** the transcript of a one-hour test recording matches a checked copy to a set accuracy, and every word's time is within a quarter of a second.
 
