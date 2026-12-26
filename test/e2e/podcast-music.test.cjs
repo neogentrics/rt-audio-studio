@@ -190,6 +190,9 @@ test('a podcast has its intro, outro and break sounds on the Edit tab', { timeou
   const now = JSON.parse(fs.readFileSync(path.join(episodeDir, 'project.json'), 'utf8')).takes;
   const spoken = JSON.parse(fs.readFileSync(path.join(episodeDir, 'chapters.json'), 'utf8')).chapters.flatMap((c) => c.clips)
     .reduce((n, k) => { const x = now.find((y) => y.id === k.take); return n + x.frames / x.sampleRate; }, 0);
+  const listed = JSON.parse(fs.readFileSync(path.join(dialogs, 'export.chapters.json'), 'utf8'));
+  assert.strictEqual(listed.version, '1.2.0');
+  assert.ok(listed.chapters.length >= 2 && listed.chapters[0].startTime === 0 && listed.chapters.every((c, i) => c.title && (!i || c.startTime > listed.chapters[i - 1].startTime)), JSON.stringify(listed));
   const behind = fs.readFileSync(path.join(dialogs, 'export.wav'));
   const whole = behind.readUInt32LE(40) / behind.readUInt32LE(28);
   t.diagnostic(`with music behind: ${whole.toFixed(2)} s from ${spoken.toFixed(2)} s of talking`);

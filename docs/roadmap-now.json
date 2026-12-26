@@ -1,7 +1,7 @@
 {
   "now": {
-    "title": "1.11.4 is out (26 December): a recording’s words written out on your own computer, with a time on every word, saved as text or subtitles. Corrections can be typed in. With a guest’s own track, lines carry names. A chapters file comes next.",
-    "note": "1.11.4 is released for Windows, Mac and Linux (26 December 2026). Transcripts now say who spoke, from separate tracks. Transcripts were tried on read English (LibriSpeech), not yet on your own recordings, and nothing by hand on a real Windows or Mac screen. The builds are unsigned, so your computer warns you the first time.",
+    "title": "1.11.5 is out (26 December): a recording’s words written out on your own computer, with a time on every word, saved as text or subtitles. Corrections can be typed in. With a guest’s own track, lines carry names. Episodes get a chapters file for podcast apps.",
+    "note": "1.11.5 is released for Windows, Mac and Linux (26 December 2026). Exporting an episode writes a chapters file. Transcripts were tried on read English (LibriSpeech), not yet on your own recordings, and nothing by hand on a real Windows or Mac screen. The builds are unsigned, so your computer warns you the first time.",
     "items": [
       {
         "title": "Waiting for you: editing like Audacity",

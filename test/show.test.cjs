@@ -167,6 +167,8 @@ test('the chapter times are where the chapters are in the finished file, and the
   assert.strictEqual(episode.showNotes({ title: 'Episode 9', show: 'Our Show', notes: ' Hello.\n', times, total: 12, heading: 'Chapters' }),
     'Episode 9\nOur Show\n\nHello.\n\nChapters\n00:00 Intro\n00:02 Why we started\n00:07 The numbers\n00:11 Outro\n');
   assert.strictEqual(episode.showNotes({ title: 'T', show: 'T', notes: '', times: [times[0]], total: 12, heading: 'Chapters' }), 'T\n\nChapters\n00:00 Intro\n');
+  assert.deepStrictEqual(JSON.parse(episode.chaptersJson({ title: 'Episode 9', show: 'Our Show', author: '', times: [{ name: 'Intro', start: 0 }, { name: 'Say "hello"', start: 2.00004 }] })),
+    { version: '1.2.0', title: 'Episode 9', podcastName: 'Our Show', chapters: [{ startTime: 0, title: 'Intro' }, { startTime: 2, title: 'Say "hello"' }] });
 });
 
 for (const [level, channels, target] of [['apple', 2, -16], ['mono', 1, -19]]) {

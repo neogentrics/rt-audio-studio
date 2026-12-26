@@ -1395,8 +1395,10 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       const after = () => {
         shows.setExported(disk, p, mark);
         const notes = notesFor(words, heard);
-        const stem = path.join(path.dirname(file), `${path.basename(file, path.extname(file))} - ${safeName(String(words.notesFile))}.txt`);
-        disk.writeFileAtomic(stem, notes.text);
+        const stem = path.join(path.dirname(file), path.basename(file, path.extname(file)));
+        disk.writeFileAtomic(`${stem} - ${safeName(String(words.notesFile))}.txt`, notes.text);
+        const { times } = episodes.timeline(heard, { opening: String(words.intro), closing: String(words.outro) }, show.music, show.lengths, show.bed);
+        disk.writeFileAtomic(`${stem}.chapters.json`, episodes.chaptersJson({ title: details.title, show: show.show, author: details.author, times }));
       };
       // MP3 carries the chapters, the cover and the notes inside it. A chapter ends where the next one starts, and the last at the end.
       const { times, total } = episodes.timeline(heard, { opening: String(words.intro), closing: String(words.outro) }, show.music, show.lengths, show.bed);
