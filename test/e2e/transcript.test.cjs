@@ -141,7 +141,8 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   const set = (id, value) => run(`(() => { const e = document.getElementById('${id}'); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await set('transcriptMe', 'Ann');
   await app.until(`/Ann: /.test(document.getElementById('transcriptLines').textContent)`, 'the name given');
-  await click('#line-0 .line-words [data-word="0"]');
+  await click('#line-0');
+  await app.until(`document.getElementById('play').dataset.playing === 'true'`, 'playing');
   await click('#play');
   assert.deepStrictEqual(await run(`[...document.getElementById('transcriptWho').options].map((o) => o.textContent)`), ['Ann', 'other']);
   await app.namesAll('the names');
