@@ -307,6 +307,6 @@ main[data-tab-now] .panels > section p { max-width: 90ch; }
 #levelFigures[aria-pressed="true"] { border: 2px solid var(--accent); }
 /* The transcript: a line to a button, the time beside its words. */
 #transcriptLines { list-style: none; padding: 0; margin: 0; }
-#transcriptLines button { display: flex; gap: 10px; width: 100%; text-align: start; border-color: transparent; background: none; }
-#transcriptLines button:hover, #transcriptLines button:focus-visible { border-color: var(--rule-strong); }
+#transcriptLines button { display: flex; gap: 10px; width: 100%; text-align: start; border-color: transparent; background: none; box-shadow: none; color: var(--text); font-weight: 400; }
+#transcriptLines button:hover, #transcriptLines button:focus-visible { border-color: var(--rule-strong); color: var(--text); }
 .line-time { flex: 0 0 auto; min-width: 4.5em; font-variant-numeric: tabular-nums; color: var(--text-soft); }

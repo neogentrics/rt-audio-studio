@@ -1620,6 +1620,8 @@
     $('speechYes').hidden = !speech.asking || speech.busy;
     $('speechNo').hidden = !speech.asking || speech.busy;
     $('speechRemove').hidden = !speech.installed;
+    // Once it is here, what it is and where it came from have been said.
+    $('speechAbout').hidden = $('speechState').hidden = speech.installed;
     drawTranscript();
   }
 

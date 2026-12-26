@@ -66,6 +66,8 @@ test('a recording is written out, read along and saved', { timeout: 240000 }, as
   assert.strictEqual(all.length, 6, all.join(' | '));
   assert.match(all[0], /^0:00 Part 1 begins\./);
   assert.match(all[1], /It goes on <here> & ends\./);
+  // The words are in the colour of the window's text: a button's own colour would leave them unseen.
+  assert.strictEqual(await run(`getComputedStyle(document.querySelector('#line-0')).color`), await run(`getComputedStyle(document.body).color`));
   const starts = await run(`[...document.querySelectorAll('#transcriptLines .line-time')].map((e) => e.textContent)`);
   assert.deepStrictEqual(starts, [...starts].sort(), 'in the order heard');
   await app.namesAll('the transcript');
