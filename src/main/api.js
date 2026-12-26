@@ -787,6 +787,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     },
     /** The name you go by in the project's transcripts. */
     transcriptName(id, name) {
+      idle();
       const p = needProject();
       const clean = String(name).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 60);
       if (clean) p.data.speaker = clean;
