@@ -41,6 +41,7 @@ const bed = require('../core/bed');
 const sounds = require('../core/sounds');
 const music = require('../core/music');
 const smart = require('../core/denoise');
+const transcripts = require('../core/transcript');
 const { createDrafts, asText } = require('../core/drafts');
 
 const disk = new Disk();
@@ -58,7 +59,7 @@ function floats(samples, channels) {
   return samples;
 }
 
-function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {}, remove() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform, soundsDir = null }) {
+function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { list: () => [], add() {}, remove() {} }, draftsDir = null, scratchDir = null, installedApps = () => [], launchApp = async () => {}, platform = process.platform, soundsDir = null, speech = null }) {
   Project.scratchRoot = scratchDir;
   const drafts = draftsDir ? createDrafts({ disk, folder: draftsDir }) : null;
   const library = sounds.library(disk, soundsDir, AUDIO);
@@ -73,6 +74,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   let importing = null;
   let quiet = null;             // the pauses of the last take placed on the page, so a correction doesn't read it all again
   let audiobook = null;          // an .m4b being made
+  let listening = null;         // the transcript being made: { id, stopped, reached, frames, finished }
   let lastEpisode = null;        // the episode file just chosen, for a copyright-free one to go beside it
   let batch = null;              // a book's files being exported: { folder, options, items, details }
   let checking = null;           // a folder being checked against a store: { folder, files, results, file }
@@ -203,6 +205,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
   }
 
   function closeProject() {
+    stopListening();
     closePlaying();
     compareShut('a');
     compareShut('b');
@@ -338,6 +341,89 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
     const next = Project.create(disk, dir, { name: path.basename(dir).replace(/\.rtshow$/i, '') });
     try { shows.makeShow(disk, next); } catch (err) { disk.removeFolder(dir); throw err; }
     return adopt(next);
+  }
+
+  // ---- Transcripts (v1.11) ----
+
+  const needSpeech = () => { if (!speech) throw new Error('Transcripts aren’t available here'); return speech; };
+
+  /** Stop the transcript being made. What has been written so far stays. */
+  function stopListening() {
+    if (!listening) return;
+    listening.stopped = true;
+    speech.stop();
+  }
+
+  const listeningNow = () => (listening ? { id: listening.id, fraction: listening.frames ? listening.reached / listening.frames : 0 } : null);
+  const sayListening = (more) => send('rt:transcript', more);
+
+  /** The open recording's transcript as it now stands, and what is being listened to. */
+  function transcriptInfo(id) {
+    const p = current(id);
+    const data = transcripts.load(disk, needProject().dir, id);
+    const rate = p.reader.sampleRate;
+    return {
+      job: listeningNow(),
+      transcript: data && {
+        lines: transcripts.view(data, p.reader.state.segments, rate),
+        done: data.done, upTo: data.upTo / rate, lang: data.lang,
+        changed: data.sig !== transcripts.signature(p.reader.state.segments),
+      },
+    };
+  }
+
+  /**
+   * Write out what is said in a recording, as it now stands with its edits. A stopped one carries on where it was,
+   * unless the recording has been edited since or `again` asks to start over. A finished transcript is only replaced
+   * once the new one is finished.
+   */
+  function startListening(id, { lang = '', again = false } = {}) {
+    idle();
+    const p = needProject();
+    const { model, hear } = needSpeech();
+    if (listening) throw new Error('A transcript is already being made');
+    if (!/^[a-z]{0,3}$/.test(lang)) throw new Error('Not a language');
+    const folder = model.ready();
+    const opened = editedFor(id);
+    let data;
+    let replacing;
+    try {
+      const old = transcripts.load(disk, p.dir, id);
+      const sig = transcripts.signature(opened.reader.state.segments);
+      const carryOn = !again && old && !old.done && old.sig === sig && (!lang || lang === old.lang);
+      data = carryOn ? old : { model: 'whisper-base', sig, lang, upTo: 0, done: false, lines: [] };
+      replacing = !carryOn && !!old?.done;
+    } catch (err) {
+      opened.reader.close();
+      throw err;
+    }
+    const job = { id, stopped: false, reached: data.upTo, frames: opened.reader.frames };
+    listening = job;
+    const release = keepAwake();
+    job.finished = transcripts.listen({
+      reader: opened.reader,
+      segments: opened.reader.state.segments,
+      from: data.upTo,
+      lang: data.lang,
+      hear: (samples, language) => hear(folder, samples, language),
+      stopped: () => job.stopped || project !== p,
+      onPart: (lines, upTo, language) => {
+        data.lines.push(...lines);
+        Object.assign(data, { upTo, lang: language, done: upTo >= opened.reader.frames });
+        job.reached = upTo;
+        if (!replacing || data.done) transcripts.save(disk, p.dir, id, data);
+        sayListening({ id, state: 'working' });
+      },
+    })
+      .then(() => ({ state: job.stopped ? 'stopped' : 'done' }), (err) => (job.stopped ? { state: 'stopped' } : { state: 'failed', error: err.message }))
+      .then((ended) => {
+        opened.reader.close();
+        release();
+        speech.stop();
+        if (listening === job) listening = null;
+        sayListening({ id, ...ended });
+      });
+    return transcriptInfo(id);
   }
 
   /** Put a new recording in a chapter. If that can't be saved, it stays in the list of takes. */
@@ -634,6 +720,32 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
 
   const calls = {
     state,
+    transcriptStatus: () => ({ model: needSpeech().model.status(), job: listeningNow() }),
+    async transcriptModelGet() {
+      await needSpeech().model.install(fetchFile, (done, total) => sayListening({ download: done, total }));
+      return speech.model.status();
+    },
+    transcriptModelRemove() {
+      stopListening();
+      return needSpeech().model.uninstall();
+    },
+    transcriptGet: (id) => transcriptInfo(id),
+    transcriptStart: (id, options) => startListening(id, options),
+    transcriptStop: () => stopListening(),
+    /** Whether the engine that runs the model starts on this computer. It needs no model. */
+    transcriptEngine: () => needSpeech().check(),
+    /** The transcript as a file another program can read: plain text, SRT or WebVTT. */
+    async transcriptSave(id, format) {
+      const p = needProject();
+      if (!Object.hasOwn(transcripts.FORMATS, format)) throw new Error('Not a kind of transcript file');
+      const { transcript } = transcriptInfo(id);
+      if (!transcript?.lines.length) throw new Error('There is no transcript to save yet');
+      const take = takeOf(id);
+      const file = await choose('export', { name: `${p.data.name} - ${take.name}`, extensions: [format], folder: p.exportsDir });
+      if (!file) return null;
+      disk.writeFileAtomic(file, transcripts.FORMATS[format](transcript.lines));
+      return { file };
+    },
     takeKeep: ({ id, kept }) => onTakes((p, book) => takes.keep(p, book, id, !!kept)),
     takeRemove: ({ id }) => onTakes((p, book) => {
       const take = takes.remove(p, book, id);
@@ -838,6 +950,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       idle();
       checkSound({ sampleRate, channels });
       const p = needProject();
+      stopListening();
       if (retakeOf) {
         const parent = takeOf(retakeOf);
         if (parent.sampleRate !== sampleRate || parent.channels !== channels) throw new Error('Record a retake with the same sample rate and channels as the take');
@@ -1688,7 +1801,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       return outside.length ? { close: false, outside: [...outside], stopped } : { close: true };
     },
     /** What mustn't be cut off by a restart: 'recording', 'busy' with a file, or null. */
-    busy: () => (recording ? 'recording' : exporting || importing || audiobook || batch ? 'busy' : null),
+    busy: () => (recording ? 'recording' : exporting || importing || audiobook || batch || listening ? 'busy' : null),
     /** Whether ending the app now would lose or cut short something: a take being recorded, or words typed and not saved. */
     unsaved: () => !!recording || !!(project && drafts?.left(project.dir)),
     recChunk(samples) {
@@ -1702,6 +1815,7 @@ function create({ choose, send, keepAwake, practiceDir, fetchFile, recent = { li
       send('rt:recStatus', status);
     },
     shutDown() {
+      stopListening();
       try { finishRecording({ reason: 'app-closed', message: 'The app was closed' }); } catch (err) { console.error(err); }
       try { if (importing) calls.importEnd(false); } catch (err) { console.error(err); }
       try { endExport(); } catch (err) { console.error(err); }

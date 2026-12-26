@@ -1,0 +1,163 @@
+'use strict';
+// Transcripts (v1.11): the time marks the model writes, the parts a recording is heard in, the lines following the
+// edits, the files for other programs, and the model's download. No model is needed.
+const test = require('node:test');
+const assert = require('node:assert');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { Disk } = require('../src/core/disk');
+const transcripts = require('../src/core/transcript');
+const { choose, phrases, looping } = require('../src/core/whisper');
+const { speechModel, MODEL } = require('../src/core/speech-model');
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'rtas-'));
+
+// A tiny vocabulary: 0..9 words, 10 the end, 11 "no time marks", 12.. the marks, 0.02 s each.
+const RULES = { first: 12, end: 10, suppress: new Set([9]), beginSuppress: new Set([8]) };
+const scoresFor = (high) => { const s = new Float32Array(12 + 1501).fill(-20); for (const [id, v] of Object.entries(high)) s[id] = v; return s; };
+
+test('the model begins with a time within the first second, then writes words', () => {
+  assert.strictEqual(choose(scoresFor({ 1: 9, [12 + 100]: 8, [12 + 5]: 3 }), [], RULES), 17);
+  assert.strictEqual(choose(scoresFor({ [12 + 30]: 9, 2: 4 }), [12], RULES), 2);
+  // Never the two it is told to leave out.
+  assert.strictEqual(choose(scoresFor({ 8: 9, 9: 8, 2: 4 }), [12], RULES), 2);
+});
+
+test('a phrase ends with a later time, and after it comes a time or the end, never a time gone back', () => {
+  const written = [12, 1, 2];
+  assert.strictEqual(choose(scoresFor({ 12: 9, [12 + 40]: 8 }), written, RULES), 52);
+  assert.strictEqual(choose(scoresFor({ 10: 9 }), written, RULES), 10);
+  // After the closing mark: the next phrase may open at that same moment, and words may not come first.
+  assert.strictEqual(choose(scoresFor({ 3: 9, [12 + 40]: 5 }), [...written, 52], RULES), 52);
+  assert.strictEqual(choose(scoresFor({ [12 + 10]: 9, 10: 5 }), [...written, 52], RULES), 10);
+});
+
+test('many times that are each unlikely still beat one word when together they are more likely', () => {
+  const s = scoresFor({ 3: 1 });
+  for (let i = 40; i < 60; i++) s[12 + i] = 0;
+  assert.strictEqual(choose(s, [12, 1], RULES), 12 + 40);
+});
+
+test('what was written is cut into phrases at its times', () => {
+  assert.deepStrictEqual(phrases([12, 1, 2, 62, 62, 3, 112, 112, 4], 12, 3), [
+    { from: 0, to: 1, ids: [1, 2] },
+    { from: 1, to: 2, ids: [3] },
+    { from: 2, to: 3, ids: [4] },
+  ]);
+  assert.deepStrictEqual(phrases([], 12, 3), []);
+});
+
+test('a model stuck saying the same thing is noticed, and ordinary repeats are not', () => {
+  assert.ok(looping([5, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]));
+  assert.ok(looping([7, 7, 7, 7, 7, 7, 7, 7]));
+  assert.ok(!looping([7, 7, 7, 1, 2, 3, 1, 2, 3]));
+});
+
+test('a long stretch is cut in its quietest place, and silence is left out', () => {
+  const rate = transcripts.RATE;
+  const sound = Float32Array.from({ length: 31 * rate }, (_, i) => (i > 24 * rate && i < 24.5 * rate ? 0 : 0.3 * Math.sin(i / 7)));
+  const cut = transcripts.cutPoint(sound);
+  assert.ok(cut > 24 * rate && cut < 24.5 * rate, String(cut / rate));
+  assert.ok(transcripts.silent(new Float32Array(rate)));
+  assert.ok(!transcripts.silent(sound));
+});
+
+/** A reader over made-up sound: loud everywhere but where `quiet` says. */
+const reader = (seconds, rate, channels = 1, quiet = () => false) => ({
+  sampleRate: rate, channels, frames: seconds * rate,
+  read(start, count) {
+    return Float32Array.from({ length: count * channels }, (_, i) => (quiet((start + Math.floor(i / channels)) / rate) ? 0 : 0.2 * Math.sin((start + i / channels) / 9)));
+  },
+});
+
+test('a whole recording is heard in parts of 30 seconds or less, and each phrase keeps its place in the sound', async () => {
+  const sound = reader(70, 48000, 2, (at) => (at > 25 && at < 25.6) || (at > 50 && at < 50.6));
+  const segments = [{ src: 'one', from: 0, to: sound.frames }];
+  const lengths = [];
+  const lines = [];
+  const reached = [];
+  await transcripts.listen({
+    reader: sound, segments,
+    hear: async (samples, lang) => {
+      lengths.push(samples.length / 16000);
+      assert.strictEqual(lang, lengths.length === 1 ? '' : 'en');
+      return { lang: 'en', phrases: [{ from: 1, to: 2, text: `part ${lengths.length}` }] };
+    },
+    onPart: (more, upTo) => { lines.push(...more); reached.push(upTo); },
+  });
+  assert.ok(lengths.every((s) => s <= 30), lengths.join());
+  assert.ok(Math.abs(lengths.reduce((a, b) => a + b) - 70) < 0.01, lengths.join());
+  assert.ok(lengths[0] > 25 && lengths[0] < 25.6, String(lengths[0]));
+  assert.strictEqual(reached.at(-1), sound.frames);
+  assert.deepStrictEqual(lines[0], { pieces: [['one', 48000, 96000]], text: 'part 1' });
+  assert.ok(Math.abs(lines[1].pieces[0][1] / 48000 - (lengths[0] + 1)) < 0.001);
+});
+
+test('silence is never given to the model, and stopping leaves what was heard', async () => {
+  const sound = reader(90, 16000, 1, (at) => at >= 30 && at < 90);
+  let asked = 0;
+  await transcripts.listen({ reader: sound, segments: [{ src: 'one', from: 0, to: sound.frames }], hear: async () => { asked++; return { lang: 'en', phrases: [] }; }, onPart: () => {} });
+  assert.ok(asked <= 2, String(asked));
+  let parts = 0;
+  asked = 0;
+  await transcripts.listen({
+    reader: reader(120, 16000), segments: [{ src: 'one', from: 0, to: 120 * 16000 }],
+    hear: async () => { asked++; return { lang: 'en', phrases: [] }; },
+    onPart: () => { parts++; }, stopped: () => parts >= 1,
+  });
+  assert.deepStrictEqual([asked, parts], [1, 1]);
+});
+
+test('lines follow a cut: moved up, marked when part of them went, and gone when all of them did', () => {
+  const data = { lines: [{ pieces: [['one', 0, 100]], text: 'a' }, { pieces: [['one', 200, 300]], text: 'b' }, { pieces: [['one', 400, 500]], text: 'c' }] };
+  const segments = [{ src: 'one', from: 0, to: 50 }, { src: 'one', from: 300, to: 600 }];
+  assert.deepStrictEqual(transcripts.view(data, segments, 100), [
+    { at: 0, from: 0, to: 0.5, text: 'a', partly: true },
+    { at: 150, from: 1.5, to: 2.5, text: 'c', partly: false },
+  ]);
+  // Room tone is nobody's words.
+  assert.deepStrictEqual(transcripts.under([{ src: 'room', from: 0, to: 50 }, { src: 'one', from: 0, to: 50 }], 0, 100), [['one', 0, 50]]);
+  assert.notStrictEqual(transcripts.signature(segments), transcripts.signature([{ src: 'one', from: 0, to: 600 }]));
+});
+
+test('plain text, SRT and WebVTT', () => {
+  const lines = [{ from: 0, to: 2.5, text: 'One <two> & three.' }, { from: 2.4, to: 3, text: 'Four.' }, { from: 3600.25, to: 3601, text: 'An hour on.' }];
+  assert.strictEqual(transcripts.FORMATS.txt(lines), 'One <two> & three. Four.\n\nAn hour on.\n');
+  assert.strictEqual(transcripts.FORMATS.srt(lines), '1\n00:00:00,000 --> 00:00:02,400\nOne <two> & three.\n\n2\n00:00:02,400 --> 00:00:03,000\nFour.\n\n3\n01:00:00,250 --> 01:00:01,000\nAn hour on.\n');
+  assert.match(transcripts.FORMATS.vtt(lines), /^WEBVTT\n\n00:00:00\.000 --> 00:00:02\.400\nOne &lt;two&gt; &amp; three\.\n/);
+});
+
+test('a transcript is kept in the project, and one from a newer app is left alone', () => {
+  const disk = new Disk();
+  const dir = tmp();
+  assert.strictEqual(transcripts.load(disk, dir, 't1'), null);
+  transcripts.save(disk, dir, 't1', { lines: [], done: true });
+  assert.deepStrictEqual(transcripts.load(disk, dir, 't1'), { format: 1, lines: [], done: true });
+  fs.writeFileSync(transcripts.fileFor(dir, 't2'), '{"format":99}');
+  assert.throws(() => transcripts.load(disk, dir, 't2'), /newer version/);
+});
+
+test('the speech model is only kept when each file is the right one', async () => {
+  const bytes = { 'a.bin': Buffer.from('first file'), 'b/c.bin': Buffer.from('second') };
+  const model = { id: 'm', name: 'M', licence: 'MIT', host: 'h', base: 'https://h/m', files: Object.entries(bytes).map(([p, b]) => ({ path: p, size: b.length, sha256: crypto.createHash('sha256').update(b).digest('hex') })) };
+  const store = speechModel(tmp(), model);
+  assert.strictEqual(store.status().installed, false);
+  assert.throws(() => store.ready(), /needs its download/);
+  await assert.rejects(store.install(async () => Buffer.from('something else')), /wasn’t the file/);
+  await assert.rejects(store.install(async () => { throw new Error('offline'); }), /didn’t finish/);
+  const asked = [];
+  await store.install(async (url) => { asked.push(url); return bytes[url.slice(model.base.length + 1)]; });
+  assert.deepStrictEqual(asked, ['https://h/m/a.bin', 'https://h/m/b/c.bin']);
+  assert.strictEqual(store.status().installed, true);
+  assert.ok(store.ready().endsWith('m'));
+  store.uninstall();
+  assert.strictEqual(store.status().installed, false);
+});
+
+test('the model asked for is a pinned copy whose licence is stated', () => {
+  assert.strictEqual(MODEL.licence, 'Apache-2.0');
+  assert.match(MODEL.base, /\/resolve\/[0-9a-f]{40}$/);
+  for (const file of MODEL.files) assert.match(file.sha256, /^[0-9a-f]{64}$/);
+});

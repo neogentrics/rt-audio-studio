@@ -1,7 +1,7 @@
 {
   "name": "rt-audio-studio",
   "productName": "RT Audio Studio",
-  "version": "1.10.3",
+  "version": "1.11.0",
   "description": "Make audiobooks and podcasts on your own computer, for Windows, macOS and Linux.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -43,7 +43,8 @@
     "@mediabunny/flac-encoder": "1.66.5",
     "@mediabunny/mp3-encoder": "1.66.5",
     "electron-updater": "6.8.11",
-    "mediabunny": "1.66.5"
+    "mediabunny": "1.66.5",
+    "onnxruntime-web": "1.31.1"
   },
   "build": {
     "appId": "com.neogentrics.rtaudiostudio",
@@ -53,7 +54,8 @@
       "buildResources": "build"
     },
     "asarUnpack": [
-      "node_modules/@mediabunny/mp3-encoder/**"
+      "node_modules/@mediabunny/mp3-encoder/**",
+      "node_modules/onnxruntime-web/dist/**"
     ],
     "files": [
       "src/main/**",
@@ -67,7 +69,11 @@
       "package.json",
       "LICENSE",
       "THIRD_PARTY_NOTICES.md",
-      "!node_modules/argparse/**"
+      "!node_modules/argparse/**",
+      "!node_modules/{flatbuffers,guid-typescript,long,platform,protobufjs,@protobufjs,undici-types}/**",
+      "!node_modules/@types/{node,long}/**",
+      "!node_modules/onnxruntime-web/{lib,docs,types}/**",
+      "!node_modules/onnxruntime-web/dist/!(ort.node.min.js|ort-wasm-simd-threaded.mjs|ort-wasm-simd-threaded.wasm)"
     ],
     "win": {
       "icon": "build/icon.ico",

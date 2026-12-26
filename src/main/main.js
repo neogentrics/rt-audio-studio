@@ -3,7 +3,7 @@
 // This process owns the disk and the numbers. The window owns the microphone, the speakers and the two encoders.
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, clipboard, ipcMain, dialog, Menu, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences, utilityProcess } = require('electron');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
 const { readGuides } = require('../core/guides');
@@ -26,6 +26,8 @@ const { list: fontList } = require('../core/fonts');
 const effects = require('../core/effects');
 const { ACX } = require('../core/store-check');
 const smartEngine = require('../core/denoise');
+const { speechModel } = require('../core/speech-model');
+const { listener } = require('./listener');
 const { checkSystem, refusePortable } = require('./core/system-check/system-check');
 
 // On a Windows that isn't supported, the portable file says so and closes before anything is read or written (the
@@ -203,6 +205,12 @@ function open() {
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_d, callback) => callback({ cancel: true }));
 
   smartEngine.setFolder(path.join(app.getPath('userData'), 'engines'));
+  // Transcripts: the model is kept with the other downloads, and a process of its own does the listening.
+  const ears = listener((file) => utilityProcess.fork(file, [], { serviceName: 'RT Audio Studio transcripts' }));
+  // Under test, and never in a built app, RTAS_SPEECH=fake stands in for the model and the listening.
+  const speech = !app.isPackaged && process.env.RTAS_SPEECH === 'fake'
+    ? require('../../test/fake-speech.cjs')()
+    : { model: speechModel(path.join(app.getPath('userData'), 'engines')), hear: ears.hear, stop: ears.stop, check: ears.check };
   const service = api.create({
     choose: chooser(),
     send: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
@@ -212,13 +220,24 @@ function open() {
     soundsDir: path.join(app.getPath('userData'), 'sounds'),
     installedApps: () => installed.readInstalled(api.disk, sharedDir()),
     launchApp: openWith,
-    // Smart noise removal's one download: a plain request for one fixed address, with nothing of the person's in it.
-    // Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy is.
-    fetchFile: async (url) => {
-      const res = await fetch(!app.isPackaged && process.env.RTAS_ENGINE_URL ? process.env.RTAS_ENGINE_URL : url, { headers: { 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(120000) });
+    // The optional downloads (smart noise removal, the speech model): plain requests for fixed addresses, with nothing of
+    // the person's in them. Under test, and never in a built app, RTAS_ENGINE_URL says where a local copy of the first is.
+    fetchFile: async (url, { timeout = 120000, onBytes = null } = {}) => {
+      const from = !app.isPackaged && process.env.RTAS_ENGINE_URL && url.endsWith('.wasm') ? process.env.RTAS_ENGINE_URL : url;
+      const res = await fetch(from, { headers: { 'user-agent': 'rt-audio-studio' }, signal: AbortSignal.timeout(timeout) });
       if (!res.ok) throw new Error(`The download answered ${res.status}`);
-      return Buffer.from(await res.arrayBuffer());
+      if (!onBytes) return Buffer.from(await res.arrayBuffer());
+      const parts = [];
+      let got = 0;
+      let said = 0;
+      for await (const piece of res.body) {
+        parts.push(piece);
+        got += piece.length;
+        if (got - said >= 1000000) { said = got; onBytes(got); }
+      }
+      return Buffer.concat(parts);
     },
+    speech,
     // The projects opened last, kept in the settings file by the app only (the window can't set them).
     recent: { list: () => settings.value.recent, add: (entry) => settings.set({ recent: remembered(settings.value.recent, entry) }), remove: (dir) => settings.set({ recent: settings.value.recent.filter((r) => r.dir !== dir) }) },
     keepAwake: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); },

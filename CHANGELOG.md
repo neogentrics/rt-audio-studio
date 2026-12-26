@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-26
+
+### In short
+
+- **Transcripts:** what is said in a recording, written out on your own computer.
+- **Press a line to hear it,** or save it all as text or subtitles.
+
+### Added
+
+- **A Transcript tab.** It writes out the open recording as it now stands, a line at a time with its time. Stop it and carry on later. The lines follow your cuts.
+- **Save as** plain text, SRT or WebVTT.
+- **The speech model, Whisper (base), is an optional download** of about 78 MB. The app says what it is and asks first, and nothing of yours is sent anywhere.
+
+### Changed
+
+- Uninstalling on Windows also removes what the app downloaded for itself (the speech model and smart noise removal). Projects, recordings and settings stay.
+
 ## [1.10.3] - 2026-12-25
 
 ### In short

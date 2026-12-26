@@ -1,0 +1,183 @@
+'use strict';
+// Transcripts (v1.11): a recording into lines of text with their times, a part at a time, kept in the project.
+//
+// The sound is heard as it now stands, with its edits, in parts of up to 30 seconds cut where it is quietest. Each line
+// is kept against the recording's own sound (which take, from which sample to which), not against the place it had on
+// the timeline, so a line still points at its words after something before it is cut out.
+const crypto = require('node:crypto');
+const path = require('node:path');
+const { Resampler } = require('./resample');
+const { slice } = require('./edits');
+
+const FORMAT = 1;
+const RATE = 16000;
+const LONGEST = 30 * RATE;
+const EARLIEST = 20 * RATE;       // a part is cut somewhere between here and LONGEST
+const QUIET_WINDOW = RATE / 5;    // the 0.2 s that is looked for
+const SILENT_DB = -55;            // a part with nothing louder than this has nothing said in it
+const PIECE_SECONDS = 5;          // read this much of the recording at a time
+const ROOM = 'room';
+
+/** Where to end a part that is too long: the middle of the quietest stretch near its end. */
+function cutPoint(samples, from = EARLIEST, to = LONGEST, width = QUIET_WINDOW) {
+  const end = Math.min(to, samples.length);
+  const step = Math.floor(width / 4);
+  let best = end;
+  let quietest = Infinity;
+  for (let at = from; at + width <= end; at += step) {
+    let sum = 0;
+    for (let i = at; i < at + width; i++) sum += samples[i] * samples[i];
+    if (sum < quietest) { quietest = sum; best = at + Math.floor(width / 2); }
+  }
+  return best;
+}
+
+/** Whether there is nothing in it: a model given silence tends to make words up. */
+function silent(samples, belowDb = SILENT_DB) {
+  const width = RATE / 10;
+  const limit = 10 ** (belowDb / 10);
+  for (let at = 0; at < samples.length; at += width) {
+    const end = Math.min(samples.length, at + width);
+    let sum = 0;
+    for (let i = at; i < end; i++) sum += samples[i] * samples[i];
+    if (sum / (end - at) >= limit) return false;
+  }
+  return true;
+}
+
+/** A short name for how the recording is cut together, to tell when it has been edited since. */
+const signature = (segments) => crypto.createHash('sha256').update(JSON.stringify(segments.map((s) => [s.src, s.from, s.to]))).digest('hex').slice(0, 16);
+
+/** The recording's own sound under a stretch of the timeline, as [take, from, to] pieces. Room tone isn't anyone's words. */
+const under = (segments, from, to) => slice(segments, from, to).filter((s) => s.src !== ROOM).map((s) => [s.src, s.from, s.to]);
+
+/** Where kept pieces are on the timeline now: { from, to, kept } in frames, or null once all of it has been cut. */
+function onTimeline(segments, pieces) {
+  let at = 0;
+  let from = null;
+  let to = null;
+  let kept = 0;
+  for (const s of segments) {
+    for (const [src, a, b] of pieces) {
+      if (src !== s.src) continue;
+      const lo = Math.max(a, s.from);
+      const hi = Math.min(b, s.to);
+      if (hi <= lo) continue;
+      const start = at + lo - s.from;
+      from = from === null ? start : Math.min(from, start);
+      to = to === null ? start + hi - lo : Math.max(to, start + hi - lo);
+      kept += hi - lo;
+    }
+    at += s.to - s.from;
+  }
+  return from === null ? null : { from, to, kept };
+}
+
+/**
+ * Listen to a recording from `from` (a place on its timeline) to its end. `hear(samples, lang)` turns up to 30 seconds
+ * of 16 kHz sound into { lang, phrases: [{ from, to, text }] } in seconds. After each part, `onPart(lines, upTo, lang)`
+ * gets the lines of that part and how far it has got; `stopped()` says whether to go no further.
+ */
+async function listen({ reader, segments, from = 0, lang = '', hear, onPart, stopped = () => false }) {
+  const rate = reader.sampleRate;
+  const channels = reader.channels;
+  const resampler = rate === RATE ? null : new Resampler({ from: rate, to: RATE, channels: 1 });
+  let waiting = new Float32Array(0);
+  let done = 0;                       // 16 kHz samples already heard
+  let language = lang;
+  const add = (more) => {
+    const joined = new Float32Array(waiting.length + more.length);
+    joined.set(waiting);
+    joined.set(more, waiting.length);
+    waiting = joined;
+  };
+  const place = (samples16) => Math.min(reader.frames, from + Math.round((samples16 * rate) / RATE));
+
+  async function part(length) {
+    const samples = waiting.slice(0, length);
+    waiting = waiting.slice(length);
+    const at = done;
+    done += length;
+    let lines = [];
+    if (length >= RATE / 5 && !silent(samples)) {
+      const heard = await hear(samples, language);
+      if (stopped()) return;
+      language ||= heard.lang;
+      lines = heard.phrases.map((p) => ({
+        pieces: under(segments, place(at + p.from * RATE), Math.max(place(at + p.from * RATE) + 1, place(at + p.to * RATE))),
+        text: p.text,
+      })).filter((line) => line.pieces.length);
+    }
+    onPart(lines, place(done), language);
+  }
+
+  for (let at = from; at < reader.frames && !stopped(); at += rate * PIECE_SECONDS) {
+    const sound = reader.read(at, Math.min(rate * PIECE_SECONDS, reader.frames - at));
+    const mono = new Float32Array(sound.length / channels);
+    for (let i = 0; i < mono.length; i++) {
+      let sum = 0;
+      for (let c = 0; c < channels; c++) sum += sound[i * channels + c];
+      mono[i] = sum / channels;
+    }
+    add(resampler ? resampler.process(mono) : mono);
+    while (waiting.length >= LONGEST && !stopped()) await part(cutPoint(waiting));
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  if (resampler && !stopped()) add(resampler.flush());
+  while (waiting.length && !stopped()) await part(waiting.length > LONGEST ? cutPoint(waiting) : waiting.length);
+  if (!stopped()) onPart([], reader.frames, language);
+}
+
+// ---- Kept in the project ----
+
+const fileFor = (projectDir, id) => path.join(projectDir, 'transcripts', `${id}.json`);
+
+function load(disk, projectDir, id) {
+  const file = fileFor(projectDir, id);
+  if (!disk.exists(file)) return null;
+  const data = JSON.parse(disk.readFile(file).toString('utf8'));
+  if (data.format > FORMAT) throw new Error('This transcript was made by a newer version of the app');
+  return data;
+}
+
+function save(disk, projectDir, id, data) {
+  disk.mkdir(path.dirname(fileFor(projectDir, id)));
+  disk.writeFileAtomic(fileFor(projectDir, id), `${JSON.stringify({ format: FORMAT, ...data })}\n`);
+}
+
+const remove = (disk, projectDir, id) => disk.remove(fileFor(projectDir, id));
+
+/** The lines as the recording now stands, in the order they are heard. */
+function view(data, segments, rate) {
+  const lines = [];
+  for (const line of data.lines) {
+    const now = onTimeline(segments, line.pieces);
+    if (!now) continue;
+    const whole = line.pieces.reduce((n, [, a, b]) => n + b - a, 0);
+    lines.push({ at: now.from, from: now.from / rate, to: now.to / rate, text: line.text, partly: now.kept < whole });
+  }
+  return lines.sort((a, b) => a.at - b.at);
+}
+
+// ---- Files for other programs ----
+
+function stamp(seconds, mark) {
+  const ms = Math.round(seconds * 1000);
+  const two = (n) => String(n).padStart(2, '0');
+  return `${two(Math.floor(ms / 3600000))}:${two(Math.floor(ms / 60000) % 60)}:${two(Math.floor(ms / 1000) % 60)}${mark}${String(ms % 1000).padStart(3, '0')}`;
+}
+
+/** Lines with times that don't run into the next one, and last at least a tenth of a second. */
+const timed = (lines) => lines.map((l, i) => {
+  const next = lines[i + 1]?.from ?? Infinity;
+  return { ...l, to: Math.max(l.from + 0.1, Math.min(l.to, next)) };
+});
+
+const FORMATS = {
+  /** The words alone, with a new paragraph where nothing was said for two seconds. */
+  txt: (lines) => lines.map((l, i) => `${i ? (l.from - lines[i - 1].to >= 2 ? '\n\n' : ' ') : ''}${l.text}`).join('') + '\n',
+  srt: (lines) => timed(lines).map((l, i) => `${i + 1}\n${stamp(l.from, ',')} --> ${stamp(l.to, ',')}\n${l.text}\n`).join('\n'),
+  vtt: (lines) => `WEBVTT\n\n${timed(lines).map((l) => `${stamp(l.from, '.')} --> ${stamp(l.to, '.')}\n${l.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}\n`).join('\n')}`,
+};
+
+module.exports = { RATE, LONGEST, cutPoint, silent, signature, under, onTimeline, listen, fileFor, load, save, remove, view, FORMATS };

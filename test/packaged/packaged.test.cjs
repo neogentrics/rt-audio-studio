@@ -115,6 +115,8 @@ test('a built copy records from the pretend microphone, exports WAV and MP3, and
   const mp3 = mp3Frames(await exportAs('mp3'));
   assert.deepStrictEqual([mp3.rates.length, mp3.stray], [1, 0], 'one constant bit rate');
   assert.ok(Math.abs((mp3.count * 1152) / mp3.hz[0] - seconds) < 0.15, 'the right length');
+  // Transcripts: the engine that runs the speech model starts inside the package, in its own process. No model is needed.
+  assert.strictEqual(await app.evaluate(`window.rt.transcriptEngine()`), 1.5);
   assert.deepStrictEqual(app.problems, []);
   assert.ok(!fs.existsSync(path.join(temp, 'ignored-link')), 'the source tree’s test switches did nothing');
   t.diagnostic(`${program}: ${seconds.toFixed(2)} s recorded; WAV and ${mp3.rates[0]} kbps MP3 exported`);
