@@ -2,7 +2,11 @@
 // Speech to text (v1.11): OpenAI's Whisper model, run by ONNX Runtime. Sound goes in as 16 kHz samples, is turned
 // into the 80-band picture of its frequencies that Whisper reads, and the model writes what was said one token at a
 // time, with a mark for the time where each phrase begins and ends. From RT Markdown Reader's dictation, with the
-// time marks added. Plain JavaScript apart from the model; nothing here touches the network or the disk.
+// time marks added, and a time for each word (word-times.js). Plain JavaScript apart from the model; nothing here
+// touches the network or the disk.
+
+const { withAttention } = require('./onnx-outputs');
+const { timeWords } = require('./word-times');
 
 const SAMPLE_RATE = 16000;
 const N_FFT = 400;
@@ -196,10 +200,20 @@ class Whisper {
   static async load(ort, dir, read) {
     const join = (f) => `${dir}/${f}`;
     const open = async (f) => ort.InferenceSession.create(await read(join(f)), { graphOptimizationLevel: 'all' });
-    const encoder = await open('onnx/encoder_model_int8.onnx');
-    const decoder = await open('onnx/decoder_model_merged_int8.onnx');
     const json = async (f) => JSON.parse((await read(join(f))).toString('utf8'));
-    return new Whisper(ort, encoder, decoder, await json('generation_config.json'), await json('vocab.json'), await json('config.json'));
+    const generation = await json('generation_config.json');
+    const encoder = await open('onnx/encoder_model_int8.onnx');
+    // Told to give out where it is looking, for the word times. A model that can't be is used as it is, without them.
+    let decoder = null;
+    const aligned = generation.alignment_heads ?? [];
+    if (aligned.length) {
+      try {
+        const changed = withAttention(await read(join('onnx/decoder_model_merged_int8.onnx')), [...new Set(aligned.map(([layer]) => layer))]);
+        decoder = await ort.InferenceSession.create(changed, { graphOptimizationLevel: 'all' });
+      } catch { /* the plain model, below */ }
+    }
+    decoder ??= await open('onnx/decoder_model_merged_int8.onnx');
+    return new Whisper(ort, encoder, decoder, generation, await json('vocab.json'), await json('config.json'));
   }
 
   constructor(ort, encoder, decoder, generation, vocab, config) {
@@ -215,6 +229,16 @@ class Whisper {
     this.past = decoder.inputNames.filter((n) => n.startsWith('past_key_values'));
     this.suppress = new Set(generation.suppress_tokens);
     this.beginSuppress = new Set(generation.begin_suppress_tokens);
+    this.aligned = decoder.outputNames.some((n) => n.startsWith('cross.')) ? generation.alignment_heads : null;
+  }
+
+  /** What the heads that follow the sound saw for the token just asked for: a row for each. */
+  attention(res) {
+    return this.aligned?.map(([layer, head]) => {
+      const { dims, data } = res[`cross.${layer}`];
+      const [, , asked, columns] = dims;
+      return data.slice((head * asked + asked - 1) * columns, (head * asked + asked) * columns);
+    });
   }
 
   ids(list) {
@@ -235,7 +259,7 @@ class Whisper {
       next[name] = memory && name.includes('.encoder.') ? memory[name] : res[present];
     }
     const { dims, data } = res.logits;
-    return { scores: data.subarray((dims[1] - 1) * dims[2], dims[1] * dims[2]), memory: next };
+    return { scores: data.subarray((dims[1] - 1) * dims[2], dims[1] * dims[2]), memory: next, saw: this.attention(res) };
   }
 
   /** The language being spoken, as its two-letter code. */
@@ -249,7 +273,8 @@ class Whisper {
   /**
    * @param {Float32Array} samples  16 kHz sound, up to 30 seconds
    * @param {string} [lang]         the language's two-letter code, if it's known
-   * @returns {Promise<{ lang: string, phrases: { from: number, to: number, text: string }[] }>}
+   * @returns {Promise<{ lang: string, phrases: { from: number, to: number, text: string,
+   *   words?: { from: number, to: number, text: string }[] }[] }>}
    */
   async transcribe(samples, lang = '') {
     const { ort, g } = this;
@@ -258,25 +283,61 @@ class Whisper {
     const code = g.lang_to_id[`<|${lang}|>`] === undefined ? await this.detect(hidden) : lang;
     const rules = { first: g.no_timestamps_token_id + 1, end: g.eos_token_id, suppress: this.suppress, beginSuppress: this.beginSuppress };
     const written = [];
+    const rows = [];                    // for each token of text, what was seen as it was written
+    let after = null;                   // and the same for whatever followed the last of them
     let input = [g.decoder_start_token_id, g.lang_to_id[`<|${code}|>`], g.task_to_id.transcribe];
     let memory = null;
     while (written.length < 224) {
       const step = await this.step(input, hidden, memory);
       memory = step.memory;
       const next = choose(step.scores, written, rules);
+      if (next < rules.end) {
+        rows.push(step.saw);
+        after = null;
+      } else after ??= step.saw;
       if (next === rules.end) break;
       written.push(next);
       if (looping(written)) break;
       input = [next];
     }
     const found = phrases(written, rules.first, samples.length / SAMPLE_RATE);
-    return { lang: code, phrases: found.map((p) => ({ from: p.from, to: p.to, text: this.text(p.ids) })).filter((p) => p.text) };
+    const lines = found.map((p) => ({ from: p.from, to: p.to, text: this.text(p.ids) }));
+    if (this.aligned && rows.length) this.addWords(lines, found, [...rows, after ?? rows[rows.length - 1]], samples, code);
+    return { lang: code, phrases: lines.filter((p) => p.text) };
+  }
+
+  /** Each phrase's words with their times, and the phrase's own times drawn in to them. */
+  addWords(lines, found, rows, samples, lang) {
+    const bytesOf = (id) => this.bytesFor([id]);
+    const tokens = found.flatMap((p) => p.ids);
+    const words = timeWords({ tokens, rows, samples, lang, bytesOf });
+    // A word belongs to the phrase that wrote its first token.
+    let token = 0;
+    let next = 0;
+    found.forEach((phrase, i) => {
+      let count = 0;
+      for (const id of phrase.ids) count += this.bytesFor([id]).length;
+      token += phrase.ids.length;
+      const mine = [];
+      for (let had = 0; next < words.length && had < count;) {
+        had += new TextEncoder().encode(words[next].text).length;
+        mine.push(words[next++]);
+      }
+      if (!mine.length) return;
+      lines[i].words = mine;
+      lines[i].from = mine[0].from;
+      lines[i].to = Math.max(mine[mine.length - 1].to, mine[0].from);
+    });
+  }
+
+  bytesFor(ids) {
+    const bytes = [];
+    for (const id of ids) for (const ch of this.tokens[id] ?? '') if (this.bytes.has(ch)) bytes.push(this.bytes.get(ch));
+    return bytes;
   }
 
   text(ids) {
-    const bytes = [];
-    for (const id of ids) for (const ch of this.tokens[id] ?? '') if (this.bytes.has(ch)) bytes.push(this.bytes.get(ch));
-    return new TextDecoder().decode(Uint8Array.from(bytes)).trim();
+    return new TextDecoder().decode(Uint8Array.from(this.bytesFor(ids))).trim();
   }
 }
 

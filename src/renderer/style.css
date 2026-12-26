@@ -309,4 +309,5 @@ main[data-tab-now] .panels > section p { max-width: 90ch; }
 #transcriptLines { list-style: none; padding: 0; margin: 0; }
 #transcriptLines button { display: flex; gap: 10px; width: 100%; text-align: start; border-color: transparent; background: none; box-shadow: none; color: var(--text); font-weight: 400; }
 #transcriptLines button:hover, #transcriptLines button:focus-visible { border-color: var(--rule-strong); color: var(--text); }
+.line-words [data-at]:hover { text-decoration: underline; text-underline-offset: 3px; }
 .line-time { flex: 0 0 auto; min-width: 4.5em; font-variant-numeric: tabular-nums; color: var(--text-soft); }
