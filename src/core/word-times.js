@@ -102,7 +102,7 @@ function words(tokens, bytesOf, lang) {
   return out;
 }
 
-/** Which 10 ms steps of the sound are quiet: well under how loud its speech is. */
+/** Which 10 ms steps of the sound are quiet: near its noise, and well under how loud its speech is. */
 function quietSteps(samples) {
   const power = new Float64Array(Math.ceil(samples.length / STEP));
   for (let s = 0; s < power.length; s++) {
@@ -111,8 +111,12 @@ function quietSteps(samples) {
     for (let i = s * STEP; i < end; i++) sum += samples[i] * samples[i];
     power[s] = sum / Math.max(1, end - s * STEP);
   }
-  const loud = [...power].sort((a, b) => a - b)[Math.floor(power.length * 0.95)] ?? 0;
-  const limit = Math.max(loud * 10 ** -3, 10 ** -5.5);   // 30 dB under the speech, and never counting below -55 dB
+  const sorted = Float64Array.from(power).sort();
+  const loud = sorted[Math.floor(power.length * 0.95)] ?? 0;
+  const noise = sorted[Math.floor(power.length * 0.05)] ?? 0;
+  // 10 dB over the noise between the words, but at least 15 dB under the speech; and never lower than 30 dB under it,
+  // or than -55 dB.
+  const limit = Math.max(Math.min(noise * 10, loud * 10 ** -1.5), loud * 10 ** -3, 10 ** -5.5);
   return Array.from(power, (p) => p < limit);
 }
 
