@@ -232,7 +232,7 @@ Only sounds we have the right to share go in the library: our own, or CC0, or CC
 |---|:-:|---|
 | 🙋 Recordings you already have | M | Moved here from 1.8, 21 December 2026 (owner). **Built, in 1.9.0.** Bring in a narration made before, by you or a narrator whose rights you hold, and follow it on the page. Where each paragraph is comes from its length and the pauses, with no AI, so it is an estimate that you correct by clicking a paragraph as it begins. Exact placing from the words themselves comes with transcripts (v1.11 and v1.12). Tried on made-up sound and computer speech, not yet on a person's narration. |
 | Marks on the page | M | **Already built, in 1.8.0:** marks you made while recording show beside the paragraph you were reading. |
-| 🙋 Writing patterns in the script | M | **Not in 1.9.0: waits for the owner's go.** Moved here from 1.8, 21 December 2026 (owner). A check on the script text, the same one every Recon Towers app that edits text will have. It finds words and phrases repeated within a chapter, repeated sentence openings, very even sentence lengths, stock phrases and writing habits that AI tends to leave, and the person's own list of phrases never to write. It runs on your computer with no AI, and every flag says why (*used 6 times in this chapter*). Flags are marks you accept, reject or ignore, never applied for you, and an ignored one stays ignored. Each rule can be turned off. The banned-phrase list is kept once for all apps in the shared App Link folder, so a phrase added in another app is flagged here. An optional AI pass, off until you turn it on, with your own choice of service including a local model, finds what rules can't. It doesn't promise to get past AI detectors. Not scheduled: the owner has asked that no session start on it until he says go, and it follows RT Markdown Reader's v3.15, which sets the shared rules and engine. |
+| 🙋 Writing patterns in the script | M | **Not in 1.9.0: waits for the owner's go.** Moved here from 1.8, 21 December 2026 (owner). A check on the script text, the same one every Recon Towers app that edits text will have. It finds words and phrases repeated within a chapter, repeated sentence openings, very even sentence lengths, stock phrases and writing habits that AI tends to leave, and the person's own list of phrases never to write. It runs on your computer with no AI, and every flag says why (*used 6 times in this chapter*). Flags are marks you accept, reject or ignore, never applied for you, and an ignored one stays ignored. Each rule can be turned off. The banned-phrase list is kept once for all apps in the shared App Link folder, so a phrase added in another app is flagged here. An optional AI pass, off until you turn it on, with your own choice of service (local model services are on hold, owner, 26 December 2026), finds what rules can't. It doesn't promise to get past AI detectors. Not scheduled: the owner has asked that no session start on it until he says go, and it follows RT Markdown Reader's v3.15, which sets the shared rules and engine. |
 
 ## v1.10 — More than one voice
 
@@ -350,7 +350,7 @@ Unreleased work kept private, for those who want it (decision 8).
 | 🙋 Hired narrators: Bring their files in | M | Each file lands on its chapter, and is checked against the store and the script. Their name goes on the release sheet. |
 | 🙋 Hired narrators: Notes back | M | A list of fixes with times and the exact words, ready to send them. |
 | 🙋 Hired narrators: A second narrator | S | Different narrators for different chapters, with their credits kept right. |
-| 🛡️ AI add-ons: Your own AI service | M | Reader's service list: Claude, ChatGPT, Gemini, Mistral, OpenRouter, or Ollama and LM Studio on your computer. |
+| 🛡️ AI add-ons: Your own AI service | M | Reader's service list: Claude, ChatGPT, Gemini, Mistral or OpenRouter. Local model services are on hold (owner, 26 December 2026). |
 | 🛡️ AI add-ons: Writing help | S | Draft show notes, titles and chapter names from a transcript. You approve every word. |
 | 🛡️ 🙋 AI add-ons: Other voice services | M | Use a voice service with your own key. Its audio is labelled and tracked as a machine voice, and a cloned voice there needs the same spoken consent as v1.18. |
 | 🛡️ 🙋 A voice of your own: Consent, spoken live | M | The person reads a consent sentence and a short random passage into the microphone, in the app, even when it's you. That reading makes the voice and is kept with it. Clips from files are refused, so nobody's voice can be copied from a recording (decision 18). |
@@ -365,9 +365,9 @@ Unreleased work kept private, for those who want it (decision 8).
 
 **Hired narrators.** **Test:** a pack made here, with files brought back in, gets through the checks and comes out with the right credits.
 
-**AI add-ons.** 🙋 Off until you turn it on, with your choice of service, including a model on your own computer. The app is complete without it.
+**AI add-ons.** 🙋 Off until you turn it on, with your choice of service (local model services are on hold, owner, 26 December 2026). The app is complete without it.
 
-**AI add-ons.** **Test:** with AI off, no request leaves the computer, and every feature above says it's off. With a local model, nothing leaves either.
+**AI add-ons.** **Test:** with AI off, no request leaves the computer, and every feature above says it's off.
 
 **A voice of your own.** 🙋 A voice made from one person's reading, run on your own computer. An optional add-on, and always labelled as a synthesized voice. Planned now, built later.
 
