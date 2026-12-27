@@ -102,14 +102,15 @@ SOFTWARE.
 
 The parts other people wrote that are built into ONNX Runtime, and their licences, are listed in its [ThirdPartyNotices.txt](https://github.com/microsoft/onnxruntime/blob/v1.31.1/ThirdPartyNotices.txt).
 
-## Optional download: the speech model
+## Optional download: the speech models
 
-The app doesn't contain this. If you choose *Get the speech model* on the Transcript tab, it fetches the model once from huggingface.co, checks each file against a fixed size and SHA-256, and keeps it on your computer. No sound or name of yours is sent.
+The app doesn't contain these. If you choose *Get the speech model* on the Transcript tab, it fetches the model you picked once from huggingface.co, checks each file against a fixed size and SHA-256, and keeps it on your computer. No sound or name of yours is sent.
 
 | Part | Version | Licence | Source |
 |---|---|---|---|
-| Whisper, the "base" model, by OpenAI, Copyright (c) 2022 OpenAI | | MIT | [github.com/openai/whisper](https://github.com/openai/whisper) |
-| Its ONNX copy, the files that are downloaded | revision `27a07b4` | Apache-2.0, as its page states | [huggingface.co/onnx-community/whisper-base](https://huggingface.co/onnx-community/whisper-base) |
+| Whisper, the "base" and "small" models, by OpenAI, Copyright (c) 2022 OpenAI | | MIT | [github.com/openai/whisper](https://github.com/openai/whisper) |
+| The ONNX copy of "base", the files that are downloaded | revision `27a07b4` | Apache-2.0, as its page states | [huggingface.co/onnx-community/whisper-base](https://huggingface.co/onnx-community/whisper-base) |
+| The ONNX copy of "small", the files that are downloaded | revision `2d67713` | Apache-2.0, as its page states | [huggingface.co/Xenova/whisper-small](https://huggingface.co/Xenova/whisper-small) |
 
 The Apache-2.0 licence is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).
 

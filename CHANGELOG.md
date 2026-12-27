@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The third-party notices list the small speech model as well as the base one (#87).
+
 ## [1.11.6] - 2026-12-26
 
 ### In short
